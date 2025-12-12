@@ -4,7 +4,6 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import InstallPrompt from '@/components/install-prompt';
-import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
 
 export default function RootLayout({
   children,
@@ -30,7 +29,6 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
-          <ServiceWorkerRegistrar />
           {children}
           <InstallPrompt />
           <Toaster />
