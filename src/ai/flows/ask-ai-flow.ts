@@ -54,7 +54,7 @@ const askAiFlow = ai.defineFlow(
     
     const { text } = await ai.generate({
         prompt: textGenerationPrompt,
-        model: 'googleai/gemini-2.5-flash',
+        model: 'googleai/gemini-pro',
     });
     
     const answerText = text;
