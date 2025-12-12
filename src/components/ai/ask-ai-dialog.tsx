@@ -33,16 +33,9 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const { toast } = useToast();
-
-  useEffect(() => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-    }
-  }, []);
   
   useEffect(() => {
       // Scroll to bottom when messages change
@@ -73,11 +66,6 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
       };
       setMessages(prev => [...prev, assistantMessage]);
 
-      if (audioRef.current) {
-        audioRef.current.src = result.answerAudioUri;
-        audioRef.current.play();
-      }
-
     } catch (error) {
       console.error('Ask AI failed:', error);
       toast({
@@ -96,12 +84,6 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
       setMessages([]);
       setInput('');
       setIsLoading(false);
-    } else {
-        // Stop audio when dialog closes
-        if(audioRef.current) {
-            audioRef.current.pause();
-            audioRef.current.currentTime = 0;
-        }
     }
   }, [isOpen]);
 
