@@ -76,7 +76,7 @@ const textToSpeechFlow = ai.defineFlow(
         speechConfig: {
           voiceConfig: {
             // Using a high-quality Arabic voice
-            prebuiltVoiceConfig: { voiceName: 'Salim' },
+            prebuiltVoiceConfig: { voiceName: 'Algenib' },
           },
         },
       },
