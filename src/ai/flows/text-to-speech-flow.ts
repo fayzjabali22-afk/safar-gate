@@ -70,7 +70,7 @@ const textToSpeechFlow = ai.defineFlow(
   },
   async (input) => {
     const { media } = await ai.generate({
-      model: 'googleai/gemini-2.5-flash-preview-tts',
+      model: 'googleai/gemini-1.5-flash-t2s',
       config: {
         responseModalities: ['AUDIO'],
         speechConfig: {

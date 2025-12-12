@@ -145,11 +145,15 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
             audioRef.current.play();
             setIsPlaying(true);
         }
-    } catch (error) {
+    } catch (error: any) {
+        let description = 'حدث خطأ أثناء توليد الصوت.';
+        if (error.message && error.message.includes('429')) {
+            description = 'تم تجاوز الحد الأقصى للطلبات الصوتية. يرجى المحاولة بعد قليل.';
+        }
         toast({
             variant: "destructive",
             title: "فشل توليد الصوت",
-            description: "حدث خطأ أثناء توليد الصوت. قد تكون تجاوزت الحد المسموح به."
+            description: description,
         });
         setIsSpeakingId(null);
     }
