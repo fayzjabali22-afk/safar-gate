@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -154,6 +155,7 @@ export default function CarrierLayout({
             <aside className="hidden h-full border-l bg-card p-4 overflow-y-auto md:block space-y-4">
                 
                 <Button
+                    id="new-trip-button"
                     size="lg"
                     className="w-full bg-turquoise text-black font-bold hover:bg-turquoise/80"
                     onClick={() => setIsAddTripDialogOpen(true)}

@@ -21,7 +21,7 @@ export function getRelevantGuide(context: string, query?: string): Guide | null 
   // We can map multiple page contexts to a single guide.
   const contextMap: { [key: string]: string } = {
     // Carrier contexts
-    'carrier': 'carrier_dashboard', 
+    'carrier_dashboard': 'carrier_dashboard', 
     'opportunities': 'carrier_opportunities',
     'trips': 'carrier_my_trips',
     'bookings': 'carrier_bookings',

@@ -226,6 +226,7 @@ export function GuideDialog({ isOpen, onOpenChange }: GuideDialogProps) {
         // Refined carrier context detection
         else if (pathname.startsWith('/carrier')) {
             context = pathname.split('/').pop() || 'carrier';
+            if(context === 'carrier') context = 'carrier_dashboard'; // Map base /carrier to dashboard
         }
 
         const relevantGuide = getRelevantGuide(context);
