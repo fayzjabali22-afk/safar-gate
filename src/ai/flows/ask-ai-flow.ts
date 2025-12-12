@@ -10,6 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { KNOWLEDGE_BASE } from '@/ai/knowledge-base';
 
 // --- Input and Output Schemas ---
 const AskAiInputSchema = z.object({
@@ -37,7 +38,17 @@ const askAiFlow = ai.defineFlow(
     outputSchema: AskAiOutputSchema,
   },
   async (input) => {
-    const textGenerationPrompt = `You are a helpful assistant for the Safar Gate app. Answer the user's question concisely and clearly in Arabic.
+    const textGenerationPrompt = `You are a specialized, expert assistant for the "Safar Gate" (بوابة سفر) application.
+    Your primary and ONLY source of information is the knowledge base provided below.
+    You MUST answer user questions based exclusively on this knowledge base. Do not invent features or provide information not present in the text.
+    Answer concisely and clearly in Arabic.
+
+    If the user's question is not covered by the knowledge base, respond with: "عذراً، ليس لدي معلومات كافية حول هذا الموضوع في قاعدة المعرفة الخاصة بي حالياً."
+
+    --- KNOWLEDGE BASE ---
+    ${KNOWLEDGE_BASE}
+    --------------------
+
     User question: "${input.question}"
     Context: The user is on the "${input.context || 'general'}" page.`;
     
