@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview An AI flow to answer user questions with text.
@@ -22,7 +21,7 @@ export type AskAiInput = z.infer<typeof AskAiInputSchema>;
 const AskAiOutputSchema = z.object({
   answerText: z.string().describe('The text-based answer to the user\'s question.'),
 });
-export type AskAiOutput = z.infer<typeof AskAiOutputSchema>;
+export type AskAiOutput = z_infer<typeof AskAiOutputSchema>;
 
 // --- Public-facing function to be called from the UI ---
 export async function askAi(input: AskAiInput): Promise<AskAiOutput> {
@@ -55,7 +54,7 @@ const askAiFlow = ai.defineFlow(
     const { text } = await ai.generate({
         prompt: textGenerationPrompt,
         // REMOVED: The incorrect model override was here.
-        // The flow will now use the default model from genkit.ts ('gemini-2.5-flash').
+        // The flow will now use the default model from genkit.ts.
     });
     
     const answerText = text;
