@@ -16,13 +16,13 @@
     --primary: 46 36% 61%; /* #beae77 */
     --primary-foreground: 30 8% 10%;
 
-    --secondary: 30 8% 10%;
+    --secondary: 30 8% 12%; /* Slightly lighter black */
     --secondary-foreground: 210 40% 96.1%;
 
-    --muted: 30 8% 10%;
+    --muted: 30 8% 12%; /* Slightly lighter black */
     --muted-foreground: 46 36% 61%; /* GOLDEN */
 
-    --accent: 46 36% 61%; /* GOLDEN */
+    --accent: 46 36% 51%; /* Darker gold for hover */
     --accent-foreground: 30 8% 10%; /* Darker for contrast on gold */
 
     --destructive: 0 62.8% 30.6%;
@@ -56,13 +56,13 @@
     --primary: 46 36% 61%; /* #beae77 */
     --primary-foreground: 30 8% 10%;
 
-    --secondary: 30 8% 10%;
+    --secondary: 30 8% 12%; /* Slightly lighter black */
     --secondary-foreground: 210 40% 96.1%;
 
-    --muted: 30 8% 10%;
+    --muted: 30 8% 12%; /* Slightly lighter black */
     --muted-foreground: 46 36% 61%; /* GOLDEN */
 
-    --accent: 46 36% 61%; /* GOLDEN */
+    --accent: 46 36% 51%; /* Darker gold for hover */
     --accent-foreground: 30 8% 10%; /* Darker for contrast on gold */
 
     --destructive: 0 62.8% 30.6%;
