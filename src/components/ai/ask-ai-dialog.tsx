@@ -146,7 +146,7 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
             setIsPlaying(true);
         }
     } catch (error: any) {
-        let description = 'حدث خطأ أثناء توليد الصوت.';
+        let description = 'حدث خطأ أثناء توليد الصوت. قد تكون تجاوزت الحد المسموح به.';
         if (error.message && error.message.includes('429')) {
             description = 'تم تجاوز الحد الأقصى للطلبات الصوتية. يرجى المحاولة بعد قليل.';
         }
@@ -185,6 +185,7 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
                 <div className={`rounded-lg px-4 py-2 max-w-[80%] ${message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-background'}`}>
                   <div className="flex items-center gap-2">
                       <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                      {/*
                       {message.role === 'assistant' && (
                         <Button
                             variant="ghost"
@@ -200,6 +201,7 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
                             )}
                         </Button>
                       )}
+                      */}
                   </div>
                 </div>
                  {message.role === 'user' && (
