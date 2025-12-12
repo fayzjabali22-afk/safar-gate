@@ -115,12 +115,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   
   useEffect(() => {
     if (isOpen && profile) {
+      // Create an object with default values from the profile
       const defaultValues: Partial<AddTripFormValues> = {};
+      
       if (profile.primaryRoute?.origin) {
         defaultValues.origin = profile.primaryRoute.origin;
-        setOriginCountry(profile.primaryRoute.origin); // Also set the country selector
+        setOriginCountry(profile.primaryRoute.origin);
       }
-       if (profile.primaryRoute?.destination) {
+      if (profile.primaryRoute?.destination) {
         defaultValues.destination = profile.primaryRoute.destination;
         setDestinationCountry(profile.primaryRoute.destination);
       }
@@ -131,14 +133,15 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       const defaultConditions = [];
       if (profile.bagsPerSeat) defaultConditions.push(`حقيبة ${profile.bagsPerSeat} لكل راكب.`);
       if (profile.numberOfStops !== undefined) {
-          if (profile.numberOfStops === 0) defaultConditions.push('الرحلة مباشرة بدون توقف.');
-          else defaultConditions.push(`تتضمن الرحلة ${profile.numberOfStops} محطة توقف.`);
+        if (profile.numberOfStops === 0) defaultConditions.push('الرحلة مباشرة بدون توقف.');
+        else defaultConditions.push(`تتضمن الرحلة ${profile.numberOfStops} محطة توقف.`);
       }
       if (defaultConditions.length > 0) {
-          defaultValues.conditions = defaultConditions.join('\n');
+        defaultValues.conditions = defaultConditions.join('\n');
       }
 
-      form.reset({ ...form.getValues(), ...defaultValues });
+      // Reset the form with the new default values
+      form.reset(defaultValues);
     }
   }, [isOpen, profile, form]);
 
