@@ -162,7 +162,7 @@ export default function CarrierLayout({
                         return (
                             <Link key={link.href} href={link.href}>
                                 <div className={cn(
-                                    "flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-foreground transition-all hover:bg-muted/50 hover:text-primary-foreground",
+                                    "flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-foreground transition-all hover:bg-accent hover:text-accent-foreground",
                                     isActive && "bg-primary text-primary-foreground font-bold"
                                 )}>
                                     <div className="flex items-center gap-3">
