@@ -104,15 +104,21 @@ function InteractiveTour({ guide, onTourEnd }: { guide: Guide; onTourEnd: () => 
     }
   };
   
+  // FIX: Use useEffect to handle side-effects like ending the tour
+  // when an element is not found, preventing state updates during render.
+  useEffect(() => {
+      if (!highlightedElement) {
+          if (activeStepIndex < guide.steps.length - 1) {
+              const timer = setTimeout(goToNextStep, 50); // Try next step after a short delay
+              return () => clearTimeout(timer);
+          } else {
+              onTourEnd();
+          }
+      }
+  }, [highlightedElement, activeStepIndex, guide.steps.length, onTourEnd]);
+
   if (!highlightedElement) {
-    // This can happen if the selector is invalid or the element isn't rendered yet.
-    // We could show a message or just end the tour. For now, we'll move to the next step.
-    if (activeStepIndex < guide.steps.length - 1) {
-        setTimeout(goToNextStep, 50); // Try next step after a short delay
-    } else {
-        onTourEnd();
-    }
-    return null;
+      return null;
   }
 
   return (
