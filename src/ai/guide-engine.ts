@@ -47,6 +47,11 @@ export function getRelevantGuide(context: string, query?: string): Guide | null 
     return knowledgeBase[guideId];
   }
 
+  // Fallback for admin pages to the main admin guide if a specific one isn't found
+  if (context.startsWith('admin')) {
+    return knowledgeBase['admin_dashboard'] || null;
+  }
+
   // If no specific guide matches, we can return a default or null.
   return null;
 }

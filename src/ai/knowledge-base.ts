@@ -25,9 +25,9 @@ export const knowledgeBase: Record<string, Guide> = {
     title: "جولة في لوحة القيادة",
     audience: "carrier",
     steps: [
-      { text: "هذه هي إحصائياتك السريعة، تعطيك لمحة عن أدائك.", selector: "#carrier-stats-accordion" },
-      { text: "من هنا يمكنك الوصول السريع إلى أهم أقسام لوحة التحكم.", selector: "#carrier-quick-actions" },
-      { text: "وهنا تظهر تعليمات الدفع التي سيراها المسافرون عند الحجز معك.", selector: "#carrier-payment-instructions" },
+      { text: "هذه هي إحصائياتك السريعة، تعطيك لمحة عن أدائك.", selector: "[data-id='carrier-stats-accordion']" },
+      { text: "من هنا يمكنك الوصول السريع إلى أهم أقسام لوحة التحكم.", selector: "[data-id='carrier-quick-actions']" },
+      { text: "وهنا تظهر تعليمات الدفع التي سيراها المسافرون عند الحجز معك.", selector: "[data-id='carrier-payment-instructions']" },
       { text: "استخدم هذا الزر لتأسيس رحلة جديدة في أي وقت.", selector: "#fab-add-trip" },
     ],
   },
