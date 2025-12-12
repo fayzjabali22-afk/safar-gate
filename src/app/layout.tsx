@@ -4,7 +4,6 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import InstallPrompt from '@/components/install-prompt';
-import { GuideTrigger } from '@/components/ai/guide-trigger';
 import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
 
 export default function RootLayout({
@@ -34,7 +33,6 @@ export default function RootLayout({
           <ServiceWorkerRegistrar />
           {children}
           <InstallPrompt />
-          <GuideTrigger />
           <Toaster />
         </FirebaseClientProvider>
       </body>

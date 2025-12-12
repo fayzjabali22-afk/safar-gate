@@ -39,7 +39,6 @@ import { useEffect, useState } from 'react';
 import { Logo } from '@/components/logo';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useRouter } from 'next/navigation';
-import { GuideTrigger } from '@/components/ai/guide-trigger';
 
 function AdminLoadingScreen() {
     return (
@@ -203,7 +202,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <GuideTrigger />
     </div>
   );
 }
