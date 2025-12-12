@@ -113,22 +113,31 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     }
   });
   
+  // FINAL FIX: Isolate the form reset logic to only run when the dialog opens.
+  // This prevents conflicts between form state and UI state.
   useEffect(() => {
     if (isOpen && profile) {
-      // Create an object with default values from the profile
-      const defaultValues: Partial<AddTripFormValues> = {};
+      const defaultValues: Partial<AddTripFormValues> = {
+        price: undefined,
+        durationHours: undefined,
+        departureTime: '',
+        meetingPoint: '',
+        meetingPointLink: '',
+      };
       
+      let origin = '';
+      let destination = '';
+
       if (profile.primaryRoute?.origin) {
-        defaultValues.origin = profile.primaryRoute.origin;
-        setOriginCountry(profile.primaryRoute.origin);
+        origin = profile.primaryRoute.origin;
+        setOriginCountry(origin);
       }
       if (profile.primaryRoute?.destination) {
-        defaultValues.destination = profile.primaryRoute.destination;
-        setDestinationCountry(profile.primaryRoute.destination);
+        destination = profile.primaryRoute.destination;
+        setDestinationCountry(destination);
       }
-      if (profile.vehicleCapacity) {
-        defaultValues.availableSeats = profile.vehicleCapacity;
-      }
+      
+      defaultValues.availableSeats = profile.vehicleCapacity || 4;
       
       const defaultConditions = [];
       if (profile.bagsPerSeat) defaultConditions.push(`حقيبة ${profile.bagsPerSeat} لكل راكب.`);
@@ -140,8 +149,10 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         defaultValues.conditions = defaultConditions.join('\n');
       }
 
-      // Reset the form with the new default values
-      form.reset(defaultValues);
+      form.reset({
+        ...form.getValues(), // Keep existing values like currency if not overridden
+        ...defaultValues,
+      });
     }
   }, [isOpen, profile, form]);
 
@@ -434,5 +445,3 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     </Dialog>
   );
 }
-
-    
