@@ -28,7 +28,8 @@ export function CarrierBottomNav({ onAddTripClick, navLinks }: CarrierBottomNavP
   const middleIndex = Math.floor(navLinks.length / 2);
   navLinks.forEach((link, index) => {
       if (index === middleIndex) {
-          displayItems.push(null); // FAB placeholder
+          // The FAB is removed, so we add a simple spacer or nothing
+          displayItems.push(null); 
       }
       displayItems.push(link);
   });
@@ -41,23 +42,9 @@ export function CarrierBottomNav({ onAddTripClick, navLinks }: CarrierBottomNavP
   return (
     <div className="carrier-bottom-nav">
       <div className="relative h-full">
-        <div className="absolute left-1/2 -top-7 -translate-x-1/2 flex items-center justify-center">
-            <Button
-                size="icon"
-                className="w-16 h-16 rounded-full bg-turquoise text-white shadow-lg hover:bg-turquoise/90 focus:ring-4 focus:ring-turquoise/50"
-                onClick={onAddTripClick}
-                aria-label="تأسيس رحلة"
-            >
-                <PlusCircle className="h-8 w-8" />
-            </Button>
-        </div>
 
-        <nav className="grid grid-cols-5 h-full items-center px-2">
-          {displayItems.slice(0, 5).map((item, index) => {
-            if (!item) {
-                return <div key={`spacer-${index}`} aria-hidden="true" />;
-            }
-            
+        <nav className="grid grid-cols-4 h-full items-center px-2">
+          {navLinks.map((item, index) => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             const Icon = item.icon;
 
