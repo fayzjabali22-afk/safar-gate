@@ -2,74 +2,55 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
+import { getRelevantGuide, type Guide, type GuideStep } from '@/ai/guide-engine';
+import { useToast } from '@/hooks/use-toast';
+import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
+import { Button } from '@/components/ui/button';
+import { Bot, Loader2, Volume2, StepForward, X, Play, Pause } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { getRelevantGuide, type Guide } from '@/ai/guide-engine';
-import { Bot, Loader2, Volume2, StepForward, X } from 'lucide-react';
-import { usePathname } from 'next/navigation';
-import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
-import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+
 
 interface GuideDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 }
 
-export function GuideDialog({ isOpen, onOpenChange }: GuideDialogProps) {
-  const pathname = usePathname();
+// ** NEW: InteractiveTour Component **
+function InteractiveTour({ guide, onTourEnd }: { guide: Guide; onTourEnd: () => void }) {
   const { toast } = useToast();
-  const [guide, setGuide] = useState<Guide | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [activeStep, setActiveStep] = useState(0);
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
+  const [highlightedElement, setHighlightedElement] = useState<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
+  const activeStep = guide.steps[activeStepIndex];
 
-  // Load Guide Content
+  // --- Audio Handling ---
   useEffect(() => {
-    if (isOpen) {
-      setIsLoading(true);
-      const timer = setTimeout(() => {
-        let context = pathname.split('/').filter(Boolean).pop() || 'dashboard';
-        if (pathname.startsWith('/admin')) {
-            context = 'admin_dashboard';
-            if (pathname.includes('/users')) context = 'admin_users';
-            if (pathname.includes('/trips')) context = 'admin_trips';
-        }
-        const relevantGuide = getRelevantGuide(context);
-        setGuide(relevantGuide);
-        setActiveStep(0);
-        setIsLoading(false);
-      }, 300);
-      return () => clearTimeout(timer);
-    } else {
-        // Stop audio when dialog closes
-        if (audioRef.current) {
-            audioRef.current.pause();
-            audioRef.current.currentTime = 0;
-        }
-    }
-  }, [isOpen, pathname]);
-
-  const handleSpeak = async (text: string) => {
-    if (isSpeaking) {
-        if (audioRef.current) {
-            audioRef.current.pause();
-            audioRef.current.currentTime = 0;
-        }
-        setIsSpeaking(false);
-        return;
-    }
-    
+    const audio = new Audio();
+    audioRef.current = audio;
+    const handleAudioEnd = () => setIsSpeaking(false);
+    audio.addEventListener('ended', handleAudioEnd);
+    return () => {
+      audio.removeEventListener('ended', handleAudioEnd);
+      audio.pause();
+    };
+  }, []);
+  
+  const playStepAudio = async (step: GuideStep) => {
     setIsSpeaking(true);
     try {
-        const { audioDataUri } = await textToSpeech({ text });
+        const { audioDataUri } = await textToSpeech({ text: step.text });
         if (audioRef.current) {
             audioRef.current.src = audioDataUri;
             audioRef.current.play();
@@ -79,91 +60,219 @@ export function GuideDialog({ isOpen, onOpenChange }: GuideDialogProps) {
         toast({
             variant: 'destructive',
             title: 'فشل تشغيل الصوت',
-            description: 'حدث خطأ أثناء تحويل النص إلى كلام.',
         });
         setIsSpeaking(false);
     }
   };
   
+  const stopAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      setIsSpeaking(false);
+    }
+  };
+
+
+  // --- Step Logic & Highlighting ---
   useEffect(() => {
-      // Create audio element on mount
-      const audio = new Audio();
-      audioRef.current = audio;
-
-      const handleAudioEnd = () => setIsSpeaking(false);
-      audio.addEventListener('ended', handleAudioEnd);
-
-      return () => {
-          audio.removeEventListener('ended', handleAudioEnd);
+    stopAudio();
+    const currentSelector = guide.steps[activeStepIndex]?.selector;
+    if (currentSelector) {
+      const element = document.querySelector(currentSelector) as HTMLElement;
+      setHighlightedElement(element);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        playStepAudio(guide.steps[activeStepIndex]);
       }
-  }, []);
+    } else {
+      setHighlightedElement(null);
+    }
+    
+    // Cleanup function for when the component unmounts or step changes
+    return () => {
+       stopAudio();
+    };
 
+  }, [activeStepIndex, guide.steps]);
 
-  const nextStep = () => {
-    if (guide && activeStep < guide.steps.length - 1) {
-      setActiveStep(prev => prev + 1);
-       if (isSpeaking && audioRef.current) {
-          audioRef.current.pause();
-          setIsSpeaking(false);
-       }
+  const goToNextStep = () => {
+    if (activeStepIndex < guide.steps.length - 1) {
+      setActiveStepIndex(prev => prev + 1);
+    } else {
+      onTourEnd(); // End of tour
     }
   };
   
-  const resetGuide = () => {
-    onOpenChange(false);
+  if (!highlightedElement) {
+    // This can happen if the selector is invalid or the element isn't rendered yet.
+    // We could show a message or just end the tour. For now, we'll move to the next step.
+    if (activeStepIndex < guide.steps.length - 1) {
+        setTimeout(goToNextStep, 50); // Try next step after a short delay
+    } else {
+        onTourEnd();
+    }
+    return null;
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Bot className="h-6 w-6 text-primary" />
-            المرشد السياقي الذكي
-          </DialogTitle>
-          <DialogDescription>
-            دعني أرشدك خطوة بخطوة في هذه الشاشة.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="py-4 min-h-[200px] flex items-center justify-center">
-          {isLoading ? (
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          ) : guide ? (
-            <div className="text-center space-y-4 w-full">
-              <h3 className="font-bold text-lg">{guide.title}</h3>
-              <div className="p-4 bg-muted/50 rounded-lg border border-dashed">
-                <p className="text-base font-semibold leading-relaxed">
-                  {guide.steps[activeStep].text}
-                </p>
-              </div>
-              <div className="flex items-center justify-center gap-4">
-                 <Button 
-                    variant="outline" 
-                    size="icon" 
-                    onClick={() => handleSpeak(guide.steps[activeStep].text)}
-                  >
-                    {isSpeaking ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5" />}
-                    <span className="sr-only">استمع</span>
-                </Button>
-                {activeStep < guide.steps.length - 1 ? (
-                    <Button onClick={nextStep}>
-                        <StepForward className="ml-2 h-4 w-4" />
-                        الخطوة التالية ({activeStep + 2}/{guide.steps.length})
-                    </Button>
-                ) : (
-                    <Button onClick={resetGuide} variant="secondary">
-                        <X className="ml-2 h-4 w-4"/>
-                        فهمت، شكراً لك
-                    </Button>
-                )}
-              </div>
+    <Popover open={true}>
+      <PopoverTrigger asChild>
+         <div 
+            className="fixed inset-0 bg-black/50 z-[100] transition-opacity duration-300"
+            style={{ 
+              clipPath: `path('${getHighlightPath(highlightedElement)}')`
+            }}
+            onClick={onTourEnd}
+          />
+      </PopoverTrigger>
+      <PopoverContent
+        side="bottom"
+        align="center"
+        className="z-[101] w-80 shadow-2xl border-primary"
+        style={getPopoverPosition(highlightedElement)}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        <div className="space-y-3">
+          <div className="flex justify-between items-start">
+            <div className="flex items-center gap-2">
+                <Bot className="h-5 w-5 text-primary" />
+                <h4 className="font-semibold">{guide.title}</h4>
             </div>
-          ) : (
-            <p className="text-muted-foreground">لا توجد إرشادات خاصة بهذه الشاشة حالياً.</p>
-          )}
+            <div className="text-xs font-bold text-muted-foreground">
+                {activeStepIndex + 1}/{guide.steps.length}
+            </div>
+          </div>
+          <p className="text-sm leading-relaxed">{activeStep.text}</p>
+          <div className="flex justify-between items-center pt-2">
+             <Button variant="ghost" size="icon" onClick={() => isSpeaking ? stopAudio() : playStepAudio(activeStep)}>
+                {isSpeaking ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+             </Button>
+             <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={onTourEnd}>
+                    <X className="ml-1 h-4 w-4" /> إنهاء الجولة
+                </Button>
+                <Button size="sm" onClick={goToNextStep}>
+                    <StepForward className="ml-1 h-4 w-4" /> 
+                    {activeStepIndex === guide.steps.length - 1 ? 'فهمت' : 'التالي'}
+                </Button>
+            </div>
+          </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// --- Helper functions for positioning ---
+function getHighlightPath(element: HTMLElement) {
+    const rect = element.getBoundingClientRect();
+    const invertedRect = `M0,0 H${window.innerWidth} V${window.innerHeight} H0z 
+                           M${rect.left - 4},${rect.top - 4} 
+                           h${rect.width + 8} 
+                           v${rect.height + 8} 
+                           h-${rect.width + 8}z`;
+    return invertedRect;
+}
+
+function getPopoverPosition(element: HTMLElement): React.CSSProperties {
+    const rect = element.getBoundingClientRect();
+    const popoverHeight = 150; // Estimated height of popover
+    
+    // Prefer to show below the element
+    if (rect.bottom + popoverHeight < window.innerHeight) {
+        return {
+            top: `${rect.bottom + 10}px`,
+            left: `${rect.left + rect.width / 2}px`,
+            transform: 'translateX(-50%)',
+        };
+    }
+    // Otherwise, show above
+    return {
+        top: `${rect.top - popoverHeight - 10}px`,
+        left: `${rect.left + rect.width / 2}px`,
+        transform: 'translateX(-50%)',
+    };
+}
+
+
+// --- Main Dialog Component ---
+export function GuideDialog({ isOpen, onOpenChange }: GuideDialogProps) {
+  const pathname = usePathname();
+  const [guide, setGuide] = useState<Guide | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [tourActive, setTourActive] = useState(false);
+
+  const startTour = () => {
+    setIsLoading(true);
+    onOpenChange(false); // Close the initial dialog
+    
+    setTimeout(() => {
+        let context = pathname.split('/').filter(Boolean).pop() || 'dashboard';
+        
+        // Refined admin context detection
+        if (pathname.startsWith('/admin')) {
+             context = 'admin'; // default admin
+             if(pathname === '/admin') context = 'admin_dashboard';
+             if (pathname.includes('/users')) context = 'admin_users';
+             if (pathname.includes('/trips')) context = 'admin_trips';
+        }
+        // Refined carrier context detection
+        else if (pathname.startsWith('/carrier')) {
+            context = pathname.split('/').pop() || 'carrier';
+        }
+
+        const relevantGuide = getRelevantGuide(context);
+        setGuide(relevantGuide);
+        setIsLoading(false);
+        if (relevantGuide) {
+            setTourActive(true);
+        }
+    }, 300);
+  };
+  
+  const handleTourEnd = () => {
+      setTourActive(false);
+      setGuide(null);
+  }
+
+  // Effect to close tour if main dialog is forced closed
+  useEffect(() => {
+      if (!isOpen) {
+          handleTourEnd();
+      }
+  }, [isOpen]);
+
+
+  return (
+    <>
+      <Dialog open={isOpen && !tourActive} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bot className="h-6 w-6 text-primary" />
+              المرشد السياقي الذكي
+            </DialogTitle>
+            <DialogDescription>
+              هل تود بدء جولة إرشادية تفاعلية في هذه الشاشة؟
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 text-center">
+            <p className="text-sm text-muted-foreground">
+                سيقوم المرشد بتسليط الضوء على العناصر المهمة وشرحها لك خطوة بخطوة.
+            </p>
+          </div>
+           <DialogFooter>
+                <Button variant="ghost" onClick={() => onOpenChange(false)}>ليس الآن</Button>
+                <Button onClick={startTour} disabled={isLoading}>
+                    {isLoading ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Play className="ml-2 h-4 w-4" />}
+                    ابدأ الجولة
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {tourActive && guide && <InteractiveTour guide={guide} onTourEnd={handleTourEnd} />}
+    </>
   );
 }

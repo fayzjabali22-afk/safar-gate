@@ -1,4 +1,3 @@
-
 /**
  * @file src/ai/knowledge-base.ts
  * @description The Knowledge Core for the Contextual Guide.
@@ -8,7 +7,7 @@
 
 export interface GuideStep {
   text: string;
-  selector?: string; // For future UI highlighting
+  selector: string; // CSS selector for highlighting the element
 }
 
 export interface Guide {
@@ -21,27 +20,37 @@ export interface Guide {
 // The master object containing all guides.
 // The key is a unique context identifier.
 export const knowledgeBase: Record<string, Guide> = {
-  carrier_add_trip: {
-    id: 'carrier_add_trip',
-    title: "إضافة رحلة مجدولة جديدة",
+  carrier_dashboard: {
+    id: 'carrier_dashboard',
+    title: "جولة في لوحة القيادة",
     audience: "carrier",
     steps: [
-      { text: "من لوحة القيادة، اضغط على زر 'تأسيس رحلة جديدة' الأخضر لبدء العملية." },
-      { text: "املأ تفاصيل الانطلاق والوصول، ثم حدد تاريخ ووقت الرحلة بدقة." },
-      { text: "حدد سعر المقعد ونسبة العربون التي ترغب في تحصيلها مسبقاً." },
-      { text: "يمكنك إضافة شروط خاصة بالرحلة، مثل عدد الحقائب المسموح بها." },
-      { text: "أخيراً، اضغط على 'نشر الرحلة' لجعلها متاحة للمسافرين." },
+      { text: "هذه هي إحصائياتك السريعة، تعطيك لمحة عن أدائك.", selector: "#carrier-stats-accordion" },
+      { text: "من هنا يمكنك الوصول السريع إلى أهم أقسام لوحة التحكم.", selector: "#carrier-quick-actions" },
+      { text: "وهنا تظهر تعليمات الدفع التي سيراها المسافرون عند الحجز معك.", selector: "#carrier-payment-instructions" },
+      { text: "استخدم هذا الزر لتأسيس رحلة جديدة في أي وقت.", selector: "#fab-add-trip" },
     ],
   },
-  traveler_booking_process: {
-    id: 'traveler_booking_process',
-    title: "كيفية حجز رحلة",
+  carrier_opportunities: {
+    id: 'carrier_opportunities',
+    title: "جولة في سوق الطلبات",
+    audience: "carrier",
+    steps: [
+      { text: "من هنا يمكنك فلترة الطلبات لتظهر فقط تلك التي تطابق خط سيرك المفضل.", selector: "#filter-switch" },
+      { text: "هذه هي سعة مركبتك المسجلة، الطلبات التي تتجاوز هذه السعة ستُفلتر تلقائياً.", selector: "#carrier-capacity-display" },
+      { text: "هذه بطاقة طلب من مسافر. تحتوي على كل تفاصيل الرحلة المطلوبة.", selector: ".request-card-item:first-child" },
+      { text: "عندما تكون مستعداً، اضغط هنا لتقديم عرضك المالي لهذا الطلب.", selector: ".request-card-item:first-child .offer-button" },
+    ],
+  },
+  traveler_dashboard: {
+    id: 'traveler_dashboard',
+    title: "جولة في لوحة التحكم",
     audience: "traveler",
     steps: [
-      { text: "من لوحة التحكم، يمكنك البحث عن رحلتك بتحديد نقطة الانطلاق والوصول والتاريخ." },
-      { text: "استعرض الرحلات المتاحة واختر العرض الذي يناسبك من أحد الناقلين." },
-      { text: "بعد اختيار الرحلة، اضغط على 'حجز الآن' وأدخل تفاصيل الركاب." },
-      { text: "سيتم إرسال طلبك للناقل، وعندما يوافق، سيصلك إشعار لدفع العربون وتأكيد الحجز." },
+      { text: "هذه هي لوحة البحث الرئيسية. ابدأ بتحديد وجهتك للبحث عن رحلات.", selector: "#search-card" },
+      { text: "يمكنك البحث عن رحلات جميع الناقلين، أو تحديد ناقل معين من هنا.", selector: "#search-mode-tabs" },
+      { text: "إذا لم تجد رحلة مناسبة، يمكنك دائماً إرسال طلب إلى السوق ليراه جميع الناقلين.", selector: "#create-request-button" },
+      { text: "هنا ستظهر الرحلات المجدولة المتاحة التي تطابق بحثك.", selector: "#trip-results-accordion" },
     ],
   },
   payment_process: {
@@ -49,11 +58,11 @@ export const knowledgeBase: Record<string, Guide> = {
     title: "شرح عملية الدفع",
     audience: "traveler",
     steps: [
-        { text: "عندما يوافق الناقل على طلب حجزك، ستنتقل حالة الحجز إلى 'بانتظار دفع العربون'." },
-        { text: "ستظهر لك نافذة تحتوي على التفاصيل المالية وتعليمات الدفع الخاصة بالناقل (مثل رقم محفظة إلكترونية)." },
-        { text: "قم بتحويل مبلغ العربون المحدد مباشرة إلى الناقل باستخدام المعلومات المتوفرة." },
-        { text: "بعد التحويل، اضغط على زر 'تم التحويل، أكّد الحجز' ليتم حجز مقاعدك نهائياً." },
-        { text: "تذكر: المنصة وسيط، والتحويل المالي مسؤوليتك المباشرة مع الناقل." },
+        { text: "عندما يوافق الناقل على طلب حجزك، ستنتقل حالة الحجز إلى 'بانتظار دفع العربون'.", selector: ".pending-payment-card" },
+        { text: "ستظهر لك نافذة تحتوي على التفاصيل المالية وتعليمات الدفع الخاصة بالناقل (مثل رقم محفظة إلكترونية).", selector: ".pending-payment-card" },
+        { text: "قم بتحويل مبلغ العربون المحدد مباشرة إلى الناقل باستخدام المعلومات المتوفرة.", selector: "#payment-instructions-display" },
+        { text: "بعد التحويل، اضغط على زر 'تم التحويل، أكّد الحجز' ليتم حجز مقاعدك نهائياً.", selector: "#confirm-payment-button" },
+        { text: "تذكر: المنصة وسيط، والتحويل المالي مسؤوليتك المباشرة مع الناقل.", selector: ".important-notice" },
     ]
   },
   admin_dashboard: {
@@ -61,10 +70,11 @@ export const knowledgeBase: Record<string, Guide> = {
     title: 'مرحباً بك في لوحة تحكم المدير',
     audience: 'admin',
     steps: [
-        { text: "هذه هي لوحة التحكم الرئيسية، حيث يمكنك الحصول على نظرة شاملة على عمليات النظام." },
-        { text: "البطاقات في الأعلى تعرض لك إحصائيات سريعة حول أعداد المستخدمين والرحلات." },
-        { text: "في الأسفل، يمكنك رؤية آخر الرحلات المسجلة وآخر المستخدمين الذين انضموا للنظام." },
-        { text: "استخدم القائمة الجانبية للتنقل بين شاشات الإدارة المختلفة." },
+        { text: "هذه هي لوحة التحكم الرئيسية، حيث يمكنك الحصول على نظرة شاملة على عمليات النظام.", selector: "h1" },
+        { text: "البطاقات في الأعلى تعرض لك إحصائيات سريعة حول أعداد المستخدمين والرحلات.", selector: "#admin-stats-cards" },
+        { text: "في الأسفل، يمكنك رؤية آخر الرحلات المسجلة.", selector: "#recent-trips-card" },
+        { text: "وهنا آخر المستخدمين الذين انضموا للنظام.", selector: "#recent-users-card" },
+        { text: "استخدم القائمة الجانبية للتنقل بين شاشات الإدارة المختلفة.", selector: "aside nav" },
     ]
   },
   admin_users: {
@@ -72,9 +82,9 @@ export const knowledgeBase: Record<string, Guide> = {
     title: 'إدارة المستخدمين',
     audience: 'admin',
     steps: [
-        { text: "من هذه الشاشة يمكنك عرض جميع المستخدمين في النظام، سواء كانوا مسافرين أو ناقلين." },
-        { text: "يمكنك البحث عن مستخدم معين أو فلترة القائمة بناءً على الدور أو الحالة." },
-        { text: "من قائمة الإجراءات، ستتمكن قريباً من تفعيل أو تجميد حسابات المستخدمين." },
+        { text: "من هذه الشاشة يمكنك عرض جميع المستخدمين في النظام، سواء كانوا مسافرين أو ناقلين.", selector: "#users-table" },
+        { text: "يمكنك البحث عن مستخدم معين أو فلترة القائمة بناءً على الدور أو الحالة.", selector: "#users-table thead" },
+        { text: "من قائمة الإجراءات، ستتمكن قريباً من تفعيل أو تجميد حسابات المستخدمين.", selector: ".user-actions-menu:first" },
     ]
   },
 };
