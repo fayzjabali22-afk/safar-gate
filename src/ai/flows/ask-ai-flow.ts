@@ -53,7 +53,6 @@ const askAiFlow = ai.defineFlow(
     
     const { text } = await ai.generate({
         prompt: textGenerationPrompt,
-        // REMOVED: The incorrect model override was here.
         // The flow will now use the default model from genkit.ts.
     });
     
