@@ -22,8 +22,8 @@
     --muted: 30 8% 12%; /* Slightly lighter black */
     --muted-foreground: 46 36% 61%; /* GOLDEN */
 
-    --accent: 46 36% 51%; /* Darker gold for hover */
-    --accent-foreground: 30 8% 10%; /* Darker for contrast on gold */
+    --accent: 338 50% 26%; /* #632139 */
+    --accent-foreground: 210 40% 98%; /* White text on dark accent */
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
@@ -62,8 +62,8 @@
     --muted: 30 8% 12%; /* Slightly lighter black */
     --muted-foreground: 46 36% 61%; /* GOLDEN */
 
-    --accent: 46 36% 51%; /* Darker gold for hover */
-    --accent-foreground: 30 8% 10%; /* Darker for contrast on gold */
+    --accent: 338 50% 26%; /* #632139 */
+    --accent-foreground: 210 40% 98%; /* White text on dark accent */
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
