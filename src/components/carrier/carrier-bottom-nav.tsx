@@ -28,7 +28,7 @@ export function CarrierBottomNav({ onAddTripClick, navLinks }: CarrierBottomNavP
   const middleIndex = Math.floor(navLinks.length / 2);
   navLinks.forEach((link, index) => {
       if (index === middleIndex) {
-          // The FAB is removed, so we add a simple spacer or nothing
+          // Add placeholder for the FAB
           displayItems.push(null); 
       }
       displayItems.push(link);
@@ -43,8 +43,22 @@ export function CarrierBottomNav({ onAddTripClick, navLinks }: CarrierBottomNavP
     <div className="carrier-bottom-nav">
       <div className="relative h-full">
 
-        <nav className="grid grid-cols-4 h-full items-center px-2">
-          {navLinks.map((item, index) => {
+        <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-10">
+          <Button 
+            size="icon" 
+            className="h-16 w-16 rounded-full bg-turquoise text-black shadow-lg border-4 border-card"
+            onClick={onAddTripClick}
+          >
+            <PlusCircle className="h-8 w-8" />
+          </Button>
+        </div>
+
+        <nav className="grid grid-cols-5 h-full items-center px-2">
+          {displayItems.map((item, index) => {
+            if (item === null) {
+              return <div key={`fab-placeholder-${index}`} className="flex justify-center items-center h-full"></div>;
+            }
+
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             const Icon = item.icon;
 

@@ -151,7 +151,16 @@ export default function CarrierLayout({
         </header>
 
         <div className="grid h-full flex-1 grid-cols-1 md:grid-cols-[240px_1fr]">
-            <aside className="hidden h-full border-l bg-card p-4 overflow-y-auto md:block">
+            <aside className="hidden h-full border-l bg-card p-4 overflow-y-auto md:block space-y-4">
+                
+                <Button
+                    size="lg"
+                    className="w-full bg-turquoise text-black font-bold hover:bg-turquoise/80"
+                    onClick={() => setIsAddTripDialogOpen(true)}
+                >
+                    <PlusCircle className="ml-2 h-5 w-5" />
+                    تأسيس رحلة جديدة
+                </Button>
                 
                 <nav className="flex flex-col gap-1">
                     {sidebarNavLinks.map(link => {
