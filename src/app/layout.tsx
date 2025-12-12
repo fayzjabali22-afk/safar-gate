@@ -4,23 +4,14 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import InstallPrompt from '@/components/install-prompt';
-import { useEffect } from 'react';
 import { GuideTrigger } from '@/components/ai/guide-trigger';
+import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then((registration) => console.log('Service Worker registered:', registration.scope))
-        .catch((error) => console.error('Service Worker registration failed:', error));
-    }
-  }, []);
-
   return (
     <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
       <head>
@@ -40,6 +31,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
+          <ServiceWorkerRegistrar />
           {children}
           <InstallPrompt />
           <GuideTrigger />
