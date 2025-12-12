@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -13,8 +14,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Send, Bot, User } from 'lucide-react';
+import { Loader2, Send, Bot, User, Volume2, Pause } from 'lucide-react';
 import { askAi } from '@/ai/flows/ask-ai-flow';
+import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 
@@ -37,15 +39,34 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
   const pathname = usePathname();
   const { toast } = useToast();
   
+  // States for audio playback
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isSpeakingId, setIsSpeakingId] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  // Initialize Audio element
   useEffect(() => {
-      // Scroll to bottom when messages change
-      if (scrollAreaRef.current) {
-        scrollAreaRef.current.scrollTo({
-            top: scrollAreaRef.current.scrollHeight,
-            behavior: 'smooth'
-        });
-      }
-  }, [messages])
+    audioRef.current = new Audio();
+    const handleAudioEnd = () => {
+        setIsPlaying(false);
+        setIsSpeakingId(null);
+    };
+    audioRef.current.addEventListener('ended', handleAudioEnd);
+
+    return () => {
+      audioRef.current?.removeEventListener('ended', handleAudioEnd);
+    };
+  }, []);
+
+  useEffect(() => {
+    // Scroll to bottom when messages change
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTo({
+        top: scrollAreaRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  }, [messages]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,8 +105,56 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
       setMessages([]);
       setInput('');
       setIsLoading(false);
+      setIsSpeakingId(null);
+      setIsPlaying(false);
+      audioRef.current?.pause();
     }
   }, [isOpen]);
+
+  const handlePlayAudio = async (message: Message) => {
+    if (!message.text) return;
+    
+    // If another audio is playing, stop it
+    if (audioRef.current?.src && isSpeakingId !== message.id) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+    }
+
+    // If the current audio is playing, pause it
+    if (isPlaying && isSpeakingId === message.id) {
+        audioRef.current?.pause();
+        setIsPlaying(false);
+        return;
+    }
+    
+    // If paused, resume
+    if (!isPlaying && isSpeakingId === message.id && audioRef.current?.src) {
+        audioRef.current.play();
+        setIsPlaying(true);
+        return;
+    }
+
+    // Otherwise, fetch and play new audio
+    setIsSpeakingId(message.id);
+    setIsPlaying(false); // We are in loading state now
+
+    try {
+        const { audioDataUri } = await textToSpeech({ text: message.text });
+        if (audioRef.current) {
+            audioRef.current.src = audioDataUri;
+            audioRef.current.play();
+            setIsPlaying(true);
+        }
+    } catch (error) {
+        toast({
+            variant: "destructive",
+            title: "فشل توليد الصوت",
+            description: "حدث خطأ أثناء توليد الصوت. قد تكون تجاوزت الحد المسموح به."
+        });
+        setIsSpeakingId(null);
+    }
+  };
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -110,7 +179,24 @@ export function AskAiDialog({ isOpen, onOpenChange }: AskAiDialogProps) {
                   </Avatar>
                 )}
                 <div className={`rounded-lg px-4 py-2 max-w-[80%] ${message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-background'}`}>
-                  <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                  <div className="flex items-center gap-2">
+                      <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                      {message.role === 'assistant' && (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 shrink-0"
+                            onClick={() => handlePlayAudio(message)}
+                            disabled={isSpeakingId !== null && isSpeakingId !== message.id}
+                        >
+                            {isSpeakingId === message.id ? (
+                                isPlaying ? <Pause className="h-4 w-4"/> : <Loader2 className="h-4 w-4 animate-spin"/>
+                            ) : (
+                                <Volume2 className="h-4 w-4" />
+                            )}
+                        </Button>
+                      )}
+                  </div>
                 </div>
                  {message.role === 'user' && (
                   <Avatar className="h-8 w-8">

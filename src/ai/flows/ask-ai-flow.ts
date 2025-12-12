@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI flow to answer user questions with text.
@@ -9,7 +10,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import wav from 'wav';
 
 // --- Input and Output Schemas ---
 const AskAiInputSchema = z.object({
@@ -37,7 +37,6 @@ const askAiFlow = ai.defineFlow(
     outputSchema: AskAiOutputSchema,
   },
   async (input) => {
-    // 1. Generate the text answer
     const textGenerationPrompt = `You are a helpful assistant for the Safar Gate app. Answer the user's question concisely and clearly in Arabic.
     User question: "${input.question}"
     Context: The user is on the "${input.context || 'general'}" page.`;
@@ -52,7 +51,6 @@ const askAiFlow = ai.defineFlow(
       throw new Error('Failed to generate a text answer from the AI model.');
     }
 
-    // 2. Return the text answer
     return {
       answerText: answerText,
     };
