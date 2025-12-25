@@ -1,10 +1,8 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { MyTripsList } from '@/components/carrier/my-trips-list';
-import { Booking, Trip } from '@/lib/data';
+import { Trip, Booking } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Inbox, Hourglass, Briefcase, Route } from 'lucide-react';
-import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 
@@ -32,36 +30,10 @@ export default function CarrierTripsPage() {
         );
     }, [firestore, user]);
 
-    const pendingBookingsQuery = useMemo(() => {
-        if (!firestore || !user) return null;
-        return query(
-            collection(firestore, 'bookings'),
-            where('carrierId', '==', user.uid),
-            where('status', 'in', ['Pending-Carrier-Confirmation', 'Pending-Payment'])
-        );
-    }, [firestore, user]);
     
     const { data: activeTrips, isLoading: isLoadingTrips } = useCollection<Trip>(activeTripsQuery);
-    const { data: pendingBookingsData, isLoading: isLoadingPending } = useCollection<Booking>(pendingBookingsQuery);
     
-    const bookingsByTripId = useMemo(() => {
-        if (!pendingBookingsData) return new Map<string, Booking[]>();
-        // Only include bookings that need carrier action
-        return pendingBookingsData.filter(b => b.status === 'Pending-Carrier-Confirmation').reduce((acc, booking) => {
-            if (!acc.has(booking.tripId)) {
-                acc.set(booking.tripId, []);
-            }
-            acc.get(booking.tripId)!.push(booking);
-            return acc;
-        }, new Map<string, Booking[]>());
-    }, [pendingBookingsData]);
-
-    const bookingsAwaitingPayment = useMemo(() => {
-        if (!pendingBookingsData) return [];
-        return pendingBookingsData.filter(b => b.status === 'Pending-Payment');
-    }, [pendingBookingsData]);
-
-    const isLoading = isLoadingTrips || isLoadingPending;
+    const isLoading = isLoadingTrips;
 
     if (isLoading) {
         return <LoadingState />;
@@ -70,37 +42,17 @@ export default function CarrierTripsPage() {
     return (
         <div className="space-y-8 w-full">
             <header>
-                <h1 className="text-xl md:text-2xl font-bold">إدارة الرحلات والحجوزات</h1>
+                <h1 className="text-xl md:text-2xl font-bold">إدارة الرحلات المجدولة</h1>
                 <p className="text-muted-foreground text-sm md:text-base">
-                   أدرْ رحلاتك النشطة، وقم بتأكيد أو رفض طلبات الحجز الجديدة في مكان واحد.
+                   أدرْ رحلاتك النشطة، وعدّل تفاصيلها، وتابع المسافرين المؤكدين فيها.
                 </p>
             </header>
             
             <main className="space-y-8">
-                {bookingsAwaitingPayment.length > 0 && (
-                    <div>
-                        <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-orange-500">
-                            <Hourglass className="h-5 w-5" />
-                            حجوزات بانتظار دفع العربون
-                        </h2>
-                        <div className="space-y-4">
-                            {bookingsAwaitingPayment.map(booking => (
-                                <BookingActionCard key={booking.id} booking={booking} />
-                            ))}
-                        </div>
-                    </div>
-                )}
-                
-                <div>
-                     <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                        <Route className="h-5 w-5 text-muted-foreground" />
-                        رحلاتي النشطة وطلباتها
-                    </h2>
-                    <MyTripsList 
-                        trips={activeTrips || []}
-                        pendingBookingsMap={bookingsByTripId}
-                    />
-                </div>
+                <MyTripsList 
+                    trips={activeTrips || []}
+                    pendingBookingsMap={new Map()}
+                />
             </main>
         </div>
     );

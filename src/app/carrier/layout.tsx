@@ -65,7 +65,7 @@ export default function CarrierLayout({
         collection(firestore, 'trips'),
         where('requestType', '==', 'Direct'),
         where('targetCarrierId', '==', user.uid),
-        where('status', 'in', ['Awaiting-Offers', 'Pending-Carrier-Confirmation'])
+        where('status', '==', 'Awaiting-Offers')
     );
   }, [firestore, user]);
 
@@ -79,7 +79,7 @@ export default function CarrierLayout({
   const sidebarNavLinks = useMemo(() => [
     { href: '/carrier', label: 'لوحة القيادة', icon: LayoutDashboard, exact: true, count: 0 },
     { href: '/carrier/opportunities', label: 'سوق الطلبات', icon: Search, exact: false, count: opportunitiesCount },
-    { href: '/carrier/bookings', label: 'طلبات الحجز', icon: List, exact: false, count: bookingRequestsCount },
+    { href: '/carrier/bookings', label: 'صندوق الطلبات', icon: List, exact: false, count: bookingRequestsCount },
     { href: '/carrier/trips', label: 'رحلاتي المجدولة', icon: Route, exact: false, count: 0 },
     { href: '/carrier/archive', label: 'الأرشيف', icon: Archive, exact: false, count: 0 },
     { href: '/carrier/conditions', label: 'الشروط الدائمة', icon: ListChecks, exact: false, count: 0 },

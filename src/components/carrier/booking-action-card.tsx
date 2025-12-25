@@ -14,6 +14,7 @@ import { logEvent } from '@/lib/analytics';
 import { Separator } from '../ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ChatDialog } from '@/components/chat/chat-dialog';
+import { format } from 'date-fns';
 
 
 const cities: { [key: string]: string } = {
@@ -64,14 +65,24 @@ function TripInfo({ tripId }: { tripId: string }) {
     const tripRef = firestore ? doc(firestore, 'trips', tripId) : null;
     const { data: trip, isLoading } = useDoc<Trip>(tripRef);
     
-    if (isLoading) return <Skeleton className="h-4 w-48 mt-1" />;
+    if (isLoading) return <Skeleton className="h-8 w-full mt-1" />;
 
     if (!trip) return <div className="text-red-500 text-sm">تفاصيل الرحلة غير متاحة</div>;
+    
+    const departureDate = trip.departureDate ? new Date(trip.departureDate) : null;
 
     return (
-         <CardDescription>
-            رحلة: {getCityName(trip.origin)} <ArrowRight className="inline h-3 w-3" /> {getCityName(trip.destination)}
-        </CardDescription>
+        <div className="space-y-1">
+            <CardDescription>
+                رحلة: {getCityName(trip.origin)} <ArrowRight className="inline h-3 w-3" /> {getCityName(trip.destination)}
+            </CardDescription>
+             {departureDate && (
+                 <p className="text-xs text-muted-foreground font-semibold flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    {format(departureDate, 'd MMMM yyyy, h:mm a')}
+                 </p>
+             )}
+        </div>
     );
 }
 

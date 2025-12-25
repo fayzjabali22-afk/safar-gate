@@ -13,9 +13,12 @@ export default function CarrierDashboardPage() {
 
   return (
     <div className="w-full space-y-4 md:space-y-6">
-      {/* Header is now empty */}
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-        
+      
+      <header>
+        <h1 className="text-xl md:text-2xl font-bold">لوحة القيادة</h1>
+        <p className="text-muted-foreground text-sm md:text-base">
+          تابع ملخص أدائك وإحصائياتك الرئيسية من هنا.
+        </p>
       </header>
 
       {/* Main Content */}

@@ -1,11 +1,14 @@
 'use client';
 import { useMemo } from 'react';
-import { type Booking, type Trip } from '@/lib/data';import { BookingActionCard } from '@/components/carrier/booking-action-card';
+import { type Booking, type Trip, type TransferRequest } from '@/lib/data';
+import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { DirectRequestActionCard } from '@/components/carrier/direct-request-action-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Hourglass, Inbox, History } from 'lucide-react';
+import { TransferRequestCard } from '@/components/carrier/transfer-request-card';
+
 
 export default function CarrierBookingsPage() {
     const { user } = useUser();
@@ -28,9 +31,20 @@ export default function CarrierBookingsPage() {
             collection(firestore, 'trips'),
             where('requestType', '==', 'Direct'),
             where('targetCarrierId', '==', user.uid),
-            where('status', 'in', ['Awaiting-Offers', 'Pending-Carrier-Confirmation'])
+            where('status', '==', 'Awaiting-Offers') // Only show those not yet actioned
         );
     }, [firestore, user]);
+    
+    // Query for transfer requests from other carriers
+    const transferRequestsQuery = useMemo(() => {
+        if (!firestore || !user) return null;
+        return query(
+            collection(firestore, 'transferRequests'),
+            where('toCarrierId', '==', user.uid),
+            where('status', '==', 'pending')
+        );
+    }, [firestore, user]);
+
 
     // Query for historical bookings (already actioned)
     const historicalBookingsQuery = useMemo(() => {
@@ -44,21 +58,23 @@ export default function CarrierBookingsPage() {
 
     const { data: bookingRequestsData, isLoading: isLoadingBookingRequests } = useCollection<Booking>(bookingRequestsQuery);
     const { data: directTripRequestsData, isLoading: isLoadingDirectRequests } = useCollection<Trip>(directTripRequestsQuery);
+    const { data: transferRequestsData, isLoading: isLoadingTransferRequests } = useCollection<TransferRequest>(transferRequestsQuery);
     const { data: historicalBookingsData, isLoading: isLoadingHistory } = useCollection<Booking>(historicalBookingsQuery);
     
     // Sort all incoming new requests by date
     const allNewRequests = useMemo(() => {
         const combined = [
-            ...(bookingRequestsData || []).map(item => ({ ...item, type: 'booking' })),
-            ...(directTripRequestsData || []).map(item => ({ ...item, type: 'direct' }))
+            ...(bookingRequestsData || []).map(item => ({ ...item, type: 'booking', sortDate: item.createdAt })),
+            ...(directTripRequestsData || []).map(item => ({ ...item, type: 'direct', sortDate: item.createdAt })),
+            ...(transferRequestsData || []).map(item => ({ ...item, type: 'transfer', sortDate: item.createdAt }))
         ];
         
         return combined.sort((a, b) => {
-             const dateA = a.createdAt?.seconds ? new Date(a.createdAt.seconds * 1000) : new Date(0);
-             const dateB = b.createdAt?.seconds ? new Date(b.createdAt.seconds * 1000) : new Date(0);
+             const dateA = a.sortDate?.seconds ? new Date(a.sortDate.seconds * 1000) : new Date(0);
+             const dateB = b.sortDate?.seconds ? new Date(b.sortDate.seconds * 1000) : new Date(0);
              return dateB.getTime() - dateA.getTime();
         });
-    }, [bookingRequestsData, directTripRequestsData]);
+    }, [bookingRequestsData, directTripRequestsData, transferRequestsData]);
 
     const historicalBookings = useMemo(() => {
         if (!historicalBookingsData) return [];
@@ -70,7 +86,7 @@ export default function CarrierBookingsPage() {
     }, [historicalBookingsData]);
 
 
-    const isLoading = isLoadingBookingRequests || isLoadingDirectRequests || isLoadingHistory;
+    const isLoading = isLoadingBookingRequests || isLoadingDirectRequests || isLoadingHistory || isLoadingTransferRequests;
 
     if (isLoading) {
         return (
@@ -97,28 +113,35 @@ export default function CarrierBookingsPage() {
                 </h2>
                 {allNewRequests && allNewRequests.length > 0 ? (
                     <div className="space-y-4">
-                        {allNewRequests.map(item => 
-                            item.type === 'booking' ? (
-                                <BookingActionCard 
-                                    key={item.id} 
-                                    booking={item as Booking} 
-                                />
-                            ) : (
-                                <DirectRequestActionCard 
+                        {allNewRequests.map(item => {
+                            if (item.type === 'booking') {
+                                return <BookingActionCard key={item.id} booking={item as Booking} />;
+                            }
+                            if (item.type === 'direct') {
+                                return <DirectRequestActionCard 
                                     key={item.id} 
                                     tripRequest={item as Trip}
                                     onApprove={() => Promise.resolve(false)} // Placeholder, logic is in opportunities page
                                     onReject={() => Promise.resolve(false)} // Placeholder
-                                />
-                            )
-                        )}
+                                />;
+                            }
+                            if (item.type === 'transfer') {
+                                return <TransferRequestCard
+                                  key={item.id}
+                                  request={item as TransferRequest}
+                                  onAccept={() => Promise.resolve()} // Placeholder
+                                  onReject={() => Promise.resolve()} // Placeholder
+                                />;
+                            }
+                            return null;
+                        })}
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center text-center py-12 border-2 border-dashed rounded-lg bg-card/50">
                         <Inbox className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-                        <h3 className="text-lg font-bold">لا توجد طلبات موجهة جديدة</h3>
+                        <h3 className="text-lg font-bold">لا توجد طلبات جديدة في صندوق الوارد</h3>
                         <p className="text-muted-foreground mt-2 max-w-sm text-sm">
-                            سيتم عرض طلبات الحجز المباشرة أو على رحلاتك المجدولة هنا فور وصولها.
+                            سيتم عرض طلبات الحجز، الطلبات المباشرة، وطلبات نقل الركاب هنا فور وصولها.
                         </p>
                     </div>
                 )}

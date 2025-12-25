@@ -6,9 +6,9 @@ export default function CarrierBookingsLayout({ children }: { children: ReactNod
     return (
         <div className="space-y-4 w-full">
             <header>
-                <h1 className="text-xl md:text-2xl font-bold">طلبات الحجز الموجهة</h1>
+                <h1 className="text-xl md:text-2xl font-bold">صندوق الطلبات الواردة</h1>
                 <p className="text-muted-foreground text-sm md:text-base">
-                    إدارة جميع الطلبات الموجهة إليك، سواء كانت طلبات لرحلات جديدة أو حجوزات على رحلاتك القائمة.
+                    إدارة جميع الطلبات الجديدة في مكان واحد: طلبات الحجز، الطلبات المباشرة، وطلبات نقل الركاب.
                 </p>
             </header>
             <main>
