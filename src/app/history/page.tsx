@@ -120,6 +120,7 @@ export default function HistoryPage() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [selectedChatTitle, setSelectedChatTitle] = useState('');
+  const [selectedChatOtherPartyId, setSelectedChatOtherPartyId] = useState<string | undefined>(undefined);
 
 
   // State for payment flow
@@ -219,9 +220,10 @@ export default function HistoryPage() {
         setIsCancellationDialogOpen(true);
     };
     
-    const handleOpenChatDialog = (chatId: string, title: string) => {
-      setSelectedChatId(chatId);
+    const handleOpenChatDialog = (bookingId: string, title: string, otherPartyId?: string) => {
+      setSelectedChatId(bookingId);
       setSelectedChatTitle(title);
+      setSelectedChatOtherPartyId(otherPartyId);
       setIsChatOpen(true);
     }
 
@@ -294,7 +296,7 @@ export default function HistoryPage() {
             });
 
             // 3. Notify carrier
-            const notificationRef = doc(collection(firestore, 'notifications'));
+            const notificationRef = doc(collection(firestore, 'users', trip.carrierId!, 'notifications'));
             batch.set(notificationRef, {
                 id: notificationRef.id,
                 userId: trip.carrierId,
@@ -334,7 +336,7 @@ export default function HistoryPage() {
   const renderContent = () => {
     // Priority 1: Show the confirmed/completed ticket ("the masterpiece") exclusively if it exists.
     if (confirmedBooking && confirmedTrip) {
-        return <HeroTicket key={confirmedBooking.id} trip={confirmedTrip} booking={confirmedBooking} onRateTrip={handleOpenRatingDialog} onCancelBooking={handleOpenCancellationDialog} onMessageCarrier={() => handleOpenChatDialog(confirmedTrip.id, `رحلة ${getCityName(confirmedTrip.origin)}`)} />;
+        return <HeroTicket key={confirmedBooking.id} trip={confirmedTrip} booking={confirmedBooking} onRateTrip={handleOpenRatingDialog} onCancelBooking={handleOpenCancellationDialog} onMessageCarrier={() => handleOpenChatDialog(confirmedBooking.id, `رحلة مع ${confirmedTrip.carrierName}`, confirmedTrip.carrierId)} />;
     }
     
     // Priority 2: Show the offer decision room if a request has been clicked.
@@ -417,7 +419,9 @@ export default function HistoryPage() {
         <ChatDialog 
             isOpen={isChatOpen}
             onOpenChange={setIsChatOpen}
-            trip={confirmedTrip} // Pass trip for group chat
+            bookingId={selectedChatId}
+            otherPartyName={selectedChatTitle}
+            otherPartyId={selectedChatOtherPartyId}
         />
         {tripForPayment && selectedBookingForPayment && (
             <BookingPaymentDialog
@@ -563,7 +567,7 @@ const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarri
                 {!isTripCompleted && (
                     <Button variant="outline" onClick={onMessageCarrier}>
                         <MessageSquare className="ml-2 h-4 w-4" />
-                        دردشة الرحلة الجماعية
+                        {isTripCompleted ? 'عرض الدردشة' : 'دردشة الرحلة'}
                     </Button>
                 )}
 

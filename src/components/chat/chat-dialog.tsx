@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useUser, useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useDoc } from '@/firebase';
 import { collection, query, orderBy, serverTimestamp, doc, setDoc } from 'firebase/firestore';
-import type { Message, Trip, Booking } from '@/lib/data';
+import type { Message, Trip, Booking, UserProfile } from '@/lib/data';
 import { MessageList } from './message-list';
 import { Loader2, Send, Sparkles, PowerOff, AlertTriangle, X } from 'lucide-react';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -29,9 +29,10 @@ interface ChatDialogProps {
   trip?: Trip | null;
   bookingId?: string | null; 
   otherPartyName?: string;
+  otherPartyId?: string;
 }
 
-export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyName }: ChatDialogProps) {
+export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyName, otherPartyId }: ChatDialogProps) {
   const { user } = useUser();
   const { profile } = useUserProfile();
   const firestore = useFirestore();
@@ -68,6 +69,27 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
       setSuggestedReplies([]);
     }
   }, [isOpen, messages]);
+  
+  useEffect(() => {
+    // Automatically create the chat document if it doesn't exist for 1-on-1 chats
+    const ensureChatExists = async () => {
+        if (firestore && user && !isGroupChat && bookingId && otherPartyId && !(chatDoc as any)?.id) {
+            const chatDocRef = doc(firestore, 'chats', bookingId);
+            const chatData = {
+                id: bookingId,
+                isGroupChat: false,
+                participants: [user.uid, otherPartyId],
+                unreadCounts: { [user.uid]: 0, [otherPartyId]: 0 },
+                isClosed: false,
+            };
+            await setDoc(chatDocRef, chatData, { merge: true });
+        }
+    };
+    if (isOpen) {
+        ensureChatExists();
+    }
+  }, [isOpen, firestore, user, isGroupChat, bookingId, otherPartyId, chatDoc]);
+
 
   const handleSendMessage = async (content?: string) => {
     const messageContent = content || newMessage;
@@ -85,27 +107,13 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     
     addDocumentNonBlocking(messagesCollection, messageData);
     
-    let participants: string[] = [];
-    if (trip) {
-        // This is a simplified participant list for group chat
-        participants = trip.bookingIds || [];
-        participants.push(trip.carrierId || '');
-    } else if (bookingId) {
-        // This assumes we can get booking details if needed, but for now we simplify
-        // In a real app, you'd fetch the booking to get userId and carrierId
-        participants = []; // Needs a better way to get participants for 1-on-1
-    }
-
-
-    const chatData = {
-        id: chatId,
-        isGroupChat,
+    // Update last message details on the chat document
+    const chatUpdateData = {
         lastMessage: messageContent,
         lastMessageSenderId: user.uid,
         lastMessageTimestamp: serverTimestamp(),
-        participants,
     };
-    setDoc(chatDocRef, chatData, { merge: true });
+    updateDocumentNonBlocking(chatDocRef, chatUpdateData);
 
     setNewMessage('');
     setSuggestedReplies([]);

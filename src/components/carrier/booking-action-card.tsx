@@ -221,28 +221,36 @@ export function BookingActionCard({ booking }: { booking: Booking }) {
                     </div>
                 </div>
             </CardContent>
-            {isPending && (
+            {(isPending || isConfirmed) && (
                 <CardFooter className="flex flex-col gap-2 bg-muted/30 p-2">
-                    <div className='flex gap-2 w-full'>
-                        <Button 
-                            className="w-full bg-green-600 hover:bg-green-700 text-white" 
-                            onClick={() => handleBookingAction('confirm')}
-                            disabled={isProcessing || isLoadingTrip || !hasSufficientSeats}
-                        >
-                            {isProcessing ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Check className="ml-2 h-4 w-4" />}
-                            الموافقة وإرسال طلب الدفع
+                    {isPending && (
+                        <div className='flex gap-2 w-full'>
+                            <Button 
+                                className="w-full bg-green-600 hover:bg-green-700 text-white" 
+                                onClick={() => handleBookingAction('confirm')}
+                                disabled={isProcessing || isLoadingTrip || !hasSufficientSeats}
+                            >
+                                {isProcessing ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Check className="ml-2 h-4 w-4" />}
+                                الموافقة وإرسال طلب الدفع
+                            </Button>
+                            <Button 
+                                variant="destructive" 
+                                className="w-full"
+                                onClick={() => handleBookingAction('reject')}
+                                disabled={isProcessing || isLoadingTrip}
+                            >
+                                 {isProcessing ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <X className="ml-2 h-4 w-4" />}
+                                رفض
+                            </Button>
+                        </div>
+                    )}
+                     {isConfirmed && (
+                        <Button variant="outline" className="w-full" onClick={handleOpenChatDialog}>
+                            <MessageSquare className="ml-2 h-4 w-4" />
+                            مراسلة المسافر
                         </Button>
-                        <Button 
-                            variant="destructive" 
-                            className="w-full"
-                            onClick={() => handleBookingAction('reject')}
-                            disabled={isProcessing || isLoadingTrip}
-                        >
-                             {isProcessing ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <X className="ml-2 h-4 w-4" />}
-                            رفض
-                        </Button>
-                    </div>
-                    {trip && !hasSufficientSeats && (
+                    )}
+                    {trip && !hasSufficientSeats && isPending && (
                         <div className='flex items-center gap-2 text-xs font-bold text-destructive bg-destructive/10 border border-destructive/20 p-2 rounded-md w-full'>
                             <AlertCircle className="h-4 w-4" />
                             <span>عذراً، السعة المتبقية ({trip.availableSeats || 0}) لا تكفي لهذا الطلب.</span>
@@ -250,21 +258,14 @@ export function BookingActionCard({ booking }: { booking: Booking }) {
                     )}
                 </CardFooter>
             )}
-             {isConfirmed && (
-                <CardFooter className="bg-muted/30 p-2">
-                    <Button variant="outline" className="w-full" onClick={handleOpenChatDialog}>
-                        <MessageSquare className="ml-2 h-4 w-4" />
-                        مراسلة المسافر
-                    </Button>
-                </CardFooter>
-            )}
         </Card>
-        {isConfirmed && travelerProfile && (
+        {travelerProfile && (
             <ChatDialog 
                 isOpen={isChatOpen}
                 onOpenChange={setIsChatOpen}
                 bookingId={booking.id}
                 otherPartyName={`${travelerProfile.firstName} ${travelerProfile.lastName}`}
+                otherPartyId={travelerProfile.id}
             />
         )}
         </>
