@@ -2,24 +2,24 @@ import type { Metadata, Viewport } from "next";
 import './globals.css';
 import AppProviders from '@/components/layout/app-providers';
 
-// 1. تعريف إعدادات العرض (Viewport) - تم فصلها حسب معايير Next.js الحديثة
+// 1. Viewport settings - separated according to modern Next.js standards
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  userScalable: false, // يمنع التكبير ليعطي ملمس التطبيق الأصلي
-  viewportFit: "cover", // يملأ الشاشة بالكامل (بما في ذلك منطقة النوتش)
+  userScalable: false, // Prevents zooming to give a native app feel
+  viewportFit: "cover", // Fills the entire screen (including the notch area)
   themeColor: "#beae77",
 };
 
-// 2. تعريف البيانات الوصفية (Metadata) - تعمل من الخادم حصراً
+// 2. Metadata - works exclusively from the server
 export const metadata: Metadata = {
   title: "Safar Gate",
-  description: "منصة بوابة سفر لتنظيم الرحلات البرية",
+  description: "Safar Gate platform for organizing land trips",
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.ico",
-    apple: "/icons/icon-192x192.png", // أيقونة آبل
+    apple: "/icons/icon-192x192.png", // Apple icon
   },
   appleWebApp: {
     capable: true,
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     title: "Safar Gate",
   },
   formatDetection: {
-    telephone: false, // منع تحويل الأرقام لروابط تلقائياً
+    telephone: false, // Prevent automatic conversion of numbers to links
   },
 };
 
@@ -39,7 +39,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
       <head>
-        {/* روابط الخطوط تبقى هنا لأنها ثابتة */}
+        {/* Font links remain here as they are static */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -48,7 +48,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased selection:bg-accent selection:text-accent-foreground">
-        {/* استدعاء غلاف العميل الذي يحتوي على Firebase و Logic */}
+        {/* Calling the client wrapper that contains Firebase and Logic */}
         <AppProviders>
           {children}
         </AppProviders>
