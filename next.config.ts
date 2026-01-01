@@ -6,6 +6,8 @@ const pwaConfig = withPWA({
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === "development",
+  // عزل وتأمين: عدم تخزين أي بيانات تتعلق بالرادار أو الـ API الحية
+  buildExcludes: [/middleware-manifest\.json$/, /radar-.*$/, /tracking-.*$/],
 });
 
 const nextConfig: NextConfig = {

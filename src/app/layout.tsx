@@ -1,10 +1,38 @@
 'use client';
 
+import type { Metadata, Viewport } from "next";
 import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import InstallPrompt from '@/components/install-prompt';
 import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
+
+// إعدادات العرض الخاصة بالموبايل (الحل السحري لآيفون)
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false, 
+  viewportFit: "cover", 
+  themeColor: "#beae77",
+};
+
+export const metadata: Metadata = {
+  title: "Safar Gate",
+  description: "بوابة السفر الدولية",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Safar Gate",
+  },
+  formatDetection: {
+    telephone: false, 
+  },
+   icons: {
+    apple: "/icons/icon-192x192.png",
+  },
+};
 
 export default function RootLayout({
   children,
@@ -14,12 +42,6 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
       <head>
-        <title>safaryat</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-        <meta name="description" content="منصة safaryat لإدارة الرحلات والحجوزات بسهولة." />
-        <meta name="theme-color" content="#beae77" />
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
