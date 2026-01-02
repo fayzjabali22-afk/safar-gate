@@ -1,8 +1,8 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { AppLayout } from '@/components/app-layout';
 import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy, doc, updateDoc } from 'firebase/firestore';
 import type { Chat, Trip } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import { arSA } from 'date-fns/locale';
 import { MessageSquare, Users, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ChatDialog } from '@/components/chat/chat-dialog';
+import { useRouter } from 'next/navigation';
 
 const ChatListItem = ({ chat, onClick }: { chat: Chat, onClick: () => void }) => {
   const { user } = useUser();
@@ -56,37 +57,42 @@ export default function ChatsPage() {
   const firestore = useFirestore();
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const router = useRouter();
 
+  // Command 53: Strategic Alignment - The query now includes orderBy to match the intended logic and security rule.
   const chatsQuery = useMemo(() => {
     if (!firestore || !user) return null;
-    // RADICAL FIX: Remove orderBy from the query to simplify it for security rules.
-    // Sorting will be handled on the client-side.
     return query(
       collection(firestore, 'chats'),
-      where('participants', 'array-contains', user.uid)
+      where('participants', 'array-contains', user.uid),
+      orderBy('lastMessageTimestamp', 'desc')
     );
   }, [firestore, user]);
 
-  const { data: rawChats, isLoading } = useCollection<Chat>(chatsQuery);
+  const { data: chats, isLoading: isLoadingChats } = useCollection<Chat>(chatsQuery);
+  const isLoading = isUserLoading || isLoadingChats;
 
-  // Client-side sorting
-  const chats = useMemo(() => {
-    if (!rawChats) return [];
-    return [...rawChats].sort((a, b) => {
-      const dateA = a.lastMessageTimestamp?.seconds ? new Date(a.lastMessageTimestamp.seconds * 1000) : new Date(0);
-      const dateB = b.lastMessageTimestamp?.seconds ? new Date(b.lastMessageTimestamp.seconds * 1000) : new Date(0);
-      return dateB.getTime() - dateA.getTime();
-    });
-  }, [rawChats]);
-
+  // Protocol 6: Safety Redirect
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isLoading, router]);
 
   const handleChatClick = (chat: Chat) => {
+    // When a chat is opened, mark its messages as read for the current user.
+    if (firestore && user && chat.unreadCounts?.[user.uid] > 0) {
+        const chatRef = doc(firestore, 'chats', chat.id);
+        updateDoc(chatRef, {
+            [`unreadCounts.${user.uid}`]: 0
+        });
+    }
     setSelectedChat(chat);
     setIsChatOpen(true);
   };
 
   const renderContent = () => {
-    if (isLoading || isUserLoading) {
+    if (isLoading) {
       return (
         <div className="space-y-4">
           {[...Array(3)].map((_, i) => (
