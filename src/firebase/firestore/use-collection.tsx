@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -10,16 +9,13 @@ import {
   QuerySnapshot,
   CollectionReference,
 } from 'firebase/firestore';
-import { getAuth, onAuthStateChanged } from 'firebase/auth'; // استدعاء أدوات مراقبة حالة المصادقة
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /** Utility type to add an 'id' field to a given type T. */
 export type WithId<T> = T & { id: string };
 
-/**
- * Interface for the return value of the useCollection hook.
- */
 export interface UseCollectionResult<T> {
   data: WithId<T>[] | null;
   isLoading: boolean;
@@ -37,9 +33,10 @@ export interface InternalQuery extends Query<DocumentData> {
 
 /**
  * React hook to subscribe to a Firestore collection or query in real-time.
- * * SOVEREIGN UPDATE (Root Cause Fix):
- * * Now implements an "Auth Gate" ensuring no queries are executed 
- * * until the Authentication SDK has fully initialized its first state.
+ * * SOVEREIGN UPDATE (Protocol 88 & Isolation):
+ * * 1. Waits for Auth initialization.
+ * * 2. PERFORMS PRE-EMPTIVE CHECK: Blocks queries to protected paths (like 'users') 
+ * * if no user is logged in, preventing Resource Waste and Permission Errors.
  */
 export function useCollection<T = any>(
     targetRefOrQuery: CollectionReference<DocumentData> | Query<DocumentData>  | null | undefined,
@@ -51,38 +48,50 @@ export function useCollection<T = any>(
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
   
-  // State to track if Auth has finished its initial handshake
+  // Auth Settlement State
   const [isAuthSettled, setIsAuthSettled] = useState(false);
 
-  // 1. First Effect: The Auth Gate
-  // This ensures we strictly DO NOT process any queries until we know the user state.
+  // 1. Auth Gate: Ensure we know who the user is before doing anything.
   useEffect(() => {
     const auth = getAuth();
     const unsubscribe = onAuthStateChanged(auth, () => {
-        // Once this callback fires for the first time, Auth is initialized (either logged in or out)
         setIsAuthSettled(true);
-        // We only need to know it's settled once, so we can unsubscribe.
-        unsubscribe();
     });
     return () => unsubscribe();
   }, []);
 
-  // 2. Second Effect: The Data Subscription
-  // Dependent on `isAuthSettled`. If Auth isn't settled, this effect won't execute the query logic.
+  // 2. Data Subscription with Pre-emptive Protection
   useEffect(() => {
-    // GATEKEEPER: If auth hasn't settled, do nothing. Keep loading or wait.
+    // GATEKEEPER 1: Wait for Auth to settle.
     if (!isAuthSettled) {
-        setIsLoading(true);
         return; 
     }
 
     let unsubscribe: (() => void) | null = null;
+    const auth = getAuth();
 
     if (!targetRefOrQuery) {
       setData(null);
       setIsLoading(false);
       setError(null);
     } else {
+        // --- PROTOCOL 88: PRE-EMPTIVE ISOLATION ---
+        // Extract path specifically to check for security violations BEFORE they happen.
+        const rawQuery = targetRefOrQuery as InternalQuery;
+        const path = rawQuery?._query?.path?.canonicalString() || '';
+        
+        // CRITICAL CHECK: If targeting 'users' (or other strictly protected paths)
+        // and there is NO signed-in user, DO NOT EXECUTE.
+        // This prevents the "Runtime FirebaseError" at line 106 entirely.
+        if (!auth.currentUser && (path.includes('users') || path.includes('admins'))) {
+            // Treat as "No Data Available" for guests, not an error.
+            setData(null);
+            setIsLoading(false);
+            setError(null);
+            return; // ABORT EXECUTION
+        }
+        // ------------------------------------------
+
         setIsLoading(true);
         setError(null);
     
@@ -98,23 +107,21 @@ export function useCollection<T = any>(
             setIsLoading(false);
           },
           (err: FirestoreError) => {
-            const path = (targetRefOrQuery as InternalQuery)?._query?.path?.canonicalString() || '[unknown path]';
+            const errorPath = (targetRefOrQuery as InternalQuery)?._query?.path?.canonicalString() || '[unknown path]';
             
-            // Note: Now, real permission errors are real errors, because we waited for Auth.
-            // If it fails now, it means the user genuinely doesn't have access, not that we were too fast.
-            
+            // If we reach here, it's a genuine unexpected error, handled normally.
             const contextualError = new FirestorePermissionError({
               operation: 'list',
-              path: path,
+              path: errorPath,
             });
 
-            console.error(`[Firestore Error] Permission denied on: ${path}`, err);
+            // Only log real errors that passed our pre-checks
+            console.error(`[Firestore Error] Permission denied on: ${errorPath}`, err);
             
             setError(contextualError);
             setData(null);
             setIsLoading(false);
             
-            // trigger global error propagation
             errorEmitter.emit('permission-error', contextualError);
           }
         );
@@ -125,8 +132,7 @@ export function useCollection<T = any>(
           unsubscribe();
         }
     };
-  }, [targetRefOrQuery, isAuthSettled]); // Critical Dependency: isAuthSettled
+  }, [targetRefOrQuery, isAuthSettled]); 
   
   return { data, isLoading, error };
 }
-
