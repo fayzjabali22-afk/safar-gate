@@ -23,7 +23,7 @@ Avatar.displayName = AvatarPrimitive.Root.displayName
 
 const AvatarImage = React.forwardRef<
   React.ElementRef<typeof Image>,
-  React.ComponentPropsWithoutRef<typeof Image>
+  Omit<React.ComponentPropsWithoutRef<typeof Image>, 'alt'> & { alt: string }
 >(({ className, ...props }, ref) => {
   return (
     <AvatarPrimitive.Image asChild>

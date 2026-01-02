@@ -6,12 +6,36 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { User, Ship } from 'lucide-react';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import { useEffect } from 'react';
 
-export default function LandingPage() {
+export default function LandingScreen() {
   const router = useRouter();
+  const { user, isLoading } = useUserProfile();
   const bgImage = PlaceHolderImages.find(
     (img) => img.id === 'login-background'
   );
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      if (user.email === 'dev@safar.com') {
+        router.replace('/dev-switch');
+      } else {
+        router.replace('/dashboard');
+      }
+    }
+  }, [user, isLoading, router]);
+
+  if (isLoading || user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+            <Ship className="h-16 w-16 animate-pulse text-primary" />
+            <p className="font-bold text-lg text-muted-foreground">جاري تحميل البوابة...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex h-screen w-full flex-col items-center justify-center text-center text-white">

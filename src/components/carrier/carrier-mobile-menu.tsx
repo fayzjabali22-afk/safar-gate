@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Logo } from '../logo';
-import { LayoutDashboard, Search, Route, Archive, User, ListChecks, Briefcase, LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Search, Route, Archive, User, ListChecks, Briefcase, type LucideIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 

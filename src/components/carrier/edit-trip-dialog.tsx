@@ -118,7 +118,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                         mode="single"
                         selected={field.value}
                         onSelect={field.onChange}
-                        initialFocus
+                        
                       />
                     </PopoverContent>
                   </Popover>
