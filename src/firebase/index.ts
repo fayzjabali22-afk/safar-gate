@@ -4,7 +4,7 @@ import React from 'react';
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth, onAuthStateChanged, type User } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore'
+import { getFirestore } from 'firebase/firestore';
 import { FirebaseContext, useUser as useFirebaseUser } from './provider';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
