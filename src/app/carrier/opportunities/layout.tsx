@@ -1,7 +1,5 @@
 'use client';
-
-import { type ReactNode } from "react";
-
+import { type ReactNode } from 'react';
 export default function CarrierOpportunitiesLayout({ children }: { children: ReactNode }) {
     return (
         <div className="space-y-4 w-full">
@@ -15,5 +13,5 @@ export default function CarrierOpportunitiesLayout({ children }: { children: Rea
                 {children}
             </main>
         </div>
-    )
+    );
 }

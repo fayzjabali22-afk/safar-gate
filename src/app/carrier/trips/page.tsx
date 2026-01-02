@@ -1,8 +1,9 @@
 'use client';
 import { useMemo } from 'react';
 import { MyTripsList } from '@/components/carrier/my-trips-list';
-import { Trip, Booking } from '@/lib/data';
+import type { Trip, Booking } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
+const getCityName = (city: string) => city;
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 

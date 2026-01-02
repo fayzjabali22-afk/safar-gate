@@ -4,7 +4,7 @@ import { useFirestore, useCollection, useUser, addDocumentNonBlocking, updateDoc
 import { collection, query, where, doc, writeBatch, serverTimestamp, runTransaction, getDocs, addDoc } from 'firebase/firestore';
 import { PackageOpen, Settings, AlertTriangle, ListFilter, Armchair, UserCheck, UsersRound } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trip, Offer, TransferRequest, Booking } from '@/lib/data';
+import type { Trip, Offer, TransferRequest, Booking } from '@/lib/data';
 import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { suggestOfferPrice, SuggestOfferPriceInput, SuggestOfferPriceOutput } from '@/ai/flows/suggest-offer-price-flow';
+import { suggestOfferPrice, type SuggestOfferPriceInput, type SuggestOfferPriceOutput } from '@/ai/flows/suggest-offer-price-flow';
 
 
 function LoadingState() {
