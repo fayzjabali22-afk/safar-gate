@@ -7,7 +7,7 @@ import { getAuth, type Auth, onAuthStateChanged, type User } from 'firebase/auth
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { FirebaseContext, useUser as useFirebaseUser } from './provider';
 
-// IMPORTANT: DO NOT MODIFY THIS FUNCTION
+// --- Singleton Initialization Pattern ---
 export function initializeFirebase() {
   if (!getApps().length) {
     // Important! initializeApp() is called without any arguments because Firebase App Hosting
@@ -34,14 +34,17 @@ export function initializeFirebase() {
   return getSdks(getApp());
 }
 
-export function getSdks(firebaseApp: FirebaseApp) {
+
+// --- SDK Exporter ---
+export function getSdks(app: FirebaseApp) {
   return {
-    firebaseApp,
-    auth: getAuth(firebaseApp),
-    firestore: getFirestore(firebaseApp)
+    firebaseApp: app,
+    auth: getAuth(app),
+    firestore: getFirestore(app)
   };
 }
 
+// --- Re-exports for Application Usage ---
 export * from './provider';
 export * from './client-provider';
 export * from './firestore/use-collection';

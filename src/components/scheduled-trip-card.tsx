@@ -24,7 +24,8 @@ import {
   MessageSquare,
   Search,
   MapPin,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Users
 } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Skeleton } from './ui/skeleton';
@@ -92,7 +93,7 @@ const CarrierInfo = ({ carrierId, carrierName }: { carrierId?: string; carrierNa
   }
   
   const name = carrier?.firstName || carrierName || "ناقل غير معروف";
-  const displayImage = carrier?.vehicleImageUrls?.[0];
+  const displayImage = carrier?.photoURL;
 
   return (
     <div className="flex items-center gap-3">
@@ -174,9 +175,20 @@ export function ScheduledTripCard({
             </div>
         )}
         
+        <div className="grid grid-cols-2 gap-2 text-center text-xs">
+          <div className="p-2 bg-muted rounded-md flex flex-col items-center justify-center">
+            <span className="font-bold">{trip.price} {trip.currency}</span>
+            <span className="text-muted-foreground">للمقعد</span>
+          </div>
+          <div className="p-2 bg-muted rounded-md flex flex-col items-center justify-center">
+            <span className="font-bold">{trip.availableSeats ?? 'N/A'}</span>
+            <span className="text-muted-foreground">مقعد متاح</span>
+          </div>
+        </div>
+
         {trip.meetingPoint && (
           <div className="text-sm text-foreground p-3 bg-background/50 rounded-md border border-dashed border-border space-y-2">
-              <p className='flex items-center gap-2 font-bold'><MapPin className="h-4 w-4 text-accent" /> نقطة وتوقيت الانطلاق:</p>
+              <p className='flex items-center gap-2 font-bold'><MapPin className="h-4 w-4 text-accent" /> نقطة الانطلاق:</p>
               <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs ps-6">
                   <p>{trip.meetingPoint}</p>
                   {trip.meetingPointLink && (
@@ -189,21 +201,7 @@ export function ScheduledTripCard({
           </div>
         )}
 
-        <div className="text-sm text-foreground p-3 bg-background/50 rounded-md border border-dashed border-border space-y-2">
-            <p className='flex items-center gap-2 font-bold'><Car className="h-4 w-4 text-accent" /> تفاصيل المركبة:</p>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs ps-6">
-                <p><strong>النوع:</strong> {trip.vehicleType || 'N/A'}</p>
-                <p><strong>المقاعد المتاحة:</strong> {trip.availableSeats ?? 'N/A'}</p>
-            </div>
-        </div>
-        <div className="text-sm text-foreground p-3 bg-background/50 rounded-md border border-dashed border-border space-y-2">
-            <p className='flex items-center gap-2 font-bold'><HandCoins className="h-4 w-4 text-accent" /> تفاصيل السعر:</p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs ps-6">
-                <p><strong>السعر الكلي للمقعد:</strong> {trip.price} {trip.currency}</p>
-                {trip.depositPercentage && <p><strong>العربون ({trip.depositPercentage || 0}%):</strong> {depositAmount.toFixed(2)} {trip.currency}</p>}
-            </div>
-        </div>
-        {trip.conditions && trip.conditions.trim() !== '' && (
+         {trip.conditions && trip.conditions.trim() !== '' && (
             <div className="text-sm text-foreground p-3 bg-background/50 rounded-md border border-dashed border-border space-y-2">
                 <p className='flex items-center gap-2 font-bold'><ListChecks className="h-4 w-4 text-accent" /> شروط الناقل:</p>
                 <p className="text-xs ps-6 whitespace-pre-wrap">{trip.conditions}</p>
@@ -218,8 +216,9 @@ export function ScheduledTripCard({
       </CardContent>
       <CardFooter className="flex flex-col p-2 bg-background/30 gap-2">
           {context === 'dashboard' && (
-            <Button size="sm" className="w-full" onClick={() => onBookNow(trip)}>
-                حجز الآن
+            <Button size="lg" className="w-full font-bold" onClick={() => onBookNow(trip)}>
+                <Users className='ml-2 h-4 w-4' />
+                حجز مقعد
             </Button>
           )}
           {context === 'history' && onClosureAction && trip && (

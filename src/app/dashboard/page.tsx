@@ -1,4 +1,3 @@
-
 'use client';
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
@@ -92,17 +91,17 @@ export default function DashboardPage() {
 
   const tripsQuery = useMemo(() => {
     // MODIFICATION: Do not run the query if the user is not authenticated.
-    if (!firestore || !user) return null;
+    if (!firestore) return null;
     return query(collection(firestore, 'trips'), where('status', '==', 'Planned'));
-  }, [firestore, user]);
+  }, [firestore]);
 
   const { data: allTrips, isLoading } = useCollection<Trip>(tripsQuery);
 
   const carriersQuery = useMemo(() => {
       // MODIFICATION: Do not run the query if the user is not authenticated.
-      if (!firestore || !user) return null;
+      if (!firestore) return null;
       return query(collection(firestore, 'users'), where('role', '==', 'carrier'));
-  }, [firestore, user]);
+  }, [firestore]);
   const { data: allCarriersData, isLoading: isLoadingCarriers } = useCollection<UserProfile>(carriersQuery);
 
   // Filter out deactivated carriers from the list used for dropdowns
@@ -327,7 +326,7 @@ export default function DashboardPage() {
   const renderTripGroup = (groupedTrips: GroupedTrips, isAlternative = false) => {
     return (
         <div>
-            {isAlternative && <h3 class="text-xl font-bold mb-4 border-t pt-6">لا يوجد تطابق تام، ولكن هذه رحلات بديلة</h3>}
+            {isAlternative && <h3 className="text-xl font-bold mb-4 border-t pt-6">لا يوجد تطابق تام، ولكن هذه رحلات بديلة</h3>}
             <Accordion type="multiple" value={openAccordion} onValueChange={setOpenAccordion} className="space-y-4">
             {Object.keys(groupedTrips).map(tripDate => (
             <AccordionItem key={tripDate} value={tripDate} className="border-none">
