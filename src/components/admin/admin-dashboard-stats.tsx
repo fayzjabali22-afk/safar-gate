@@ -29,10 +29,12 @@ export function AdminDashboardStats({ isLoading }: AdminDashboardStatsProps) {
     return collection(firestore, 'trips');
   }, [firestore, isLoading]);
 
-  const { data: usersData } = useCollection(usersQuery);
-  const { data: carriersData } = useCollection(carriersQuery);
-  const { data: tripsData } = useCollection(tripsQuery);
+  const { data: usersData, isLoading: isUsersLoading } = useCollection(usersQuery);
+  const { data: carriersData, isLoading: isCarriersLoading } = useCollection(carriersQuery);
+  const { data: tripsData, isLoading: isTripsLoading } = useCollection(tripsQuery);
   
+  const finalIsLoading = isLoading || isUsersLoading || isCarriersLoading || isTripsLoading;
+
   const stats = [
     {
       title: 'إجمالي المستخدمين',
@@ -56,7 +58,7 @@ export function AdminDashboardStats({ isLoading }: AdminDashboardStatsProps) {
     },
   ];
 
-  if (isLoading) {
+  if (finalIsLoading) {
     return (
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {[...Array(4)].map((_, i) => (
