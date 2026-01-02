@@ -7,6 +7,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { ArrowLeftRight, User, Ship } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { notFound } from 'next/navigation';
 
 function Unauthorized() {
     const router = useRouter();
@@ -30,6 +31,11 @@ function Unauthorized() {
 }
 
 export default function DevSwitchPage() {
+    // SOVEREIGN SECURITY FIX: This page must NEVER run in production.
+    if (process.env.NODE_ENV !== 'development') {
+        notFound();
+    }
+
     const router = useRouter();
     const { user, isLoading } = useUserProfile();
 
