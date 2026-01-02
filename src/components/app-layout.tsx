@@ -92,6 +92,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     setIsMounted(true);
   }, []);
 
+  const isAuthPage = useMemo(() => {
+    return ['/login', '/signup', '/carrier-signup'].includes(pathname);
+  }, [pathname]);
+
+  if (isAuthPage) {
+    return <>{children}</>;
+  }
+
   const isCarrierPath = pathname?.startsWith('/carrier');
 
   const notificationsQuery = useMemo(() => {
