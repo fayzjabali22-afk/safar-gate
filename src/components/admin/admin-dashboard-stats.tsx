@@ -1,32 +1,79 @@
 'use client';
 
+import { useCollection, useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DollarSign, Briefcase, Users, PackageSearch } from 'lucide-react';
+import { collection, query, where } from 'firebase/firestore';
+import { useMemo } from 'react';
+import { Skeleton } from '../ui/skeleton';
 
-const stats = [
-  {
-    title: 'إجمالي المستخدمين',
-    value: '152',
-    icon: Users,
-  },
-  {
-    title: 'إجمالي الناقلين',
-    value: '23',
-    icon: Briefcase,
-  },
-  {
-    title: 'إجمالي الرحلات',
-    value: '89',
-    icon: PackageSearch,
-  },
-  {
-    title: 'إجمالي الأرباح (محاكاة)',
-    value: '1,250 د.أ',
-    icon: DollarSign,
-  },
-];
+interface AdminDashboardStatsProps {
+  isLoading: boolean;
+}
 
-export function AdminDashboardStats() {
+export function AdminDashboardStats({ isLoading }: AdminDashboardStatsProps) {
+  const firestore = useFirestore();
+
+  const usersQuery = useMemo(() => {
+    if (!firestore || isLoading) return null;
+    return collection(firestore, 'users');
+  }, [firestore, isLoading]);
+
+  const carriersQuery = useMemo(() => {
+    if (!firestore || isLoading) return null;
+    return query(collection(firestore, 'users'), where('role', '==', 'carrier'));
+  }, [firestore, isLoading]);
+  
+  const tripsQuery = useMemo(() => {
+    if (!firestore || isLoading) return null;
+    return collection(firestore, 'trips');
+  }, [firestore, isLoading]);
+
+  const { data: usersData } = useCollection(usersQuery);
+  const { data: carriersData } = useCollection(carriersQuery);
+  const { data: tripsData } = useCollection(tripsQuery);
+  
+  const stats = [
+    {
+      title: 'إجمالي المستخدمين',
+      value: usersData?.length.toString() ?? '0',
+      icon: Users,
+    },
+    {
+      title: 'إجمالي الناقلين',
+      value: carriersData?.length.toString() ?? '0',
+      icon: Briefcase,
+    },
+    {
+      title: 'إجمالي الرحلات',
+      value: tripsData?.length.toString() ?? '0',
+      icon: PackageSearch,
+    },
+    {
+      title: 'إجمالي الأرباح (محاكاة)',
+      value: '1,250 د.أ',
+      icon: DollarSign,
+    },
+  ];
+
+  if (isLoading) {
+    return (
+       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {[...Array(4)].map((_, i) => (
+            <Card key={i}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-4 w-4" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-8 w-1/2" />
+                </CardContent>
+            </Card>
+        ))}
+       </div>
+    )
+  }
+
   return (
     <div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
