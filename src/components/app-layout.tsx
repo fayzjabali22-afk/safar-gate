@@ -62,17 +62,17 @@ const menuItems = [
     label: 'الدردشات',
     auth: true,
     icon: MessageSquare,
+  },
+  {
+    href: '/profile',
+    label: 'الملف الشخصي',
+    auth: true,
+    icon: Settings,
   }
 ];
 
 const mobileMenuItems = [
   ...menuItems,
-  {
-    href: '/profile',
-    label: 'ملفي الشخصي',
-    auth: true,
-    icon: Settings
-  },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
