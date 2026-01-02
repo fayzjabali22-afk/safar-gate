@@ -14,10 +14,6 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified;
-    }
     
     function isAdmin() {
       // Check if the user has the 'admin' or 'owner' role in their profile
@@ -95,17 +91,16 @@ service cloud.firestore {
         allow update, delete: if false;
     }
     
-    // --- Chats Collection (FINAL FIX) ---
+    // --- Chats Collection (FIXED) ---
     match /chats/{chatId} {
-      // Allow a user to list chats if and only if they are querying by their own UID.
-      // This rule anticipates the creation of a composite index on 'participants' and 'lastMessageTimestamp'.
-      allow list: if isSignedIn() && request.query.where.get('participants').get('array-contains') == request.auth.uid;
+      // Allow read (list/get) if the user's UID is in the participants array of the document
+      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
       
-      // Allow a user to get or update a specific chat document if they are a participant.
-      allow get, update: if isSignedIn() && request.auth.uid in resource.data.participants;
-      
-      // Allow a user to create a chat if they include themselves as a participant.
+      // Allow create if the user puts themselves in the participants array
       allow create: if isSignedIn() && request.auth.uid in request.resource.data.participants;
+      
+      // Allow update if the user is a participant
+      allow update: if isSignedIn() && request.auth.uid in resource.data.participants;
       
       match /messages/{messageId} {
         allow read: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
