@@ -59,14 +59,26 @@ export default function ChatsPage() {
 
   const chatsQuery = useMemo(() => {
     if (!firestore || !user) return null;
+    // RADICAL FIX: Remove orderBy from the query to simplify it for security rules.
+    // Sorting will be handled on the client-side.
     return query(
       collection(firestore, 'chats'),
-      where('participants', 'array-contains', user.uid),
-      orderBy('lastMessageTimestamp', 'desc')
+      where('participants', 'array-contains', user.uid)
     );
   }, [firestore, user]);
 
-  const { data: chats, isLoading } = useCollection<Chat>(chatsQuery);
+  const { data: rawChats, isLoading } = useCollection<Chat>(chatsQuery);
+
+  // Client-side sorting
+  const chats = useMemo(() => {
+    if (!rawChats) return [];
+    return [...rawChats].sort((a, b) => {
+      const dateA = a.lastMessageTimestamp?.seconds ? new Date(a.lastMessageTimestamp.seconds * 1000) : new Date(0);
+      const dateB = b.lastMessageTimestamp?.seconds ? new Date(b.lastMessageTimestamp.seconds * 1000) : new Date(0);
+      return dateB.getTime() - dateA.getTime();
+    });
+  }, [rawChats]);
+
 
   const handleChatClick = (chat: Chat) => {
     setSelectedChat(chat);
