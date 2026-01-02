@@ -53,7 +53,7 @@ export default function LandingScreen() {
       <div className="flex flex-col items-center p-4">
         <Logo />
         <h1 className="mt-6 text-4xl font-bold tracking-tight sm:text-5xl">
-          بوابتك للسفر البري الآمن
+          وسيط للسفر البري الموثوق
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-white/80">
           منصة تجمع الناقلين والمسافرين لتجربة نقل بري موثوقة وسهلة بين الدول.
