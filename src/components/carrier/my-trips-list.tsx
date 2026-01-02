@@ -2,7 +2,7 @@
 import { useState, useMemo, useEffect, Fragment } from 'react';
 import { useFirestore, useCollection, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, orderBy, doc, writeBatch, serverTimestamp, getDocs, updateDoc } from 'firebase/firestore';
-import { Trip, Chat, Booking } from '@/lib/data';
+import type { Trip, Chat, Booking } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CalendarX, ArrowRight, Calendar, Users, CircleDollarSign, CheckCircle, Clock, XCircle, MoreVertical, Pencil, Ban, Ship, List, AlertTriangle, UsersRound, PlayCircle, StopCircle, MessageSquare, Flag } from 'lucide-react';
 import { Badge } from '../ui/badge';
