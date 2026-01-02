@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Archive, Search, Route, PlusCircle, LayoutDashboard, LucideIcon } from 'lucide-react';
+import { Archive, Search, Route, PlusCircle, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
