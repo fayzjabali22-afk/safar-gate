@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import { AppLayout } from '@/components/app-layout';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import type { Chat, UserProfile, Trip } from '@/lib/data';
+import type { Chat, Trip } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -20,7 +20,8 @@ const ChatListItem = ({ chat, onClick }: { chat: Chat, onClick: () => void }) =>
   const safeFormatDistance = (timestamp: any) => {
     if (!timestamp) return '';
     try {
-      const date = timestamp.toDate();
+      // Handle both Firebase Timestamps and potential string dates
+      const date = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
       return formatDistanceToNow(date, { addSuffix: true, locale: arSA });
     } catch {
       return '';
