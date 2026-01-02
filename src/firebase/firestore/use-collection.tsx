@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Query,
   onSnapshot,
@@ -9,6 +10,7 @@ import {
   QuerySnapshot,
   CollectionReference,
 } from 'firebase/firestore';
+import { getAuth, onAuthStateChanged } from 'firebase/auth'; // استدعاء أدوات مراقبة حالة المصادقة
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -17,17 +19,13 @@ export type WithId<T> = T & { id: string };
 
 /**
  * Interface for the return value of the useCollection hook.
- * @template T Type of the document data.
  */
 export interface UseCollectionResult<T> {
-  data: WithId<T>[] | null; // Document data with ID, or null.
-  isLoading: boolean;       // True if loading.
-  error: FirestoreError | Error | null; // Error object, or null.
+  data: WithId<T>[] | null;
+  isLoading: boolean;
+  error: FirestoreError | Error | null;
 }
 
-/* Internal implementation of Query:
-  https://github.com/firebase/firebase-js-sdk/blob/c5f08a9bc5da0d2b0207802c972d53724ccef055/packages/firestore/src/lite-api/reference.ts#L143
-*/
 export interface InternalQuery extends Query<DocumentData> {
   _query: {
     path: {
@@ -39,17 +37,9 @@ export interface InternalQuery extends Query<DocumentData> {
 
 /**
  * React hook to subscribe to a Firestore collection or query in real-time.
- * Handles nullable references/queries.
- * 
- *
- * IMPORTANT! YOU MUST MEMOIZE the inputted targetRefOrQuery or BAD THINGS WILL HAPPEN
- * use useMemo to memoize it per React guidence.  Also make sure that it's dependencies are stable
- * references
- *  
- * @template T Optional type for document data. Defaults to any.
- * @param {CollectionReference<DocumentData> | Query<DocumentData> | null | undefined} targetRefOrQuery -
- * The Firestore CollectionReference or Query. Waits if null/undefined.
- * @returns {UseCollectionResult<T>} Object with data, isLoading, error.
+ * * SOVEREIGN UPDATE (Root Cause Fix):
+ * * Now implements an "Auth Gate" ensuring no queries are executed 
+ * * until the Authentication SDK has fully initialized its first state.
  */
 export function useCollection<T = any>(
     targetRefOrQuery: CollectionReference<DocumentData> | Query<DocumentData>  | null | undefined,
@@ -58,12 +48,36 @@ export function useCollection<T = any>(
   type StateDataType = ResultItemType[] | null;
 
   const [data, setData] = useState<StateDataType>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+  
+  // State to track if Auth has finished its initial handshake
+  const [isAuthSettled, setIsAuthSettled] = useState(false);
 
+  // 1. First Effect: The Auth Gate
+  // This ensures we strictly DO NOT process any queries until we know the user state.
   useEffect(() => {
+    const auth = getAuth();
+    const unsubscribe = onAuthStateChanged(auth, () => {
+        // Once this callback fires for the first time, Auth is initialized (either logged in or out)
+        setIsAuthSettled(true);
+        // We only need to know it's settled once, so we can unsubscribe.
+        unsubscribe();
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // 2. Second Effect: The Data Subscription
+  // Dependent on `isAuthSettled`. If Auth isn't settled, this effect won't execute the query logic.
+  useEffect(() => {
+    // GATEKEEPER: If auth hasn't settled, do nothing. Keep loading or wait.
+    if (!isAuthSettled) {
+        setIsLoading(true);
+        return; 
+    }
+
     let unsubscribe: (() => void) | null = null;
-    
+
     if (!targetRefOrQuery) {
       setData(null);
       setIsLoading(false);
@@ -72,7 +86,6 @@ export function useCollection<T = any>(
         setIsLoading(true);
         setError(null);
     
-        // Directly use targetRefOrQuery as it's assumed to be the final query
         unsubscribe = onSnapshot(
           targetRefOrQuery,
           (snapshot: QuerySnapshot<DocumentData>) => {
@@ -86,11 +99,17 @@ export function useCollection<T = any>(
           },
           (err: FirestoreError) => {
             const path = (targetRefOrQuery as InternalQuery)?._query?.path?.canonicalString() || '[unknown path]';
+            
+            // Note: Now, real permission errors are real errors, because we waited for Auth.
+            // If it fails now, it means the user genuinely doesn't have access, not that we were too fast.
+            
             const contextualError = new FirestorePermissionError({
               operation: 'list',
               path: path,
             });
 
+            console.error(`[Firestore Error] Permission denied on: ${path}`, err);
+            
             setError(contextualError);
             setData(null);
             setIsLoading(false);
@@ -106,7 +125,8 @@ export function useCollection<T = any>(
           unsubscribe();
         }
     };
-  }, [targetRefOrQuery]); // Re-run if the target query/reference changes.
+  }, [targetRefOrQuery, isAuthSettled]); // Critical Dependency: isAuthSettled
   
   return { data, isLoading, error };
 }
+
