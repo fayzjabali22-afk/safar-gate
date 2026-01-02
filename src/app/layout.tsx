@@ -1,15 +1,9 @@
 'use client';
 import './globals.css';
 import AppProviders from '@/components/layout/app-providers';
-import { Tajawal } from 'next/font/google';
 
 // The metadata has been removed to prevent conflict with the client-side page.
 // This is a temporary measure to ensure the application builds and runs.
-const tajawal = Tajawal({
-  subsets: ['arabic'],
-  weight: ['400', '700'],
-  variable: '--font-tajawal',
-});
 
 export default function RootLayout({
   children,
@@ -17,7 +11,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${tajawal.variable} dark`} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
       <head>
         {/* Font links are now handled by next/font */}
          <title>Safar Gate</title>
@@ -27,6 +21,9 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased selection:bg-accent selection:text-accent-foreground">
         <AppProviders>
