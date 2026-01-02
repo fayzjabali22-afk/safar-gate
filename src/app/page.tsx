@@ -1,34 +1,11 @@
 
-import type { Metadata, Viewport } from "next";
-import SmartRedirectPage from './redirect-page'; // Renamed to avoid conflict
+'use client';
 
-// PWA and SEO Metadata - Now correctly placed in a Server Component
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false, 
-  viewportFit: "cover", 
-  themeColor: "#beae77",
-};
+import SmartRedirectPage from './redirect-page';
 
-export const metadata: Metadata = {
-  title: "Safar Gate",
-  description: "بوابة السفر الدولية",
-  manifest: "/manifest.json",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Safar Gate",
-  },
-  formatDetection: {
-    telephone: false, 
-  },
-   icons: {
-    apple: "/icons/icon-192x192.png",
-  },
-};
-
+// This page now directly renders the client component responsible for redirection,
+// removing the conflicting metadata exports that caused the Internal Server Error.
+// The metadata is correctly handled by the root layout.
 export default function Page() {
   return <SmartRedirectPage />;
 }

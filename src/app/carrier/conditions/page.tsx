@@ -185,7 +185,7 @@ export default function CarrierConditionsPage() {
                             </CardContent>
                         </Card>
                         <div className="flex justify-end">
-                            <Button type="submit" disabled={isSubmitting || isLoading}>
+                            <Button type="submit" disabled={isSubmitting || (isLoading ?? false)}>
                                 {isSubmitting ? (
                                     <><Loader2 className="ml-2 h-4 w-4 animate-spin"/> حفظ التغييرات...</>
                                 ) : (
