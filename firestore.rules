@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -104,6 +105,9 @@ service cloud.firestore {
     
     // --- Chats Collection ---
     match /chats/{chatId} {
+      // Allow a user to list only the chats they are a participant in.
+      allow list: if isSignedIn() && request.query.where.get('participants') == ['array-contains', request.auth.uid];
+      // Allow read/write to a specific chat document if the user is a participant.
       allow read, write: if isSignedIn() && request.auth.uid in resource.data.participants;
       
       match /messages/{messageId} {
