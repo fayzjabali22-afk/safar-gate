@@ -44,13 +44,8 @@ service cloud.firestore {
 
     // --- Users Collection ---
     match /users/{userId} {
-      // READ: Any signed-in user can read any user's profile. Admin can read all.
       allow read: if isSignedIn();
-      
-      // CREATE: A user can create their own profile document.
       allow create: if canCreateUserProfile(userId);
-      
-      // UPDATE: A user can only update their own profile, or an admin can update any profile.
       allow update: if isAdmin() || (isOwner(userId) && isValidUpdateData([
           'firstName', 'lastName', 'phoneNumber', 'role', 'isDeactivated', 
           'vehicleType', 'vehicleModel', 'vehicleYear', 'vehiclePlateNumber', 
@@ -58,12 +53,9 @@ service cloud.firestore {
           'bagsPerSeat', 'numberOfStops', 'updatedAt'
       ]));
       
-      // DELETE: A user can delete their own profile document, or an admin can delete any.
       allow delete: if isAdmin() || isOwner(userId);
 
-      // --- Notifications Subcollection ---
       match /notifications/{notificationId} {
-        // Only the owner of the parent user document can access their notifications.
         allow read, write: if isOwner(userId) || isAdmin();
       }
     }
@@ -74,11 +66,11 @@ service cloud.firestore {
         allow create: if isOwner(request.resource.data.userId);
 
         allow update: if isAdmin() || isOwner(get(/databases/$(database)/documents/trips/$(tripId)).data.carrierId) ||
-                         isOwner(get(/databases/$(database)/documents/trips/$(tripId)).data.userId);
+                           isOwner(get(/databases/$(database)/documents/trips/$(tripId)).data.userId);
 
         allow delete: if isAdmin() || (isOwner(get(/databases/$(database)/documents/trips/$(tripId)).data.userId) &&
-                         (get(/databases/$(database)/documents/trips/$(tripId)).data.status == 'Awaiting-Offers' ||
-                          get(/databases/$(database)/documents/trips/$(tripId)).data.status == 'Planned'));
+                           (get(/databases/$(database)/documents/trips/$(tripId)).data.status == 'Awaiting-Offers' ||
+                            get(/databases/$(database)/documents/trips/$(tripId)).data.status == 'Planned'));
         
         match /offers/{offerId} {
             allow read: if isSignedIn();
@@ -103,14 +95,16 @@ service cloud.firestore {
         allow update, delete: if false;
     }
     
-    // --- Chats Collection ---
+    // --- Chats Collection (FIXED) ---
     match /chats/{chatId} {
-      // Allow a user to list only the chats they are a participant in, ordered by the last message.
-      allow list: if isSignedIn() && 
-                    request.query.where.get('participants') == ['array-contains', request.auth.uid] &&
-                    request.query.orderBy.get('lastMessageTimestamp') == 'desc';
-      // Allow read/write to a specific chat document if the user is a participant.
-      allow read, write: if isSignedIn() && request.auth.uid in resource.data.participants;
+      // Allow read (list/get) if the user's UID is in the participants array of the document
+      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
+      
+      // Allow create if the user puts themselves in the participants array
+      allow create: if isSignedIn() && request.auth.uid in request.resource.data.participants;
+      
+      // Allow update if the user is a participant
+      allow update: if isSignedIn() && request.auth.uid in resource.data.participants;
       
       match /messages/{messageId} {
         allow read: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
@@ -127,7 +121,7 @@ service cloud.firestore {
         allow delete: if false;
     }
 
-    // --- Analytics Collection (write-only) ---
+    // --- Analytics Collection ---
     match /analytics_events/{eventId} {
         allow read, update, delete: if false;
         allow create: if true;
