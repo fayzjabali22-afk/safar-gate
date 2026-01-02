@@ -98,7 +98,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>تاريخ ووقت المغادرة</FormLabel>
-                   <Popover>
+                    <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button

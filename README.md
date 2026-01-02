@@ -4,6 +4,7 @@ Welcome to **Safar Gate**, a progressive web application (PWA) designed to revol
 
 This project is built on the "Holy Approach" principle: to create the best PWA for smartphones, demonstrating that this technology is a superior, faster, and more advanced alternative to native store applications.
 
+
 ## Core Philosophy
 
 The land transport market often suffers from a supply/demand imbalance. Our system acts as an intelligent market regulator, creating innovative mechanisms to increase opportunities for carriers and stimulate demand from travelers.
