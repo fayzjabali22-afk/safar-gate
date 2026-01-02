@@ -4,6 +4,7 @@ import { useUser, useFirestore, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/data';
 import { useMemo } from 'react';
+import { getAuth } from 'firebase/auth';
 
 /**
  * Hook to get the full user profile data from Firestore.

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import {
   DocumentReference,
   onSnapshot,
-  DocumentData,
+  type DocumentData,
   FirestoreError,
   DocumentSnapshot,
 } from 'firebase/firestore';
