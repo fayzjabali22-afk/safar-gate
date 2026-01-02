@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Logo } from '@/components/logo';
-import { useAuth, initiateEmailSignIn, useFirestore } from '@/firebase';
+import { useAuth, initiateEmailSignIn, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Shield } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
@@ -61,35 +61,55 @@ export default function AdminLoginPage() {
 
     const userCredential = await initiateEmailSignIn(auth, data.email, data.password);
     
-    if (userCredential && userCredential.user) {
+    if (userCredential?.user) {
         const userRef = doc(firestore, 'users', userCredential.user.uid);
-        const userDoc = await getDoc(userRef);
+        try {
+            const userDoc = await getDoc(userRef);
 
-        if (userDoc.exists()) {
-            const userData = userDoc.data();
-            if (userData.role === 'admin' || userData.role === 'owner') {
-                toast({
-                    title: 'أهلاً بعودتك أيها المدير',
-                    description: 'سيتم توجيهك إلى لوحة التحكم.',
-                });
-                router.push('/admin');
+            if (userDoc.exists()) {
+                const userData = userDoc.data();
+                if (userData.role === 'admin' || userData.role === 'owner') {
+                    toast({
+                        title: 'أهلاً بعودتك أيها المدير',
+                        description: 'سيتم توجيهك إلى لوحة التحكم.',
+                    });
+                    router.push('/admin');
+                } else {
+                    toast({
+                        variant: "destructive",
+                        title: "الدخول مرفوض",
+                        description: "هذا الحساب لا يملك صلاحيات الدخول إلى لوحة التحكم.",
+                    });
+                    await auth.signOut();
+                }
             } else {
                 toast({
                     variant: "destructive",
-                    title: "الدخول مرفوض",
-                    description: "هذا الحساب لا يملك صلاحيات الدخول إلى لوحة التحكم.",
+                    title: "فشل تسجيل الدخول",
+                    description: "لم يتم العثور على ملف تعريف المستخدم.",
                 });
-                await auth.signOut();
+                 await auth.signOut();
             }
-        } else {
+        } catch (err: any) {
+            // This is the critical fix.
+            // If getDoc fails due to permissions, create and emit a contextual error.
+            if (err.code === 'permission-denied') {
+                const permissionError = new FirestorePermissionError({
+                  path: userRef.path,
+                  operation: 'get',
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            }
+             // For other errors, show a generic toast.
             toast({
-                variant: "destructive",
-                title: "فشل تسجيل الدخول",
-                description: "لم يتم العثور على ملف تعريف المستخدم.",
+                variant: 'destructive',
+                title: 'فشل التحقق من الصلاحيات',
+                description: err.message || 'حدث خطأ أثناء قراءة بيانات المستخدم.'
             });
-             await auth.signOut();
+            await auth.signOut();
         }
     }
+    // If userCredential is null, initiateEmailSignIn already showed a toast.
   };
 
   return (
