@@ -90,7 +90,7 @@ export default function DashboardPage() {
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
 
   const tripsQuery = useMemo(() => {
-    // MODIFICATION: Do not run the query if firestore is not available.
+    // SOVEREIGN FIX: Wait for firestore to be available
     if (!firestore) return null;
     return query(collection(firestore, 'trips'), where('status', '==', 'Planned'));
   }, [firestore]);
@@ -98,7 +98,7 @@ export default function DashboardPage() {
   const { data: allTrips, isLoading } = useCollection<Trip>(tripsQuery);
 
   const carriersQuery = useMemo(() => {
-      // MODIFICATION: Do not run the query if firestore is not available.
+      // SOVEREIGN FIX: Wait for firestore to be available
       if (!firestore) return null;
       return query(collection(firestore, 'users'), where('role', '==', 'carrier'));
   }, [firestore]);
