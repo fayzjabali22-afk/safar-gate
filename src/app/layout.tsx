@@ -1,35 +1,13 @@
+'use client';
+
 import type { Metadata, Viewport } from "next";
 import './globals.css';
-import AppProviders from '@/components/layout/app-providers';
+import { Toaster } from '@/components/ui/toaster';
+import { FirebaseClientProvider } from '@/firebase';
+import InstallPrompt from '@/components/install-prompt';
+import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
+import React from 'react';
 
-// 1. Viewport settings - separated according to modern Next.js standards
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false, // Prevents zooming to give a native app feel
-  viewportFit: "cover", // Fills the entire screen (including the notch area)
-  themeColor: "#beae77",
-};
-
-// 2. Metadata - works exclusively from the server
-export const metadata: Metadata = {
-  title: "Safar Gate",
-  description: "Safar Gate platform for organizing land trips",
-  manifest: "/manifest.json",
-  icons: {
-    icon: "/favicon.ico",
-    apple: "/icons/icon-192x192.png", // Apple icon
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Safar Gate",
-  },
-  formatDetection: {
-    telephone: false, // Prevent automatic conversion of numbers to links
-  },
-};
 
 export default function RootLayout({
   children,
@@ -48,10 +26,12 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased selection:bg-accent selection:text-accent-foreground">
-        {/* Calling the client wrapper that contains Firebase and Logic */}
-        <AppProviders>
+        <FirebaseClientProvider>
           {children}
-        </AppProviders>
+          <InstallPrompt />
+          <AskAiTrigger />
+          <Toaster />
+        </FirebaseClientProvider>
       </body>
     </html>
   );
