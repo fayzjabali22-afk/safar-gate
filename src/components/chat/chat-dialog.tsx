@@ -17,7 +17,7 @@ import type { Message, Trip, Booking, UserProfile } from '@/lib/data';
 import { MessageList } from './message-list';
 import { Loader2, Send, Sparkles, PowerOff, AlertTriangle, X } from 'lucide-react';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { suggestChatReply, SuggestChatReplyInput } from '@/ai/flows/suggest-chat-reply-flow';
+import { suggestChatReply, type SuggestChatReplyInput } from '@/ai/flows/suggest-chat-reply-flow';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '../ui/alert-dialog';
 
@@ -129,7 +129,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
           const conversationHistory = messages.map(m => `${m.senderName}: ${m.content}`).join('\n');
           const input: SuggestChatReplyInput = {
               conversationHistory,
-              userRole: profile?.role || 'traveler'
+              userRole: (profile?.role === 'carrier' ? 'carrier' : 'traveler')
           };
           const result = await suggestChatReply(input);
           setSuggestedReplies(result.suggestedReplies);

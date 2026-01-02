@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Trip } from '@/lib/data';
+import type { Trip } from '@/lib/data';
 import { Calendar, Users, Handshake, Info, ArrowRight, CircleDollarSign, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useState } from 'react';

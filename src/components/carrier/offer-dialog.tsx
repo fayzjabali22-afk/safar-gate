@@ -29,7 +29,7 @@ import { Loader2, Send, Sparkles, ListChecks } from 'lucide-react';
 import React from 'react';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../ui/select';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { SuggestOfferPriceOutput } from '@/ai/flows/suggest-offer-price-flow';
+import type { SuggestOfferPriceOutput } from '@/ai/flows/suggest-offer-price-flow';
 
 const offerFormSchema = z.object({
   price: z.coerce.number().positive('يجب أن يكون السعر رقماً موجباً'),
@@ -88,7 +88,7 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
   useEffect(() => {
     if (isOpen) {
         // Reset specific fields but keep others that might be useful
-        form.setValue('price', trip.targetPrice || undefined);
+        form.setValue('price', trip.targetPrice || 0);
         form.setValue('vehicleType', profile?.vehicleType || '');
         
         const defaultConditions = [];

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import {
   Query,
   onSnapshot,
-  DocumentData,
+  type DocumentData,
   FirestoreError,
   QuerySnapshot,
   CollectionReference,

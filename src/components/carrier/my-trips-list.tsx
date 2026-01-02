@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from '../ui/button';
-import { EditTripDialog, EditTripFormValues } from './edit-trip-dialog';
+import { EditTripDialog, type EditTripFormValues } from './edit-trip-dialog';
 import { PassengersListDialog } from './passengers-list-dialog';
 import { useToast } from '@/hooks/use-toast';
 import {
