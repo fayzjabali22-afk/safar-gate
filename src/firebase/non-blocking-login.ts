@@ -75,6 +75,7 @@ export async function initiateEmailSignUp(
         return userCredential;
 
     } catch (authError: any) {
+        console.error("Auth Signup Error:", authError); // SOVEREIGN FIX: Log the full error object.
         let description = "حدث خطأ غير متوقع أثناء إنشاء الحساب.";
         if (authError.code === 'auth/email-already-in-use') {
             description = "هذا البريد الإلكتروني مسجل بالفعل. الرجاء تسجيل الدخول بدلاً من ذلك.";
