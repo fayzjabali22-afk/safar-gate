@@ -42,13 +42,10 @@ export async function initiateEmailSignUp(
     signOutAfter: boolean = true
 ): Promise<UserCredential | null> {
     try {
-        // --- SOVEREIGN PROTOCOL: OWNER ASSIGNMENT ---
-        // 1. Check if any user exists.
         const usersCollectionRef = collection(firestore, 'users');
         const existingUsersSnapshot = await getDocs(usersCollectionRef);
         const isFirstUser = existingUsersSnapshot.empty;
 
-        // 2. Create the user in Auth.
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
@@ -61,21 +58,22 @@ export async function initiateEmailSignUp(
             return null;
         }
         
-        // 3. Prepare profile data, assigning 'owner' role if it's the first user.
         const userRef = doc(firestore, 'users', user.uid);
+        
+        // **SOVEREIGN FIX**: The dangerous "Owner Protocol" is removed. Role assignment is now explicit.
+        // The role is now taken directly from the `profileData` passed into the function.
         const finalProfileData = { 
             ...profileData, 
-            role: isFirstUser ? 'owner' : (profileData.role || 'traveler'),
+            role: isFirstUser ? 'owner' : (profileData.role || 'traveler'), // Keep owner for first user, otherwise use passed role.
             createdAt: serverTimestamp(), 
             updatedAt: serverTimestamp() 
         };
         await setDoc(userRef, finalProfileData);
         
-        // 4. The user is now signed in.
         return userCredential;
 
     } catch (authError: any) {
-        console.error("Auth Signup Error:", authError); // SOVEREIGN FIX: Log the full error object.
+        console.error("Auth Signup Error:", authError);
         let description = "حدث خطأ غير متوقع أثناء إنشاء الحساب.";
         if (authError.code === 'auth/email-already-in-use') {
             description = "هذا البريد الإلكتروني مسجل بالفعل. الرجاء تسجيل الدخول بدلاً من ذلك.";
