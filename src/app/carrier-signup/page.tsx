@@ -57,28 +57,44 @@ export default function CarrierSignupPage() {
   });
 
   const onSubmit = async (data: CarrierSignupFormValues) => {
+    console.log('[Carrier Signup] Form submitted with data:', { email: data.email, fullName: data.fullName });
+    
     if (!auth || !firestore) {
+        console.error('[Carrier Signup] Firebase not initialized');
         toast({ title: "خطأ", description: "Firebase not initialized.", variant: "destructive"});
         return;
-    };
+    }
 
-    const [firstName, ...lastNameParts] = data.fullName.split(' ');
-    const userProfile = {
-        firstName: firstName,
-        lastName: lastNameParts.join(' '),
-        email: data.email,
-        phoneNumber: data.phoneNumber,
-        role: 'carrier' as const // Assign 'carrier' role directly
-    };
+    try {
+        const [firstName, ...lastNameParts] = data.fullName.split(' ');
+        const userProfile = {
+            firstName: firstName,
+            lastName: lastNameParts.join(' '),
+            email: data.email,
+            phoneNumber: data.phoneNumber,
+            role: 'carrier' as const // Assign 'carrier' role directly
+        };
 
-    const userCredential = await initiateEmailSignUp(auth, firestore, data.email, data.password, userProfile, false);
+        console.log('[Carrier Signup] Calling initiateEmailSignUp with profile:', userProfile);
+        const userCredential = await initiateEmailSignUp(auth, firestore, data.email, data.password, userProfile, false);
 
-    if (userCredential) {
+        if (userCredential) {
+            console.log('[Carrier Signup] Signup successful, redirecting to /carrier');
+            toast({
+              title: 'أهلاً بك في أسطولنا!',
+              description: 'تم إنشاء حسابك كناقل بنجاح. سيتم توجيهك الآن إلى لوحة التحكم.',
+            });
+            router.push('/carrier');
+        } else {
+            console.warn('[Carrier Signup] Signup returned null - error should have been shown via toast');
+        }
+    } catch (error) {
+        console.error('[Carrier Signup] Unexpected error in onSubmit:', error);
         toast({
-          title: 'أهلاً بك في أسطولنا!',
-          description: 'تم إنشاء حسابك كناقل بنجاح. سيتم توجيهك الآن إلى لوحة التحكم.',
+            title: "خطأ غير متوقع",
+            description: "حدث خطأ أثناء إنشاء الحساب. يرجى المحاولة مرة أخرى.",
+            variant: "destructive"
         });
-        router.push('/carrier');
     }
   };
 
