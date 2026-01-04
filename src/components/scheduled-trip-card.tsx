@@ -93,7 +93,7 @@ const CarrierInfo = ({ carrierId, carrierName }: { carrierId?: string; carrierNa
   }
   
   const name = carrier?.firstName || carrierName || "ناقل غير معروف";
-  const displayImage = carrier?.photoURL;
+  const displayImage = undefined; // photoURL not available in UserProfile type
 
   return (
     <div className="flex items-center gap-3">

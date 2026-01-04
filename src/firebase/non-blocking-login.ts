@@ -1,15 +1,15 @@
 'use client';
 import {
-  Auth,
   signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendEmailVerification,
   GoogleAuthProvider,
   signInWithPopup,
-  UserCredential,
+  type Auth,
+  type UserCredential,
 } from 'firebase/auth';
-import { Firestore, doc, setDoc, getDoc, serverTimestamp, getDocs, collection, FirestoreError } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, getDocs, collection, type Firestore, type FirestoreError } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/data';
 import { actionCodeSettings } from './config';
