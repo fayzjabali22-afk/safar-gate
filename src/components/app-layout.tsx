@@ -93,7 +93,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isAuthPage = useMemo(() => {
-    return ['/login', '/signup', '/carrier-signup'].includes(pathname);
+    return ['/login', '/signup', '/carrier-signup', '/carrier-login'].includes(pathname);
   }, [pathname]);
 
   if (isAuthPage) {

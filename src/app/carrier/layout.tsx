@@ -16,7 +16,8 @@ import { Logo } from '@/components/logo';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { updateDoc, collection, query, where } from 'firebase/firestore';
-import { errorEmitter, FirestorePermissionError, useCollection, useFirestore } from '@/firebase';
+import { errorEmitter, FirestorePermissionError, useCollection, useFirestore, useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 
@@ -43,6 +44,8 @@ export default function CarrierLayout({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, profile, isLoading, userProfileRef } = useUserProfile();
   const firestore = useFirestore();
+  const auth = useAuth();
+  const { toast } = useToast();
 
   // === DATA QUERIES FOR BADGES ===
   const opportunitiesQuery = useMemo(() => {
@@ -98,6 +101,30 @@ export default function CarrierLayout({
   }
   // ===============================
 
+  const handleSignOut = async () => {
+    if (!auth) {
+      toast({
+        variant: "destructive",
+        title: 'خطأ',
+        description: 'خدمة المصادقة غير متاحة.',
+      });
+      return;
+    }
+    try {
+      await signOut(auth);
+      toast({
+        title: 'تم تسجيل الخروج بنجاح',
+      });
+      router.push('/carrier-login');
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: 'فشل تسجيل الخروج',
+        description: 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
+      });
+    }
+  };
+
   const isDevUser = user?.email === 'dev@safar.com';
 
   return (
@@ -145,7 +172,7 @@ export default function CarrierLayout({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => router.push('/carrier/profile')}>الإعدادات</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem>تسجيل الخروج</DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleSignOut}>تسجيل الخروج</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
             </div>

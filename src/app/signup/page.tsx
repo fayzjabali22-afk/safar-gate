@@ -26,7 +26,7 @@ import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useFirestore, initiateEmailSignUp, useAuth, initiateGoogleSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { User } from 'lucide-react';
+import { User, ArrowRight } from 'lucide-react';
 
 const signupFormSchema = z.object({
   fullName: z.string().min(2, 'الاسم الكامل يجب أن يتكون من حرفين على الأقل.'),
@@ -106,6 +106,12 @@ export default function SignupPage() {
         />
       )}
       <div className="absolute inset-0 -z-10 bg-black/60" />
+      <div className="absolute top-4 right-4 z-10">
+        <Link href="/" className="text-white hover:text-primary transition-colors flex items-center gap-2">
+          <ArrowRight className="h-5 w-5" />
+          <span>العودة</span>
+        </Link>
+      </div>
       <Card className="mx-auto max-w-sm bg-card/90 backdrop-blur-sm border-border">
         <CardHeader className="text-center">
            <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit border border-primary">
