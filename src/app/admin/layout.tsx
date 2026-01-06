@@ -53,23 +53,22 @@ function AdminLoadingScreen() {
 
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  // The useAdmin hook is now re-activated to guard the layout.
+  // SOVEREIGN FIX: The layout now uses the hook's state to *conditionally render* content.
+  // This is safer than relying on useEffect for redirection during the initial render.
   const { isLoading: isAdminLoading, isAdmin } = useAdmin();
   const { profile, user } = useUserProfile();
   const router = useRouter();
 
-  if (isAdminLoading) {
-    return <AdminLoadingScreen />;
-  }
-  
-  if (!isAdmin) {
-    // This part should theoretically not be reached if useAdmin works correctly,
-    // but it's a good failsafe.
+  // While the admin status is being determined, show a loading screen.
+  // Also, if the check is complete and the user is NOT an admin, continue showing the loading/access screen.
+  // The hook's useEffect will handle the eventual redirection.
+  if (isAdminLoading || !isAdmin) {
     return <AdminLoadingScreen />;
   }
 
   const isDevUser = user?.email === 'dev@safar.com';
 
+  // Only if loading is false AND the user is an admin, render the actual layout.
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" dir="rtl">
       <aside className="hidden border-l bg-card md:block">
