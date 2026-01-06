@@ -214,5 +214,3 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
     return false;
   }
 }
-
-    
