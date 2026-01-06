@@ -85,8 +85,7 @@ export async function initiateEmailSignUp(
         // 4. Prepare profile data, assigning 'owner' role if it's the first user.
         const userRef = doc(firestore, 'users', user.uid);
         
-        // **SOVEREIGN FIX**: The dangerous "Owner Protocol" is removed. Role assignment is now explicit.
-        // The role is now taken directly from the `profileData` passed into the function.
+        // The role is now taken directly from the `profileData` passed into the function, with 'owner' as an override.
         const finalProfileData = { 
             ...profileData, 
             role: isFirstUser ? 'owner' : (profileData.role || 'traveler'), // Keep owner for first user, otherwise use passed role.
@@ -94,16 +93,16 @@ export async function initiateEmailSignUp(
             updatedAt: serverTimestamp() 
         };
         
-        console.log('[Carrier Signup] Creating user profile with role:', finalProfileData.role);
+        console.log('[Signup] Creating user profile with role:', finalProfileData.role);
         await setDoc(userRef, finalProfileData);
         
         // 5. The user is now signed in.
-        console.log('[Carrier Signup] User created successfully');
+        console.log('[Signup] User created successfully');
         return userCredential;
 
     } catch (error: any) {
         // Log the error to console for debugging
-        console.error('[Carrier Signup Error]', error);
+        console.error('[Signup Error]', error);
         
         // Handle Firestore permission errors
         if (error.code === 'permission-denied' || (error as FirestoreError)?.code === 'permission-denied') {
@@ -132,9 +131,8 @@ export async function initiateEmailSignUp(
         } else if (error.code === 'auth/operation-not-allowed') {
             description = "عملية إنشاء الحساب غير مسموحة. يرجى الاتصال بالدعم.";
         } else if (error.message) {
-            // Include the error message if available
             description = `خطأ: ${error.message}`;
-            console.error('[Carrier Signup Error Details]', {
+            console.error('[Signup Error Details]', {
                 code: error.code,
                 message: error.message,
                 stack: error.stack,

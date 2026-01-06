@@ -8,8 +8,8 @@ export function useAdmin() {
   const { profile, isLoading, user } = useUserProfile();
   const router = useRouter();
 
-  // SOVEREIGN FIX: This useEffect now ONLY handles redirection *after* the initial loading is complete.
-  // The layout itself is responsible for showing a loading state, preventing race conditions.
+  // This useEffect ONLY handles redirection and runs *after* the initial loading is complete.
+  // The layout component itself is responsible for showing a loading state, preventing race conditions.
   useEffect(() => {
     if (!isLoading) {
       if (!user) {

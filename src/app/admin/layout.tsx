@@ -53,7 +53,7 @@ function AdminLoadingScreen() {
 
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  // SOVEREIGN FIX: The layout now uses the hook's state to *conditionally render* content.
+  // The layout uses the hook's state to conditionally render content.
   // This is safer than relying on useEffect for redirection during the initial render.
   const { isLoading: isAdminLoading, isAdmin } = useAdmin();
   const { profile, user } = useUserProfile();
