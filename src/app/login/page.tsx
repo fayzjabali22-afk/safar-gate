@@ -45,20 +45,20 @@ export default function LoginPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const { user, profile } = useUserProfile();
+  const { user, profile, isLoading } = useUserProfile();
 
   // Redirect if already logged in
   useEffect(() => {
-    if (user && profile) {
+    if (!isLoading && user && profile) {
       if (profile.role === 'carrier') {
         router.replace('/carrier');
-      } else if (profile.role === 'traveler') {
-        router.replace('/dashboard');
       } else if (profile.role === 'admin' || profile.role === 'owner') {
         router.replace('/admin');
+      } else {
+        router.replace('/dashboard');
       }
     }
-  }, [user, profile, router]);
+  }, [user, profile, isLoading, router]);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -85,58 +85,11 @@ export default function LoginPage() {
 
     const userCredential = await initiateEmailSignIn(auth, data.email, data.password);
 
-    if (userCredential?.user) {
-      try {
-        const userRef = doc(firestore, 'users', userCredential.user.uid);
-        const userDoc = await getDoc(userRef);
-
-        if (userDoc.exists()) {
-          const userData = userDoc.data();
-          
-          if (userData.role === 'traveler') {
-            toast({
-              title: 'أهلاً بعودتك!',
-              description: 'سيتم توجيهك إلى لوحة التحكم.',
-            });
-            router.push('/dashboard');
-          } else if (userData.role === 'carrier') {
-            toast({
-              title: 'تم تسجيل الدخول بنجاح!',
-              description: 'سيتم توجيهك إلى لوحة تحكم الناقلين.',
-            });
-            router.push('/carrier');
-          } else if (userData.role === 'admin' || userData.role === 'owner') {
-            toast({
-              title: 'أهلاً بعودتك أيها المدير',
-              description: 'سيتم توجيهك إلى لوحة التحكم.',
-            });
-            router.push('/admin');
-          } else {
-            toast({
-              title: 'تم تسجيل الدخول بنجاح!',
-              description: 'سيتم توجيهك قريباً.',
-            });
-            router.push('/dashboard');
-          }
-        } else {
-          toast({
-            variant: "destructive",
-            title: "فشل تسجيل الدخول",
-            description: "لم يتم العثور على ملف تعريف المستخدم.",
-          });
-          await auth.signOut();
-        }
-      } catch (error: any) {
-        console.error('[Login] Error fetching user profile:', error);
-        toast({
-          variant: "destructive",
-          title: "خطأ في التحقق",
-          description: "حدث خطأ أثناء التحقق من بيانات المستخدم.",
-        });
-        await auth.signOut();
-      }
+    // The useEffect hook will handle redirection on successful login
+    if (!userCredential) {
+        // initiateEmailSignIn already shows a toast on failure.
+        console.log("Sign-in failed, toast should be visible.");
     }
-    // If userCredential is null, initiateEmailSignIn already showed a toast.
   };
 
   const handleGoogleSignIn = async () => {
@@ -258,3 +211,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    

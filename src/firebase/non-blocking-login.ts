@@ -76,7 +76,7 @@ export async function initiateEmailSignUp(
         try {
             const usersCollectionRef = collection(firestore, 'users');
             const existingUsersSnapshot = await getDocs(usersCollectionRef);
-            isFirstUser = existingUsersSnapshot.empty;
+            isFirstUser = existingUsersSnapshot.docs.length === 1 && existingUsersSnapshot.docs[0].id === user.uid;
         } catch (checkError: any) {
             // If check fails, log but continue with the role from profileData
             console.warn('[Signup] Could not verify if first user after auth, using provided role:', checkError);
@@ -214,3 +214,5 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
     return false;
   }
 }
+
+    
