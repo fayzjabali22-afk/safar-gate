@@ -4,13 +4,14 @@ import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { ArrowLeftRight, User, Ship } from 'lucide-react';
+import { ArrowLeftRight, User, Ship, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { notFound } from 'next/navigation';
 
 function Unauthorized() {
     const router = useRouter();
+    // This effect is safe as it doesn't block rendering and just schedules a future navigation.
     useEffect(() => {
         const timer = setTimeout(() => {
             router.replace('/dashboard');
@@ -42,7 +43,10 @@ export default function DevSwitchPage() {
     if (isLoading) {
         return (
             <AppLayout>
-                <div className="flex h-full items-center justify-center">Loading...</div>
+                <div className="flex h-full flex-col items-center justify-center gap-4 text-muted-foreground">
+                    <Loader2 className="h-8 w-8 animate-spin" />
+                    <p>Loading Developer Interface...</p>
+                </div>
             </AppLayout>
         );
     }
