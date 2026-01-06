@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -26,9 +25,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { useAuth, initiateEmailSignIn, useFirestore, initiateGoogleSignIn, initiateEmailSignUp } from '@/firebase';
+import { useAuth, initiateEmailSignIn, useFirestore, initiateGoogleSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { Shield, TestTube2 } from 'lucide-react';
+import { Shield } from 'lucide-react';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import { doc, getDoc } from 'firebase/firestore';
 
 const loginFormSchema = z.object({
   email: z.string().email('البريد الإلكتروني غير صالح.'),
@@ -55,7 +56,7 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data: LoginFormValues) => {
-    if (!auth) {
+    if (!auth || !firestore) {
         toast({
             variant: "destructive",
             title: "خطأ",
@@ -71,14 +72,32 @@ export default function LoginPage() {
 
     const userCredential = await initiateEmailSignIn(auth, data.email, data.password);
     
-    if (userCredential) { // Check if userCredential is not null
-      toast({
-        title: 'تم تسجيل الدخول بنجاح!',
-        description: 'سيتم توجيهك قريباً.',
-      });
-      router.push('/');
+    if (userCredential) {
+      const user = userCredential.user;
+      const userRef = doc(firestore, 'users', user.uid);
+      const userDoc = await getDoc(userRef);
+
+      if (userDoc.exists()) {
+          const userData = userDoc.data();
+          toast({
+            title: 'أهلاً بعودتك!',
+            description: 'تم تسجيل الدخول بنجاح.',
+          });
+          if (userData.role === 'admin' || userData.role === 'owner') {
+            router.push('/admin');
+          } else if (userData.role === 'carrier') {
+            router.push('/carrier');
+          } else {
+            router.push('/dashboard');
+          }
+      } else {
+         toast({
+            variant: "destructive",
+            title: "فشل تسجيل الدخول",
+            description: "لم يتم العثور على ملف تعريف المستخدم.",
+          });
+      }
     }
-    // No else block needed, initiateEmailSignIn handles failure toasts
   };
   
   const handleGoogleSignIn = async () => {
@@ -89,7 +108,7 @@ export default function LoginPage() {
         title: 'تم تسجيل الدخول بنجاح!',
         description: 'سيتم توجيهك قريباً.',
       });
-      router.push('/');
+      router.push('/dashboard');
     }
   };
 
@@ -99,31 +118,71 @@ export default function LoginPage() {
         <Card className="w-full max-w-md p-6 space-y-6 rounded-lg shadow-2xl bg-card border-border">
           <div className="space-y-2 text-center">
             <Logo className="mb-4 justify-center" />
-            <h1 className="text-3xl font-bold">أهلاً بالقائد</h1>
+            <h1 className="text-3xl font-bold">تسجيل الدخول</h1>
             <p className="text-muted-foreground">
-              الخطوة الأولى هي تأمين هويتك كمالك للنظام.
+              أدخل بياناتك للوصول إلى حسابك
             </p>
           </div>
           
+            <div className="grid grid-cols-1 gap-4">
+                <Button variant="outline" onClick={handleGoogleSignIn}>
+                    الدخول باستخدام جوجل
+                </Button>
+            </div>
+            
            <div className="relative my-4">
                 <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
                 </div>
                  <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-card px-2 text-muted-foreground">
-                        أنشئ حساب المالك الآن
+                        أو الدخول عبر البريد الإلكتروني
                     </span>
                 </div>
             </div>
 
-            <Button variant="default" className="w-full" size="lg" onClick={() => router.push('/signup')}>
-              إنشاء حساب المدير الأعلى
-            </Button>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>البريد الإلكتروني</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="email"
+                            placeholder="m@example.com"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>كلمة المرور</FormLabel>
+                        <FormControl>
+                          <Input type="password" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button type="submit" className="w-full">
+                    تسجيل الدخول
+                  </Button>
+                </form>
+              </Form>
         
           <div className="mt-6 text-center text-sm">
-            هل تملك حساباً بالفعل؟{' '}
-            <Link href="/login" className="underline font-bold">
-              سجل دخولك من هنا
+            ليس لديك حساب؟{' '}
+            <Link href="/signup" className="underline font-bold">
+              أنشئ حساباً جديداً
             </Link>
           </div>
         </Card>
