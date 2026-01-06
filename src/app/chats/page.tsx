@@ -81,7 +81,7 @@ export default function ChatsPage() {
 
   const handleChatClick = (chat: Chat) => {
     // When a chat is opened, mark its messages as read for the current user.
-    if (firestore && user && chat.unreadCounts?.[user.uid] > 0) {
+    if (firestore && user && (chat.unreadCounts?.[user.uid] ?? 0) > 0) {
         const chatRef = doc(firestore, 'chats', chat.id);
         updateDoc(chatRef, {
             [`unreadCounts.${user.uid}`]: 0

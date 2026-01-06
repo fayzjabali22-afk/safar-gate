@@ -1,18 +1,19 @@
 'use client';
 import {
-  Auth,
   signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendEmailVerification,
   GoogleAuthProvider,
   signInWithPopup,
-  UserCredential,
+  type Auth,
+  type UserCredential,
 } from 'firebase/auth';
-import { Firestore, doc, setDoc, getDoc, serverTimestamp, getDocs, collection } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, getDocs, collection, type Firestore, type FirestoreError } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/data';
 import { actionCodeSettings } from './config';
+import { errorEmitter, FirestorePermissionError } from '@/firebase';
 
 /** Initiate anonymous sign-in (non-blocking). */
 export async function initiateAnonymousSignIn(authInstance: Auth): Promise<boolean> {
@@ -42,14 +43,26 @@ export async function initiateEmailSignUp(
     signOutAfter: boolean = true
 ): Promise<UserCredential | null> {
     try {
-        const usersCollectionRef = collection(firestore, 'users');
-        const existingUsersSnapshot = await getDocs(usersCollectionRef);
-        const isFirstUser = existingUsersSnapshot.empty;
+        // --- SOVEREIGN PROTOCOL: OWNER ASSIGNMENT ---
+        // 1. Check if any user exists (this may fail if user doesn't have permission, which is OK)
+        let isFirstUser = false;
+        try {
+            const usersCollectionRef = collection(firestore, 'users');
+            const existingUsersSnapshot = await getDocs(usersCollectionRef);
+            isFirstUser = existingUsersSnapshot.empty;
+        } catch (checkError: any) {
+            // If we can't check (e.g., permission denied), assume it's not the first user
+            // This is safe because if it really is the first user, they'll get 'owner' role anyway
+            // when we check again after authentication
+            console.warn('[Signup] Could not check for existing users, assuming not first user:', checkError);
+            isFirstUser = false;
+        }
 
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
         if (!user) {
+             console.error('[Carrier Signup Error] User credential created but user is null');
              toast({
                 variant: "destructive",
                 title: "فشل إنشاء الحساب",
@@ -58,6 +71,18 @@ export async function initiateEmailSignUp(
             return null;
         }
         
+        // 3. After user is created, check again if they're the first user (now they're authenticated)
+        // This is more reliable than checking before authentication
+        try {
+            const usersCollectionRef = collection(firestore, 'users');
+            const existingUsersSnapshot = await getDocs(usersCollectionRef);
+            isFirstUser = existingUsersSnapshot.empty;
+        } catch (checkError: any) {
+            // If check fails, log but continue with the role from profileData
+            console.warn('[Signup] Could not verify if first user after auth, using provided role:', checkError);
+        }
+        
+        // 4. Prepare profile data, assigning 'owner' role if it's the first user.
         const userRef = doc(firestore, 'users', user.uid);
         
         // **SOVEREIGN FIX**: The dangerous "Owner Protocol" is removed. Role assignment is now explicit.
@@ -68,18 +93,54 @@ export async function initiateEmailSignUp(
             createdAt: serverTimestamp(), 
             updatedAt: serverTimestamp() 
         };
+        
+        console.log('[Carrier Signup] Creating user profile with role:', finalProfileData.role);
         await setDoc(userRef, finalProfileData);
         
+        // 5. The user is now signed in.
+        console.log('[Carrier Signup] User created successfully');
         return userCredential;
 
-    } catch (authError: any) {
-        console.error("Auth Signup Error:", authError);
-        let description = "حدث خطأ غير متوقع أثناء إنشاء الحساب.";
-        if (authError.code === 'auth/email-already-in-use') {
-            description = "هذا البريد الإلكتروني مسجل بالفعل. الرجاء تسجيل الدخول بدلاً من ذلك.";
-        } else if (authError.code === 'auth/weak-password') {
-            description = "كلمة المرور ضعيفة جدًا. يجب أن تتكون من 6 أحرف على الأقل."
+    } catch (error: any) {
+        // Log the error to console for debugging
+        console.error('[Carrier Signup Error]', error);
+        
+        // Handle Firestore permission errors
+        if (error.code === 'permission-denied' || (error as FirestoreError)?.code === 'permission-denied') {
+            const permissionError = new FirestorePermissionError({
+                path: 'users',
+                operation: 'create',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            
+            toast({
+                variant: "destructive",
+                title: "فشل إنشاء الحساب",
+                description: "لا توجد صلاحيات كافية لإنشاء الحساب. يرجى التحقق من إعدادات الأمان.",
+            });
+            return null;
         }
+        
+        // Handle Firebase Auth errors
+        let description = "حدث خطأ غير متوقع أثناء إنشاء الحساب.";
+        if (error.code === 'auth/email-already-in-use') {
+            description = "هذا البريد الإلكتروني مسجل بالفعل. الرجاء تسجيل الدخول بدلاً من ذلك.";
+        } else if (error.code === 'auth/weak-password') {
+            description = "كلمة المرور ضعيفة جدًا. يجب أن تتكون من 6 أحرف على الأقل.";
+        } else if (error.code === 'auth/invalid-email') {
+            description = "البريد الإلكتروني غير صالح.";
+        } else if (error.code === 'auth/operation-not-allowed') {
+            description = "عملية إنشاء الحساب غير مسموحة. يرجى الاتصال بالدعم.";
+        } else if (error.message) {
+            // Include the error message if available
+            description = `خطأ: ${error.message}`;
+            console.error('[Carrier Signup Error Details]', {
+                code: error.code,
+                message: error.message,
+                stack: error.stack,
+            });
+        }
+        
         toast({
             variant: "destructive",
             title: "فشل إنشاء الحساب",

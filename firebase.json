@@ -1,4 +1,3 @@
-
 {
   "firestore": {
     "rules": "firestore.rules",
@@ -13,6 +12,15 @@
     ],
     "frameworksBackend": {
       "region": "us-central1"
+    },
+    "rewrites": [
+      {
+        "source": "**",
+        "run": {
+          "serviceId": "nextjs",
+      "region": "us-central1"
     }
+      }
+    ]
   }
 }

@@ -1,5 +1,4 @@
 'use client';
-
 import Link from 'next/link';
 import Image from 'next/image';
 import { useForm } from 'react-hook-form';
@@ -13,7 +12,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from '@/components/ui/card';
 import {
   Form,
@@ -24,13 +22,13 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useAuth, initiateEmailSignIn, useFirestore, initiateGoogleSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { Shield, ArrowRight } from 'lucide-react';
-import { useUserProfile } from '@/hooks/use-user-profile';
+import { User, ArrowRight } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
+import { useEffect } from 'react';
+import { useUserProfile } from '@/hooks/use-user-profile';
 
 const loginFormSchema = z.object({
   email: z.string().email('البريد الإلكتروني غير صالح.'),
@@ -47,6 +45,20 @@ export default function LoginPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { user, profile } = useUserProfile();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (user && profile) {
+      if (profile.role === 'carrier') {
+        router.replace('/carrier');
+      } else if (profile.role === 'traveler') {
+        router.replace('/dashboard');
+      } else if (profile.role === 'admin' || profile.role === 'owner') {
+        router.replace('/admin');
+      }
+    }
+  }, [user, profile, router]);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -58,153 +70,191 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormValues) => {
     if (!auth || !firestore) {
-        toast({
-            variant: "destructive",
-            title: "خطأ",
-            description: "خدمات Firebase غير مهيأة.",
-        });
-        return;
-    };
-    
+      toast({
+        variant: "destructive",
+        title: "خطأ",
+        description: "خدمات Firebase غير مهيأة.",
+      });
+      return;
+    }
+
     toast({
       title: 'جاري تسجيل الدخول...',
       description: 'الرجاء الانتظار.',
     });
 
     const userCredential = await initiateEmailSignIn(auth, data.email, data.password);
-    
-    if (userCredential) {
-      const user = userCredential.user;
-      const userRef = doc(firestore, 'users', user.uid);
-      const userDoc = await getDoc(userRef);
 
-      if (userDoc.exists()) {
+    if (userCredential?.user) {
+      try {
+        const userRef = doc(firestore, 'users', userCredential.user.uid);
+        const userDoc = await getDoc(userRef);
+
+        if (userDoc.exists()) {
           const userData = userDoc.data();
-          toast({
-            title: 'أهلاً بعودتك!',
-            description: 'تم تسجيل الدخول بنجاح.',
-          });
-          if (userData.role === 'admin' || userData.role === 'owner') {
-            router.push('/admin');
+          
+          if (userData.role === 'traveler') {
+            toast({
+              title: 'أهلاً بعودتك!',
+              description: 'سيتم توجيهك إلى لوحة التحكم.',
+            });
+            router.push('/dashboard');
           } else if (userData.role === 'carrier') {
+            toast({
+              title: 'تم تسجيل الدخول بنجاح!',
+              description: 'سيتم توجيهك إلى لوحة تحكم الناقلين.',
+            });
             router.push('/carrier');
+          } else if (userData.role === 'admin' || userData.role === 'owner') {
+            toast({
+              title: 'أهلاً بعودتك أيها المدير',
+              description: 'سيتم توجيهك إلى لوحة التحكم.',
+            });
+            router.push('/admin');
           } else {
+            toast({
+              title: 'تم تسجيل الدخول بنجاح!',
+              description: 'سيتم توجيهك قريباً.',
+            });
             router.push('/dashboard');
           }
-      } else {
-         toast({
+        } else {
+          toast({
             variant: "destructive",
             title: "فشل تسجيل الدخول",
             description: "لم يتم العثور على ملف تعريف المستخدم.",
           });
+          await auth.signOut();
+        }
+      } catch (error: any) {
+        console.error('[Login] Error fetching user profile:', error);
+        toast({
+          variant: "destructive",
+          title: "خطأ في التحقق",
+          description: "حدث خطأ أثناء التحقق من بيانات المستخدم.",
+        });
+        await auth.signOut();
       }
     }
+    // If userCredential is null, initiateEmailSignIn already showed a toast.
   };
-  
+
   const handleGoogleSignIn = async () => {
     if (!auth || !firestore) return;
     const success = await initiateGoogleSignIn(auth, firestore);
     if (success) {
+      // The redirect will be handled by the useEffect above when profile loads
       toast({
         title: 'تم تسجيل الدخول بنجاح!',
         description: 'سيتم توجيهك قريباً.',
       });
-      router.push('/dashboard');
     }
   };
 
   return (
-    <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-2 xl:min-h-screen">
-      <div className="flex items-center justify-center p-6 xl:p-12">
-        <Card className="w-full max-w-md p-6 space-y-6 rounded-lg shadow-2xl bg-card border-border">
-          <div className="space-y-2 text-center">
-            <Logo className="mb-4 justify-center" />
-            <h1 className="text-3xl font-bold">تسجيل الدخول</h1>
-            <p className="text-muted-foreground">
-              أدخل بياناتك للوصول إلى حسابك
-            </p>
+    <div className="relative flex min-h-screen w-full flex-col items-center justify-center px-4 py-8 md:px-0">
+      {bgImage && (
+        <Image
+          src={bgImage.imageUrl}
+          alt={bgImage.description}
+          fill
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
+          data-ai-hint={bgImage.imageHint}
+        />
+      )}
+      <div className="absolute inset-0 -z-10 bg-black/60" />
+      <div className="absolute top-4 right-4 z-10">
+        <Link href="/" className="text-white hover:text-primary transition-colors flex items-center gap-2">
+          <ArrowRight className="h-5 w-5" />
+          <span>العودة</span>
+        </Link>
+      </div>
+      <Card className="mx-auto max-w-sm bg-card/90 backdrop-blur-sm border-border">
+        <CardHeader className="text-center">
+          <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit border border-primary">
+            <User className="h-8 w-8 text-primary" />
           </div>
-          
-            <div className="grid grid-cols-1 gap-4">
-                <Button variant="outline" onClick={handleGoogleSignIn}>
-                    الدخول باستخدام جوجل
-                </Button>
+          <CardTitle className="text-2xl mt-4">تسجيل دخول المسافرين</CardTitle>
+          <CardDescription>
+            سجل دخولك للوصول إلى حسابك.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
             </div>
-            
-           <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                </div>
-                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                        أو الدخول عبر البريد الإلكتروني
-                    </span>
-                </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">
+                أكمل باستخدام
+              </span>
             </div>
-
-            <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>البريد الإلكتروني</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="email"
-                            placeholder="m@example.com"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>كلمة المرور</FormLabel>
-                        <FormControl>
-                          <Input type="password" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <Button type="submit" className="w-full">
-                    تسجيل الدخول
-                  </Button>
-                </form>
-              </Form>
-        
-          <div className="mt-6 text-center text-sm">
-            ليس لديك حساب؟{' '}
-            <Link href="/signup" className="underline font-bold">
-              أنشئ حساباً جديداً
+          </div>
+          <Button variant="outline" className="w-full mb-4" onClick={handleGoogleSignIn}>
+            تسجيل الدخول باستخدام جوجل
+          </Button>
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">
+                أو عبر البريد الإلكتروني
+              </span>
+            </div>
+          </div>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem className="grid gap-2">
+                    <FormLabel>البريد الإلكتروني</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        placeholder="m@example.com"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem className="grid gap-2">
+                    <FormLabel>كلمة المرور</FormLabel>
+                    <FormControl>
+                      <Input type="password" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+             
+              <Button variant="default" type="submit" className="w-full">
+                تسجيل الدخول
+              </Button>
+            </form>
+          </Form>
+          <div className="mt-4 text-center text-sm">
+            لا تملك حساباً؟{' '}
+            <Link href="/signup" className="underline">
+              أنشئ حساب مسافر من هنا
             </Link>
           </div>
-           <CardFooter className="flex justify-center pt-6 pb-0">
-            <Button variant="ghost" onClick={() => router.push('/')}>
-              <ArrowRight className="ml-2 h-4 w-4" />
-              العودة إلى الرئيسية
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
-       <div className="relative hidden bg-muted lg:block">
-        {bgImage && (
-          <Image
-            src={bgImage.imageUrl}
-            alt={bgImage.description}
-            fill
-            className="h-full w-full object-cover"
-            data-ai-hint={bgImage.imageHint}
-          />
-        )}
-      </div>
+          <div className="mt-4 text-center text-sm">
+            هل أنت ناقل؟{' '}
+            <Link href="/carrier-login" className="underline">
+              سجل دخولك كناقل من هنا
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
