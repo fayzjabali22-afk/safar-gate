@@ -25,10 +25,6 @@ service cloud.firestore {
       let isCreatingOwnDoc = isOwner(userId);
       let resourceData = request.resource.data;
       let hasRequiredFields = 'firstName' in resourceData && 'lastName' in resourceData && 'email' in resourceData;
-<<<<<<< HEAD
-      // SOVEREIGN FIX: Added 'carrier' to the list of valid roles for user creation.
-=======
->>>>>>> 0b92f6307ad985710e3e21b1872b186503d49baa
       let isValidRole = resourceData.role in ['traveler', 'carrier', 'admin', 'owner'];
       
       return isCreatingOwnDoc && hasRequiredFields && isValidRole;
