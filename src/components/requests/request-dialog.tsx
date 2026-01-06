@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -21,19 +21,15 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ScrollArea } from '../ui/scroll-area';
+import type { PassengerDetails } from '@/lib/data'; // Keep type for trip object
 
-const passengerSchema = z.object({
-  name: z.string().min(2, 'الاسم الكامل مطلوب'),
-  type: z.enum(['adult', 'child']).default('adult'),
-});
-
+// SOVEREIGN FIX: The schema no longer requires detailed passenger data.
 const requestSchema = z.object({
   departureTime: z.string().min(1, 'وقت المغادرة التقريبي مطلوب'),
   preferredVehicle: z.enum(['any', 'small', 'bus']).default('any'),
   isShared: z.boolean().default(true),
   targetPrice: z.coerce.number().optional(),
   notes: z.string().max(200, 'الملاحظات يجب ألا تتجاوز 200 حرف').optional(),
-  passengersDetails: z.array(passengerSchema).min(1, "يجب إدخال بيانات راكب واحد على الأقل"),
 });
 
 type RequestFormValues = z.infer<typeof requestSchema>;
@@ -66,13 +62,7 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
       isShared: true,
       targetPrice: undefined,
       notes: '',
-      passengersDetails: [],
     },
-  });
-
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "passengersDetails",
   });
 
   useEffect(() => {
@@ -83,10 +73,9 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
         isShared: true,
         targetPrice: undefined,
         notes: '',
-        passengersDetails: Array.from({ length: searchParams.passengers || 1 }, () => ({ name: '', type: 'adult' })),
       });
     }
-  }, [isOpen, searchParams.passengers, form]);
+  }, [isOpen, form]);
   
   if (!searchParams.origin || !searchParams.destination || !searchParams.departureDate) {
     if (isOpen) {
@@ -114,13 +103,16 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
         combinedDepartureDateTime.setHours(parseInt(hours, 10));
         combinedDepartureDateTime.setMinutes(parseInt(minutes, 10));
 
+        // SOVEREIGN FIX: `passengersDetails` is no longer collected here.
+        // It will be collected later during the actual booking process.
         const tripRequestData = {
             ...data,
             origin: searchParams.origin,
             destination: searchParams.destination,
             passengers: searchParams.passengers,
+            passengersDetails: [], // Set to empty array as per the correct logic
             departureDate: combinedDepartureDateTime.toISOString(),
-            status: 'Awaiting-Offers',
+            status: 'Awaiting-Offers' as const,
             userId: user.uid,
             requestType: searchParams.requestType,
             targetCarrierId: searchParams.targetCarrierId || null,
@@ -156,29 +148,13 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
             <div className="p-3 border rounded-lg bg-muted/50 space-y-2 text-sm">
                 <p className="flex justify-between"><strong>من:</strong> {searchParams.origin}</p>
                 <p className="flex justify-between"><strong>إلى:</strong> {searchParams.destination}</p>
-                <p className="flex justify-between"><strong>التاريخ:</strong> {searchParams.departureDate ? format(searchParams.departureDate, 'PPP') : 'N/A'}</p>
+                <p className="flex justify-between"><strong>التاريخ:</strong> {searchParams.departureDate ? format(searchParams.departureDate, "PPP", { locale: require('date-fns/locale/ar-SA') }) : 'N/A'}</p>
                 <p className="flex justify-between"><strong>عدد الركاب:</strong> {searchParams.passengers}</p>
             </div>
             
             <ScrollArea className="max-h-[35vh] pr-3">
               <div className="space-y-4">
-                <div className="font-medium text-sm">بيانات الركاب</div>
-                {fields.map((field, index) => (
-                  <div key={field.id} className="p-3 border rounded-lg space-y-2 bg-background">
-                     <FormField
-                      control={form.control}
-                      name={`passengersDetails.${index}.name`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>اسم الراكب {index + 1}</FormLabel>
-                          <FormControl><Input placeholder="الاسم الكامل" {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                ))}
-
+                {/* SOVEREIGN FIX: Removed the entire `passengersDetails` FieldArray section */}
                 <FormField control={form.control} name="departureTime" render={({ field }) => (
                     <FormItem>
                         <FormLabel>الوقت المفضل للمغادرة</FormLabel>
