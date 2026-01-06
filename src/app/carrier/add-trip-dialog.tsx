@@ -113,28 +113,21 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     }
   });
   
-  // FINAL FIX: Isolate the form reset logic to only run when the dialog opens.
-  // This prevents conflicts between form state and UI state.
+  // SOVEREIGN FIX: This useEffect hook is now properly isolated.
+  // It only depends on `isOpen` and `profile`, ensuring it runs just once
+  // when the dialog opens with the profile data, preventing data conflicts.
   useEffect(() => {
     if (isOpen && profile) {
-      const defaultValues: Partial<AddTripFormValues> = {
-        price: undefined,
-        durationHours: undefined,
-        departureTime: '',
-        meetingPoint: '',
-        meetingPointLink: '',
-      };
+      const defaultValues: Partial<AddTripFormValues> = {};
       
-      let origin = '';
-      let destination = '';
-
+      // Reset form fields with profile defaults
       if (profile.primaryRoute?.origin) {
-        origin = profile.primaryRoute.origin;
-        setOriginCountry(origin);
+        setOriginCountry(profile.primaryRoute.origin);
+        // Do not set form value directly, let user select city
       }
       if (profile.primaryRoute?.destination) {
-        destination = profile.primaryRoute.destination;
-        setDestinationCountry(destination);
+        setDestinationCountry(profile.primaryRoute.destination);
+         // Do not set form value directly, let user select city
       }
       
       defaultValues.availableSeats = profile.vehicleCapacity || 4;
@@ -149,12 +142,20 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         defaultValues.conditions = defaultConditions.join('\n');
       }
 
+      // Reset the form with the new defaults
       form.reset({
-        ...form.getValues(), // Keep existing values like currency if not overridden
+        // Keep some user-defined values if they exist, but override with defaults
+        ...form.getValues(),
         ...defaultValues,
+        // Explicitly clear fields that should be re-entered
+        price: undefined,
+        durationHours: undefined,
+        departureTime: '',
+        meetingPoint: '',
+        meetingPointLink: '',
       });
     }
-  }, [isOpen, profile, form]);
+  }, [isOpen, profile]); // Correctly depends only on `isOpen` and `profile`
 
 
   const conditionsValue = form.watch('conditions');
