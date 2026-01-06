@@ -202,11 +202,13 @@ export default function DashboardPage() {
     }
     
     // --- LOGIC FOR ALL CARRIERS ---
+    // SOVEREIGN FIX: Apply the vehicle type filter if it's not 'any'.
     if (searchVehicleType !== 'any') {
       baseTrips = baseTrips.filter(trip => (trip.vehicleCategory || 'small') === searchVehicleType);
     }
+    
     isSearching = !!(searchOriginCity || searchDestinationCity || date);
-    if (!isSearching) {
+    if (!isSearching && searchVehicleType === 'any') { // Also check if vehicle type is not being filtered
          return { filtered: groupTrips(baseTrips), alternatives: {}, hasFilteredResults: baseTrips.length > 0, hasAlternativeResults: false, showNoResultsMessage: false };
     }
 
@@ -218,9 +220,12 @@ export default function DashboardPage() {
     
     const groupedFiltered = groupTrips(filteredTrips);
     const hasFilteredResults = filteredTrips.length > 0;
+    const isActuallySearching = isSearching || searchVehicleType !== 'any';
+
 
     let alternativeTrips: Trip[] = [];
-    if (isSearching && !hasFilteredResults) {
+    // Only look for alternatives if a specific search was made and it yielded no results
+    if (isActuallySearching && !hasFilteredResults) {
       alternativeTrips = baseTrips.filter(trip => 
         !filteredTrips.some(filteredTrip => filteredTrip.id === trip.id)
       );
@@ -244,7 +249,7 @@ export default function DashboardPage() {
       alternatives: groupedAlternatives,
       hasFilteredResults,
       hasAlternativeResults,
-      showNoResultsMessage: isSearching && !hasFilteredResults && !hasAlternativeResults,
+      showNoResultsMessage: isActuallySearching && !hasFilteredResults && !hasAlternativeResults,
     };
   }, [searchOriginCity, searchDestinationCity, searchSeats, date, allTrips, searchMode, selectedCarrier, searchVehicleType, activeCarrierIds]);
 
