@@ -62,7 +62,7 @@ export async function initiateEmailSignUp(
         const user = userCredential.user;
 
         if (!user) {
-             console.error('[Carrier Signup Error] User credential created but user is null');
+             console.error('[Signup Error] User credential created but user is null');
              toast({
                 variant: "destructive",
                 title: "فشل إنشاء الحساب",
