@@ -11,6 +11,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
 import {
   Form,
@@ -24,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Logo } from '@/components/logo';
 import { useAuth, initiateEmailSignIn, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { Shield } from 'lucide-react';
+import { Shield, ArrowRight } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 
 const adminLoginSchema = z.object({
@@ -162,6 +163,12 @@ export default function AdminLoginPage() {
               </Button>
             </form>
           </Form>
+          <CardFooter className="flex justify-center pt-6 pb-0">
+            <Button variant="ghost" onClick={() => router.push('/')}>
+              <ArrowRight className="ml-2 h-4 w-4" />
+              العودة إلى الرئيسية
+            </Button>
+          </CardFooter>
         </Card>
     </div>
   );

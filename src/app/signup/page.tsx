@@ -12,6 +12,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
 import {
   Form,
@@ -26,7 +27,7 @@ import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useFirestore, initiateEmailSignUp, useAuth, initiateGoogleSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { User } from 'lucide-react';
+import { User, ArrowRight } from 'lucide-react';
 
 const signupFormSchema = z.object({
   fullName: z.string().min(2, 'الاسم الكامل يجب أن يتكون من حرفين على الأقل.'),
@@ -217,6 +218,12 @@ export default function SignupPage() {
             </Link>
           </div>
         </CardContent>
+         <CardFooter className="flex justify-center pt-4">
+          <Button variant="ghost" onClick={() => router.push('/')}>
+            <ArrowRight className="ml-2 h-4 w-4" />
+            العودة إلى الرئيسية
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   );

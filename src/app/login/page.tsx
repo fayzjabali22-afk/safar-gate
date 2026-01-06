@@ -13,6 +13,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
 import {
   Form,
@@ -27,7 +28,7 @@ import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useAuth, initiateEmailSignIn, useFirestore, initiateGoogleSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { Shield } from 'lucide-react';
+import { Shield, ArrowRight } from 'lucide-react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { doc, getDoc } from 'firebase/firestore';
 
@@ -185,6 +186,12 @@ export default function LoginPage() {
               أنشئ حساباً جديداً
             </Link>
           </div>
+           <CardFooter className="flex justify-center pt-6 pb-0">
+            <Button variant="ghost" onClick={() => router.push('/')}>
+              <ArrowRight className="ml-2 h-4 w-4" />
+              العودة إلى الرئيسية
+            </Button>
+          </CardFooter>
         </Card>
       </div>
        <div className="relative hidden bg-muted lg:block">
