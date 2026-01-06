@@ -296,17 +296,19 @@ export default function HistoryPage() {
             });
 
             // 3. Notify carrier
-            const notificationRef = doc(collection(firestore, 'users', trip.carrierId!, 'notifications'));
-            batch.set(notificationRef, {
-                id: notificationRef.id,
-                userId: trip.carrierId,
-                title: 'إلغاء حجز من مسافر',
-                message: `قام مسافر بإلغاء حجزه لـ ${booking.seats} مقعد/مقاعد في رحلتك من ${getCityName(trip.origin)} إلى ${getCityName(trip.destination)}. تم إعادة المقاعد للسوق.`,
-                link: '/carrier/bookings',
-                type: 'new_booking_request',
-                isRead: false,
-                createdAt: serverTimestamp(),
-            });
+            if (trip.carrierId) {
+                const notificationRef = doc(collection(firestore, 'users', trip.carrierId, 'notifications'));
+                batch.set(notificationRef, {
+                    id: notificationRef.id,
+                    userId: trip.carrierId,
+                    title: 'إلغاء حجز من مسافر',
+                    message: `قام مسافر بإلغاء حجزه لـ ${booking.seats} مقعد/مقاعد في رحلتك من ${getCityName(trip.origin)} إلى ${getCityName(trip.destination)}. تم إعادة المقاعد للسوق.`,
+                    link: '/carrier/bookings',
+                    type: 'new_booking_request',
+                    isRead: false,
+                    createdAt: serverTimestamp(),
+                });
+            }
 
             await batch.commit();
 
@@ -588,3 +590,4 @@ const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarri
     )
 };
 
+    
