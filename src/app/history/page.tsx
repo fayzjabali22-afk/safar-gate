@@ -587,3 +587,4 @@ const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarri
         </Card>
     )
 };
+
