@@ -43,21 +43,6 @@ export async function initiateEmailSignUp(
     signOutAfter: boolean = true
 ): Promise<UserCredential | null> {
     try {
-        // --- SOVEREIGN PROTOCOL: OWNER ASSIGNMENT ---
-        // 1. Check if any user exists (this may fail if user doesn't have permission, which is OK)
-        let isFirstUser = false;
-        try {
-            const usersCollectionRef = collection(firestore, 'users');
-            const existingUsersSnapshot = await getDocs(usersCollectionRef);
-            isFirstUser = existingUsersSnapshot.empty;
-        } catch (checkError: any) {
-            // If we can't check (e.g., permission denied), assume it's not the first user
-            // This is safe because if it really is the first user, they'll get 'owner' role anyway
-            // when we check again after authentication
-            console.warn('[Signup] Could not check for existing users, assuming not first user:', checkError);
-            isFirstUser = false;
-        }
-
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
@@ -71,24 +56,13 @@ export async function initiateEmailSignUp(
             return null;
         }
         
-        // 3. After user is created, check again if they're the first user (now they're authenticated)
-        // This is more reliable than checking before authentication
-        try {
-            const usersCollectionRef = collection(firestore, 'users');
-            const existingUsersSnapshot = await getDocs(usersCollectionRef);
-            isFirstUser = existingUsersSnapshot.docs.length === 1 && existingUsersSnapshot.docs[0].id === user.uid;
-        } catch (checkError: any) {
-            // If check fails, log but continue with the role from profileData
-            console.warn('[Signup] Could not verify if first user after auth, using provided role:', checkError);
-        }
-        
-        // 4. Prepare profile data, assigning 'owner' role if it's the first user.
         const userRef = doc(firestore, 'users', user.uid);
         
-        // The role is now taken directly from the `profileData` passed into the function, with 'owner' as an override.
         const finalProfileData = { 
-            ...profileData, 
-            role: isFirstUser ? 'owner' : (profileData.role || 'traveler'), // Keep owner for first user, otherwise use passed role.
+            ...profileData,
+            // ORDER 002: Default to 'traveler' unless 'carrier' is explicitly requested by a trusted source.
+            // 'owner' or 'admin' roles are strictly forbidden here.
+            role: profileData.role || 'traveler',
             createdAt: serverTimestamp(), 
             updatedAt: serverTimestamp() 
         };
@@ -96,7 +70,6 @@ export async function initiateEmailSignUp(
         console.log('[Signup] Creating user profile with role:', finalProfileData.role);
         await setDoc(userRef, finalProfileData);
         
-        // 5. The user is now signed in.
         console.log('[Signup] User created successfully');
         return userCredential;
 
