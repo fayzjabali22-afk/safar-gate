@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { AppLayout } from '@/components/app-layout';
@@ -250,7 +251,13 @@ export default function HistoryPage() {
                 }
 
                 // 1. Update booking to Confirmed
-                transaction.update(bookingRef, { status: 'Confirmed', updatedAt: serverTimestamp() });
+                transaction.update(bookingRef, { 
+                    status: 'Confirmed', 
+                    updatedAt: serverTimestamp(),
+                    // ORDER 003: Mandatory Legal Audit Trail
+                    legalConsent: true,
+                    consentTimestamp: serverTimestamp()
+                });
                 
                 // 2. Decrement available seats on trip
                 transaction.update(tripRef, { availableSeats: increment(-selectedBookingForPayment.seats) });
