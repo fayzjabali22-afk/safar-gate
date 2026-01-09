@@ -9,29 +9,59 @@ import {
   type Auth,
   type UserCredential,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp, getDocs, collection, type Firestore, type FirestoreError } from 'firebase/firestore';
+import { collection, query, where, getDocs, setDoc, doc, serverTimestamp, getDoc, type Firestore, type FirestoreError } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/data';
-import { actionCodeSettings } from './config';
 import { errorEmitter, FirestorePermissionError } from '@/firebase';
 
-/** Initiate anonymous sign-in (non-blocking). */
-export async function initiateAnonymousSignIn(authInstance: Auth): Promise<boolean> {
-  try {
-    await signInAnonymously(authInstance);
-    return true;
-  } catch (error) {
-    toast({
-        variant: "destructive",
-        title: "Authentication Error",
-        description: "Could not sign you in as a guest.",
-    });
-    return false;
+// 1. Silent Auth (Engine Starter)
+export async function ensureAnonymousAuth(auth: Auth) {
+  if (!auth.currentUser) {
+    try {
+      await signInAnonymously(auth);
+    } catch (e) {
+      console.error("Silent Auth Failed", e);
+    }
   }
+  return auth.currentUser;
 }
 
-type UserProfileCreation = Omit<UserProfile, 'id' | 'createdAt' | 'updatedAt'>;
+// 2. Direct Search (The Key)
+export async function getUserByPhone(firestore: Firestore, phoneNumber: string) {
+  // Strict query: phone number must match exactly
+  const q = query(collection(firestore, 'users'), where('phoneNumber', '==', phoneNumber));
+  const snapshot = await getDocs(q);
+  
+  if (!snapshot.empty) {
+    const userDoc = snapshot.docs[0];
+    return { uid: userDoc.id, ...userDoc.data() };
+  }
+  return null;
+}
 
+// 3. Register Logic (The Setup)
+export async function registerDirectUser(firestore: Firestore, auth: Auth, data: { phone: string, name: string, role: string }) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("System Error: No Session");
+  
+  const userRef = doc(firestore, 'users', user.uid);
+  // Matches existing UserProfile schema found in Audit
+  await setDoc(userRef, {
+    firstName: data.name,
+    lastName: '', 
+    phoneNumber: data.phone,
+    email: `${data.phone}@safar.local`, // Placeholder to satisfy schema
+    role: data.role,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+  return user.uid;
+}
+
+
+// --- Legacy Functions (Kept for other parts of the system if needed) ---
+
+type UserProfileCreation = Omit<UserProfile, 'id' | 'createdAt' | 'updatedAt'>;
 
 /** Initiate email/password sign-up and create user profile document. Returns UserCredential on success. */
 export async function initiateEmailSignUp(
@@ -60,7 +90,6 @@ export async function initiateEmailSignUp(
         
         const finalProfileData = { 
             ...profileData,
-            // The role is now passed directly in profileData, defaulting to 'traveler' if not present
             role: profileData.role || 'traveler',
             createdAt: serverTimestamp(), 
             updatedAt: serverTimestamp() 
@@ -71,10 +100,8 @@ export async function initiateEmailSignUp(
         return userCredential;
 
     } catch (error: any) {
-        // Log the error to console for debugging
         console.error('[Signup Error]', error);
         
-        // Handle Firestore permission errors
         if (error.code === 'permission-denied' || (error as FirestoreError)?.code === 'permission-denied') {
             const permissionError = new FirestorePermissionError({
                 path: 'users',
@@ -90,7 +117,6 @@ export async function initiateEmailSignUp(
             return null;
         }
         
-        // Handle Firebase Auth errors
         let description = "حدث خطأ غير متوقع أثناء إنشاء الحساب.";
         if (error.code === 'auth/email-already-in-use') {
             description = "هذا البريد الإلكتروني مسجل بالفعل. الرجاء تسجيل الدخول بدلاً من ذلك.";
@@ -112,7 +138,6 @@ export async function initiateEmailSignUp(
         return null;
     }
 }
-
 
 /** Initiate email/password sign-in (non-blocking). Returns UserCredential on success, null on failure. */
 export async function initiateEmailSignIn(authInstance: Auth, email: string, password: string): Promise<UserCredential | null> {
