@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase'; 
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, CarTaxiFront, User, ArrowLeft } from 'lucide-react';
+import { Loader2, CarTaxiFront, User } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Logo } from '@/components/logo';
@@ -15,6 +16,7 @@ export default function LandingPage() {
   const [isLoading, setIsLoading] = useState(true); 
   const bgImage = PlaceHolderImages.find((img) => img.id === 'login-background');
 
+  // Optimization: Check auth state
   useEffect(() => {
     const timer = setTimeout(() => {
       if (auth?.currentUser && !auth.currentUser.isAnonymous) {
@@ -27,9 +29,8 @@ export default function LandingPage() {
   }, [auth, router]);
 
   const handleSelection = (type: 'traveler' | 'carrier') => {
-    // Both go to login, where Phone Number is the key. 
-    // The selection here is a visual guide for the user.
-    router.push(type === 'traveler' ? '/login' : '/carrier-login');
+    // UNIFIED GATEWAY: Everyone goes to /login to enter Phone Number
+    router.push('/login');
   };
 
   if (isLoading) {
@@ -43,13 +44,14 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden" dir="rtl">
       
+      {/* 1. UNIFIED BACKGROUND */}
       {bgImage && (
         <Image
           src={bgImage.imageUrl}
           alt={bgImage.description}
           fill
           className="absolute inset-0 -z-10 h-full w-full object-cover"
-          data-ai-hint="city night"
+          data-ai-hint={bgImage.imageHint}
           priority
         />
       )}
@@ -57,11 +59,13 @@ export default function LandingPage() {
 
       <div className="z-10 w-full max-w-md flex flex-col h-full justify-center space-y-12">
         
+        {/* 2. UNIFIED BRANDING (LOGO) */}
         <div className="flex flex-col items-center justify-center animate-in fade-in slide-in-from-top-8 duration-700">
-          <Logo className="w-64 h-32 mb-4" />
-          <p className="text-blue-100/90 text-lg font-light tracking-wide">بوابتك الآمنة للتنقل الذكي</p>
+            <Logo className="w-64 h-32 mb-4" />
+            <p className="text-blue-100/90 text-lg font-light tracking-wide">بوابتك الآمنة للتنقل الذكي</p>
         </div>
 
+        {/* 3. SELECTION CARDS */}
         <div className="grid gap-5 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
           
           <Card 
@@ -76,7 +80,6 @@ export default function LandingPage() {
                 <h3 className="text-2xl font-bold text-white mb-1">أنا مسافر</h3>
                 <p className="text-blue-200/70 text-sm">أبحث عن رحلة مريحة</p>
               </div>
-              <ArrowLeft className="w-5 h-5 text-white/50 group-hover:text-white transition-colors" />
             </CardContent>
           </Card>
 
@@ -92,16 +95,14 @@ export default function LandingPage() {
                 <h3 className="text-2xl font-bold text-white mb-1">أنا ناقل</h3>
                 <p className="text-emerald-200/70 text-sm">أريد استعراض الفرص</p>
               </div>
-              <ArrowLeft className="w-5 h-5 text-white/50 group-hover:text-white transition-colors" />
             </CardContent>
           </Card>
 
         </div>
 
         <div className="text-center">
-            <p className="text-white/20 text-xs font-mono">SECURE GATEWAY v2.1</p>
+            <p className="text-white/20 text-xs font-mono">SECURE GATEWAY v3.0</p>
         </div>
-
       </div>
     </div>
   );
