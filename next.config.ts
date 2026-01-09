@@ -5,7 +5,7 @@ const pwaConfig = withPWA({
   dest: "public",
   register: true,
   skipWaiting: true,
-  disable: true, // تم التجميد الكامل والمؤقت بأمر من المستشار
+  disable: false, // SOVEREIGN COMMAND: Offline capabilities enabled.
   // عزل وتأمين: عدم تخزين أي بيانات تتعلق بالرادار أو الـ API الحية
   buildExcludes: [/middleware-manifest\.json$/, /radar-.*$/, /tracking-.*$/],
 });
