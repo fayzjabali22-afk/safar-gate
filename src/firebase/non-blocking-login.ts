@@ -1,4 +1,3 @@
-
 'use client';
 import {
   signInAnonymously,
@@ -61,17 +60,14 @@ export async function initiateEmailSignUp(
         
         const finalProfileData = { 
             ...profileData,
-            // ORDER 002: Default to 'traveler' unless 'carrier' is explicitly requested by a trusted source.
-            // 'owner' or 'admin' roles are strictly forbidden here.
+            // The role is now passed directly in profileData, defaulting to 'traveler' if not present
             role: profileData.role || 'traveler',
             createdAt: serverTimestamp(), 
             updatedAt: serverTimestamp() 
         };
         
-        console.log('[Signup] Creating user profile with role:', finalProfileData.role);
         await setDoc(userRef, finalProfileData);
         
-        console.log('[Signup] User created successfully');
         return userCredential;
 
     } catch (error: any) {
@@ -106,11 +102,6 @@ export async function initiateEmailSignUp(
             description = "عملية إنشاء الحساب غير مسموحة. يرجى الاتصال بالدعم.";
         } else if (error.message) {
             description = `خطأ: ${error.message}`;
-            console.error('[Signup Error Details]', {
-                code: error.code,
-                message: error.message,
-                stack: error.stack,
-            });
         }
         
         toast({
