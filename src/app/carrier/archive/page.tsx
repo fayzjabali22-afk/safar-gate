@@ -90,26 +90,32 @@ export default function ArchivePage() {
     const { user } = useUser();
     const firestore = useFirestore();
 
-    const archivedTripsQuery = useMemo(() => {
+    // NOTE: If this query fails, create a composite index in Firebase Console (status + departureDate).
+    const completedTripsQuery = useMemo(() => {
         if (!firestore || !user) return null;
-        // The orderBy was removed from here to avoid needing a composite index.
-        // Sorting will be handled client-side in the next useMemo.
         return query(
             collection(firestore, 'trips'),
             where('carrierId', '==', user.uid),
-            where('status', 'in', ['Completed', 'Cancelled'])
+            where('status', '==', 'Completed'),
+            orderBy('departureDate', 'desc')
+        );
+    }, [firestore, user]);
+    
+    // NOTE: If this query fails, create a composite index in Firebase Console (status + departureDate).
+    const cancelledTripsQuery = useMemo(() => {
+        if (!firestore || !user) return null;
+        return query(
+            collection(firestore, 'trips'),
+            where('carrierId', '==', user.uid),
+            where('status', '==', 'Cancelled'),
+            orderBy('departureDate', 'desc')
         );
     }, [firestore, user]);
 
-    const { data: trips, isLoading } = useCollection<Trip>(archivedTripsQuery);
-
-    const { completedTrips, cancelledTrips } = useMemo(() => {
-        if (!trips) return { completedTrips: [], cancelledTrips: [] };
-        // Sort the trips here on the client-side
-        const completed = trips.filter(t => t.status === 'Completed').sort((a,b) => new Date(b.departureDate).getTime() - new Date(a.departureDate).getTime());
-        const cancelled = trips.filter(t => t.status === 'Cancelled').sort((a,b) => new Date(b.departureDate).getTime() - new Date(a.departureDate).getTime());
-        return { completedTrips: completed, cancelledTrips: cancelled };
-    }, [trips]);
+    const { data: completedTrips, isLoading: isLoadingCompleted } = useCollection<Trip>(completedTripsQuery);
+    const { data: cancelledTrips, isLoading: isLoadingCancelled } = useCollection<Trip>(cancelledTripsQuery);
+    
+    const isLoading = isLoadingCompleted || isLoadingCancelled;
 
 
     return (
@@ -127,11 +133,11 @@ export default function ArchivePage() {
                         <TabsList className="grid w-full grid-cols-2">
                             <TabsTrigger value="completed">
                                 <CheckCircle className="ml-2 h-4 w-4" />
-                                مكتملة ({completedTrips.length})
+                                مكتملة ({completedTrips?.length || 0})
                             </TabsTrigger>
                             <TabsTrigger value="cancelled">
                                 <XCircle className="ml-2 h-4 w-4" />
-                                ملغاة ({cancelledTrips.length})
+                                ملغاة ({cancelledTrips?.length || 0})
                             </TabsTrigger>
                         </TabsList>
                     </div>
@@ -142,10 +148,10 @@ export default function ArchivePage() {
                     ) : (
                         <>
                             <TabsContent value="completed" className="mt-4 px-2 md:px-0">
-                                <TripList trips={completedTrips} />
+                                <TripList trips={completedTrips || []} />
                             </TabsContent>
                             <TabsContent value="cancelled" className="mt-4 px-2 md:px-0">
-                                <TripList trips={cancelledTrips} />
+                                <TripList trips={cancelledTrips || []} />
                             </TabsContent>
                         </>
                     )}
