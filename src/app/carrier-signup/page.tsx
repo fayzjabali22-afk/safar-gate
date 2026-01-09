@@ -23,7 +23,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useFirestore, initiateEmailSignUp, useAuth } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -58,10 +57,7 @@ export default function CarrierSignupPage() {
   });
 
   const onSubmit = async (data: CarrierSignupFormValues) => {
-    console.log('[Carrier Signup] Form submitted with data:', { email: data.email, fullName: data.fullName });
-    
     if (!auth || !firestore) {
-        console.error('[Carrier Signup] Firebase not initialized');
         toast({ title: "خطأ", description: "Firebase not initialized.", variant: "destructive"});
         return;
     }
@@ -73,24 +69,19 @@ export default function CarrierSignupPage() {
             lastName: lastNameParts.join(' '),
             email: data.email,
             phoneNumber: data.phoneNumber,
-            role: 'carrier' as const // Assign 'carrier' role directly
+            role: 'carrier' as const
         };
 
-        console.log('[Carrier Signup] Calling initiateEmailSignUp with profile:', userProfile);
         const userCredential = await initiateEmailSignUp(auth, firestore, data.email, data.password, userProfile, false);
 
         if (userCredential) {
-            console.log('[Carrier Signup] Signup successful, redirecting to /carrier');
             toast({
               title: 'أهلاً بك في أسطولنا!',
               description: 'تم إنشاء حسابك كناقل بنجاح. سيتم توجيهك الآن إلى لوحة التحكم.',
             });
             router.push('/carrier');
-        } else {
-            console.warn('[Carrier Signup] Signup returned null - error should have been shown via toast');
         }
     } catch (error) {
-        console.error('[Carrier Signup] Unexpected error in onSubmit:', error);
         toast({
             title: "خطأ غير متوقع",
             description: "حدث خطأ أثناء إنشاء الحساب. يرجى المحاولة مرة أخرى.",
@@ -206,12 +197,6 @@ export default function CarrierSignupPage() {
             </Link>
           </div>
         </CardContent>
-        <CardFooter className="flex justify-center pt-4">
-          <Button variant="ghost" onClick={() => router.push('/')}>
-            <ArrowRight className="ml-2 h-4 w-4" />
-            العودة إلى الرئيسية
-          </Button>
-        </CardFooter>
       </Card>
     </div>
   );

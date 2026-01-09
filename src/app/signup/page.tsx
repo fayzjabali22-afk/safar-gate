@@ -23,7 +23,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useFirestore, initiateEmailSignUp, useAuth, initiateGoogleSignIn } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -124,16 +123,6 @@ export default function SignupPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                        أكمل باستخدام
-                    </span>
-                </div>
-            </div>
             <Button variant="outline" className="w-full mb-4" onClick={handleGoogleSignIn}>
                 التسجيل باستخدام جوجل
             </Button>
@@ -224,12 +213,6 @@ export default function SignupPage() {
             </Link>
           </div>
         </CardContent>
-         <CardFooter className="flex justify-center pt-4">
-          <Button variant="ghost" onClick={() => router.push('/')}>
-            <ArrowRight className="ml-2 h-4 w-4" />
-            العودة إلى الرئيسية
-          </Button>
-        </CardFooter>
       </Card>
     </div>
   );

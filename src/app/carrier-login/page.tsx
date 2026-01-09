@@ -22,7 +22,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useAuth, initiateEmailSignIn, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -46,20 +45,15 @@ export default function CarrierLoginPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const { user, profile } = useUserProfile();
+  const { user, profile, isLoading } = useUserProfile();
 
-  // Redirect if already logged in as carrier
   useEffect(() => {
-    if (user && profile) {
-      if (profile.role === 'carrier') {
-        router.replace('/carrier');
-      } else if (profile.role === 'traveler') {
-        router.replace('/dashboard');
-      } else if (profile.role === 'admin' || profile.role === 'owner') {
-        router.replace('/admin');
-      }
+    if (!isLoading && user) {
+        if (profile?.role === 'carrier') router.replace('/carrier');
+        else if (profile?.role === 'admin' || profile?.role === 'owner') router.replace('/admin');
+        else router.replace('/dashboard');
     }
-  }, [user, profile, router]);
+  }, [user, profile, isLoading, router]);
 
   const form = useForm<CarrierLoginFormValues>({
     resolver: zodResolver(carrierLoginSchema),
@@ -117,7 +111,6 @@ export default function CarrierLoginPage() {
           await auth.signOut();
         }
       } catch (error: any) {
-        console.error('[Carrier Login] Error fetching user profile:', error);
         toast({
           variant: "destructive",
           title: "خطأ في التحقق",
@@ -126,7 +119,6 @@ export default function CarrierLoginPage() {
         await auth.signOut();
       }
     }
-    // If userCredential is null, initiateEmailSignIn already showed a toast.
   };
 
   return (
@@ -213,4 +205,3 @@ export default function CarrierLoginPage() {
     </div>
   );
 }
-

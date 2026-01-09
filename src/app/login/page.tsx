@@ -2,173 +2,130 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useFirestore } from '@/firebase'; 
-import { ensureAnonymousAuth, getUserByPhone, registerDirectUser } from '@/firebase/non-blocking-login';
+import { useAuth, useFirestore } from '@/firebase';
+import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
-import { Loader2, ArrowRight, UserCheck, Smartphone, Info } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@/hooks/use-toast';
-import { ToastAction } from '@/components/ui/toast';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import Link from 'next/link';
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { User, ArrowRight } from 'lucide-react';
+
+const loginSchema = z.object({
+  email: z.string().email('البريد الإلكتروني غير صالح.'),
+  password: z.string().min(1, 'كلمة المرور مطلوبة.'),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
-  const router = useRouter();
+  const bgImage = PlaceHolderImages.find((img) => img.id === 'login-background');
   const auth = useAuth();
-  const firestore = useFirestore();
+  const router = useRouter();
   const { toast } = useToast();
+  const { user, profile, isLoading } = useUserProfile();
 
-  const [step, setStep] = useState<'INPUT' | 'SETUP'>('INPUT');
-  const [phone, setPhone] = useState('');
-  const [name, setName] = useState('');
-  const [role, setRole] = useState('traveler');
-  const [isLoading, setIsLoading] = useState(false);
-
-  // Auto-connect to DB
   useEffect(() => {
-    if (auth) ensureAnonymousAuth(auth);
-  }, [auth]);
-
-  const handleLogin = async () => {
-    if (!phone || !firestore) return;
-    if (phone.length < 9) {
-        toast({ title: "رقم الهاتف قصير جداً", variant: "destructive" });
-        return;
+    if (!isLoading && user) {
+        if (profile?.role === 'carrier') router.replace('/carrier');
+        else if (profile?.role === 'admin' || profile?.role === 'owner') router.replace('/admin');
+        else router.replace('/dashboard');
     }
+  }, [user, profile, isLoading, router]);
 
-    setIsLoading(true);
-    try {
-      // 1. Search for User
-      const existingUser = await getUserByPhone(firestore, phone);
-      
-      if (existingUser) {
-        // 2. Found -> Smart Routing
-        const userRole = (existingUser as any).role || 'traveler';
-        toast({ title: "تم التعرف عليك", description: "جاري الدخول..." });
-        
-        if (userRole === 'admin' || userRole === 'owner') {
-            router.push('/admin');
-        } else if (userRole === 'carrier') {
-            router.push('/carrier/opportunities');
-        } else {
-            router.push('/history'); // Correct dashboard for Traveler
-        }
-      } else {
-        // 3. Not Found -> Setup
-        setStep('SETUP');
-        toast({ title: "رقم جديد", description: "أهلاً بك، يرجى تحديد هويتك." });
-      }
-    } catch (error) {
-      console.error(error);
-      toast({ title: "خطأ في الاتصال", variant: "destructive" });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const form = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
 
-  const handleRegister = async () => {
-    if (!name || !auth || !firestore) {
-        toast({ title: "الاسم مطلوب", variant: "destructive" });
-        return;
-    }
-    setIsLoading(true);
-    try {
-      await registerDirectUser(firestore, auth, { phone, name, role });
-      
-      // --- CARRIER ALERT LOGIC ---
-      if (role === 'carrier') {
-        toast({ 
-            title: "تم إنشاء حساب الناقل ✅", 
-            description: "تنبيه: يرجى استكمال بيانات المركبة لبدء العمل.",
-            duration: 6000,
-            action: (
-              <ToastAction altText="profile" onClick={() => router.push('/carrier/profile')}>
-                أكمل ملفي
-              </ToastAction>
-            ),
-        });
-        router.push('/carrier/opportunities');
-      } else {
-        toast({ title: "تم التسجيل بنجاح", description: "رحلة سعيدة!" });
-        router.push('/history');
-      }
-      
-    } catch (error) {
-      toast({ title: "فشل الحفظ", variant: "destructive" });
-    } finally {
-      setIsLoading(false);
+  const onSubmit = async (data: LoginFormValues) => {
+    if (!auth) return;
+    toast({ title: 'جاري تسجيل الدخول...', description: 'الرجاء الانتظار.' });
+    const userCredential = await initiateEmailSignIn(auth, data.email, data.password);
+    if (userCredential) {
+      // Redirection is handled by the useEffect hook
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4" dir="rtl">
-      <Card className="w-full max-w-md shadow-lg border-t-4 border-primary">
-        <CardHeader className="text-center pb-2">
-          <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-            <Smartphone className="w-6 h-6 text-primary" />
+    <div className="relative flex min-h-screen w-full flex-col items-center justify-center px-4 py-8 md:px-0">
+      {bgImage && (
+        <Image
+          src={bgImage.imageUrl}
+          alt={bgImage.description}
+          fill
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
+          data-ai-hint="city night"
+        />
+      )}
+      <div className="absolute inset-0 -z-10 bg-black/60" />
+      <div className="absolute top-4 right-4 z-10">
+        <Link href="/" className="text-white hover:text-primary transition-colors flex items-center gap-2">
+          <ArrowRight className="h-5 w-5" />
+          <span>العودة</span>
+        </Link>
+      </div>
+      <Card className="mx-auto max-w-sm bg-card/90 backdrop-blur-sm border-border">
+        <CardHeader className="text-center">
+          <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit border border-primary">
+            <User className="h-8 w-8 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-bold text-primary">سفريات</CardTitle>
-          <p className="text-sm text-muted-foreground mt-1">بوابة الدخول الموحد</p>
+          <CardTitle className="text-2xl mt-4">تسجيل دخول المسافرين</CardTitle>
+          <CardDescription>
+            أهلاً بعودتك. أدخل بياناتك للمتابعة.
+          </CardDescription>
         </CardHeader>
-        
-        <CardContent className="space-y-6 pt-4">
-          
-          {step === 'INPUT' && (
-            <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2">
-              <div className="space-y-2">
-                <Label className="text-base">رقم الهاتف</Label>
-                <div className="relative">
-                    <Input 
-                    placeholder="مثال: 0790000000" 
-                    value={phone} 
-                    onChange={(e) => setPhone(e.target.value)} 
-                    className="text-lg h-12 text-left pl-4 tracking-widest"
-                    dir="ltr"
-                    type="tel"
-                    />
-                </div>
-              </div>
-              <Button className="w-full h-12 text-lg" onClick={handleLogin} disabled={isLoading}>
-                {isLoading ? <Loader2 className="animate-spin ml-2" /> : <ArrowRight className="ml-2" />}
-                دخول
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem className="grid gap-2">
+                    <FormLabel>البريد الإلكتروني</FormLabel>
+                    <FormControl><Input type="email" placeholder="m@example.com" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem className="grid gap-2">
+                    <FormLabel>كلمة المرور</FormLabel>
+                    <FormControl><Input type="password" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button variant="default" type="submit" className="w-full">
+                تسجيل الدخول
               </Button>
-            </div>
-          )}
-
-          {step === 'SETUP' && (
-            <div className="space-y-5 animate-in fade-in slide-in-from-bottom-4">
-              <div className="bg-blue-50 p-3 rounded-md text-blue-800 text-sm text-center border border-blue-100 flex items-center gap-2 justify-center">
-                 <Info className="w-4 h-4" />
-                 <span>هذه أول زيارة لك. من أنت؟</span>
-              </div>
-              
-              <div className="space-y-2">
-                <Label>الاسم الكريم</Label>
-                <Input placeholder="الاسم" value={name} onChange={(e) => setName(e.target.value)} className="h-11" />
-              </div>
-              
-              <div className="space-y-3">
-                <Label>صفتك:</Label>
-                <RadioGroup value={role} onValueChange={setRole} className="flex gap-3">
-                  <div className={`flex items-center space-x-2 p-3 rounded-lg flex-1 border cursor-pointer transition-all ${role === 'traveler' ? 'bg-primary/10 border-primary' : 'bg-white hover:bg-gray-50'}`}>
-                    <RadioGroupItem value="traveler" id="r1" />
-                    <Label htmlFor="r1" className="cursor-pointer mr-2 flex-1 font-medium">مسافر 🎒</Label>
-                  </div>
-                  <div className={`flex items-center space-x-2 p-3 rounded-lg flex-1 border cursor-pointer transition-all ${role === 'carrier' ? 'bg-primary/10 border-primary' : 'bg-white hover:bg-gray-50'}`}>
-                    <RadioGroupItem value="carrier" id="r2" />
-                    <Label htmlFor="r2" className="cursor-pointer mr-2 flex-1 font-medium">ناقل 🚕</Label>
-                  </div>
-                </RadioGroup>
-              </div>
-              
-              <Button className="w-full h-12 text-lg mt-2" onClick={handleRegister} disabled={isLoading}>
-                {isLoading ? <Loader2 className="animate-spin ml-2" /> : <UserCheck className="ml-2" />}
-                حفظ وبدء الرحلة
-              </Button>
-            </div>
-          )}
-
+            </form>
+          </Form>
+          <div className="mt-4 text-center text-sm">
+            لا تملك حساباً؟{' '}
+            <Link href="/signup" className="underline">
+              أنشئ حساب مسافر من هنا
+            </Link>
+          </div>
+          <div className="mt-4 text-center text-sm">
+            هل أنت ناقل؟{' '}
+            <Link href="/carrier-login" className="underline">
+              سجل دخولك كناقل من هنا
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>

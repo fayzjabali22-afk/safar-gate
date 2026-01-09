@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase'; 
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, CarTaxiFront, User, ArrowLeft, MapPin } from 'lucide-react';
+import { Loader2, CarTaxiFront, User, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Logo } from '@/components/logo';
@@ -28,7 +27,9 @@ export default function LandingPage() {
   }, [auth, router]);
 
   const handleSelection = (type: 'traveler' | 'carrier') => {
-    router.push('/login');
+    // Both go to login, where Phone Number is the key. 
+    // The selection here is a visual guide for the user.
+    router.push(type === 'traveler' ? '/login' : '/carrier-login');
   };
 
   if (isLoading) {
@@ -42,7 +43,6 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden" dir="rtl">
       
-      {/* Background */}
       {bgImage && (
         <Image
           src={bgImage.imageUrl}
@@ -57,13 +57,11 @@ export default function LandingPage() {
 
       <div className="z-10 w-full max-w-md flex flex-col h-full justify-center space-y-12">
         
-        {/* --- BRANDING SECTION (FIXED) --- */}
         <div className="flex flex-col items-center justify-center animate-in fade-in slide-in-from-top-8 duration-700">
           <Logo className="w-64 h-32 mb-4" />
           <p className="text-blue-100/90 text-lg font-light tracking-wide">بوابتك الآمنة للتنقل الذكي</p>
         </div>
 
-        {/* Action Cards */}
         <div className="grid gap-5 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
           
           <Card 
@@ -100,7 +98,6 @@ export default function LandingPage() {
 
         </div>
 
-        {/* Footer */}
         <div className="text-center">
             <p className="text-white/20 text-xs font-mono">SECURE GATEWAY v2.1</p>
         </div>
