@@ -20,6 +20,7 @@ import { errorEmitter, FirestorePermissionError, useCollection, useFirestore, us
 import { signOut } from 'firebase/auth';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 function LoadingSpinner() {
@@ -72,9 +73,11 @@ export default function CarrierLayout({
     );
   }, [firestore, user]);
 
-  const { data: opportunitiesData } = useCollection(opportunitiesQuery);
-  const { data: bookingRequestsData } = useCollection(bookingRequestsQuery);
-  const { data: directTripRequestsData } = useCollection(directTripRequestsQuery);
+  const { data: opportunitiesData, isLoading: isLoadingOpportunities } = useCollection(opportunitiesQuery);
+  const { data: bookingRequestsData, isLoading: isLoadingBookings } = useCollection(bookingRequestsQuery);
+  const { data: directTripRequestsData, isLoading: isLoadingDirectTrips } = useCollection(directTripRequestsQuery);
+
+  const isBadgeLoading = isLoadingOpportunities || isLoadingBookings || isLoadingDirectTrips;
 
   const bookingRequestsCount = (bookingRequestsData?.length || 0) + (directTripRequestsData?.length || 0);
   const opportunitiesCount = opportunitiesData?.length || 0;
@@ -204,7 +207,11 @@ export default function CarrierLayout({
                                       <link.icon className="h-4 w-4" />
                                       {link.label}
                                     </div>
-                                    {link.count > 0 && <Badge variant="destructive" className="bg-orange-500 text-white">{link.count}</Badge>}
+                                    {(isBadgeLoading || link.count > 0) && (
+                                        <Badge variant="destructive" className="bg-orange-500 text-white flex items-center justify-center w-6 h-6">
+                                            {isBadgeLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : link.count}
+                                        </Badge>
+                                    )}
                                 </div>
                             </Link>
                         )

@@ -6,7 +6,7 @@ import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { DirectRequestActionCard } from '@/components/carrier/direct-request-action-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Hourglass, Inbox, History } from 'lucide-react';
+import { Hourglass, Inbox, History, UsersRound } from 'lucide-react';
 import { TransferRequestCard } from '@/components/carrier/transfer-request-card';
 
 

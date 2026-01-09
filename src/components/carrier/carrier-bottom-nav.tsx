@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Archive, Search, Route, PlusCircle, LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { Archive, Search, Route, PlusCircle, LayoutDashboard, type LucideIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -65,7 +65,7 @@ export function CarrierBottomNav({ onAddTripClick, navLinks }: CarrierBottomNavP
             return (
               <Link key={item.href} href={item.href} className="relative flex flex-col items-center justify-center gap-1 w-full py-2 h-full">
                 {item.count > 0 && (
-                    <Badge variant="destructive" className="absolute top-1 right-2 bg-orange-500 text-white px-1.5 py-0.5 text-[10px] rounded-full">
+                    <Badge variant="destructive" className="absolute top-1 right-2 bg-orange-500 text-white px-1.5 py-0.5 text-[10px] rounded-full flex items-center justify-center w-4 h-4">
                         {item.count}
                     </Badge>
                 )}
