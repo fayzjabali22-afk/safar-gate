@@ -9,8 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Loader2, ArrowRight, UserCheck, Smartphone } from 'lucide-react';
+import { Loader2, ArrowRight, UserCheck, Smartphone, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,38 +45,56 @@ export default function LoginPage() {
       if (existingUser) {
         // 2. Found -> Smart Routing
         const userRole = (existingUser as any).role || 'traveler';
-        toast({ title: "تم التعرف عليك", description: `مرحباً، جاري تحويلك...` });
+        toast({ title: "تم التعرف عليك", description: "جاري الدخول..." });
         
-        // Routing Logic per Protocol
-        if (userRole === 'admin' || userRole === 'owner') router.push('/admin');
-        else if (userRole === 'carrier') router.push('/carrier');
-        else router.push('/dashboard'); // Traveler Dashboard
+        if (userRole === 'admin' || userRole === 'owner') {
+            router.push('/admin');
+        } else if (userRole === 'carrier') {
+            router.push('/carrier/opportunities');
+        } else {
+            router.push('/history'); // Correct dashboard for Traveler
+        }
       } else {
-        // 3. Not Found -> Show Setup Form (In-Place)
+        // 3. Not Found -> Setup
         setStep('SETUP');
         toast({ title: "رقم جديد", description: "أهلاً بك، يرجى تحديد هويتك." });
       }
     } catch (error) {
       console.error(error);
-      toast({ title: "خطأ في الاتصال", description: "تأكد من الانترنت وحاول مرة أخرى", variant: "destructive" });
+      toast({ title: "خطأ في الاتصال", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleRegister = async () => {
-    if (!name || !auth || !firestore) {
-        toast({ title: "يرجى إدخال الاسم", variant: "destructive" });
+    if (!name) {
+        toast({ title: "الاسم مطلوب", variant: "destructive" });
         return;
     }
+    if (!auth || !firestore) return;
+
     setIsLoading(true);
     try {
       await registerDirectUser(firestore, auth, { phone, name, role });
       
-      toast({ title: "تم إنشاء الحساب بنجاح" });
-      // Direct Routing after creation
-      if (role === 'carrier') router.push('/carrier');
-      else router.push('/dashboard');
+      // --- CARRIER ALERT LOGIC ---
+      if (role === 'carrier') {
+        toast({ 
+            title: "تم إنشاء حساب الناقل ✅", 
+            description: "تنبيه: يرجى استكمال بيانات المركبة لبدء العمل.",
+            duration: 6000,
+            action: (
+              <ToastAction altText="profile" onClick={() => router.push('/carrier/profile')}>
+                أكمل ملفي
+              </ToastAction>
+            ),
+        });
+        router.push('/carrier/opportunities');
+      } else {
+        toast({ title: "تم التسجيل بنجاح", description: "رحلة سعيدة!" });
+        router.push('/history');
+      }
       
     } catch (error) {
       toast({ title: "فشل الحفظ", variant: "destructive" });
@@ -106,12 +125,11 @@ export default function LoginPage() {
                     placeholder="مثال: 0790000000" 
                     value={phone} 
                     onChange={(e) => setPhone(e.target.value)} 
-                    className="text-lg h-12 text-left pl-4"
+                    className="text-lg h-12 text-left pl-4 tracking-widest"
                     dir="ltr"
                     type="tel"
                     />
                 </div>
-                <p className="text-xs text-muted-foreground">أدخل رقمك للدخول المباشر</p>
               </div>
               <Button className="w-full h-12 text-lg" onClick={handleLogin} disabled={isLoading}>
                 {isLoading ? <Loader2 className="animate-spin ml-2" /> : <ArrowRight className="ml-2" />}
@@ -122,22 +140,18 @@ export default function LoginPage() {
 
           {step === 'SETUP' && (
             <div className="space-y-5 animate-in fade-in slide-in-from-bottom-4">
-              <div className="bg-blue-50 p-3 rounded-md text-blue-800 text-sm text-center border border-blue-100">
-                هذه أول زيارة لك بهذا الرقم. من أنت؟
+              <div className="bg-blue-50 p-3 rounded-md text-blue-800 text-sm text-center border border-blue-100 flex items-center gap-2 justify-center">
+                 <Info className="w-4 h-4" />
+                 <span>هذه أول زيارة لك. من أنت؟</span>
               </div>
               
               <div className="space-y-2">
                 <Label>الاسم الكريم</Label>
-                <Input 
-                    placeholder="اكتب اسمك هنا" 
-                    value={name} 
-                    onChange={(e) => setName(e.target.value)} 
-                    className="h-11"
-                />
+                <Input placeholder="الاسم" value={name} onChange={(e) => setName(e.target.value)} className="h-11" />
               </div>
               
               <div className="space-y-3">
-                <Label>صفتك في النظام:</Label>
+                <Label>صفتك:</Label>
                 <RadioGroup value={role} onValueChange={setRole} className="flex gap-3">
                   <div className={`flex items-center space-x-2 p-3 rounded-lg flex-1 border cursor-pointer transition-all ${role === 'traveler' ? 'bg-primary/10 border-primary' : 'bg-white hover:bg-gray-50'}`}>
                     <RadioGroupItem value="traveler" id="r1" />
