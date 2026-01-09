@@ -25,7 +25,7 @@ export default function LoginPage() {
   const [role, setRole] = useState('traveler');
   const [isLoading, setIsLoading] = useState(false);
 
-  // PWA Experience: Auto-connect to DB
+  // Auto-connect to DB
   useEffect(() => {
     if (auth) ensureAnonymousAuth(auth);
   }, [auth]);
@@ -68,12 +68,10 @@ export default function LoginPage() {
   };
 
   const handleRegister = async () => {
-    if (!name) {
+    if (!name || !auth || !firestore) {
         toast({ title: "الاسم مطلوب", variant: "destructive" });
         return;
     }
-    if (!auth || !firestore) return;
-
     setIsLoading(true);
     try {
       await registerDirectUser(firestore, auth, { phone, name, role });
@@ -165,7 +163,7 @@ export default function LoginPage() {
               </div>
               
               <Button className="w-full h-12 text-lg mt-2" onClick={handleRegister} disabled={isLoading}>
-                {isLoading ? <Loader2 className="animate-spin" /> : <UserCheck className="ml-2" />}
+                {isLoading ? <Loader2 className="animate-spin ml-2" /> : <UserCheck className="ml-2" />}
                 حفظ وبدء الرحلة
               </Button>
             </div>
