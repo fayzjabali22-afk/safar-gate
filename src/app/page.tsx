@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -5,11 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase'; 
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader2, MapPin, CarTaxiFront, User, ArrowLeft } from 'lucide-react';
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function LandingPage() {
   const router = useRouter();
   const auth = useAuth();
   const [isLoading, setIsLoading] = useState(true); 
+  const bgImage = PlaceHolderImages.find((img) => img.id === 'login-background');
 
   // 1. Auto-Redirect Check (Optimization)
   useEffect(() => {
@@ -45,14 +49,19 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-blue-950 to-slate-900 flex flex-col items-center justify-center p-6 relative overflow-hidden" dir="rtl">
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden" dir="rtl">
       
-      {/* Background Ambience */}
-      <div className="absolute inset-0 w-full h-full pointer-events-none overflow-hidden">
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-600/20 rounded-full blur-[100px]"></div>
-        <div className="absolute top-1/2 -right-24 w-64 h-64 bg-purple-600/10 rounded-full blur-[80px]"></div>
-        <MapPin className="absolute bottom-10 left-10 w-48 h-48 text-white/5 rotate-12" />
-      </div>
+      {/* Background Image and Overlay */}
+      {bgImage && (
+        <Image
+          src={bgImage.imageUrl}
+          alt={bgImage.description}
+          fill
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
+          data-ai-hint={bgImage.imageHint}
+        />
+      )}
+      <div className="absolute inset-0 -z-10 bg-black/60" />
 
       <div className="z-10 w-full max-w-md flex flex-col h-full justify-center space-y-10">
         
