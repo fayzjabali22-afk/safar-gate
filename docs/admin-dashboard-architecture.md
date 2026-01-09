@@ -13,7 +13,7 @@
 │
 ├── layout.tsx (الهيكل السيادي للوحة التحكم)
 │   │
-│   ├── [حارس الصلاحيات - useAdmin Hook] - نقطة التحقق الأولى
+│   ├── [حارس الصلاحيات - hooks/use-admin.ts] - نقطة التحقق الأولى
 │   │
 │   ├── Sidebar (الشريط الجانبي للقيادة)
 │   │   ├── Link: /admin (لوحة التحكم الرئيسية)
@@ -26,9 +26,9 @@
 │       └── User Dropdown (قائمة ملف المدير)
 │
 ├── page.tsx (لوحة التحكم الرئيسية)
-│   ├── <AdminDashboardStats /> (مؤشرات الأداء الحية)
-│   ├── <RecentTrips /> (وحدة آخر الرحلات الحية)
-│   └── <RecentUsers /> (وحدة آخر المستخدمين الحية)
+│   ├── <AdminDashboardStats /> (مؤشرات الأداء الحية) -> [components/admin/admin-dashboard-stats.tsx]
+│   ├── <RecentTrips /> (وحدة آخر الرحلات الحية) -> [components/admin/recent-trips.tsx]
+│   └── <RecentUsers /> (وحدة آخر المستخدمين الحية) -> [components/admin/recent-users.tsx]
 │
 ├── users/page.tsx (شاشة إدارة المستخدمين)
 │   └── User Table (جدول عرض وتصنيف المستخدمين)
