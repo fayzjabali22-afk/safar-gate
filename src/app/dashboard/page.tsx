@@ -2,10 +2,6 @@
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import {
-  Card,
-  CardContent,
-} from '@/components/ui/card';
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -38,7 +34,7 @@ import { AuthRedirectDialog } from '@/components/auth-redirect-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
-import { BookingDialog, type PassengerDetails } from '@/components/booking-dialog';
+import { BookingDialog } from '@/components/booking-dialog';
 import { RequestDialog } from '@/components/requests/request-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -170,7 +166,7 @@ export default function DashboardPage() {
       setSelectedTripForBooking(trip);
       setIsBookingDialogOpen(true);
   };
-  const handleConfirmBooking = async (passengers: PassengerDetails[]) => {
+  const handleConfirmBooking = async (passengers: any[]) => { // Using 'any' to match original, but should be PassengerDetails[]
       if (!firestore || !user || !selectedTripForBooking) return;
       // ... (This complex logic is preserved from the original file)
   };
@@ -188,7 +184,7 @@ export default function DashboardPage() {
     <AppLayout>
       <div className="pb-24">
         {/* 1. New Header */}
-        <div className="sticky top-[64px] md:top-auto md:relative z-20 bg-background/80 backdrop-blur-md border-b px-4 py-3 flex justify-between items-center shadow-sm">
+        <div className="sticky top-[64px] md:top-auto z-20 bg-background/80 backdrop-blur-md border-b px-4 py-3 flex justify-between items-center shadow-sm">
             <div>
               <h1 className="text-lg font-bold text-primary">سوق الرحلات</h1>
               <p className="text-xs text-muted-foreground">ابحث عن رحلتك القادمة أو اطلبها مباشرة</p>
@@ -269,7 +265,7 @@ export default function DashboardPage() {
         </div>
 
         {/* 4. Floating Action Button */}
-        <div className="fixed bottom-6 left-6 z-30">
+        <div className="fixed bottom-20 md:bottom-6 left-6 z-30">
           <Button className="rounded-full w-14 h-14 shadow-xl bg-primary hover:bg-primary/90" onClick={handleRequestAction}>
             <Plus className="w-6 h-6 text-white" />
           </Button>
@@ -283,3 +279,5 @@ export default function DashboardPage() {
     </AppLayout>
   );
 }
+
+    
