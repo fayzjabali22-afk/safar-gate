@@ -116,6 +116,7 @@ export type Booking = {
   updatedAt?: any;
   cancelledBy?: 'carrier' | 'traveler';
   cancellationReason?: string;
+  consentTimestamp?: any; // For legal audit trail
 };
 
 export type Offer = {

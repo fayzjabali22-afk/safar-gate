@@ -48,6 +48,14 @@
             { "fieldPath": "tripId", "order": "ASCENDING" },
             { "fieldPath": "status", "order": "ASCENDING" }
         ]
+    },
+    {
+      "collectionGroup": "bookings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "consentTimestamp", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

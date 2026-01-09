@@ -30,7 +30,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["traveler", "carrier", "admin"],
+          "enum": ["traveler", "carrier", "admin", "owner"],
           "description": "The user's role in the system."
         },
         "isDeactivated": { "type": "boolean", "description": "If true, the carrier's account is temporarily frozen." },
@@ -213,7 +213,7 @@
         },
         "targetCarrierId": {
             "type": "string",
-            "description": "The ID of the carrier this request is specifically for, if it's a Direct request."
+            "description": "The ID of the carrier this request is specifically for, if it's a a Direct request."
         },
         "preferredVehicle": {
             "type": "string",
@@ -330,6 +330,11 @@
         "cancellationReason": {
           "type": "string",
           "description": "The reason for the cancellation, if provided."
+        },
+        "consentTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the user legally consented to the booking terms by paying the deposit."
         }
       },
       "required": [

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   ArrowRightLeft,
   Loader2,
+  FileCheck,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -100,9 +101,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               >
                 <Users className="h-4 w-4" />
                 إدارة المستخدمين
-                <Badge className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
-                  6
-                </Badge>
+              </Link>
+              <Link
+                href="/admin/audit-logs"
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+              >
+                <FileCheck className="h-4 w-4" />
+                السجل القانوني
               </Link>
               <Link
                 href="#"
@@ -161,6 +166,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                       >
                         <Home className="h-5 w-5" />
                         لوحة التحكم
+                      </Link>
+                      <Link
+                        href="/admin/users"
+                        className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                      >
+                        <Users className="h-5 w-5" />
+                        إدارة المستخدمين
+                      </Link>
+                      <Link
+                        href="/admin/audit-logs"
+                        className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                      >
+                        <FileCheck className="h-5 w-5" />
+                        السجل القانوني
                       </Link>
                     </nav>
                   </SheetContent>
