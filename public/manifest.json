@@ -1,25 +1,21 @@
 {
-  "name": "Safaryat - سفريات",
+  "name": "سفريات - بوابتك للسفر",
   "short_name": "سفريات",
-  "description": "منصة النقل التشاركي الذكي",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1F0A10",
   "theme_color": "#beae77",
-  "orientation": "portrait-primary",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "/icons/icon-192x192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
       "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
-  ],
-  "ios_app_capable": "yes",
-  "apple_mobile_web_app_status_bar_style": "black-translucent"
+  ]
 }
