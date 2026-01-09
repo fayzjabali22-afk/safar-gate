@@ -144,18 +144,19 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
 
       // Reset the form with the new defaults
       form.reset({
-        // Keep some user-defined values if they exist, but override with defaults
-        ...form.getValues(),
-        ...defaultValues,
-        // Explicitly clear fields that should be re-entered
+        // Hard reset all fields to start fresh
+        origin: '',
+        destination: '',
         price: undefined,
         durationHours: undefined,
         departureTime: '',
         meetingPoint: '',
         meetingPointLink: '',
+        // Apply defaults from profile
+        ...defaultValues,
       });
     }
-  }, [isOpen, profile]); // Correctly depends only on `isOpen` and `profile`
+  }, [isOpen, profile, form]); // Correctly depends only on `isOpen` and `profile`
 
 
   const conditionsValue = form.watch('conditions');
