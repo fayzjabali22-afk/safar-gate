@@ -12,16 +12,48 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '../ui/badge';
-
-const users = [
-    { name: 'فايز الحربي', email: 'fayez@example.com', role: 'carrier'},
-    { name: 'علي حسن', email: 'ali@example.com', role: 'traveler'},
-    { name: 'سارة عبدالله', email: 'sara@example.com', role: 'traveler'},
-    { name: 'محمد الشمالي', email: 'mohammed@example.com', role: 'carrier'},
-    { name: 'خالد المصري', email: 'khaled@example.com', role: 'traveler'},
-]
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import type { UserProfile } from '@/lib/data';
+import { useMemo } from 'react';
+import { Skeleton } from '../ui/skeleton';
 
 export function RecentUsers() {
+  const firestore = useFirestore();
+
+  const usersQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(
+        collection(firestore, 'users'), 
+        orderBy('createdAt', 'desc'), 
+        limit(5)
+    );
+  }, [firestore]);
+
+  const { data: users, isLoading } = useCollection<UserProfile>(usersQuery);
+
+  if (isLoading) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>آخر المستخدمين المسجلين</CardTitle>
+                <CardDescription>قائمة بآخر 5 مستخدمين انضموا للنظام.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-8">
+                {[...Array(5)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-4">
+                        <Skeleton className="h-9 w-9 rounded-full" />
+                        <div className="grid gap-1 w-full">
+                            <Skeleton className="h-4 w-1/3" />
+                            <Skeleton className="h-3 w-2/3" />
+                        </div>
+                    </div>
+                ))}
+            </CardContent>
+        </Card>
+    )
+  }
+
   return (
     <Card>
         <CardHeader>
@@ -31,13 +63,13 @@ export function RecentUsers() {
             </CardDescription>
         </CardHeader>
       <CardContent className="grid gap-8">
-        {users.map((user, i) => (
+        {users && users.map((user, i) => (
             <div key={i} className="flex items-center gap-4">
                 <Avatar className="hidden h-9 w-9 sm:flex">
-                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                    <AvatarFallback>{user.firstName?.charAt(0) || 'U'}</AvatarFallback>
                 </Avatar>
                 <div className="grid gap-1">
-                    <p className="text-sm font-medium leading-none">{user.name}</p>
+                    <p className="text-sm font-medium leading-none">{user.firstName} {user.lastName}</p>
                     <p className="text-sm text-muted-foreground">{user.email}</p>
                 </div>
                 <div className="ml-auto font-medium">

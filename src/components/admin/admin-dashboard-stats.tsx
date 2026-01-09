@@ -2,54 +2,66 @@
 
 import { useCollection, useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, Briefcase, Users, PackageSearch } from 'lucide-react';
-import { collection, query, where } from 'firebase/firestore';
-import { useMemo } from 'react';
+import { DollarSign, Briefcase, Users, Ship } from 'lucide-react';
+import { collection, query, where, getCountFromServer } from 'firebase/firestore';
+import { useMemo, useEffect, useState } from 'react';
 import { Skeleton } from '../ui/skeleton';
 
-interface AdminDashboardStatsProps {
-  isLoading: boolean;
-}
-
-export function AdminDashboardStats({ isLoading }: AdminDashboardStatsProps) {
+export function AdminDashboardStats() {
   const firestore = useFirestore();
+  const [counts, setCounts] = useState<{ users: number, carriers: number, trips: number }>({ users: 0, carriers: 0, trips: 0 });
+  const [isLoading, setIsLoading] = useState(true);
 
-  const usersQuery = useMemo(() => {
-    if (!firestore || isLoading) return null;
-    return collection(firestore, 'users');
-  }, [firestore, isLoading]);
+  useEffect(() => {
+    if (!firestore) return;
 
-  const carriersQuery = useMemo(() => {
-    if (!firestore || isLoading) return null;
-    return query(collection(firestore, 'users'), where('role', '==', 'carrier'));
-  }, [firestore, isLoading]);
-  
-  const tripsQuery = useMemo(() => {
-    if (!firestore || isLoading) return null;
-    return collection(firestore, 'trips');
-  }, [firestore, isLoading]);
+    const fetchCounts = async () => {
+      try {
+        const usersQuery = collection(firestore, 'users');
+        const carriersQuery = query(collection(firestore, 'users'), where('role', '==', 'carrier'));
+        const tripsQuery = collection(firestore, 'trips');
+        
+        const [usersSnap, carriersSnap, tripsSnap] = await Promise.all([
+          getCountFromServer(usersQuery),
+          getCountFromServer(carriersQuery),
+          getCountFromServer(tripsQuery),
+        ]);
 
-  const { data: usersData, isLoading: isUsersLoading } = useCollection(usersQuery);
-  const { data: carriersData, isLoading: isCarriersLoading } = useCollection(carriersQuery);
-  const { data: tripsData, isLoading: isTripsLoading } = useCollection(tripsQuery);
-  
-  const finalIsLoading = isLoading || isUsersLoading || isCarriersLoading || isTripsLoading;
+        setCounts({
+          users: usersSnap.data().count,
+          carriers: carriersSnap.data().count,
+          trips: tripsSnap.data().count,
+        });
+
+      } catch (error) {
+        console.error("Failed to fetch admin stats:", error);
+        // Set counts to a placeholder error state if needed
+        setCounts({ users: -1, carriers: -1, trips: -1 });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchCounts();
+
+  }, [firestore]);
+
 
   const stats = [
     {
       title: 'إجمالي المستخدمين',
-      value: usersData?.length.toString() ?? '0',
+      value: counts.users >= 0 ? counts.users.toString() : 'خطأ',
       icon: Users,
     },
     {
       title: 'إجمالي الناقلين',
-      value: carriersData?.length.toString() ?? '0',
+      value: counts.carriers >= 0 ? counts.carriers.toString() : 'خطأ',
       icon: Briefcase,
     },
     {
       title: 'إجمالي الرحلات',
-      value: tripsData?.length.toString() ?? '0',
-      icon: PackageSearch,
+      value: counts.trips >= 0 ? counts.trips.toString() : 'خطأ',
+      icon: Ship,
     },
     {
       title: 'إجمالي الأرباح (محاكاة)',
@@ -58,14 +70,14 @@ export function AdminDashboardStats({ isLoading }: AdminDashboardStatsProps) {
     },
   ];
 
-  if (finalIsLoading) {
+  if (isLoading) {
     return (
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {[...Array(4)].map((_, i) => (
             <Card key={i}>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-4 w-4" />
+                    <Skeleton className="h-4 w-4 rounded-full" />
                 </CardHeader>
                 <CardContent>
                     <Skeleton className="h-8 w-1/2" />
