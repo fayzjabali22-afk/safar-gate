@@ -36,7 +36,7 @@ export async function getUserByPhone(firestore: Firestore, phoneNumber: string) 
     const userDoc = snapshot.docs[0];
     return { uid: userDoc.id, ...userDoc.data() };
   }
-  return null;
+  return null; // User not found
 }
 
 // 3. Register Logic (The Setup)

@@ -47,9 +47,9 @@ export default function LoginPage() {
         toast({ title: "تم التعرف عليك", description: `مرحباً، جاري تحويلك...` });
         
         // Routing Logic per Protocol
-        if (userRole === 'admin') router.push('/admin');
-        else if (userRole === 'carrier') router.push('/carrier/opportunities');
-        else router.push('/history'); // Traveler Dashboard
+        if (userRole === 'admin' || userRole === 'owner') router.push('/admin');
+        else if (userRole === 'carrier') router.push('/carrier');
+        else router.push('/dashboard'); // Traveler Dashboard
       } else {
         // 3. Not Found -> Show Setup Form (In-Place)
         setStep('SETUP');
@@ -74,8 +74,8 @@ export default function LoginPage() {
       
       toast({ title: "تم إنشاء الحساب بنجاح" });
       // Direct Routing after creation
-      if (role === 'carrier') router.push('/carrier/opportunities');
-      else router.push('/history');
+      if (role === 'carrier') router.push('/carrier');
+      else router.push('/dashboard');
       
     } catch (error) {
       toast({ title: "فشل الحفظ", variant: "destructive" });
