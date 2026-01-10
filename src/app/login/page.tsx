@@ -35,18 +35,26 @@ function LoginContent() {
   const firestore = useFirestore();
   const { toast } = useToast();
   
+  // 1. منطق الدولة (State) مع البادئة الثابتة
   const PREFIX = '+962';
   const [phone, setPhone] = useState(PREFIX);
 
+  // 2. معالج التغيير (يمنع الصفر ويقبل الأرقام فقط)
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // نأخذ ما كتبه المستخدم
     let inputValue = e.target.value;
+    // ننظف أي شيء ليس رقماً
     let numericValue = inputValue.replace(/[^0-9]/g, '');
 
+    // نمنع كتابة الصفر في البداية
     if (numericValue.startsWith('0')) {
       numericValue = numericValue.substring(1);
     }
 
+    // نقيد الطول بـ 9 أرقام (لأن 79xxxxxxx هو 9 خانات)
     numericValue = numericValue.slice(0, 9);
+
+    // نخزن الرقم كاملاً (الدولي) في الحالة
     setPhone(PREFIX + numericValue);
   };
   
@@ -58,7 +66,6 @@ function LoginContent() {
   const [step, setStep] = useState<'phone' | 'name'>('phone');
   
   const [showLegalDialog, setShowLegalDialog] = useState(false);
-
 
   useEffect(() => {
     if (auth) ensureAnonymousAuth(auth);
@@ -86,10 +93,11 @@ function LoginContent() {
   const handleCheckPhone = async () => {
     if (!firestore) return;
     
+    // التحقق: البادئة (4) + الرقم (9) = 13 خانة
     if (phone.length !== 13) {
       toast({ 
         title: "الرقم غير مكتمل", 
-        description: "يرجى إدخال 9 أرقام صحيحة (مثال: 79xxxxxxx).", 
+        description: "يرجى إدخال 9 أرقام صحيحة بعد الرمز الدولي.", 
         variant: "destructive" 
       });
       return;
@@ -102,6 +110,7 @@ function LoginContent() {
       if (existingUser) {
         const dbRole = (existingUser as any).role;
         
+        // حارس البوابة (فصل الأدوار)
         if (dbRole !== role) {
            toast({ 
              title: "دخول مرفوض", 
@@ -131,6 +140,7 @@ function LoginContent() {
     if (!firestore || !auth) return;
     setIsLoading(true);
     try {
+      // نرسل phone (الذي يحتوي على +962)
       await registerDirectUser(firestore, auth, { phone, name, role });
       
       toast({ title: "تم إنشاء الحساب", description: "أهلاً بك في سفريات" });
@@ -141,6 +151,7 @@ function LoginContent() {
     } catch (error) {
       console.error("Registration Error:", error);
       toast({ title: "فشل التسجيل", description: "حاول مرة أخرى", variant: "destructive" });
+    } finally {
       setIsLoading(false);
       setShowLegalDialog(false);
     }
@@ -191,14 +202,16 @@ function LoginContent() {
               <div className="space-y-2">
                 <Label htmlFor="phone">رقم الهاتف</Label>
                 
+                {/* 3. القفل البصري مع خاصية pointer-events-none */}
                 <div className="relative" dir="ltr">
-                  <div className="absolute top-0 left-0 h-12 flex items-center justify-center bg-muted/20 border-r border-input px-3 text-muted-foreground font-bold tracking-wider rounded-l-md z-10 select-none">
+                  <div className="absolute top-0 left-0 h-12 flex items-center justify-center bg-muted/20 border-r border-input px-3 text-muted-foreground font-bold tracking-wider rounded-l-md z-10 select-none pointer-events-none">
                     🇯🇴 +962
                   </div>
                   
                   <Input 
                     id="phone"
                     placeholder="79 000 0000" 
+                    // نعرض الرقم بدون البادئة
                     value={phone.substring(4)} 
                     onChange={handlePhoneChange}
                     className="text-lg h-12 text-left pl-24 tracking-widest font-mono bg-background" 
@@ -217,7 +230,7 @@ function LoginContent() {
                   <Label htmlFor="name">الاسم الكريم</Label>
                   <Input 
                     id="name"
-                    placeholder="الاسم الكامل" 
+                    placeholder="الاسم الكامل (4 مقاطع)" 
                     value={name} 
                     onChange={(e) => setName(e.target.value)} 
                     className="h-11 bg-background/50" 
@@ -274,7 +287,7 @@ function LoginContent() {
               <AlertDialogFooter className="gap-2 sm:gap-0 pt-4">
                   <AlertDialogCancel>تراجع</AlertDialogCancel>
                   <AlertDialogAction onClick={handleRegister} disabled={isLoading}>
-                     {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+                      {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
                       موافق ومتابعة
                   </AlertDialogAction>
               </AlertDialogFooter>
