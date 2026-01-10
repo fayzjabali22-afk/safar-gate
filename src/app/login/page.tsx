@@ -25,6 +25,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
+const JORDAN_PHONE_REGEX = /^\+9627[789]\d{7}$/; 
+const isNameValid = (fullName: string) => fullName.trim().split(/\s+/).length >= 4;
 
 function LoginContent() {
   const router = useRouter();
@@ -50,16 +52,25 @@ function LoginContent() {
   }, [auth]);
 
   const handlePrimaryAction = () => {
-    // Instead of direct action, show the legal dialog
-    if (step === 'phone' && (!phone || phone.length < 9)) {
-         toast({ title: "تنبيه", description: "يرجى إدخال رقم هاتف صحيح", variant: "destructive" });
+    // 1. مرحلة الهاتف: فقط استدعاء دالة الفحص (التي سنعدلها في الأمر القادم)
+    if (step === 'phone') {
+        handleCheckPhone();
+        return;
+    }
+
+    // 2. مرحلة الاسم: هنا نطبق الشرط الصارم
+    if (step === 'name') {
+       if (!name || !isNameValid(name)) {
+         toast({ 
+           title: "الاسم غير مكتمل", 
+           description: "يرجى كتابة الاسم الرباعي مطابقاً للهوية الشخصية.", 
+           variant: "destructive" 
+         });
          return;
+       }
+       // 3. الإقرار يظهر هنا حصراً (مرة واحدة)
+       setShowLegalDialog(true);
     }
-     if (step === 'name' && (!name || name.length < 3)) {
-      toast({ title: "تنبيه", description: "الاسم مطلوب (3 أحرف على الأقل)", variant: "destructive" });
-      return;
-    }
-    setShowLegalDialog(true);
   };
   
   const handleProceedAfterLegal = () => {
@@ -118,6 +129,7 @@ function LoginContent() {
       // Do not proceed with navigation if registration fails.
     } finally {
       setIsLoading(false);
+      setShowLegalDialog(false);
     }
   };
 
