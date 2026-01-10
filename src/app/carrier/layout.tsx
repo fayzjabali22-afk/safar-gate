@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
-import { Ship, LayoutDashboard, Search, PlusCircle, Archive, Menu, Route, User, ArrowRightLeft, Loader2, ListChecks, List, CircleUser } from 'lucide-react';
+import { Ship, LayoutDashboard, Search, PlusCircle, Archive, Menu, Route, User, ArrowRightLeft, Loader2, ListChecks, List, CircleUser, AlertTriangle, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -21,6 +20,7 @@ import { signOut } from 'firebase/auth';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 
 function LoadingSpinner() {
@@ -30,6 +30,26 @@ function LoadingSpinner() {
                 <Ship className="h-16 w-16 animate-pulse text-primary" />
                 <p className="font-bold text-lg text-muted-foreground">جاري تحميل واجهة الناقل...</p>
             </div>
+        </div>
+    );
+}
+
+function IncompleteProfileScreen() {
+    return (
+        <div className="flex h-screen w-full items-center justify-center bg-background p-4" dir="rtl">
+            <Alert variant="destructive" className="max-w-md text-center border-2">
+                <AlertTriangle className="h-5 w-5" />
+                <AlertTitle className="font-bold text-lg">!ملف شخصي غير مكتمل</AlertTitle>
+                <AlertDescription>
+                   للبدء في استقبال الطلبات ونشر الرحلات، يجب عليك أولاً إكمال بيانات مركبتك الأساسية (نوع المركبة ورقم اللوحة) من صفحة ملفك الشخصي.
+                    <Button asChild className="mt-4">
+                        <Link href="/carrier/profile">
+                            <Settings className="ml-2 h-4 w-4"/>
+                            الذهاب إلى الملف الشخصي الآن
+                        </Link>
+                    </Button>
+                </AlertDescription>
+            </Alert>
         </div>
     );
 }
@@ -92,15 +112,36 @@ export default function CarrierLayout({
   ], [opportunitiesCount, bookingRequestsCount]);
 
 
-  // === CARRIER GUARD PROTOCOL ===
+  // === CARRIER GUARD PROTOCOL (Order 16-B) ===
+  const isProfileComplete = useMemo(() => {
+    if (!profile) return false;
+    // Essential fields for a carrier to be operational.
+    return !!(profile.vehicleType && profile.vehiclePlateNumber);
+  }, [profile]);
+  
   useEffect(() => {
-    if (!isLoading && profile && profile.role !== 'carrier') {
-      router.replace('/dashboard');
+    if (!isLoading) {
+      // 1. Role Check: Ensure user is a carrier.
+      if (profile && profile.role !== 'carrier') {
+        router.replace('/dashboard');
+        return;
+      }
+      
+      // 2. Profile Completion Check (Order 16-B)
+      // If profile is not complete, and we are NOT on the profile page, force redirect.
+      if (!isProfileComplete && pathname !== '/carrier/profile') {
+        router.replace('/carrier/profile');
+      }
     }
-  }, [isLoading, profile, router]);
+  }, [isLoading, profile, isProfileComplete, pathname, router]);
 
   if (isLoading || !profile) {
     return <LoadingSpinner />;
+  }
+
+  // If profile is incomplete and we're not on the profile page, show a locked screen.
+  if (!isProfileComplete && pathname !== '/carrier/profile') {
+    return <IncompleteProfileScreen />;
   }
   // ===============================
 
