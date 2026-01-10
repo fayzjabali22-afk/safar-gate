@@ -1,49 +1,47 @@
-
-// PART 1: FIREBASE MESSAGING (ساعي البريد - الأساسي للإشعارات)
-importScripts('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js');
+// PART 1: FIREBASE MESSAGING (Push Notifications)
+importScripts('https://www.gstatic.com/firebasejs/11.9.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/11.9.1/firebase-messaging-compat.js');
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDPonZuJ2vcfl4jsrtwkpnb6mJWq0b5DFg",
-  authDomain: "studio-9145223887-757dc.firebaseapp.com",
-  projectId: "studio-9145223887-757dc",
-  storageBucket: "studio-9145223887-757dc.appspot.com",
-  messagingSenderId: "154400695338",
-  appId: "1:154400695338:web:04e371c9f1946cac490f53"
+  "projectId": "studio-9145223887-757dc",
+  "appId": "1:154400695338:web:04e371c9f1946cac490f53",
+  "apiKey": "AIzaSyDPonZuJ2vcfl4jsrtwkpnb6mJWq0b5DFg",
+  "authDomain": "studio-9145223887-757dc.firebaseapp.com",
+  "storageBucket": "studio-9145223887-757dc.appspot.com",
+  "messagingSenderId": "154400695338"
 };
 
 firebase.initializeApp(firebaseConfig);
-
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  console.log('[firebase-sw.js] Received background message ', payload);
-  
+  console.log('[firebase-messaging-sw.js] Received background message ', payload);
   const notificationTitle = payload.notification.title;
   const notificationOptions = {
     body: payload.notification.body,
     icon: '/icons/icon-192x192.png',
     badge: '/icons/icon-72x72.png',
-    data: payload.data
+    data: payload.data,
   };
-
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
 
-// --------------------------------------------------------
-// PART 2: OFFLINE CACHING (الأرشيف - للعمل بدون إنترنت)
-// --------------------------------------------------------
-const CACHE_NAME = 'safar-gate-offline-v2';
+
+// PART 2: PWA OFFLINE CACHING
+const CACHE_NAME = 'safar-gate-pwa-cache-v1';
+const urlsToCache = [
+  '/',
+  '/favicon.ico',
+  '/manifest.json',
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll([
-        '/',
-        '/favicon.ico',
-        '/manifest.json',
-        '/icons/icon-192x192.png'
-      ]);
+      console.log('Opened PWA cache');
+      return cache.addAll(urlsToCache);
     })
   );
   self.skipWaiting();
@@ -55,6 +53,7 @@ self.addEventListener('activate', (event) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
           if (cacheName !== CACHE_NAME) {
+            console.log('Deleting old PWA cache:', cacheName);
             return caches.delete(cacheName);
           }
         })
@@ -65,27 +64,33 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
+    const { request } = event;
 
-  if (request.mode === 'navigate' || url.pathname.includes('/history') || url.pathname.includes('/bookings')) {
-    event.respondWith(
-      fetch(request)
-        .catch(() => {
-          return caches.match(request).then((cachedResponse) => {
-            return cachedResponse || caches.match('/');
-          });
-        })
-    );
-    return;
-  }
+    // Network-first strategy for navigation and sensitive data
+    if (request.mode === 'navigate' || request.url.includes('/api/')) {
+        event.respondWith(
+            fetch(request).catch(() => {
+                return caches.match(request).then(cachedResponse => {
+                    return cachedResponse || caches.match('/');
+                });
+            })
+        );
+        return;
+    }
 
-  if (request.destination === 'image' || request.destination === 'font' || request.destination === 'style' || request.destination === 'script') {
-    event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        return cachedResponse || fetch(request);
-      })
-    );
-    return;
-  }
+    // Cache-first strategy for static assets
+    if (request.destination === 'image' || request.destination === 'font' || request.destination === 'style' || request.destination === 'script') {
+        event.respondWith(
+            caches.match(request).then(cachedResponse => {
+                return cachedResponse || fetch(request).then(networkResponse => {
+                    // Optional: Cache new static assets on the fly
+                    return caches.open(CACHE_NAME).then(cache => {
+                        cache.put(request, networkResponse.clone());
+                        return networkResponse;
+                    });
+                });
+            })
+        );
+        return;
+    }
 });
