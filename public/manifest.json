@@ -5,8 +5,7 @@
   "display": "standalone",
   "background_color": "#1F0A10",
   "theme_color": "#beae77",
-  "orientation": "portrait-primary",
-  "description": "منصة بوابة سفر لتنظيم الرحلات البرية بين الدول.",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "/icons/icon-72x72.png",

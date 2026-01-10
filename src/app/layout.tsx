@@ -1,26 +1,25 @@
 'use client';
-import './globals.css';
-import AppProviders from '@/components/layout/app-providers';
-import { useEffect } from 'react';
-import { useUser } from '@/firebase';
-import { setupNotifications } from '@/lib/notification-manager';
 
-// The metadata has been removed to prevent conflict with the client-side page.
-// This is a temporary measure to ensure the application builds and runs.
+import { Toaster } from '@/components/ui/toaster';
+import './globals.css';
+import { FirebaseClientProvider } from '@/firebase';
+import InstallPrompt from '@/components/install-prompt';
+import { useEffect } from 'react';
+import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
+import { setupNotifications } from '@/lib/notification-manager';
+import { useUser } from '@/firebase';
+
 
 function NotificationSetup() {
   const { user, isUserLoading } = useUser();
 
   useEffect(() => {
-    // This effect runs when the user's authentication state is resolved.
     if (!isUserLoading && user) {
-      // If the user is logged in, we initiate the notification setup process.
-      // This function will request permission and save the token.
       setupNotifications();
     }
   }, [user, isUserLoading]);
 
-  return null; // This component does not render anything.
+  return null; 
 }
 
 
@@ -29,28 +28,42 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((registration) => console.log('Service Worker registered:', registration.scope))
+        .catch((error) => console.error('Service Worker registration failed:', error));
+    }
+  }, []);
+
   return (
     <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
       <head>
-        {/* Font links are now handled by next/font */}
-         <title>Safar Gate</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-        <meta name="description" content="منصة بوابة سفر لتنظيم الرحلات البرية" />
+        <title>Safar Gate</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+        <meta name="description" content="منصة Safar Gate لإدارة الرحلات والحجوزات بسهولة." />
         <meta name="theme-color" content="#beae77" />
-        <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/favicon.ico" />
+        <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap"
+          rel="stylesheet"
+        />
       </head>
-      <body className="font-body antialiased selection:bg-accent selection:text-accent-foreground" suppressHydrationWarning>
-        <AppProviders>
+      <body className="font-body antialiased">
+        <FirebaseClientProvider>
           <NotificationSetup />
           {children}
-        </AppProviders>
+          <InstallPrompt />
+          <AskAiTrigger />
+          <Toaster />
+        </FirebaseClientProvider>
       </body>
     </html>
   );
