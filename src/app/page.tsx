@@ -1,40 +1,40 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUserProfile } from '@/hooks/use-user-profile'; // أو useAuth حسب هيكلك
+import { useUserProfile } from '@/hooks/use-user-profile';
 import { Ship, Loader2 } from 'lucide-react';
 import LandingScreen from '@/components/landing-screen';
 
 export default function HomePage() {
   const router = useRouter();
-  // نستخدم الهوك الموحد لضمان قراءة البروفايل والدور
+  
+  // نستخدم الهوك لجلب حالة المستخدم
   const { user, profile, isLoading } = useUserProfile();
+  
+  // حالة محلية للتأكد من عدم الوميض
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
-    // ننتظر انتهاء التحميل
-    if (!isLoading) {
-      // إذا وجدنا مستخدم وبروفايل مكتمل -> توجيه فوري
-      if (user && profile) {
-        if (profile.role === 'carrier') {
-          router.replace('/carrier');
-        } else if (profile.role === 'admin' || profile.role === 'owner') {
-          router.replace('/admin');
-        } else {
-          // المسافر يذهب للوحة التحكم (السوق)
-          router.replace('/dashboard');
-        }
+    // 1. إذا انتهى التحميل ووجدنا مستخدم وبروفايل -> نوجّهه
+    if (!isLoading && user && profile) {
+      setIsRedirecting(true);
+      if (profile.role === 'carrier') {
+        router.replace('/carrier');
+      } else if (profile.role === 'admin') {
+        router.replace('/admin');
+      } else {
+        router.replace('/dashboard');
       }
-      // إذا لم يوجد مستخدم -> لا نفعل شيئاً هنا، سنعرض LandingScreen في الـ return
     }
   }, [user, profile, isLoading, router]);
 
-  // 1. حالة التحميل: شاشة انتظار أنيقة
-  if (isLoading) {
+  // 2. حالة التحميل الحقيقي أو التوجيه: نعرض شاشة الانتظار
+  // نلاحظ: إذا لم يكن هناك (user) فلن ندخل هذا الشرط، وسنذهب مباشرة للـ return الأخير
+  if (isLoading || isRedirecting) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-center" dir="rtl">
         <div className="flex flex-col items-center gap-6 animate-pulse">
-          {/* أيقونة تعبيرية */}
           <div className="relative">
             <Ship className="h-20 w-20 text-primary/80" />
             <Loader2 className="absolute -bottom-2 -right-2 h-8 w-8 animate-spin text-amber-500" />
@@ -47,16 +47,6 @@ export default function HomePage() {
     );
   }
 
-  // 2. حالة المستخدم المسجل (احتياط):
-  // نظرياً الـ useEffect سيقوم بالتوجيه، لكن نعرض التحميل لمنع الوميض
-  if (user && profile) {
-     return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-         <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-     );
-  }
-
-  // 3. حالة الزائر الجديد: عرض الشاشة الرئيسية المفقودة
+  // 3. إذا انتهى التحميل ولا يوجد مستخدم (Guest) -> اعرض الشاشة الرئيسية فوراً
   return <LandingScreen />;
 }
