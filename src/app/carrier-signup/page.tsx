@@ -1,4 +1,3 @@
-
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,7 +8,8 @@ export default function CarrierSignupPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/login');
+    // Redirect to the unified login page, specifying the role
+    router.replace('/login?role=carrier');
   }, [router]);
 
   return (

@@ -11,31 +11,9 @@ import { useEffect } from 'react';
 
 export default function LandingScreen() {
   const router = useRouter();
-  const { user, isLoading } = useUserProfile();
   const bgImage = PlaceHolderImages.find(
     (img) => img.id === 'login-background'
   );
-
-  useEffect(() => {
-    if (!isLoading && user) {
-      if (user.email === 'dev@safar.com') {
-        router.replace('/dev-switch');
-      } else {
-        router.replace('/dashboard');
-      }
-    }
-  }, [user, isLoading, router]);
-
-  if (isLoading || user) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-            <Ship className="h-16 w-16 animate-pulse text-primary" />
-            <p className="font-bold text-lg text-muted-foreground">جاري تحميل البوابة...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="relative flex h-screen w-full flex-col items-center justify-center text-center text-white">
@@ -63,7 +41,7 @@ export default function LandingScreen() {
             size="lg"
             variant="secondary"
             className="text-lg h-16 flex-col gap-1 bg-white/10 text-white hover:bg-white/20 backdrop-blur-sm border border-white/20"
-            onClick={() => router.push('/signup')}
+            onClick={() => router.push('/login?role=traveler')}
           >
             <User className="mb-1 h-5 w-5" />
             أنا مسافر
@@ -71,7 +49,7 @@ export default function LandingScreen() {
            <Button
             size="lg"
             className="text-lg h-16 flex-col gap-1"
-            onClick={() => router.push('/carrier-signup')}
+            onClick={() => router.push('/login?role=carrier')}
           >
             <Ship className="mb-1 h-5 w-5" />
             أنا ناقل
