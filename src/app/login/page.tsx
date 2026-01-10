@@ -35,35 +35,19 @@ function LoginContent() {
   const firestore = useFirestore();
   const { toast } = useToast();
   
-  // 1. تعريف البادئة الثابتة (حقن منطق الحالة)
   const PREFIX = '+962';
-  const [phone, setPhone] = useState(PREFIX); // القيمة الافتراضية تتضمن البادئة
+  const [phone, setPhone] = useState(PREFIX);
 
-  // دالة المعالجة الصارمة (تمنع الصفر وتمنع الأحرف)
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // استخراج الأرقام فقط
-    let rawInput = e.target.value.replace(/[^0-9]/g, '');
-    
-    // منطق التنظيف الذكي:
-    // إذا قام المستخدم بمسح كل شيء، نعيد البادئة
-    if (!rawInput.startsWith('962')) {
-        // حالة نادرة، لكن للأمان نعيد البناء
-        rawInput = '962'; 
-    }
-    
-    // نأخذ الجزء الذي يلي البادئة (ما يكتبه المستخدم)
-    let userPart = rawInput.substring(3);
+    let inputValue = e.target.value;
+    let numericValue = inputValue.replace(/[^0-9]/g, '');
 
-    // *القاعدة الذهبية*: إذا بدأ المستخدم بـ 0، نحذفه فوراً
-    if (userPart.startsWith('0')) {
-        userPart = userPart.substring(1);
+    if (numericValue.startsWith('0')) {
+      numericValue = numericValue.substring(1);
     }
 
-    // تقييد الطول بـ 9 أرقام (حسب شركات الاتصالات الأردنية)
-    userPart = userPart.slice(0, 9);
-
-    // تحديث الحالة بالرقم الكامل الصحيح
-    setPhone(PREFIX + userPart);
+    numericValue = numericValue.slice(0, 9);
+    setPhone(PREFIX + numericValue);
   };
   
   const [name, setName] = useState('');
@@ -73,7 +57,6 @@ function LoginContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState<'phone' | 'name'>('phone');
   
-  // State for the legal pop-up
   const [showLegalDialog, setShowLegalDialog] = useState(false);
 
 
@@ -82,13 +65,11 @@ function LoginContent() {
   }, [auth]);
 
   const handlePrimaryAction = () => {
-    // 1. مرحلة الهاتف: فقط استدعاء دالة الفحص (التي سنعدلها في الأمر القادم)
     if (step === 'phone') {
         handleCheckPhone();
         return;
     }
 
-    // 2. مرحلة الاسم: هنا نطبق الشرط الصارم
     if (step === 'name') {
        if (!name || !isNameValid(name)) {
          toast({ 
@@ -98,16 +79,13 @@ function LoginContent() {
          });
          return;
        }
-       // 3. الإقرار يظهر هنا حصراً (مرة واحدة)
        setShowLegalDialog(true);
     }
   };
   
-  // 3. حقن منطق حارس البوابة (Gatekeeper)
   const handleCheckPhone = async () => {
     if (!firestore) return;
     
-    // التحقق النهائي من الطول: +962 (4) + 9 أرقام = 13 خانة
     if (phone.length !== 13) {
       toast({ 
         title: "الرقم غير مكتمل", 
@@ -119,14 +97,11 @@ function LoginContent() {
 
     setIsLoading(true);
     try {
-      // الرقم جاهز تماماً للاستعلام (لأننا نظفناه في handlePhoneChange)
       const existingUser = await getUserByPhone(firestore, phone);
 
       if (existingUser) {
-        // --- منطقة العزل (Isolation Zone) ---
         const dbRole = (existingUser as any).role;
         
-        // التحقق الصارم من الدور
         if (dbRole !== role) {
            toast({ 
              title: "دخول مرفوض", 
@@ -134,16 +109,14 @@ function LoginContent() {
              variant: "destructive" 
            });
            setIsLoading(false);
-           return; // طرد المستخدم المخالف
+           return;
         }
         
-        // التوجيه الصحيح
         toast({ title: "مرحباً", description: "جاري الدخول..." });
-        if (dbRole === 'carrier') router.push('/carrier'); // توجيه الناقل
-        else router.push('/dashboard'); // توجيه المسافر
+        if (dbRole === 'carrier') router.push('/carrier');
+        else router.push('/dashboard');
 
       } else {
-        // مستخدم جديد -> الانتقال للاسم
         setStep('name'); 
       }
     } catch (error) {
@@ -154,24 +127,20 @@ function LoginContent() {
     }
   };
 
-  // 4. حقن منطق التسجيل والتوجيه
   const handleRegister = async () => {
     if (!firestore || !auth) return;
     setIsLoading(true);
     try {
-      // التسجيل بالرقم النظيف الموجود في الحالة
       await registerDirectUser(firestore, auth, { phone, name, role });
       
       toast({ title: "تم إنشاء الحساب", description: "أهلاً بك في سفريات" });
       
-      // التوجيه الفوري حسب الدور المختار
       if (role === 'carrier') router.push('/carrier');
       else router.push('/dashboard');
 
     } catch (error) {
       console.error("Registration Error:", error);
       toast({ title: "فشل التسجيل", description: "حاول مرة أخرى", variant: "destructive" });
-    } finally {
       setIsLoading(false);
       setShowLegalDialog(false);
     }
@@ -219,31 +188,25 @@ function LoginContent() {
           <CardContent className="space-y-6 pt-4">
             <div className="space-y-4">
               
-              {/* 2. حقن القفل البصري (Visual Lock UI) */}
               <div className="space-y-2">
                 <Label htmlFor="phone">رقم الهاتف</Label>
                 
                 <div className="relative" dir="ltr">
-                  {/* البادئة الثابتة: تظهر كجزء من التصميم ولا يمكن مسحها */}
                   <div className="absolute top-0 left-0 h-12 flex items-center justify-center bg-muted/20 border-r border-input px-3 text-muted-foreground font-bold tracking-wider rounded-l-md z-10 select-none">
                     🇯🇴 +962
                   </div>
                   
-                  {/* حقل الإدخال: يعرض فقط الأرقام التي يكتبها المستخدم */}
                   <Input 
                     id="phone"
                     placeholder="79 000 0000" 
-                    // خدعة بصرية: القيمة المعروضة هي الرقم بدون البادئة
                     value={phone.substring(4)} 
                     onChange={handlePhoneChange}
-                    // تباعد للنص (pl-24) لعدم الكتابة فوق البادئة
-                    className="text-lg h-12 text-left pl-24 tracking-widest font-mono" 
+                    className="text-lg h-12 text-left pl-24 tracking-widest font-mono bg-background" 
                     dir="ltr"
                     type="tel"
                     disabled={isLoading || step === 'name'}
                   />
                 </div>
-                {/* رسالة توجيه صغيرة */}
                 <p className="text-[10px] text-muted-foreground text-right mx-1">
                   * النظام يضيف الرمز الدولي تلقائياً. اكتب رقمك بدون الصفر.
                 </p>
@@ -328,5 +291,3 @@ export default function LoginPage() {
         </Suspense>
     )
 }
-
-    
