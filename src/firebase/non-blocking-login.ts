@@ -45,8 +45,8 @@ export async function registerDirectUser(firestore: Firestore, auth: Auth, data:
   if (!user) throw new Error("System Error: No Session");
   
   const userRef = doc(firestore, 'users', user.uid);
-  // Matches existing UserProfile schema found in Audit
-  await setDoc(userRef, {
+
+  const profileData = {
     firstName: data.name,
     lastName: '', 
     phoneNumber: data.phone,
@@ -54,8 +54,26 @@ export async function registerDirectUser(firestore: Firestore, auth: Auth, data:
     role: data.role,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
-  });
-  return user.uid;
+  };
+
+  // SOVEREIGN FIX: Implement contextual error handling for permission errors.
+  try {
+    await setDoc(userRef, profileData);
+    return user.uid;
+  } catch (err: any) {
+    // Check if it's a Firestore permission error
+    if (err.code === 'permission-denied') {
+      const permissionError = new FirestorePermissionError({
+        path: userRef.path,
+        operation: 'create',
+        requestResourceData: profileData,
+      });
+      // Emit the contextual error instead of a generic one.
+      errorEmitter.emit('permission-error', permissionError);
+    }
+    // Re-throw the original error to be caught by the calling function.
+    throw err;
+  }
 }
 
 
