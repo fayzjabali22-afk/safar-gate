@@ -18,9 +18,13 @@
         "source": "**",
         "run": {
           "serviceId": "nextjs",
-      "region": "us-central1"
-    }
+          "region": "us-central1"
+        }
       }
     ]
+  },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs18"
   }
 }
