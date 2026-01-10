@@ -1,9 +1,28 @@
 'use client';
 import './globals.css';
 import AppProviders from '@/components/layout/app-providers';
+import { useEffect } from 'react';
+import { useUser } from '@/firebase';
+import { setupNotifications } from '@/lib/notification-manager';
 
 // The metadata has been removed to prevent conflict with the client-side page.
 // This is a temporary measure to ensure the application builds and runs.
+
+function NotificationSetup() {
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    // This effect runs when the user's authentication state is resolved.
+    if (!isUserLoading && user) {
+      // If the user is logged in, we initiate the notification setup process.
+      // This function will request permission and save the token.
+      setupNotifications();
+    }
+  }, [user, isUserLoading]);
+
+  return null; // This component does not render anything.
+}
+
 
 export default function RootLayout({
   children,
@@ -29,6 +48,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased selection:bg-accent selection:text-accent-foreground" suppressHydrationWarning>
         <AppProviders>
+          <NotificationSetup />
           {children}
         </AppProviders>
       </body>

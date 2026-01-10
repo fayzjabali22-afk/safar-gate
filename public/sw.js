@@ -1,77 +1,38 @@
-// Safaryat Service Worker - Offline Ticket Logic
-const CACHE_NAME = 'safar-gate-offline-v1';
+// This file must be in the public directory.
+// It acts as the background service worker for Firebase Messaging.
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      // Pre-cache essential assets, but not data routes
-      return cache.addAll([
-        '/',
-        '/favicon.ico',
-        '/icons/icon-192x192.png',
-        '/manifest.json'
-      ]);
-    })
-  );
-  self.skipWaiting();
-});
+// IMPORTANT: This file is intentionally using the compat libraries for broader browser support
+// and to align with common PWA examples for Firebase.
+importScripts('https://www.gstatic.com/firebasejs/11.9.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/11.9.1/firebase-messaging-compat.js');
 
-self.addEventListener('activate', (event) => {
-  // Clean up old caches
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-  );
-  return self.clients.claim();
-});
+// SOVEREIGN COMMAND: The configuration MUST match the project's configuration.
+// Do not use placeholder values.
+const firebaseConfig = {
+  "projectId": "studio-9145223887-757dc",
+  "appId": "1:154400695338:web:04e371c9f1946cac490f53",
+  "apiKey": "AIzaSyDPonZuJ2vcfl4jsrtwkpnb6mJWq0b5DFg",
+  "authDomain": "studio-9145223887-757dc.firebaseapp.com",
+  "storageBucket": "studio-9145223887-757dc.appspot.com",
+  "messagingSenderId": "154400695338"
+};
 
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
+firebase.initializeApp(firebaseConfig);
 
-  // Use a "Network First, falling back to Cache" strategy for navigation and data.
-  // This is crucial for booking and trip data to ensure it's up-to-date.
-  if (request.mode === 'navigate' || url.pathname.includes('/history') || url.pathname.includes('/bookings')) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
-          return response;
-        })
-        .catch(() => {
-          // If the network fails, serve the cached version.
-          return caches.match(request).then((cachedResponse) => {
-            return cachedResponse || caches.match('/'); // Fallback to home if specific page not cached
-          });
-        })
-    );
-    return;
-  }
+const messaging = firebase.messaging();
 
-  // Use a "Cache First, falling back to Network" strategy for static assets (images, fonts, etc.)
-  // This is good for performance.
-  if (request.destination === 'image' || request.destination === 'font' || request.destination === 'style' || request.destination === 'script') {
-    event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        return cachedResponse || fetch(request).then((networkResponse) => {
-          const responseToCache = networkResponse.clone();
-           caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
-          return networkResponse;
-        });
-      })
-    );
-    return;
-  }
+// Handler for background messages
+messaging.onBackgroundMessage((payload) => {
+  console.log('[sw.js] Received background message ', payload);
+
+  // Customize the notification appearance
+  const notificationTitle = payload.notification.title;
+  const notificationOptions = {
+    body: payload.notification.body,
+    icon: '/icons/icon-192x192.png', // Ensure this icon exists in the public/icons directory
+    badge: '/icons/icon-72x72.png',   // Ensure this icon exists
+    data: payload.data // This allows passing data to the app when notification is clicked
+  };
+
+  self.registration.showNotification(notificationTitle, notificationOptions);
 });
