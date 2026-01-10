@@ -8,6 +8,7 @@ import { Loader2, CarTaxiFront, User } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Logo } from '@/components/logo';
+import Link from 'next/link';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -26,11 +27,6 @@ export default function LandingPage() {
     }, 1200);
     return () => clearTimeout(timer);
   }, [auth, router]);
-
-  const handleSelection = (type: 'traveler' | 'carrier') => {
-    // UNIFIED GATEWAY: Everyone goes to /login to enter Phone Number
-    router.push('/login');
-  };
 
   if (isLoading) {
     return (
@@ -67,9 +63,9 @@ export default function LandingPage() {
         {/* 3. SELECTION CARDS */}
         <div className="grid gap-5 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
           
-          <Card 
+          <Link 
+            href="/login?role=traveler"
             className="group cursor-pointer hover:scale-[1.02] active:scale-95 transition-all duration-300 border-white/10 bg-white/10 backdrop-blur-md hover:bg-white/20 shadow-xl"
-            onClick={() => handleSelection('traveler')}
           >
             <CardContent className="flex items-center p-6 gap-5">
               <div className="bg-blue-500/20 p-4 rounded-full group-hover:bg-blue-500/30 transition-colors shadow-inner">
@@ -80,11 +76,11 @@ export default function LandingPage() {
                 <p className="text-blue-200/70 text-sm">أبحث عن رحلة مريحة</p>
               </div>
             </CardContent>
-          </Card>
+          </Link>
 
-          <Card 
+          <Link 
+            href="/login?role=carrier"
             className="group cursor-pointer hover:scale-[1.02] active:scale-95 transition-all duration-300 border-white/10 bg-white/10 backdrop-blur-md hover:bg-white/20 shadow-xl"
-            onClick={() => handleSelection('carrier')}
           >
             <CardContent className="flex items-center p-6 gap-5">
               <div className="bg-emerald-500/20 p-4 rounded-full group-hover:bg-emerald-500/30 transition-colors shadow-inner">
@@ -95,12 +91,12 @@ export default function LandingPage() {
                 <p className="text-emerald-200/70 text-sm">أريد استعراض الفرص</p>
               </div>
             </CardContent>
-          </Card>
+          </Link>
 
         </div>
 
         <div className="text-center">
-            <p className="text-white/20 text-xs font-mono">SECURE GATEWAY v3.0</p>
+            <p className="text-white/20 text-xs font-mono">SECURE GATEWAY v3.1</p>
         </div>
       </div>
     </div>
