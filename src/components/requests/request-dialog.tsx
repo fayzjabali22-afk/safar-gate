@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { arSA } from 'date-fns/locale';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -153,7 +154,7 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
             <div className="p-3 border rounded-lg bg-muted/50 space-y-2 text-sm">
                 <p className="flex justify-between"><strong>من:</strong> {searchParams.origin}</p>
                 <p className="flex justify-between"><strong>إلى:</strong> {searchParams.destination}</p>
-                <p className="flex justify-between"><strong>التاريخ:</strong> {searchParams.departureDate ? format(searchParams.departureDate, "PPP", { locale: require('date-fns/locale/ar-SA') }) : 'N/A'}</p>
+                <p className="flex justify-between"><strong>التاريخ:</strong> {searchParams.departureDate ? format(searchParams.departureDate, "PPP", { locale: arSA }) : 'N/A'}</p>
                 <p className="flex justify-between"><strong>عدد الركاب:</strong> {searchParams.passengers}</p>
             </div>
             
