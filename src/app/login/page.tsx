@@ -110,9 +110,12 @@ function LoginContent() {
 
     } catch (error) {
       console.error("Registration Error:", error);
-      toast({ title: "تمت العملية", description: "جاري التوجيه..." });
-      if (role === 'carrier') router.push('/carrier');
-      else router.push('/dashboard');
+      toast({
+        title: "فشل التسجيل",
+        description: "حدث خطأ أثناء إنشاء حسابك. الرجاء المحاولة مرة أخرى.",
+        variant: "destructive"
+      });
+      // Do not proceed with navigation if registration fails.
     } finally {
       setIsLoading(false);
     }
