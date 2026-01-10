@@ -64,30 +64,30 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
       notes: '',
     },
   });
-
+  
+  // SOVEREIGN FIX: Moved validation logic into a useEffect to prevent calling toast during render.
   useEffect(() => {
     if (isOpen) {
-      form.reset({
-        departureTime: '',
-        preferredVehicle: 'any',
-        isShared: true,
-        targetPrice: undefined,
-        notes: '',
-      });
+      if (!searchParams.origin || !searchParams.destination || !searchParams.departureDate) {
+        toast({
+          variant: "destructive",
+          title: "بيانات غير مكتملة",
+          description: "يجب تحديد الأصل والوجهة والتاريخ أولاً.",
+        });
+        // Important: Close dialog in the next tick to avoid another state update during render
+        setTimeout(() => onOpenChange(false), 0);
+      } else {
+         form.reset({
+            departureTime: '',
+            preferredVehicle: 'any',
+            isShared: true,
+            targetPrice: undefined,
+            notes: '',
+        });
+      }
     }
-  }, [isOpen, form]);
-  
-  if (!searchParams.origin || !searchParams.destination || !searchParams.departureDate) {
-    if (isOpen) {
-      toast({
-        variant: "destructive",
-        title: "بيانات غير مكتملة",
-        description: "يجب تحديد الأصل والوجهة والتاريخ أولاً.",
-      });
-      onOpenChange(false);
-    }
-    return null;
-  }
+  }, [isOpen, searchParams, onOpenChange, toast, form]);
+
 
   const onSubmit = async (data: RequestFormValues) => {
     if (!firestore || !user || !searchParams.origin || !searchParams.destination || !searchParams.departureDate) {
@@ -132,6 +132,11 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
         setIsSubmitting(false);
     }
   };
+  
+  // Render nothing if the essential params are missing, the useEffect will handle the toast/close.
+  if (!searchParams.origin || !searchParams.destination || !searchParams.departureDate) {
+    return null;
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
