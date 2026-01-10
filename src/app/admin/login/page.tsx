@@ -100,13 +100,13 @@ export default function AdminLoginPage() {
                   operation: 'get',
                 });
                 errorEmitter.emit('permission-error', permissionError);
+            } else { // For other errors, show a generic toast.
+                 toast({
+                    variant: 'destructive',
+                    title: 'فشل التحقق من الصلاحيات',
+                    description: err.message || 'حدث خطأ أثناء قراءة بيانات المستخدم.'
+                });
             }
-             // For other errors, show a generic toast.
-            toast({
-                variant: 'destructive',
-                title: 'فشل التحقق من الصلاحيات',
-                description: err.message || 'حدث خطأ أثناء قراءة بيانات المستخدم.'
-            });
             await auth.signOut();
         }
     }
