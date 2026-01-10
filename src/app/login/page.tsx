@@ -25,7 +25,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-const JORDAN_PHONE_REGEX = /^\+9627[789]\d{7}$/; 
 const isNameValid = (fullName: string) => fullName.trim().split(/\s+/).length >= 4;
 
 function LoginContent() {
@@ -34,29 +33,34 @@ function LoginContent() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
-  
-  // 1. منطق الدولة (State) مع البادئة الثابتة
-  const PREFIX = '+962';
-  const [phone, setPhone] = useState(PREFIX);
 
-  // 2. معالج التغيير (يمنع الصفر ويقبل الأرقام فقط)
+  // 1. قائمة الدول المعتمدة (قابلة للتوسع)
+  const COUNTRIES = [
+    { code: '+962', flag: '🇯🇴', label: 'JO' },
+    { code: '+963', flag: '🇸🇾', label: 'SY' },
+    { code: '+966', flag: '🇸🇦', label: 'SA' },
+    { code: '+964', flag: '🇮🇶', label: 'IQ' },
+  ];
+
+  // 2. فصل مفتاح الدولة عن الرقم
+  const [countryCode, setCountryCode] = useState('+962');
+  const [phoneNumber, setPhoneNumber] = useState('');
+
+  // دالة المعالجة: تقبل الأرقام فقط وتمنع الصفر في البداية
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // نأخذ ما كتبه المستخدم
-    let inputValue = e.target.value;
-    // ننظف أي شيء ليس رقماً
-    let numericValue = inputValue.replace(/[^0-9]/g, '');
+    let val = e.target.value.replace(/[^0-9]/g, '');
 
-    // نمنع كتابة الصفر في البداية
-    if (numericValue.startsWith('0')) {
-      numericValue = numericValue.substring(1);
+    // القاعدة الذهبية: حذف الصفر من البداية مهما كانت الدولة
+    if (val.startsWith('0')) {
+      val = val.substring(1);
     }
 
-    // نقيد الطول بـ 9 أرقام (لأن 79xxxxxxx هو 9 خانات)
-    numericValue = numericValue.slice(0, 9);
-
-    // نخزن الرقم كاملاً (الدولي) في الحالة
-    setPhone(PREFIX + numericValue);
+    // تقييد الطول بـ 10 أرقام (يغطي معظم الدول العربية)
+    setPhoneNumber(val.slice(0, 10));
   };
+
+  // دالة مساعدة لدمج الرقم النهائي
+  const getFullPhone = () => countryCode + phoneNumber;
   
   const [name, setName] = useState('');
   const roleFromUrl = searchParams.get('role');
@@ -93,28 +97,32 @@ function LoginContent() {
   const handleCheckPhone = async () => {
     if (!firestore) return;
     
-    // التحقق: البادئة (4) + الرقم (9) = 13 خانة
-    if (phone.length !== 13) {
+    // التحقق: الرقم يجب أن يكون 8 خانات على الأقل (بدون الرمز) لضمان الجدية
+    if (phoneNumber.length < 8) {
       toast({ 
-        title: "الرقم غير مكتمل", 
-        description: "يرجى إدخال 9 أرقام صحيحة بعد الرمز الدولي.", 
+        title: "الرقم قصير جداً", 
+        description: "يرجى التأكد من كتابة رقم الهاتف بشكل صحيح.", 
         variant: "destructive" 
       });
       return;
     }
 
+    // دمج الرمز مع الرقم
+    const fullPhone = getFullPhone();
+
     setIsLoading(true);
     try {
-      const existingUser = await getUserByPhone(firestore, phone);
+      // نرسل الرقم الكامل لقاعدة البيانات
+      const existingUser = await getUserByPhone(firestore, fullPhone);
 
       if (existingUser) {
         const dbRole = (existingUser as any).role;
         
-        // حارس البوابة (فصل الأدوار)
+        // التحقق من الدور
         if (dbRole !== role) {
            toast({ 
              title: "دخول مرفوض", 
-             description: `هذا الرقم مسجل بحساب "${dbRole === 'carrier' ? 'ناقل' : 'مسافر'}". لا يمكنك الدخول من هذه البوابة.`, 
+             description: `هذا الرقم مسجل بحساب "${dbRole === 'carrier' ? 'ناقل' : 'مسافر'}".`, 
              variant: "destructive" 
            });
            setIsLoading(false);
@@ -140,8 +148,10 @@ function LoginContent() {
     if (!firestore || !auth) return;
     setIsLoading(true);
     try {
-      // نرسل phone (الذي يحتوي على +962)
-      await registerDirectUser(firestore, auth, { phone, name, role });
+      // استخدام الدالة المساعدة لدمج الرمز والرقم
+      const fullPhone = getFullPhone();
+      
+      await registerDirectUser(firestore, auth, { phone: fullPhone, name, role });
       
       toast({ title: "تم إنشاء الحساب", description: "أهلاً بك في سفريات" });
       
@@ -151,7 +161,10 @@ function LoginContent() {
     } catch (error) {
       console.error("Registration Error:", error);
       toast({ title: "فشل التسجيل", description: "حاول مرة أخرى", variant: "destructive" });
+      setIsLoading(false);
     } finally {
+      // This will only be reached on success due to the router push
+      // but as a safeguard:
       setIsLoading(false);
       setShowLegalDialog(false);
     }
@@ -202,26 +215,39 @@ function LoginContent() {
               <div className="space-y-2">
                 <Label htmlFor="phone">رقم الهاتف</Label>
                 
-                {/* 3. القفل البصري مع خاصية pointer-events-none */}
                 <div className="relative" dir="ltr">
-                  <div className="absolute top-0 left-0 h-12 flex items-center justify-center bg-muted/20 border-r border-input px-3 text-muted-foreground font-bold tracking-wider rounded-l-md z-10 select-none pointer-events-none">
-                    🇯🇴 +962
+                  {/* القائمة المنسدلة للدول (تحل محل المربع الثابت السابق) */}
+                  <div className="absolute top-0 left-0 h-12 flex items-center justify-center bg-muted/20 border-r border-input rounded-l-md z-10">
+                    <select 
+                      value={countryCode}
+                      onChange={(e) => setCountryCode(e.target.value)}
+                      className="h-full bg-transparent border-none outline-none text-sm font-bold text-muted-foreground cursor-pointer appearance-none pl-3 pr-7 text-center focus:ring-0"
+                      disabled={isLoading || step === 'name'}
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.flag} {c.code}
+                        </option>
+                      ))}
+                    </select>
+                    {/* سهم صغير للتوضيح */}
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">▼</span>
                   </div>
                   
+                  {/* حقل الإدخال: تم زيادة الهامش الأيسر (pl-32) لاستيعاب القائمة */}
                   <Input 
                     id="phone"
                     placeholder="79 000 0000" 
-                    // نعرض الرقم بدون البادئة
-                    value={phone.substring(4)} 
+                    value={phoneNumber} 
                     onChange={handlePhoneChange}
-                    className="text-lg h-12 text-left pl-24 tracking-widest font-mono bg-background" 
+                    className="text-lg h-12 text-left pl-32 tracking-widest font-mono bg-background" 
                     dir="ltr"
                     type="tel"
                     disabled={isLoading || step === 'name'}
                   />
                 </div>
                 <p className="text-[10px] text-muted-foreground text-right mx-1">
-                  * النظام يضيف الرمز الدولي تلقائياً. اكتب رقمك بدون الصفر.
+                  * اختر رمز دولتك واكتب الرقم بدون صفر.
                 </p>
               </div>
               
@@ -230,12 +256,16 @@ function LoginContent() {
                   <Label htmlFor="name">الاسم الكريم</Label>
                   <Input 
                     id="name"
-                    placeholder="الاسم الكامل (4 مقاطع)" 
+                    placeholder="الاسم الرباعي (مطابق للهوية الشخصية)" 
                     value={name} 
                     onChange={(e) => setName(e.target.value)} 
                     className="h-11 bg-background/50" 
                     disabled={isLoading}
                   />
+                  {/* نص تنبيهي باللون الأصفر */}
+                  <p className="text-[11px] text-amber-500 font-medium text-right mx-1">
+                    ⚠ يجب أن يكون الاسم مطابقاً للهوية لأغراض التأمين.
+                  </p>
                 </div>
               )}
 
@@ -264,6 +294,7 @@ function LoginContent() {
                   <button 
                       onClick={() => setStep('phone')}
                       className="w-full text-center text-xs text-muted-foreground hover:text-primary"
+                      disabled={isLoading}
                   >
                       تغيير رقم الهاتف
                   </button>
