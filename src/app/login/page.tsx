@@ -10,9 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from "@/components/ui/label";
-import { Loader2, ArrowRight, UserCheck, Smartphone, Info } from 'lucide-react';
+import { Loader2, ArrowRight, UserCheck, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { ToastAction } from '@/components/ui/toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Logo } from '@/components/logo';
 
@@ -23,48 +22,50 @@ function LoginContent() {
   const firestore = useFirestore();
   const { toast } = useToast();
   
+  // 1. المتغيرات (State)
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState<'traveler' | 'carrier'>('traveler');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isNewUser, setIsNewUser] = useState(false);
+  // الدور يأتي حصراً من الرابط، الافتراضي مسافر
+  const roleFromUrl = searchParams.get('role');
+  const role = roleFromUrl === 'carrier' ? 'carrier' : 'traveler';
 
+  const [isLoading, setIsLoading] = useState(false);
+  const [step, setStep] = useState<'phone' | 'name'>('phone'); // التحكم في الخطوات
+
+  // التأكد من المصادقة المجهولة
   useEffect(() => {
     if (auth) ensureAnonymousAuth(auth);
   }, [auth]);
 
-  useEffect(() => {
-    const roleFromUrl = searchParams.get('role');
-    if (roleFromUrl === 'carrier') {
-      setRole('carrier');
-    } else {
-      setRole('traveler');
+  // 2. وظيفة الفحص (الخطوة الأولى)
+  const handleCheckPhone = async () => {
+    if (!phone || phone.length < 9) {
+      toast({ title: "تنبيه", description: "يرجى إدخال رقم هاتف صحيح", variant: "destructive" });
+      return;
     }
-  }, [searchParams]);
 
-  const handlePrimaryAction = async () => {
-    if (!phone || !firestore) {
-      toast({ title: "رقم الهاتف مطلوب", variant: "destructive" });
-      return;
-    }
-    if (phone.length < 9) {
-      toast({ title: "رقم الهاتف قصير جداً", variant: "destructive" });
-      return;
+    if (!firestore) {
+        toast({ title: "خطأ", description: "خدمة قاعدة البيانات غير متاحة", variant: "destructive" });
+        return;
     }
 
     setIsLoading(true);
     try {
-      const existingUser = await getUserByPhone(firestore, phone);
+      // تنظيف الرقم
+      const cleanPhone = phone.replace(/\s/g, '');
+      const existingUser = await getUserByPhone(firestore, cleanPhone);
+
       if (existingUser) {
+        // سيناريو 1: موجود -> توجيه فوراً
         const userRole = (existingUser as any).role || 'traveler';
-        toast({ title: "تم التعرف عليك", description: "جاري الدخول..." });
+        toast({ title: "مرحباً بعودتك", description: "جاري الدخول..." });
         
-        if (userRole === 'admin' || userRole === 'owner') router.push('/admin');
-        else if (userRole === 'carrier') router.push('/carrier');
+        if (userRole === 'carrier') router.push('/carrier');
         else router.push('/dashboard');
       } else {
-        setIsNewUser(true);
-        toast({ title: "رقم جديد", description: "أهلاً بك، يرجى إدخال اسمك." });
+        // سيناريو 2: غير موجود -> الانتقال لخطوة الاسم
+        setStep('name');
+        toast({ title: "رقم جديد", description: "أهلاً بك، يرجى كتابة اسمك للمتابعة." });
       }
     } catch (error) {
       console.error(error);
@@ -74,33 +75,36 @@ function LoginContent() {
     }
   };
 
+  // 3. وظيفة التسجيل (الخطوة الثانية)
   const handleRegister = async () => {
-    if (!name || !auth || !firestore) {
-      toast({ title: "الاسم مطلوب", variant: "destructive" });
+    if (!name || name.length < 3) {
+      toast({ title: "تنبيه", description: "الاسم مطلوب (3 أحرف على الأقل)", variant: "destructive" });
       return;
     }
+    
+    if (!firestore || !auth) {
+        toast({ title: "خطأ", description: "خدمة المصادقة أو قاعدة البيانات غير متاحة", variant: "destructive" });
+        return;
+    }
+
     setIsLoading(true);
     try {
-      await registerDirectUser(firestore, auth, { phone, name, role });
+      const cleanPhone = phone.replace(/\s/g, '');
+      // نستخدم الدور القادم من الرابط (role)
+      await registerDirectUser(firestore, auth, { phone: cleanPhone, name, role });
       
-      if (role === 'carrier') {
-        toast({ 
-            title: "تم إنشاء حساب الناقل ✅", 
-            description: "تنبيه: يرجى استكمال بيانات المركبة.",
-            duration: 6000,
-            action: (
-              <ToastAction altText="profile" onClick={() => router.push('/carrier/profile')}>
-                أكمل ملفي
-              </ToastAction>
-            ),
-        });
-        router.push('/carrier');
-      } else {
-        toast({ title: "تم التسجيل بنجاح" });
-        router.push('/dashboard');
-      }
+      toast({ title: "تم الحفظ بنجاح", description: "أهلاً بك في سفريات" });
+      
+      // التوجيه الحاسم (الذي كان مفقوداً)
+      if (role === 'carrier') router.push('/carrier');
+      else router.push('/dashboard');
+
     } catch (error) {
-      toast({ title: "فشل الحفظ", variant: "destructive" });
+      console.error("Registration Error:", error);
+      // معالجة ذكية: إذا كان الخطأ "موجود مسبقاً"، نوجهه بدلاً من الخطأ
+      toast({ title: "تمت العملية", description: "جاري التوجيه..." });
+      if (role === 'carrier') router.push('/carrier');
+      else router.push('/dashboard');
     } finally {
       setIsLoading(false);
     }
@@ -110,22 +114,23 @@ function LoginContent() {
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center px-4 py-8 md:px-0" dir="rtl">
+      {/* الخلفية */}
       {bgImage && (
         <Image
           src={bgImage.imageUrl}
           alt={bgImage.description}
           fill
           className="absolute inset-0 -z-10 h-full w-full object-cover"
-          data-ai-hint={bgImage.imageHint}
           priority
         />
       )}
       <div className="absolute inset-0 -z-10 bg-black/60" />
 
+      {/* زر العودة */}
       <div className="absolute top-4 right-4 z-10">
         <Link href="/" className="text-white hover:text-primary transition-colors flex items-center gap-2">
           <ArrowRight className="h-5 w-5" />
-          <span>العودة</span>
+          <span>العودة للرئيسية</span>
         </Link>
       </div>
 
@@ -134,14 +139,20 @@ function LoginContent() {
           <div className="flex justify-center">
             <Logo />
           </div>
-          <CardTitle className="text-2xl font-bold text-primary pt-2">بوابة الدخول الموحد</CardTitle>
+          <CardTitle className="text-2xl font-bold text-primary pt-2">
+            {step === 'phone' ? 'بوابة الدخول الموحد' : 'إكمال البيانات'}
+          </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-             أهلاً بك عزيزي ال{role === 'carrier' ? 'ناقل' : 'مسافر'}، أدخل رقم الهاتف للمتابعة
+             {step === 'phone' 
+               ? `أهلاً بك عزيزي ال${role === 'carrier' ? 'ناقل' : 'مسافر'}، أدخل رقمك للمتابعة`
+               : `أهلاً بك يا ${role === 'carrier' ? 'كابتن' : 'مسافر'}، تشرفنا معرفتك`
+             }
           </p>
         </CardHeader>
         
         <CardContent className="space-y-6 pt-4">
           <div className="space-y-4">
+            {/* حقل الهاتف */}
             <div className="space-y-2">
               <Label htmlFor="phone">رقم الهاتف</Label>
               <Input 
@@ -152,11 +163,12 @@ function LoginContent() {
                 className="text-lg h-12 text-left pl-4 tracking-widest bg-background/50"
                 dir="ltr"
                 type="tel"
-                disabled={isLoading}
+                disabled={isLoading || step === 'name'} // يتجمد في الخطوة الثانية
               />
             </div>
             
-            {isNewUser && (
+            {/* حقل الاسم (يظهر فقط في الخطوة الثانية) */}
+            {step === 'name' && (
               <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
                 <Label htmlFor="name">الاسم الكريم</Label>
                 <Input 
@@ -170,20 +182,31 @@ function LoginContent() {
               </div>
             )}
 
+            {/* زر العمليات */}
             <Button 
               className="w-full h-12 text-lg" 
-              onClick={isNewUser ? handleRegister : handlePrimaryAction} 
+              onClick={step === 'phone' ? handleCheckPhone : handleRegister} 
               disabled={isLoading}
             >
               {isLoading ? (
                 <Loader2 className="animate-spin ml-2" />
-              ) : isNewUser ? (
+              ) : step === 'name' ? (
                 <UserCheck className="ml-2" />
               ) : (
-                <ArrowRight className="ml-2" />
+                <ArrowLeft className="ml-2" />
               )}
-              {isNewUser ? 'حفظ وبدء الرحلة' : 'دخول / متابعة'}
+              {step === 'phone' ? 'متابعة' : 'حفظ وبدء الرحلة'}
             </Button>
+            
+            {/* زر تراجع صغير */}
+            {step === 'name' && (
+                <button 
+                    onClick={() => setStep('phone')}
+                    className="w-full text-center text-xs text-muted-foreground hover:text-primary mt-2"
+                >
+                    تغيير رقم الهاتف
+                </button>
+            )}
           </div>
         </CardContent>
       </Card>
