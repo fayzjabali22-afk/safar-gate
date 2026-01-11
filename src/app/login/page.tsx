@@ -106,16 +106,10 @@ function LoginContent() {
         setStep('name'); 
       }
     } catch (error: any) {
-        if (error.code === 'permission-denied') {
-            const permissionError = new FirestorePermissionError({
-                path: 'users',
-                operation: 'list',
-                requestResourceData: { where: `phoneNumber == ${cleanPhone}` }
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        } else {
-             toast({ title: "خطأ في الاتصال", variant: "destructive" });
-        }
+        // This catch block will now only handle UI feedback,
+        // as the permission error is emitted by getUserByPhone.
+        // We no longer need to check error.code here.
+        toast({ title: "خطأ في التحقق من الرقم", description: "قد تكون هناك مشكلة في الصلاحيات. حاول مرة أخرى.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }

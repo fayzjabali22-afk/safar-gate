@@ -26,18 +26,33 @@ export async function ensureAnonymousAuth(auth: Auth) {
   return auth.currentUser;
 }
 
-// 2. Direct Search (The Key)
+// 2. Direct Search (The Key) - NOW WITH CONTEXTUAL ERROR HANDLING
 export async function getUserByPhone(firestore: Firestore, phoneNumber: string) {
-  // Strict query: phone number must match exactly
-  const q = query(collection(firestore, 'users'), where('phoneNumber', '==', phoneNumber));
-  const snapshot = await getDocs(q);
-  
-  if (!snapshot.empty) {
-    const userDoc = snapshot.docs[0];
-    return { uid: userDoc.id, ...userDoc.data() };
+  const usersCollection = collection(firestore, 'users');
+  const q = query(usersCollection, where('phoneNumber', '==', phoneNumber));
+
+  try {
+    const snapshot = await getDocs(q);
+    if (!snapshot.empty) {
+        const userDoc = snapshot.docs[0];
+        return { uid: userDoc.id, ...userDoc.data() };
+    }
+    return null; // User not found
+  } catch (error: any) {
+    // If it's a permission error, create and emit our special contextual error.
+    if (error.code === 'permission-denied') {
+        const permissionError = new FirestorePermissionError({
+            path: 'users',
+            operation: 'list',
+            requestResourceData: { where: `phoneNumber == ${phoneNumber}` }
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    }
+    // Re-throw the error so the calling function's catch block can handle UI feedback.
+    throw error;
   }
-  return null; // User not found
 }
+
 
 // 3. Register Logic (The Setup)
 export async function registerDirectUser(firestore: Firestore, auth: Auth, data: { phone: string, name: string, role: string }) {
@@ -46,32 +61,31 @@ export async function registerDirectUser(firestore: Firestore, auth: Auth, data:
   
   const userRef = doc(firestore, 'users', user.uid);
 
+  const [firstName, ...lastNameParts] = data.name.trim().split(' ');
+
   const profileData = {
-    firstName: data.name,
-    lastName: '', 
+    firstName: firstName || '',
+    lastName: lastNameParts.join(' ') || '',
     phoneNumber: data.phone,
     email: `${data.phone}@safar.local`, // Placeholder to satisfy schema
     role: data.role,
+    name: data.name, // Keep the full name as 'name'
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
 
-  // SOVEREIGN FIX: Implement contextual error handling for permission errors.
   try {
     await setDoc(userRef, profileData);
     return user.uid;
   } catch (err: any) {
-    // Check if it's a Firestore permission error
     if (err.code === 'permission-denied') {
       const permissionError = new FirestorePermissionError({
         path: userRef.path,
         operation: 'create',
         requestResourceData: profileData,
       });
-      // Emit the contextual error instead of a generic one.
       errorEmitter.emit('permission-error', permissionError);
     }
-    // Re-throw the original error to be caught by the calling function.
     throw err;
   }
 }
