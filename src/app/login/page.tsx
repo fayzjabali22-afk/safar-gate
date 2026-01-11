@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
@@ -34,7 +35,7 @@ function LoginContent() {
   const firestore = useFirestore();
   const { toast } = useToast();
   
-  // الحالة: إدخال يدوي خام
+  // الحالة: إدخال يدوي خام (نص فارغ)
   const [phoneNumber, setPhoneNumber] = useState('');
   const [name, setName] = useState('');
   
@@ -71,11 +72,11 @@ function LoginContent() {
   const handleCheckPhone = async () => {
     if (!firestore) return;
     
-    // تنظيف المسافات فقط
+    // تنظيف المسافات
     const cleanPhone = phoneNumber.trim();
     
-    // التحقق الصارم: يجب أن يبدأ بـ + ويحتوي أرقاماً كافية
-    const INTERNATIONAL_REGEX = /^\+\d{10,15}$/;
+    // التحقق: يجب أن يبدأ بـ + ويحتوي أرقاماً (8-15 خانة)
+    const INTERNATIONAL_REGEX = /^\+\d{8,15}$/;
 
     if (!INTERNATIONAL_REGEX.test(cleanPhone)) {
       toast({ 
@@ -122,7 +123,7 @@ function LoginContent() {
     if (!firestore || !auth) return;
     setIsLoading(true);
     try {
-      // نرسل البيانات المتوافقة مع الأمر 21 (name, phone, role)
+      // إرسال البيانات كما هي
       await registerDirectUser(firestore, auth, { phone: phoneNumber.trim(), name, role });
       
       toast({ title: "تم إنشاء الحساب", description: "أهلاً بك في سفريات" });
@@ -132,7 +133,7 @@ function LoginContent() {
 
     } catch (error) {
       console.error("Registration Error:", error);
-      toast({ title: "فشل التسجيل", description: "تأكد من الاتصال وحاول مرة أخرى.", variant: "destructive" });
+      toast({ title: "فشل التسجيل", description: "تأكد من تحديث قواعد الأمان (الأمر 21).", variant: "destructive" });
     } finally {
       setIsLoading(false);
       setShowLegalDialog(false);
@@ -190,7 +191,7 @@ function LoginContent() {
                     placeholder="+962790000000" 
                     value={phoneNumber} 
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="text-lg h-12 text-left tracking-widest font-mono bg-background" 
+                    className="text-lg h-12 text-left tracking-wider font-mono bg-background" 
                     dir="ltr"
                     type="tel"
                     disabled={isLoading || step === 'name'}

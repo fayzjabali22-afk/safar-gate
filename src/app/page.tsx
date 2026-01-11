@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -12,7 +13,7 @@ export default function HomePage() {
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
-    // التوجيه يحدث فقط إذا كان البروفايل موجوداً بالفعل
+    // التوجيه يحدث فقط إذا كان البروفايل موجوداً بالفعل في السيرفر
     if (!isLoading && user && profile) {
       setIsRedirecting(true);
       if (profile.role === 'carrier') router.replace('/carrier');
@@ -21,7 +22,8 @@ export default function HomePage() {
   }, [user, profile, isLoading, router]);
 
   // نظهر شاشة الانتظار فقط إذا كنا في طور التحويل الفعلي
-  if ((isLoading && user) || isRedirecting) {
+  // الشرط هنا يضمن أننا لا ننتظر إذا تم حذف المستخدم
+  if ((isLoading && user && profile) || isRedirecting) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-center" dir="rtl">
         <div className="flex flex-col items-center gap-6 animate-pulse">
@@ -32,6 +34,7 @@ export default function HomePage() {
     );
   }
 
-  // إذا لم يكن هناك مستخدم، نعرض الشاشة الرئيسية فوراً
+  // إذا لم يكن هناك مستخدم، أو إذا كان المستخدم محذوفاً من السيرفر (Profile is null)
+  // نعرض الشاشة الرئيسية فوراً لنسمح له بالتسجيل من جديد
   return <LandingScreen />;
 }
