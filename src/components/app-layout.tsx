@@ -261,9 +261,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     </Sheet>
                   </div>
                 )}
-             <div>
+             <Link href="/dashboard" className="z-10 cursor-pointer">
                 <Logo />
-             </div>
+             </Link>
           </div>
           
           {/* Left Section: Controls */}
@@ -393,3 +393,5 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </TooltipProvider>
   );
 }
+
+    
