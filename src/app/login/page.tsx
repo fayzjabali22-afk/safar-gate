@@ -33,16 +33,16 @@ function LoginContent() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
-
-  const [phoneNumber, setPhoneNumber] = useState('');
   
+  // الحالة: إدخال يدوي خام
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [name, setName] = useState('');
+  
   const roleFromUrl = searchParams.get('role');
   const role = roleFromUrl === 'carrier' ? 'carrier' : 'traveler';
 
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState<'phone' | 'name'>('phone');
-  
   const [showLegalDialog, setShowLegalDialog] = useState(false);
 
   useEffect(() => {
@@ -71,10 +71,16 @@ function LoginContent() {
   const handleCheckPhone = async () => {
     if (!firestore) return;
     
-    if (!phoneNumber.startsWith('+') || phoneNumber.length < 12) {
+    // تنظيف المسافات فقط
+    const cleanPhone = phoneNumber.trim();
+    
+    // التحقق الصارم: يجب أن يبدأ بـ + ويحتوي أرقاماً كافية
+    const INTERNATIONAL_REGEX = /^\+\d{10,15}$/;
+
+    if (!INTERNATIONAL_REGEX.test(cleanPhone)) {
       toast({ 
         title: "صيغة الرقم غير صحيحة", 
-        description: "يرجى كتابة الرقم بالصيغة الدولية الكاملة (مثال: +962790000000).", 
+        description: "يجب أن يبدأ الرقم بـ + متبوعاً برمز الدولة والرقم (مثال: +962790000000).", 
         variant: "destructive" 
       });
       return;
@@ -82,7 +88,7 @@ function LoginContent() {
 
     setIsLoading(true);
     try {
-      const existingUser = await getUserByPhone(firestore, phoneNumber);
+      const existingUser = await getUserByPhone(firestore, cleanPhone);
 
       if (existingUser) {
         const dbRole = (existingUser as any).role;
@@ -116,7 +122,8 @@ function LoginContent() {
     if (!firestore || !auth) return;
     setIsLoading(true);
     try {
-      await registerDirectUser(firestore, auth, { phone: phoneNumber, name, role });
+      // نرسل البيانات المتوافقة مع الأمر 21 (name, phone, role)
+      await registerDirectUser(firestore, auth, { phone: phoneNumber.trim(), name, role });
       
       toast({ title: "تم إنشاء الحساب", description: "أهلاً بك في سفريات" });
       
@@ -125,8 +132,7 @@ function LoginContent() {
 
     } catch (error) {
       console.error("Registration Error:", error);
-      toast({ title: "فشل التسجيل", description: "حاول مرة أخرى", variant: "destructive" });
-      setIsLoading(false);
+      toast({ title: "فشل التسجيل", description: "تأكد من الاتصال وحاول مرة أخرى.", variant: "destructive" });
     } finally {
       setIsLoading(false);
       setShowLegalDialog(false);
@@ -177,6 +183,8 @@ function LoginContent() {
               
               <div className="space-y-2">
                 <Label htmlFor="phone">رقم الهاتف</Label>
+                
+                <div className="relative" dir="ltr">
                   <Input 
                     id="phone"
                     placeholder="+962790000000" 
@@ -187,6 +195,10 @@ function LoginContent() {
                     type="tel"
                     disabled={isLoading || step === 'name'}
                   />
+                </div>
+                <p className="text-[11px] text-muted-foreground text-right mx-1">
+                  * يرجى إدخال الرقم كاملاً مع مفتاح الدولة (مثال: +962...)
+                </p>
               </div>
               
               {step === 'name' && (

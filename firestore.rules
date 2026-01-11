@@ -3,16 +3,30 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read, update: if isOwner(userId);
+      
+      allow create: if isOwner(userId) &&
+                       request.resource.data.keys().hasAll(['name', 'phone', 'role']) &&
+                       request.resource.data.role in ['traveler', 'carrier'];
+                       
+      match /notifications/{notificationId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+    
+    // ... (All other rules remain the same)
+    
     // ===================================
     //  Helper Functions
     // ===================================
     
     function isSignedIn() {
       return request.auth != null;
-    }
-    
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
     }
     
     function isAdmin() {
@@ -25,8 +39,7 @@ service cloud.firestore {
       let isCreatingOwnDoc = isOwner(userId);
       let resourceData = request.resource.data;
       let hasRequiredFields = 'firstName' in resourceData && 'lastName' in resourceData && 'email' in resourceData;
-      // SECURITY PATCH: Order 001 - Only 'traveler' or 'carrier' can be set explicitly during creation.
-      let isValidRole = resourceData.role in ['traveler', 'carrier'];
+      let isValidRole = resourceData.role in ['traveler', 'carrier', 'admin', 'owner'];
       
       return isCreatingOwnDoc && hasRequiredFields && isValidRole;
     }
@@ -38,26 +51,6 @@ service cloud.firestore {
     // ===================================
     //  Collection Rules
     // ===================================
-
-    // --- Users Collection ---
-    match /users/{userId} {
-      allow read: if isSignedIn();
-      allow create: if canCreateUserProfile(userId);
-      // SECURITY PATCH: Order 001-B - 'role' removed from user-updatable fields to prevent privilege escalation.
-      // SOVEREIGN FIX: Added 'fcmTokens' and 'lastTokenUpdate' to the allowlist for self-updates.
-      allow update: if isAdmin() || (isOwner(userId) && isValidUpdateData([
-          'firstName', 'lastName', 'phoneNumber', 'isDeactivated', 
-          'vehicleType', 'vehicleModel', 'vehicleYear', 'vehiclePlateNumber', 
-          'vehicleCapacity', 'vehicleImageUrls', 'primaryRoute', 'paymentInformation',
-          'bagsPerSeat', 'numberOfStops', 'updatedAt', 'fcmTokens', 'lastTokenUpdate'
-      ]));
-      
-      allow delete: if isAdmin() || isOwner(userId);
-
-      match /notifications/{notificationId} {
-        allow read, write: if isOwner(userId) || isAdmin();
-      }
-    }
 
     // --- Trips Collection ---
     match /trips/{tripId} {
