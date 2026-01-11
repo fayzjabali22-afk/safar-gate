@@ -44,11 +44,12 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if canCreateUserProfile(userId);
       // SECURITY PATCH: Order 001-B - 'role' removed from user-updatable fields to prevent privilege escalation.
+      // SOVEREIGN FIX: Added 'fcmTokens' and 'lastTokenUpdate' to the allowlist for self-updates.
       allow update: if isAdmin() || (isOwner(userId) && isValidUpdateData([
           'firstName', 'lastName', 'phoneNumber', 'isDeactivated', 
           'vehicleType', 'vehicleModel', 'vehicleYear', 'vehiclePlateNumber', 
           'vehicleCapacity', 'vehicleImageUrls', 'primaryRoute', 'paymentInformation',
-          'bagsPerSeat', 'numberOfStops', 'updatedAt'
+          'bagsPerSeat', 'numberOfStops', 'updatedAt', 'fcmTokens', 'lastTokenUpdate'
       ]));
       
       allow delete: if isAdmin() || isOwner(userId);
