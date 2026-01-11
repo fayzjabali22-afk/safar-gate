@@ -1,10 +1,11 @@
 'use client';
 
 import { getMessaging, getToken } from 'firebase/messaging';
-import { doc, updateDoc, arrayUnion, serverTimestamp } from 'firebase/firestore';
+import { doc, arrayUnion, serverTimestamp } from 'firebase/firestore';
 import { getAuth, type User } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getApp } from 'firebase/app';
+import { updateDocumentNonBlocking } from '@/firebase';
 
 // This function will be called from a client component, likely the main layout.
 export async function setupNotifications(): Promise<void> {
@@ -47,7 +48,7 @@ export async function setupNotifications(): Promise<void> {
       
       // Use arrayUnion to add the token only if it's not already present.
       // This prevents duplicate tokens for the same device.
-      await updateDoc(userRef, {
+      updateDocumentNonBlocking(userRef, {
         fcmTokens: arrayUnion(currentToken),
         lastTokenUpdate: serverTimestamp()
       });
