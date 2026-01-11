@@ -6,10 +6,19 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
     match /users/{userId} {
-      // 1. السماح بالقراءة والتحديث للمالك فقط
-      allow read, update: if isOwner(userId);
+      // Allow LIST (query) for any signed-in user (for phone lookup).
+      allow list: if isSignedIn();
+      // Allow GET (direct read) only for the document owner.
+      allow get: if isOwner(userId);
+      
+      // 1. السماح بالتحديث للمالك فقط
+      allow update: if isOwner(userId);
       
       // 2. السماح بالإنشاء (Create) بشروط صارمة جداً:
       // - المستخدم ينشئ ملفه الخاص
