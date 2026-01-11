@@ -31,8 +31,13 @@ export default function LandingScreen() {
         
         {/* الشعار والترحيب */}
         <div className="text-center space-y-4 mb-4">
-            <div className="flex justify-center transform hover:scale-105 transition-transform duration-300">
-                <Logo />
+            <div className="flex justify-center">
+                {/* 👑 بوابة المالك السرية */}
+                <Link href="/admin/login" title="بوابة القيادة">
+                  <div className="cursor-pointer hover:scale-110 transition-transform duration-300">
+                    <Logo />
+                  </div>
+                </Link>
             </div>
             <h1 className="text-4xl md:text-6xl font-black text-white tracking-tight drop-shadow-lg">
               بوابتك للسفر البري
@@ -42,7 +47,7 @@ export default function LandingScreen() {
             </p>
         </div>
 
-        {/* 3. بطاقات اختيار الدور (أصلحنا الروابط هنا لتناسب الأمر 19) */}
+        {/* 3. بطاقات اختيار الدور */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl mt-2 px-4">
           
           {/* بطاقة المسافر */}

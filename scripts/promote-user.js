@@ -1,64 +1,66 @@
-
-// هذا الملف للاستخدام المحلي من قبل مالك النظام فقط
-// لتشغيله: node scripts/promote-user.js
-
 const admin = require('firebase-admin');
+const serviceAccount = require('../serviceAccountKey.json');
 
-// ▼▼▼ [إجراء مطلوب منك] ▼▼▼
-// 1. اذهب إلى Firebase Console > Project Settings > Service accounts.
-// 2. اضغط على "Generate new private key" وقم بتحميل ملف JSON.
-// 3. ضع الملف في جذر المشروع وقم بتغيير المسار أدناه ليشير إليه.
-// 4. (هام) لا تقم برفع هذا الملف إلى GitHub. أضف اسمه إلى .gitignore.
-const serviceAccount = require('../serviceAccountKey.json'); // غيّر المسار إذا لزم الأمر
-
-// ▼▼▼ [المتغير الوحيد للتعديل] ▼▼▼
-// ضع هنا البريد الإلكتروني للحساب الذي تريد ترقيته إلى "owner"
-const TARGET_EMAIL = "your-email-here@example.com";
-
-// --- لا تعدل أي شيء تحت هذا الخط ---
-
-try {
+if (!admin.apps.length) {
   admin.initializeApp({
     credential: admin.credential.cert(serviceAccount)
   });
-  console.log("Firebase Admin SDK مُهيأ بنجاح.");
-} catch (error) {
-  console.error("❌ فشل تهيئة Firebase Admin SDK. تأكد من صحة مسار ملف serviceAccountKey.json.", error.message);
-  process.exit(1);
 }
-
 
 const db = admin.firestore();
 const auth = admin.auth();
 
-async function promoteUser() {
-  if (!TARGET_EMAIL || TARGET_EMAIL === "your-email-here@example.com") {
-    console.error("❌ خطأ: الرجاء تحديد البريد الإلكتروني المستهدف في متغير TARGET_EMAIL داخل السكريبت.");
-    return;
-  }
+const targetEmail = process.argv[2]; 
+const TEMP_PASSWORD = "Safar2026"; // كلمة المرور الافتراضية
 
+if (!targetEmail) {
+    console.error("❌ خطأ: يجب كتابة البريد الإلكتروني!");
+    process.exit(1);
+}
+
+async function ensureUserExists(email) {
   try {
-    console.log(`⏳ جار البحث عن المستخدم صاحب البريد: ${TARGET_EMAIL}...`);
-    const userRecord = await auth.getUserByEmail(TARGET_EMAIL);
-    const userId = userRecord.uid;
-    
-    console.log(`✅ تم العثور على المستخدم (UID: ${userId}). جارٍ الترقية إلى 'owner'...`);
-    
-    const userDocRef = db.collection('users').doc(userId);
-    
-    await userDocRef.update({
-      role: 'owner'
-    });
-    
-    console.log(`🚀 نجاح! تم ترقية المستخدم ${TARGET_EMAIL} إلى رتبة 'owner'.`);
-
+    // محاولة العثور على المستخدم
+    return await auth.getUserByEmail(email);
   } catch (error) {
     if (error.code === 'auth/user-not-found') {
-        console.error(`❌ فشل: لم يتم العثور على مستخدم بالبريد الإلكتروني ${TARGET_EMAIL}.`);
-    } else {
-        console.error('❌ حدث خطأ غير متوقع أثناء عملية الترقية:', error);
+      console.log(`⚠️ المستخدم غير موجود. جاري إنشاء حساب جديد لـ ${email}...`);
+      // إنشاء المستخدم إذا لم يكن موجوداً
+      return await auth.createUser({
+        email: email,
+        password: TEMP_PASSWORD,
+        displayName: "Admin Owner",
+        emailVerified: true
+      });
     }
+    throw error;
   }
 }
 
-promoteUser().then(() => process.exit(0));
+async function promoteToOwner() {
+  try {
+    console.log(`🔍 جاري معالجة الحساب: ${targetEmail}...`);
+    
+    // 1. التأكد من وجود الحساب (أو إنشاؤه)
+    const user = await ensureUserExists(targetEmail);
+    console.log(`✅ تم تأكيد الحساب (UID: ${user.uid})`);
+
+    // 2. الترقية في قاعدة البيانات
+    await db.collection('users').doc(user.uid).set({
+      role: 'owner',
+      isAdmin: true,
+      email: targetEmail,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    console.log(`\n🎉🎉 تم بنجاح!`);
+    console.log(`🛡️ الحساب: ${targetEmail}`);
+    console.log(`🔑 كلمة المرور (إذا تم إنشاؤه للتو): ${TEMP_PASSWORD}`);
+    console.log(`👑 الرتبة الحالية: مالك (Owner)`);
+
+  } catch (error) {
+    console.error('❌ حدث خطأ:', error.message);
+  }
+}
+
+promoteToOwner();
