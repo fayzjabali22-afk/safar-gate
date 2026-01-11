@@ -7,7 +7,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'flex items-center justify-center gap-2 text-lg font-bold tracking-tighter text-primary mt-3',
+        'relative z-[100] flex items-center justify-center w-fit h-auto',
         className
       )}
     >
@@ -17,7 +17,7 @@ export function Logo({ className }: { className?: string }) {
         width={145}
         height={125}
         priority
-        className="object-contain"
+        className="object-contain h-auto max-h-[80px] w-auto max-w-full cursor-pointer transition-transform duration-200 active:scale-95"
       />
     </div>
   );
