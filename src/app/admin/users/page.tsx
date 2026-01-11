@@ -15,6 +15,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { AddAdminDialog } from '@/components/admin/add-admin-dialog';
 
 const users = [
   { id: '1', name: 'فايز الحربي', email: 'fayez@example.com', role: 'carrier', status: 'Active', trips: 5 },
@@ -26,11 +27,14 @@ const users = [
 export default function AdminUsersPage() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>إدارة المستخدمين</CardTitle>
-        <CardDescription>
-            عرض وتعديل جميع المستخدمين في النظام.
-        </CardDescription>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+            <CardTitle>إدارة المستخدمين</CardTitle>
+            <CardDescription>
+                عرض وتعديل جميع المستخدمين في النظام.
+            </CardDescription>
+        </div>
+        <AddAdminDialog />
       </CardHeader>
       <CardContent>
         <Table>
