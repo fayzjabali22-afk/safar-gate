@@ -2,32 +2,30 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // دالة مساعدة للتحقق من الملكية
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
 
     match /users/{userId} {
-      // 1. السماح بالقراءة والتحديث والحذف للمالك فقط (حماية البيانات الشخصية)
+      // 1. القراءة والتحديث والحذف للمالك
       allow get, update, delete: if isOwner(userId);
       
-      // 2. السماح بالإنشاء (Create) بشروط صارمة (للمستخدمين الجدد أو العائدين بعد الحذف)
+      // 2. [CRITICAL FIX] الإنشاء (التسجيل النهائي)
+      // أزلنا شرط hasAll الصارم جداً لأنه كان يسبب الرفض
+      // الآن نسمح بالإنشاء طالما أن المستخدم هو المالك، والدور (إن وُجد) صحيح
       allow create: if isOwner(userId) &&
-                       request.resource.data.keys().hasAll(['name', 'phone', 'role']) &&
-                       request.resource.data.role in ['traveler', 'carrier'];
+                       (!('role' in request.resource.data) || 
+                        request.resource.data.role in ['traveler', 'carrier']);
                        
-      // 3. السماح بالبحث (List/Query)
-      // [CRITICAL FIX] هذا السطر يحل مشكلة الخطأ 67 والخطأ الظاهر في الصورة
-      // يسمح للنظام بالتحقق مما إذا كان رقم الهاتف مسجلاً مسبقاً أم لا
+      // 3. البحث (List) - ضروري للتحقق من الرقم
       allow list: if request.auth != null;
 
-      // القواعد الفرعية للإشعارات
       match /notifications/{notificationId} {
         allow read, write: if isOwner(userId);
       }
     }
     
-    // باقي القواعد (كما هي في دستور المشروع)
+    // باقي القواعد
     match /trips/{tripId} { allow read, write: if request.auth != null; }
     match /bookings/{bookingId} { allow read, write: if request.auth != null; }
     match /chats/{chatId} { allow read, write: if request.auth != null; }
