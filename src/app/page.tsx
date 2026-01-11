@@ -9,23 +9,22 @@ import LandingScreen from '@/components/landing-screen';
 export default function HomePage() {
   const router = useRouter();
   const { user, profile, isLoading } = useUserProfile();
-  const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
+    // If loading is finished, and we have a user and their profile, redirect them.
     if (!isLoading && user && profile) {
-      setIsRedirecting(true);
-      if (profile.role === 'carrier') {
-        router.replace('/carrier');
-      } else if (profile.role === 'admin' || profile.role === 'owner') {
-        router.replace('/admin');
-      } else {
-        router.replace('/dashboard');
-      }
+        if (profile.role === 'carrier') {
+            router.replace('/carrier');
+        } else if (profile.role === 'admin' || profile.role === 'owner') {
+            router.replace('/admin');
+        } else {
+            router.replace('/dashboard');
+        }
     }
   }, [user, profile, isLoading, router]);
-  
-  // الشرط المصحح: اعرض شاشة التحميل فقط أثناء التحقق الأولي أو أثناء إعادة التوجيه
-  if (isLoading || isRedirecting) {
+
+  // 1. While the `useUserProfile` hook is determining the auth/profile state, show the loading screen.
+  if (isLoading) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-center" dir="rtl">
         <div className="flex flex-col items-center gap-6 animate-pulse">
@@ -41,13 +40,13 @@ export default function HomePage() {
     );
   }
 
-  // الخطة البديلة (Fallback): إذا لم يكن هناك تحميل أو توجيه، ولم يكن هناك مستخدم،
-  // فهذا يعني أنه زائر جديد. اعرض له شاشة الهبوط.
+  // 2. If loading is finished and there's still no user, it's a guest. Show the main landing page.
   if (!user) {
     return <LandingScreen />;
   }
 
-  // في الحالة النادرة التي يوجد فيها مستخدم ولكن لا يوجد ملف شخصي بعد، استمر في التحميل
+  // 3. Fallback: If for some reason loading is done and we have a user but no profile (or are mid-redirect),
+  // show a simple loader to prevent screen flicker. The useEffect will handle the redirect.
   return (
     <div className="flex h-screen w-full items-center justify-center bg-background">
       <Loader2 className="h-10 w-10 animate-spin text-primary" />
