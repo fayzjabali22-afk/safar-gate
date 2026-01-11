@@ -36,11 +36,10 @@ export async function setupNotifications(): Promise<void> {
     // 4. Get the unique device token (FCM Token)
     const messaging = getMessaging(app);
     
-    // IMPORTANT: You need to generate this VAPID key in your Firebase project settings
-    // under Cloud Messaging > Web configuration and paste it here.
-    const vapidKey = "BPE3w_kYw5q0x4ZcR0f3j1L7n5mQ_gJ5hR6yW4pT8zC4kX7vN_bS9iF_jO3d_R2tA1Z_wB-lI9E0o4";
-    
-    const currentToken = await getToken(messaging, { vapidKey });
+    // SOVEREIGN FIX: Remove the hardcoded vapidKey.
+    // The getToken function will automatically use the key from the Firebase configuration
+    // provided during initialization, which prevents the InvalidAccessError.
+    const currentToken = await getToken(messaging);
 
     if (currentToken) {
       // 5. Save the token securely to the user's document in Firestore
