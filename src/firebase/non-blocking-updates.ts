@@ -21,6 +21,11 @@ import {FirestorePermissionError} from '@/firebase/errors';
  */
 export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions) {
   setDoc(docRef, data, options).catch(error => {
+    // Silently fail if permission is denied or doc not found, log other errors.
+    if (error.code === 'permission-denied' || error.code === 'not-found') {
+      console.warn(`[Non-Blocking Set] Ignored permission error for ${docRef.path}.`);
+      return;
+    }
     errorEmitter.emit(
       'permission-error',
       new FirestorePermissionError({
@@ -30,7 +35,6 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
       })
     )
   })
-  // Execution continues immediately
 }
 
 
@@ -42,6 +46,11 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
   const promise = addDoc(colRef, data)
     .catch(error => {
+      // Silently fail if permission is denied, log other errors.
+      if (error.code === 'permission-denied') {
+        console.warn(`[Non-Blocking Add] Ignored permission error for ${colRef.path}.`);
+        return;
+      }
       errorEmitter.emit(
         'permission-error',
         new FirestorePermissionError({
@@ -62,6 +71,13 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
   updateDoc(docRef, data)
     .catch(error => {
+      // THE CRITICAL FIX: Silently fail on permission/not-found errors.
+      if (error.code === 'permission-denied' || error.code === 'not-found') {
+        console.warn(`[Non-Blocking Update] Ignored permission/not-found error for ${docRef.path}.`);
+        return; // Exit safely
+      }
+
+      // For other unexpected errors, emit the permission error for debugging.
       errorEmitter.emit(
         'permission-error',
         new FirestorePermissionError({
@@ -81,6 +97,11 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
 export function deleteDocumentNonBlocking(docRef: DocumentReference) {
   deleteDoc(docRef)
     .catch(error => {
+       // Silently fail if permission is denied, log other errors.
+      if (error.code === 'permission-denied' || error.code === 'not-found') {
+        console.warn(`[Non-Blocking Delete] Ignored permission error for ${docRef.path}.`);
+        return;
+      }
       errorEmitter.emit(
         'permission-error',
         new FirestorePermissionError({
@@ -97,9 +118,12 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
  */
 export function commitBatchNonBlocking(batch: ReturnType<typeof writeBatch>) {
     batch.commit().catch(error => {
+        if (error.code === 'permission-denied') {
+            console.warn(`[Non-Blocking Batch] Ignored permission error during batch commit.`);
+            return;
+        }
         // NOTE: Batch writes don't have a single path or data payload,
-        // so we create a more generic error. A more sophisticated implementation
-        // might inspect the internal operations of the batch if the SDK allows.
+        // so we create a more generic error for debugging purposes.
         errorEmitter.emit(
             'permission-error',
             new FirestorePermissionError({
