@@ -8,29 +8,23 @@ import LandingScreen from '@/components/landing-screen';
 
 export default function HomePage() {
   const router = useRouter();
-  
-  // نستخدم الهوك لجلب حالة المستخدم
   const { user, profile, isLoading } = useUserProfile();
-  
-  // حالة محلية للتأكد من عدم الوميض
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
-    // 1. إذا انتهى التحميل ووجدنا مستخدم وبروفايل -> نوجّهه
     if (!isLoading && user && profile) {
       setIsRedirecting(true);
       if (profile.role === 'carrier') {
         router.replace('/carrier');
-      } else if (profile.role === 'admin') {
+      } else if (profile.role === 'admin' || profile.role === 'owner') {
         router.replace('/admin');
       } else {
         router.replace('/dashboard');
       }
     }
   }, [user, profile, isLoading, router]);
-
-  // 2. حالة التحميل الحقيقي أو التوجيه: نعرض شاشة الانتظار
-  // نلاحظ: إذا لم يكن هناك (user) فلن ندخل هذا الشرط، وسنذهب مباشرة للـ return الأخير
+  
+  // الشرط المصحح: اعرض شاشة التحميل فقط أثناء التحقق الأولي أو أثناء إعادة التوجيه
   if (isLoading || isRedirecting) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-center" dir="rtl">
@@ -47,6 +41,16 @@ export default function HomePage() {
     );
   }
 
-  // 3. إذا انتهى التحميل ولا يوجد مستخدم (Guest) -> اعرض الشاشة الرئيسية فوراً
-  return <LandingScreen />;
+  // الخطة البديلة (Fallback): إذا لم يكن هناك تحميل أو توجيه، ولم يكن هناك مستخدم،
+  // فهذا يعني أنه زائر جديد. اعرض له شاشة الهبوط.
+  if (!user) {
+    return <LandingScreen />;
+  }
+
+  // في الحالة النادرة التي يوجد فيها مستخدم ولكن لا يوجد ملف شخصي بعد، استمر في التحميل
+  return (
+    <div className="flex h-screen w-full items-center justify-center bg-background">
+      <Loader2 className="h-10 w-10 animate-spin text-primary" />
+    </div>
+  );
 }
