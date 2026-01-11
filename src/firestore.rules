@@ -24,8 +24,8 @@ service cloud.firestore {
     function canCreateUserProfile(userId) {
       let isCreatingOwnDoc = isOwner(userId);
       let resourceData = request.resource.data;
-      let hasRequiredFields = 'firstName' in resourceData && 'lastName' in resourceData && 'email' in resourceData;
-      let isValidRole = resourceData.role in ['traveler', 'carrier', 'admin', 'owner'];
+      let hasRequiredFields = 'name' in resourceData && 'phone' in resourceData && 'role' in resourceData;
+      let isValidRole = resourceData.role in ['traveler', 'carrier'];
       
       return isCreatingOwnDoc && hasRequiredFields && isValidRole;
     }
@@ -40,13 +40,18 @@ service cloud.firestore {
 
     // --- Users Collection ---
     match /users/{userId} {
-      allow read: if isSignedIn();
+      // Allow LIST (query) for any signed-in user (for phone lookup).
+      // Allow GET (direct read) only for the document owner or an admin.
+      allow list: if isSignedIn();
+      allow get: if isOwner(userId) || isAdmin();
+      
       allow create: if canCreateUserProfile(userId);
+
       allow update: if isAdmin() || (isOwner(userId) && isValidUpdateData([
           'firstName', 'lastName', 'phoneNumber', 'role', 'isDeactivated', 
           'vehicleType', 'vehicleModel', 'vehicleYear', 'vehiclePlateNumber', 
           'vehicleCapacity', 'vehicleImageUrls', 'primaryRoute', 'paymentInformation',
-          'bagsPerSeat', 'numberOfStops', 'updatedAt'
+          'bagsPerSeat', 'numberOfStops', 'updatedAt', 'fcmTokens', 'lastTokenUpdate'
       ]));
       
       allow delete: if isAdmin() || isOwner(userId);

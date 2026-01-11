@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { ensureAnonymousAuth, getUserByPhone, registerDirectUser } from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,7 +33,6 @@ function LoginContent() {
   const firestore = useFirestore();
   const { toast } = useToast();
   
-  // الحالة: إدخال يدوي خام
   const [phoneNumber, setPhoneNumber] = useState('');
   const [name, setName] = useState('');
   
@@ -71,7 +70,6 @@ function LoginContent() {
     if (!firestore) return;
     
     const cleanPhone = phoneNumber.trim();
-    // التحقق: يجب أن يبدأ بـ + ويحتوي أرقاماً
     const INTERNATIONAL_REGEX = /^\+\d{8,15}$/;
 
     if (!INTERNATIONAL_REGEX.test(cleanPhone)) {
@@ -107,9 +105,17 @@ function LoginContent() {
       } else {
         setStep('name'); 
       }
-    } catch (error) {
-      console.error(error);
-      toast({ title: "خطأ في الاتصال", variant: "destructive" });
+    } catch (error: any) {
+        if (error.code === 'permission-denied') {
+            const permissionError = new FirestorePermissionError({
+                path: 'users',
+                operation: 'list',
+                requestResourceData: { where: `phoneNumber == ${cleanPhone}` }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        } else {
+             toast({ title: "خطأ في الاتصال", variant: "destructive" });
+        }
     } finally {
       setIsLoading(false);
     }
@@ -119,7 +125,6 @@ function LoginContent() {
     if (!firestore || !auth) return;
     setIsLoading(true);
     try {
-      // إرسال البيانات للتسجيل المباشر
       await registerDirectUser(firestore, auth, { phone: phoneNumber.trim(), name, role });
       
       toast({ title: "تم إنشاء الحساب", description: "أهلاً بك في سفريات" });
