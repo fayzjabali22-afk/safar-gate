@@ -4,14 +4,63 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { MapPinned, ArrowLeft, Bus } from 'lucide-react';
+import { MapPinned, ArrowLeft, Bus, Shield } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Logo } from '@/components/logo';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 export default function LandingScreen() {
   const bgImage = PlaceHolderImages.find((img) => img.id === 'login-background');
+  
+  // --- بداية بروتوكول البوابة السرية (Next.js Version) ---
+  const router = useRouter();
+  const auth = useAuth();
+  const [showSecretModal, setShowSecretModal] = useState(false);
+  const [clickCount, setClickCount] = useState(0);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+
+  // دالة "الطَرْق السري" على اللوجو
+  const handleSecretKnock = () => {
+    const newClickCount = clickCount + 1;
+    setClickCount(newClickCount);
+    
+    if (newClickCount >= 5) {
+      setShowSecretModal(true);
+      setClickCount(0); // تصفير العداد
+    }
+    // تصفير العداد تلقائياً بعد ثانيتين لضمان أن النقرات متتالية
+    setTimeout(() => setClickCount(0), 2000);
+  };
+
+  // دالة تسجيل الدخول
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!auth) {
+        setError('خدمة المصادقة غير متاحة.');
+        return;
+    }
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      setShowSecretModal(false);
+      // التوجيه إلى لوحة التحكم
+      router.push('/admin'); 
+    } catch (err) {
+      setError('بيانات الاعتماد غير صحيحة، تم تفعيل بروتوكول الرفض.');
+    }
+  };
+  // --- نهاية بروتوكول البوابة السرية ---
+
 
   return (
+    <>
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center p-4 overflow-hidden" dir="rtl">
       
       {/* 1. الخلفية */}
@@ -31,13 +80,10 @@ export default function LandingScreen() {
         
         {/* الشعار والترحيب */}
         <div className="text-center space-y-4 mb-4">
-            <div className="flex justify-center">
-                {/* 👑 بوابة المالك السرية */}
-                <Link href="/admin/login" title="بوابة القيادة">
-                  <div className="cursor-pointer hover:scale-110 transition-transform duration-300">
-                    <Logo />
-                  </div>
-                </Link>
+            <div className="flex justify-center" onClick={handleSecretKnock}>
+                <div className="cursor-pointer hover:scale-110 transition-transform duration-300">
+                  <Logo />
+                </div>
             </div>
             <h1 className="text-4xl md:text-6xl font-black text-white tracking-tight drop-shadow-lg">
               بوابتك للسفر البري
@@ -101,5 +147,50 @@ export default function LandingScreen() {
 
       </div>
     </div>
+      {/* --- نافذة البوابة السرية (Modal) --- */}
+      <Dialog open={showSecretModal} onOpenChange={setShowSecretModal}>
+        <DialogContent className="sm:max-w-md bg-card border-primary">
+          <form onSubmit={handleAdminLogin}>
+              <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2"><Shield className="h-6 w-6 text-primary"/> بوابة القيادة</DialogTitle>
+                  <DialogDescription>
+                      للمخولين فقط. سيتم تسجيل جميع محاولات الدخول.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                  {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+                  <div className="space-y-2">
+                      <Label htmlFor="email-secret" className="text-right">
+                          البريد الإلكتروني
+                      </Label>
+                      <Input
+                          id="email-secret"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                      />
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="password-secret" className="text-right">
+                          كلمة المرور
+                      </Label>
+                      <Input
+                          id="password-secret"
+                          type="password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                      />
+                  </div>
+              </div>
+              <DialogFooter>
+                  <Button type="button" variant="secondary" onClick={() => setShowSecretModal(false)}>إلغاء</Button>
+                  <Button type="submit">دخول</Button>
+              </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
