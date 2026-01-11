@@ -20,8 +20,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
+  AlertDialogDescription,  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
@@ -35,7 +34,7 @@ function LoginContent() {
   const firestore = useFirestore();
   const { toast } = useToast();
   
-  // الحالة: إدخال يدوي خام (نص فارغ)
+  // الحالة: إدخال يدوي خام
   const [phoneNumber, setPhoneNumber] = useState('');
   const [name, setName] = useState('');
   
@@ -72,10 +71,8 @@ function LoginContent() {
   const handleCheckPhone = async () => {
     if (!firestore) return;
     
-    // تنظيف المسافات
     const cleanPhone = phoneNumber.trim();
-    
-    // التحقق: يجب أن يبدأ بـ + ويحتوي أرقاماً (8-15 خانة)
+    // التحقق: يجب أن يبدأ بـ + ويحتوي أرقاماً
     const INTERNATIONAL_REGEX = /^\+\d{8,15}$/;
 
     if (!INTERNATIONAL_REGEX.test(cleanPhone)) {
@@ -123,7 +120,7 @@ function LoginContent() {
     if (!firestore || !auth) return;
     setIsLoading(true);
     try {
-      // إرسال البيانات كما هي
+      // إرسال البيانات للتسجيل المباشر
       await registerDirectUser(firestore, auth, { phone: phoneNumber.trim(), name, role });
       
       toast({ title: "تم إنشاء الحساب", description: "أهلاً بك في سفريات" });

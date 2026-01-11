@@ -21,8 +21,7 @@ export default function HomePage() {
     }
   }, [user, profile, isLoading, router]);
 
-  // نظهر شاشة الانتظار فقط إذا كنا في طور التحويل الفعلي
-  // الشرط هنا يضمن أننا لا ننتظر إذا تم حذف المستخدم
+  // نظهر شاشة الانتظار فقط إذا كنا في طور التحويل الفعلي ومقيّدين بوجود بروفايل
   if ((isLoading && user && profile) || isRedirecting) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-center" dir="rtl">
@@ -34,7 +33,7 @@ export default function HomePage() {
     );
   }
 
-  // إذا لم يكن هناك مستخدم، أو إذا كان المستخدم محذوفاً من السيرفر (Profile is null)
-  // نعرض الشاشة الرئيسية فوراً لنسمح له بالتسجيل من جديد
+  // إذا لم يكن هناك مستخدم، أو إذا كان المستخدم محذوفاً (Profile is null)
+  // نعرض الشاشة الرئيسية فوراً
   return <LandingScreen />;
 }
