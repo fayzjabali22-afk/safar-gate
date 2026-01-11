@@ -108,7 +108,6 @@ function LoginContent() {
     } catch (error: any) {
         // This catch block will now only handle UI feedback,
         // as the permission error is emitted by getUserByPhone.
-        // We no longer need to check error.code here.
         toast({ title: "خطأ في التحقق من الرقم", description: "قد تكون هناك مشكلة في الصلاحيات. حاول مرة أخرى.", variant: "destructive" });
     } finally {
       setIsLoading(false);
