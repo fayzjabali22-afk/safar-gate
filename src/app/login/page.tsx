@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
@@ -130,7 +129,7 @@ function LoginContent() {
 
     } catch (error) {
       console.error("Registration Error:", error);
-      toast({ title: "فشل التسجيل", description: "تأكد من تحديث قواعد الأمان (الأمر 21).", variant: "destructive" });
+      toast({ title: "فشل التسجيل", description: "تأكد من تحديث قواعد الأمان.", variant: "destructive" });
     } finally {
       setIsLoading(false);
       setShowLegalDialog(false);

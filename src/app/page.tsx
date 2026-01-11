@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -21,7 +20,7 @@ export default function HomePage() {
     }
   }, [user, profile, isLoading, router]);
 
-  // نظهر شاشة الانتظار فقط إذا كنا في طور التحويل الفعلي ومقيّدين بوجود بروفايل
+  // نظهر شاشة الانتظار فقط إذا كنا في طور التحويل الفعلي ومقيّدين بوجود بروفايل حقيقي
   if ((isLoading && user && profile) || isRedirecting) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background text-center" dir="rtl">
