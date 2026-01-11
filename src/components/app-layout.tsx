@@ -23,6 +23,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogHeader,
+  DialogFooter,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -36,13 +44,15 @@ import {
 } from '@/firebase';
 import { doc, collection, query, where, limit, updateDoc } from 'firebase/firestore';
 import type { Notification } from '@/lib/data';
-import { signOut, sendEmailVerification } from 'firebase/auth';
+import { signOut, sendEmailVerification, signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useMemo, useEffect } from 'react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { Logo } from './logo';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 const menuItems = [
   {
@@ -88,12 +98,52 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   
   const [isMounted, setIsMounted] = useState(false);
 
+  // --- بداية بروتوكول البوابة السرية (Next.js Version) ---
+  const [showSecretModal, setShowSecretModal] = useState(false);
+  const [clickCount, setClickCount] = useState(0);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+
+  // دالة "الطَرْق السري" على اللوجو
+  const handleSecretKnock = () => {
+    const newClickCount = clickCount + 1;
+    setClickCount(newClickCount);
+    
+    // إذا نقر 5 مرات يفتح البوابة
+    if (newClickCount >= 5) {
+      setShowSecretModal(true);
+      setClickCount(0); // تصفير العداد
+    }
+    // تصفير العداد تلقائياً بعد ثانيتين لضمان أن النقرات متتالية
+    setTimeout(() => setClickCount(0), 2000);
+  };
+
+  // دالة تسجيل الدخول
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!auth) {
+        setError('خدمة المصادقة غير متاحة.');
+        return;
+    }
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      setShowSecretModal(false);
+      // التوجيه إلى لوحة التحكم
+      router.push('/admin'); 
+    } catch (err) {
+      setError('بيانات الاعتماد غير صحيحة، تم تفعيل بروتوكول الرفض.');
+    }
+  };
+  // --- نهاية بروتوكول البوابة السرية ---
+
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
   const isAuthPage = useMemo(() => {
-    return ['/login', '/signup', '/carrier-signup', '/carrier-login'].includes(pathname);
+    return ['/login', '/signup', '/carrier-signup', '/carrier-login', '/admin/login'].includes(pathname);
   }, [pathname]);
 
   if (isAuthPage) {
@@ -104,7 +154,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const notificationsQuery = useMemo(() => {
     if (!firestore || !user?.uid) return null;
-    // FIX: Query the subcollection within the user's document
     return query(
       collection(firestore, 'users', user.uid, 'notifications'),
       limit(20)
@@ -241,7 +290,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                       >
                         <SheetTitle className="sr-only">القائمة الرئيسية</SheetTitle>
                         <nav className="grid gap-6 text-lg font-medium p-6">
-                          <div className="mb-4 flex items-center justify-center">
+                          <div className="mb-4 flex items-center justify-center" onClick={handleSecretKnock}>
                             <Logo/>
                           </div>
                           {mobileMenuItems.map((item) => {
@@ -262,9 +311,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     </Sheet>
                   </div>
                 )}
-             <Link href="/">
-              <Logo />
-            </Link>
+             <div onClick={handleSecretKnock} className="cursor-pointer">
+                <Logo />
+             </div>
           </div>
           
           {/* Left Section: Controls */}
@@ -391,6 +440,56 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+        {/* --- نافذة البوابة السرية (Modal) --- */}
+        <Dialog open={showSecretModal} onOpenChange={setShowSecretModal}>
+            <DialogContent className="sm:max-w-md">
+                 <form onSubmit={handleAdminLogin}>
+                    <DialogHeader>
+                        <DialogTitle>بوابة القيادة</DialogTitle>
+                        <DialogDescription>
+                            للمخولين فقط. سيتم تسجيل جميع محاولات الدخول.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="email-secret" className="text-right">
+                                البريد
+                            </Label>
+                            <Input
+                                id="email-secret"
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                className="col-span-3"
+                                required
+                            />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="password-secret" className="text-right">
+                                كلمة المرور
+                            </Label>
+                            <Input
+                                id="password-secret"
+                                type="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="col-span-3"
+                                required
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="secondary" onClick={() => setShowSecretModal(false)}>إلغاء</Button>
+                        <Button type="submit">دخول</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
     </TooltipProvider>
   );
 }
+
+    
