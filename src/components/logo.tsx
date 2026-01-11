@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
+// import Image from 'next/image'; // سنقوم بتجميد هذا حالياً لتفادي إعدادات السيرفر
 
 export function Logo({ className }: { className?: string }) {
   return (
@@ -11,12 +11,12 @@ export function Logo({ className }: { className?: string }) {
         className
       )}
     >
-      <Image
+      {/* تم استبدال Image بـ img لتجنب قيود الروابط الخارجية وتفادي إعادة تشغيل السيرفر */}
+      <img
         src="https://i.postimg.cc/7ZwPgpD6/lwjw-sfryat.png"
         alt="safaryat Logo"
         width={145}
         height={125}
-        priority
         className="object-contain h-auto max-h-[80px] w-auto max-w-full cursor-pointer transition-transform duration-200 active:scale-95"
       />
     </div>
