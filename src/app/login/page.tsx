@@ -82,9 +82,9 @@ function LoginContent() {
     }
 
     setIsLoading(true);
-    let existingUser = null;
+    
     try {
-      existingUser = await getUserByPhone(firestore, cleanPhone);
+      const existingUser = await getUserByPhone(firestore, cleanPhone);
 
       if (existingUser) {
         // 1. استخراج الدور المسجل في قاعدة البيانات
@@ -118,7 +118,9 @@ function LoginContent() {
         toast({ title: "خطأ في التحقق من الرقم", description: "قد تكون هناك مشكلة في الاتصال. حاول مرة أخرى.", variant: "destructive" });
     } finally {
       // التأكد من إيقاف التحميل في حال حدوث خطأ خارج التوقعات
-      if (!existingUser) setIsLoading(false); 
+      if (!(await getUserByPhone(firestore, cleanPhone))) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -287,3 +289,5 @@ export default function LoginPage() {
         </Suspense>
     )
 }
+
+    

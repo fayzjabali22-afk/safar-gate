@@ -262,3 +262,5 @@ export function RateTripDialog({ isOpen, onOpenChange, trip, onConfirm }: RateTr
     </Dialog>
   );
 }
+
+    
