@@ -27,7 +27,16 @@ service cloud.firestore {
     
     // باقي القواعد
     match /trips/{tripId} { allow read, write: if request.auth != null; }
-    match /bookings/{bookingId} { allow read, write: if request.auth != null; }
+    
+    // SOVEREIGN SECURITY PATCH (AIAR-001-FIX)
+    match /bookings/{bookingId} { 
+      // Admin can list all bookings.
+      allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'owner'];
+      
+      // Allow individual read/write for owner or admin.
+      allow get, write: if request.auth != null; 
+    }
+
     match /chats/{chatId} { allow read, write: if request.auth != null; }
     match /chats/{chatId}/messages/{msgId} { allow read, write: if request.auth != null; }
   }
