@@ -35,12 +35,11 @@ export async function getUserByPhone(firestore: Firestore, phoneNumber: string) 
     const snapshot = await getDocs(q);
     if (!snapshot.empty) {
         const userDoc = snapshot.docs[0];
-        // Return the full user object including the role
+        // [تعديل] إرجاع بيانات المستخدم كاملة للتحقق من الصلاحيات لاحقاً
         return { uid: userDoc.id, ...userDoc.data() };
     }
-    return null; // User not found
+    return null; // المستخدم غير موجود
   } catch (error: any) {
-    // If it's a permission error, create and emit our special contextual error.
     if (error.code === 'permission-denied') {
         const permissionError = new FirestorePermissionError({
             path: 'users',
@@ -49,7 +48,6 @@ export async function getUserByPhone(firestore: Firestore, phoneNumber: string) 
         });
         errorEmitter.emit('permission-error', permissionError);
     }
-    // Re-throw the error so the calling function's catch block can handle UI feedback.
     throw error;
   }
 }

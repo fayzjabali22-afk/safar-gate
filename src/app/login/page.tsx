@@ -82,37 +82,43 @@ function LoginContent() {
     }
 
     setIsLoading(true);
+    let existingUser = null;
     try {
-      const existingUser = await getUserByPhone(firestore, cleanPhone);
+      existingUser = await getUserByPhone(firestore, cleanPhone);
 
       if (existingUser) {
+        // 1. استخراج الدور المسجل في قاعدة البيانات
         const dbRole = (existingUser as any).role;
         
-        // **Surgical Injection Point:** Role Mismatch Check
+        // 2. [نقطة الحقن الجراحي] مقارنة الدور المسجل مع الدور المطلوب في الرابط
+        // إذا كان الدور المسجل لا يطابق الدور الحالي للصفحة -> تفعيل الإنذار
         if (dbRole !== role) {
-           toast({ 
-             title: "دخول مرفوض (عدم تطابق الدور)", 
-             description: `هذا الرقم مسجل بحساب "${dbRole === 'carrier' ? 'ناقل' : 'مسافر'}". لا يمكنك الدخول من هذه البوابة.`, 
-             variant: "destructive",
-             duration: 5000,
-           });
-           setIsLoading(false);
-           return; // Halt execution
+             toast({ 
+               title: "دخول مرفوض (تضارب الصلاحيات)", 
+               description: `هذا الرقم مسجل بحساب "${dbRole === 'carrier' ? 'ناقل' : 'مسافر'}"، ولا يمكنه الدخول من بوابة الـ ${role === 'carrier' ? 'ناقل' : 'مسافر'}.`, 
+               variant: "destructive",
+               duration: 7000,
+             });
+             setIsLoading(false);
+             return; // ⛔ إيقاف التنفيذ فوراً (Stop Execution)
         }
         
+        // 3. في حال التطابق، إكمال الدخول الطبيعي
         toast({ title: "مرحباً بعودتك!", description: "جاري الدخول..." });
+        
         if (dbRole === 'carrier') router.push('/carrier');
         else router.push('/dashboard');
 
       } else {
+        // المستخدم غير موجود -> الانتقال لتسجيل الاسم
         setStep('name'); 
       }
     } catch (error: any) {
-        // This catch block will now only handle UI feedback for non-permission errors,
-        // as the permission error is emitted by getUserByPhone.
-        toast({ title: "خطأ في التحقق من الرقم", description: "قد تكون هناك مشكلة في الصلاحيات. حاول مرة أخرى.", variant: "destructive" });
+        // معالجة الأخطاء العامة
+        toast({ title: "خطأ في التحقق من الرقم", description: "قد تكون هناك مشكلة في الاتصال. حاول مرة أخرى.", variant: "destructive" });
     } finally {
-      setIsLoading(false);
+      // التأكد من إيقاف التحميل في حال حدوث خطأ خارج التوقعات
+      if (!existingUser) setIsLoading(false); 
     }
   };
 
