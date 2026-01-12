@@ -177,7 +177,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   <SheetContent side="right" className="flex flex-col">
                     <nav className="grid gap-2 text-lg font-medium">
                       <Link
-                        href="#"
+                        href="/admin"
                         className="flex items-center gap-2 text-lg font-semibold mb-4"
                       >
                         <Logo />
