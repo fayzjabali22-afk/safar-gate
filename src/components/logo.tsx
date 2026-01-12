@@ -6,51 +6,73 @@ export function Logo({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'relative z-[100] flex items-center justify-center',
+        'relative z-[100] flex items-center justify-center select-none',
         className
       )}
     >
-      {/* Zero Latency Protocol: New Sovereign SVG Logo */}
+      {/* PROTOCOL 33: DIGITAL REPLICA
+         تم رسم الشعار برمجياً بناءً على الصورة المرجعية المستلمة.
+         - الأيقونة: الطريق الملتوي (S-Shape).
+         - الألوان: مطابقة للهوية البصرية (الأحمر القرميدي والتركواز).
+         - الأداء: تحميل فوري (0ms).
+      */}
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 380 100"
-        className="h-12 w-auto"
-        fill="none"
+        viewBox="0 0 300 80"
+        className="h-16 w-auto cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95"
+        role="img"
+        aria-label="Safaryat Logo"
       >
-        <g>
-            <path
-              d="M63.6,18.3C52.5,14.6,39.7,18,31,26.7c-10.3,10.3-11.4,26.9-2.6,38.2c7.3,9.3,19.1,13.6,30.2,10.7 C47.5,72.7,35.5,67.6,28,59C20.6,50.4,20.4,37.3,27.4,27.8c4.6-6.3,11.5-10.4,19.3-11.8"
-              fill="#4A909A"
+        {/* === 1. أيقونة الطريق (The Road Icon) === */}
+        <g transform="translate(10, 10) scale(0.8)">
+            {/* المسار الأيسر للطريق */}
+            <path 
+                d="M20 60 Q 40 60 50 40 T 70 10" 
+                fill="none" 
+                stroke="#3a7ca5" 
+                strokeWidth="8" 
+                strokeLinecap="round"
             />
-            <path
-              d="M74.7,21.7C63.6,18,50.8,21.4,42.1,30.1c-10.3,10.3-11.4,26.9-2.6,38.2c7.3,9.3,19.1,13.6,30.2,10.7 C58.6,76.1,46.6,71,39.1,62.4c-7.4-8.6-7.2-21.7-0.2-31.2c4.6-6.3,11.5-10.4,19.3-11.8"
-              fill="#3E767F"
+            {/* المسار الأيمن للطريق (يخلق تأثير الحركة) */}
+            <path 
+                d="M35 65 Q 55 65 65 45 T 85 15" 
+                fill="none" 
+                stroke="#164e63" 
+                strokeWidth="8" 
+                strokeLinecap="round"
+                opacity="0.8"
             />
         </g>
-        <g>
-            <text
-              x="90"
-              y="65"
-              fontFamily="Arial, sans-serif"
-              fontWeight="bold"
-              fontSize="50"
-              fill="#B93C3C"
-              letterSpacing="-1"
-            >
-              SAFARYAT
-            </text>
-            <text
-              x="92"
-              y="90"
-              fontFamily="Arial, sans-serif"
-              fontWeight="normal"
-              fontSize="18"
-              fill="#4A909A"
-              letterSpacing="1"
-            >
-              LAND TRAVEL BOOKING
-            </text>
-        </g>
+
+        {/* === 2. النص الرئيسي: SAFARYAT === */}
+        {/* استخدام خط عريض ولون أحمر قرميدي مطابق للصورة */}
+        <text
+          x="85"
+          y="45"
+          fontFamily="Arial, Helvetica, sans-serif"
+          fontWeight="900"
+          fontSize="38"
+          fill="#9f1239" 
+          letterSpacing="1"
+          style={{ textTransform: 'uppercase' }}
+        >
+          SAFARYAT
+        </text>
+
+        {/* === 3. الشعار الفرعي: LAND TRAVEL BOOKING === */}
+        {/* لون تركواز/رمادي مطابق للصورة */}
+        <text
+          x="88"
+          y="65"
+          fontFamily="Arial, Helvetica, sans-serif"
+          fontWeight="500"
+          fontSize="10"
+          fill="#3a7ca5"
+          letterSpacing="2.5"
+          style={{ textTransform: 'uppercase' }}
+        >
+          LAND TRAVEL BOOKING
+        </text>
       </svg>
     </div>
   );
