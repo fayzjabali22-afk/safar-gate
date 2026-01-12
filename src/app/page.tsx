@@ -15,8 +15,14 @@ export default function HomePage() {
     // التوجيه يحدث فقط إذا كان البروفايل موجوداً بالفعل في السيرفر
     if (!isLoading && user && profile) {
       setIsRedirecting(true);
-      if (profile.role === 'carrier') router.replace('/carrier');
-      else router.replace('/dashboard');
+      // SOVEREIGN FIX: Added admin/owner role check for correct redirection.
+      if (profile.role === 'admin' || profile.role === 'owner') {
+        router.replace('/admin');
+      } else if (profile.role === 'carrier') {
+        router.replace('/carrier');
+      } else {
+        router.replace('/dashboard');
+      }
     }
   }, [user, profile, isLoading, router]);
 
