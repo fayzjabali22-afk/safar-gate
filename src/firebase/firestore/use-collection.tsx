@@ -109,25 +109,21 @@ export function useCollection<T = any>(
           (err: FirestoreError) => {
             const errorPath = (targetRefOrQuery as InternalQuery)?._query?.path?.canonicalString() || '[unknown path]';
             
-            // --- SOVEREIGN FIX START ---
             // Differentiate between permission errors and other Firestore errors.
             if (err.code === 'permission-denied') {
                 const contextualError = new FirestorePermissionError({
                     operation: 'list',
                     path: errorPath,
                 });
-
-                console.error(`[Firestore Permission Error] on: ${errorPath}`, err);
                 
                 setError(contextualError);
                 errorEmitter.emit('permission-error', contextualError);
 
             } else {
-                // For other errors (like missing index), throw the original error.
-                console.error(`[Firestore Query Error] on: ${errorPath}`, err);
+                // For other errors (like missing index), just set the local error state.
+                // Do not log to console, as the development overlay will pick it up.
                 setError(err);
             }
-            // --- SOVEREIGN FIX END ---
             
             setData(null);
             setIsLoading(false);
