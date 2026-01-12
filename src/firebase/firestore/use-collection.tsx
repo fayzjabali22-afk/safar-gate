@@ -121,7 +121,6 @@ export function useCollection<T = any>(
 
             } else {
                 // For other errors (like missing index), just set the local error state.
-                // Do not log to console, as the development overlay will pick it up.
                 setError(err);
             }
             
