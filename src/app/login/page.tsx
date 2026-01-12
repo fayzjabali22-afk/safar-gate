@@ -88,17 +88,19 @@ function LoginContent() {
       if (existingUser) {
         const dbRole = (existingUser as any).role;
         
+        // **Surgical Injection Point:** Role Mismatch Check
         if (dbRole !== role) {
            toast({ 
-             title: "دخول مرفوض", 
-             description: `هذا الرقم مسجل بحساب "${dbRole === 'carrier' ? 'ناقل' : 'مسافر'}".`, 
-             variant: "destructive" 
+             title: "دخول مرفوض (عدم تطابق الدور)", 
+             description: `هذا الرقم مسجل بحساب "${dbRole === 'carrier' ? 'ناقل' : 'مسافر'}". لا يمكنك الدخول من هذه البوابة.`, 
+             variant: "destructive",
+             duration: 5000,
            });
            setIsLoading(false);
-           return;
+           return; // Halt execution
         }
         
-        toast({ title: "مرحباً", description: "جاري الدخول..." });
+        toast({ title: "مرحباً بعودتك!", description: "جاري الدخول..." });
         if (dbRole === 'carrier') router.push('/carrier');
         else router.push('/dashboard');
 
@@ -106,7 +108,7 @@ function LoginContent() {
         setStep('name'); 
       }
     } catch (error: any) {
-        // This catch block will now only handle UI feedback,
+        // This catch block will now only handle UI feedback for non-permission errors,
         // as the permission error is emitted by getUserByPhone.
         toast({ title: "خطأ في التحقق من الرقم", description: "قد تكون هناك مشكلة في الصلاحيات. حاول مرة أخرى.", variant: "destructive" });
     } finally {

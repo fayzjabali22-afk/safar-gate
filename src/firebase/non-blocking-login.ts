@@ -26,7 +26,7 @@ export async function ensureAnonymousAuth(auth: Auth) {
   return auth.currentUser;
 }
 
-// 2. Direct Search (The Key) - NOW WITH CONTEXTUAL ERROR HANDLING
+// 2. Direct Search (The Key) - NOW WITH CONTEXTUAL ERROR HANDLING & ROLE RETURN
 export async function getUserByPhone(firestore: Firestore, phoneNumber: string) {
   const usersCollection = collection(firestore, 'users');
   const q = query(usersCollection, where('phoneNumber', '==', phoneNumber));
@@ -35,6 +35,7 @@ export async function getUserByPhone(firestore: Firestore, phoneNumber: string) 
     const snapshot = await getDocs(q);
     if (!snapshot.empty) {
         const userDoc = snapshot.docs[0];
+        // Return the full user object including the role
         return { uid: userDoc.id, ...userDoc.data() };
     }
     return null; // User not found
