@@ -133,7 +133,7 @@ export default function HistoryPage() {
   // --- QUERIES FOR ALL ACTIVE STATES ---
   const confirmedQuery = useMemo(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'bookings'), where('userId', '==', user.uid), where('status', 'in', ['Confirmed', 'Completed']), limit(1));
+    return query(collection(firestore, 'bookings'), where('userId', '==', user.uid), where('status', 'in', ['Confirmed', 'Completed', 'Rated']), limit(1));
   }, [firestore, user]);
   
   const awaitingOffersQuery = useMemo(() => {
@@ -180,17 +180,16 @@ export default function HistoryPage() {
             const offerRef = doc(firestore, 'trips', trip.id, 'offers', offer.id);
             const bookingRef = doc(collection(firestore, 'bookings'));
 
-            const newBookingData: Omit<Booking, 'id' | 'createdAt' | 'updatedAt'> = {
+            const newBookingData: Omit<Booking, 'id' | 'createdAt' | 'updatedAt' | 'status'> = {
                 tripId: trip.id,
                 userId: user.uid,
                 carrierId: offer.carrierId,
                 seats: trip.passengers || 1,
                 passengersDetails: trip.passengersDetails || [],
-                status: 'Pending-Carrier-Confirmation',
                 totalPrice: offer.price,
                 currency: offer.currency as Booking['currency'],
             };
-            transaction.set(bookingRef, { ...newBookingData, id: bookingRef.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+            transaction.set(bookingRef, { ...newBookingData, id: bookingRef.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), status: 'Pending-Carrier-Confirmation' });
             
             transaction.update(tripRef, { status: 'Pending-Carrier-Confirmation', acceptedOfferId: offer.id, bookingIds: [bookingRef.id] });
             transaction.update(offerRef, { status: 'Accepted' });
@@ -252,8 +251,6 @@ export default function HistoryPage() {
                 transaction.update(bookingRef, { 
                     status: 'Confirmed', 
                     updatedAt: serverTimestamp(),
-                    // ORDER 003: Mandatory Legal Audit Trail
-                    legalConsent: true,
                     consentTimestamp: serverTimestamp()
                 });
                 
@@ -286,7 +283,6 @@ export default function HistoryPage() {
         try {
             const batch = writeBatch(firestore);
             
-            // 1. Update booking status
             const bookingRef = doc(firestore, 'bookings', booking.id);
             batch.update(bookingRef, {
                 status: 'Cancelled',
@@ -294,13 +290,11 @@ export default function HistoryPage() {
                 cancellationReason: 'تم الإلغاء من طرف المسافر'
             });
 
-            // 2. Increment available seats on the trip
             const tripRef = doc(firestore, 'trips', trip.id);
             batch.update(tripRef, {
                 availableSeats: increment(booking.seats)
             });
 
-            // 3. Notify carrier
             if (trip.carrierId) {
                 const notificationRef = doc(collection(firestore, 'users', trip.carrierId, 'notifications'));
                 batch.set(notificationRef, {
@@ -341,12 +335,10 @@ export default function HistoryPage() {
   );
 
   const renderContent = () => {
-    // Priority 1: Show the confirmed/completed ticket ("the masterpiece") exclusively if it exists.
     if (confirmedBooking && confirmedTrip) {
         return <HeroTicket key={confirmedBooking.id} trip={confirmedTrip} booking={confirmedBooking} onRateTrip={handleOpenRatingDialog} onCancelBooking={handleOpenCancellationDialog} onMessageCarrier={() => handleOpenChatDialog(confirmedBooking.id, `رحلة مع ${confirmedTrip.carrierName}`, confirmedTrip.carrierId)} />;
     }
     
-    // Priority 2: Show the offer decision room if a request has been clicked.
     if (activeTripRequest) {
       return (
         <OfferDecisionRoom
@@ -359,7 +351,6 @@ export default function HistoryPage() {
       );
     }
 
-    // Priority 3: Show pending processes if no confirmed ticket exists.
     const hasPendingProcesses = (pendingBookings && pendingBookings.length > 0) || (awaitingOffersTrips && awaitingOffersTrips.length > 0) || (pendingPaymentBookings && pendingPaymentBookings.length > 0);
     if (hasPendingProcesses) {
         return (
@@ -374,7 +365,7 @@ export default function HistoryPage() {
                     <AwaitingOffersCard 
                         key={trip.id} 
                         trip={trip} 
-                        offerCount={0} // Simplified for now
+                        offerCount={0}
                         onClick={() => setActiveTripRequest(trip)}
                     />
                 ))}
@@ -382,7 +373,6 @@ export default function HistoryPage() {
         );
     }
 
-    // Default: No active processes found.
     return (
         <div className="text-center py-16 text-muted-foreground border-2 border-dashed border-primary/50 rounded-lg">
             <PackageOpen className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4"/>
@@ -413,8 +403,7 @@ export default function HistoryPage() {
             onOpenChange={setIsRatingDialogOpen}
             trip={selectedTripForClosure}
             onConfirm={() => {
-                // This callback might be used to refresh data or clear state
-                // after a successful rating.
+                // Refresh or clear state after rating
             }}
         />
         <CancellationDialog
@@ -444,7 +433,6 @@ export default function HistoryPage() {
   );
 }
 
-// Helper component to fetch trip for each pending booking
 function PendingBookingWrapper({ booking }: { booking: Booking }) {
     const firestore = useFirestore();
     const { data: trip, isLoading } = useDoc<Trip>(
@@ -454,7 +442,6 @@ function PendingBookingWrapper({ booking }: { booking: Booking }) {
     return <PendingConfirmationCard booking={booking} trip={trip} />;
 }
 
-// Helper component to fetch trip for each pending payment booking
 function PendingPaymentWrapper({ booking, onClick }: { booking: Booking, onClick: () => void }) {
     const firestore = useFirestore();
     const { data: trip, isLoading } = useDoc<Trip>(
@@ -476,8 +463,7 @@ const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarri
     const depositAmount = (booking.totalPrice * ((trip.depositPercentage || 20) / 100));
     const remainingAmount = booking.totalPrice - depositAmount;
 
-    const isTripCompleted = trip.status === 'Completed';
-
+    const isTripInPast = isPast(new Date(trip.departureDate));
     const canCancel = useMemo(() => {
         if (!trip.departureDate) return false;
         return isFuture(new Date(trip.departureDate));
@@ -571,20 +557,18 @@ const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarri
                  )}
             </CardContent>
              <CardFooter className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {!isTripCompleted && (
-                    <Button variant="outline" onClick={onMessageCarrier}>
-                        <MessageSquare className="ml-2 h-4 w-4" />
-                        {isTripCompleted ? 'عرض الدردشة' : 'دردشة الرحلة'}
-                    </Button>
-                )}
+                <Button variant="outline" onClick={onMessageCarrier}>
+                    <MessageSquare className="ml-2 h-4 w-4" />
+                    {isTripInPast ? 'عرض دردشة الرحلة' : 'دردشة الرحلة'}
+                </Button>
 
-                {isTripCompleted && onRateTrip && booking.status !== 'Completed' && (
+                {isTripInPast && booking.status !== 'Completed' && booking.status !== 'Rated' && (
                     <Button variant="default" onClick={() => onRateTrip(trip)} className="sm:col-span-2">
                         <Flag className="ml-2 h-4 w-4" />
                         تقييم وإغلاق الرحلة
                     </Button>
                 )}
-                 {canCancel && onCancelBooking && (
+                 {canCancel && onCancelBooking && booking.status !== 'Cancelled' && (
                     <Button variant="destructive" onClick={() => onCancelBooking(trip, booking)}>
                         <Ban className="ml-2 h-4 w-4" />
                         إلغاء الحجز

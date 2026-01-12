@@ -1,6 +1,8 @@
 'use client';
 // src/lib/data.ts
 
+export type CarrierTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
+
 export type PassengerDetails = {
   name: string;
   nationality: string;
@@ -16,21 +18,25 @@ export type UserProfile = {
   phoneNumber?: string;
   role?: 'traveler' | 'carrier' | 'admin' | 'owner'; // Added 'owner'
   isDeactivated?: boolean; // Added for account freezing
-  // Carrier-specific fields are now part of the main user profile
-  // for simplicity in a single-document model.
-  averageRating?: number; // The overall calculated average rating
-  totalRatings?: number; // The count of total ratings received
+  
+  // Carrier-specific rating stats
+  ratingStats?: {
+    average: number;
+    count: number;
+    tier: CarrierTier;
+  };
+  
   vehicleType?: string;
   vehicleModel?: string;
   vehicleYear?: string;
   vehiclePlateNumber?: string;
   vehicleCapacity?: number;
-  vehicleImageUrls?: string[]; // UPDATED: Array for vehicle images
+  vehicleImageUrls?: string[];
   primaryRoute?: {
     origin: string;
     destination: string;
   };
-  paymentInformation?: string; // Flexible text field for payment instructions
+  paymentInformation?: string; 
   bagsPerSeat?: number;
   numberOfStops?: number;
   createdAt?: any;
@@ -53,7 +59,7 @@ export type CarrierProfile = {
   vehiclePlateNumber?: string;
   vehicleCategory?: 'small' | 'bus';
   vehicleCapacity?: number;
-  vehicleImageUrls?: string[]; // UPDATED: Array for vehicle images
+  vehicleImageUrls?: string[];
   primaryRoute?: CarrierSpecialization;
   paymentInformation?: string;
   createdAt?: any;
@@ -73,7 +79,7 @@ export type Trip = {
   status: 'Planned' | 'In-Transit' | 'Completed' | 'Cancelled' | 'Awaiting-Offers' | 'Pending-Carrier-Confirmation' | 'Pending-Payment';
   cargoDetails?: string;
   passengers?: number;
-  passengersDetails?: PassengerDetails[]; // For trip requests
+  passengersDetails?: PassengerDetails[];
   price?: number;
   currency?: string;
   availableSeats?: number;
@@ -82,15 +88,14 @@ export type Trip = {
   bookingIds?: string[];
   createdAt?: any;
   updatedAt?: any;
-  durationHours?: number; // Added field for trip duration
-  conditions?: string; // Carrier's conditions for the trip
-  vehicleType?: string; // Denormalized from CarrierProfile
-  vehiclePlateNumber?: string; // Denormalized from CarrierProfile
-  vehicleImageUrls?: string[]; // Denormalized for quick access
-  meetingPoint?: string; // Precise meeting point address
-  meetingPointLink?: string; // Optional Google Maps link for the meeting point
+  durationHours?: number;
+  conditions?: string;
+  vehicleType?: string;
+  vehiclePlateNumber?: string;
+  vehicleImageUrls?: string[];
+  meetingPoint?: string;
+  meetingPointLink?: string;
   vehicleCategory?: 'small' | 'bus';
-  // Fields for trip requests
   requestType?: 'General' | 'Direct';
   targetCarrierId?: string;
   preferredVehicle?: 'any' | 'small' | 'bus';
@@ -99,7 +104,7 @@ export type Trip = {
   notes?: string;
   bagsPerSeat?: number;
   numberOfStops?: number;
-  cancellationReason?: string; // Added field for cancellation reason
+  cancellationReason?: string;
 };
 
 export type Booking = {
@@ -109,14 +114,14 @@ export type Booking = {
   carrierId: string;
   seats: number;
   passengersDetails: PassengerDetails[];
-  status: 'Confirmed' | 'Pending-Payment' | 'Cancelled' | 'Completed' | 'Pending-Carrier-Confirmation';
+  status: 'Confirmed' | 'Pending-Payment' | 'Cancelled' | 'Completed' | 'Pending-Carrier-Confirmation' | 'Rated';
   totalPrice: number;
   currency?: 'JOD' | 'SAR' | 'USD';
   createdAt?: any;
   updatedAt?: any;
   cancelledBy?: 'carrier' | 'traveler';
   cancellationReason?: string;
-  consentTimestamp?: any; // For legal audit trail
+  consentTimestamp?: any;
 };
 
 export type Offer = {
@@ -133,7 +138,7 @@ export type Offer = {
   vehicleModelYear?: number;
   availableSeats?: number;
   depositPercentage?: number;
-  conditions?: string; // Carrier's conditions for the offer
+  conditions?: string;
 };
 
 export type Notification = {
@@ -152,7 +157,7 @@ export type Rating = {
     tripId: string;
     carrierId: string;
     userId: string;
-    ratingValue: number; // The final weighted average
+    ratingValue: number;
     details: {
         drivingProfessionalism: number;
         specificationCredibility: number;
@@ -166,7 +171,7 @@ export type Rating = {
 
 export type Chat = {
   id: string;
-  tripId: string; // This might be redundant if id === tripId for group chats
+  tripId: string;
   isGroupChat: boolean;
   participants: string[];
   lastMessage?: string;
@@ -193,7 +198,6 @@ export type TransferRequest = {
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: any;
   updatedAt: any;
-  // Denormalized data for easy display
   tripDetails: {
       origin: string;
       destination: string;

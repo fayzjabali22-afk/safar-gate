@@ -26,7 +26,7 @@
         "phoneNumber": {
           "type": "string",
           "description": "The phone number of the user, preferably in E.164 format.",
-          "pattern": "^\\+[1-9]\\d{1,14}$"
+          "pattern": "^\\\\+[1-9]\\\\d{1,14}$"
         },
         "role": {
           "type": "string",
@@ -34,8 +34,27 @@
           "description": "The user's role in the system."
         },
         "isDeactivated": { "type": "boolean", "description": "If true, the carrier's account is temporarily frozen." },
-        "averageRating": { "type": "number", "description": "The carrier's average rating, from 0 to 5.", "minimum": 0, "maximum": 5 },
-        "totalRatings": { "type": "number", "description": "The total number of ratings a carrier has received." },
+        "ratingStats": {
+          "type": "object",
+          "description": "Statistics related to a carrier's performance and rating.",
+          "properties": {
+            "average": {
+              "type": "number",
+              "description": "The carrier's average rating, from 0 to 5.",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "count": {
+              "type": "number",
+              "description": "The total number of ratings a carrier has received."
+            },
+            "tier": {
+              "type": "string",
+              "enum": ["BRONZE", "SILVER", "GOLD", "PLATINUM"],
+              "description": "The honorific tier of the carrier based on their rating."
+            }
+          }
+        },
         "vehicleType": { "type": "string", "description": "The primary vehicle type used by the carrier (e.g., GMC Yukon 2023)." },
         "vehicleModel": { "type": "string", "description": "The model of the carrier's vehicle (e.g., Suburban)." },
         "vehicleYear": { "type": "string", "description": "The manufacturing year of the vehicle." },
@@ -300,7 +319,7 @@
         },
         "status": {
             "type": "string",
-            "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed", "Pending-Carrier-Confirmation"],
+            "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed", "Pending-Carrier-Confirmation", "Rated"],
             "description": "The status of the booking."
         },
         "totalPrice": {

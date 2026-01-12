@@ -9,11 +9,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import type { Trip, UserProfile, Rating } from '@/lib/data';
+import type { Trip, UserProfile, Rating, CarrierTier } from '@/lib/data';
 import { Loader2, Send, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
-import { useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking, useUser } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { collection, doc, serverTimestamp, runTransaction, increment, query, where, getDocs } from 'firebase/firestore';
 
 
@@ -37,11 +37,11 @@ type RatingFormValues = z.infer<typeof ratingSchema>;
 
 // THE WEIGHTS for the final average calculation
 const RATING_WEIGHTS = {
-    drivingProfessionalism: 0.30,   // 30%
-    specificationCredibility: 0.25, // 25%
-    driverCourtesy: 0.20,           // 20%
-    vehicleQuality: 0.15,           // 15%
-    vehicleCleanliness: 0.10,       // 10%
+    drivingProfessionalism: 0.30,
+    specificationCredibility: 0.25,
+    driverCourtesy: 0.20,
+    vehicleQuality: 0.15,
+    vehicleCleanliness: 0.10,
 };
 
 const ratingCriteria: { key: keyof Omit<RatingFormValues, 'comment'>; label: string; weight: number }[] = [
@@ -97,90 +97,89 @@ export function RateTripDialog({ isOpen, onOpenChange, trip, onConfirm }: RateTr
     }
   }, [isOpen, form]);
 
-  const onSubmit = async (data: RatingFormValues) => {
-    if (!firestore || !trip || !user || !trip.carrierId) {
+  // --- بداية الحقنة البرمجية (Protocol 88 Approved) ---
+  
+  const calculateTier = (avg: number): CarrierTier => {
+    if (avg >= 4.8) return 'PLATINUM';
+    if (avg >= 4.3) return 'GOLD';
+    if (avg >= 3.6) return 'SILVER';
+    return 'BRONZE';
+  };
+
+  const onSubmit = async (values: RatingFormValues) => {
+    if (!firestore || !trip || !trip.carrierId || !user) {
         toast({ variant: 'destructive', title: 'خطأ فادح', description: 'بيانات الرحلة أو المستخدم غير مكتملة.' });
         return;
     }
+
     setIsSubmitting(true);
-    
-    // Calculate the weighted average rating
-    const weightedAverage = 
-        (data.drivingProfessionalism * RATING_WEIGHTS.drivingProfessionalism) +
-        (data.specificationCredibility * RATING_WEIGHTS.specificationCredibility) +
-        (data.driverCourtesy * RATING_WEIGHTS.driverCourtesy) +
-        (data.vehicleQuality * RATING_WEIGHTS.vehicleQuality) +
-        (data.vehicleCleanliness * RATING_WEIGHTS.vehicleCleanliness);
 
     try {
-        await runTransaction(firestore, async (transaction) => {
-            const ratingRef = doc(collection(firestore, 'ratings'));
-            const carrierRef = doc(firestore, 'users', trip.carrierId!);
-            
-            // This must be done inside the transaction to get the latest data
-            const carrierDoc = await transaction.get(carrierRef);
+      const weightedScore = 
+        (values.drivingProfessionalism * RATING_WEIGHTS.drivingProfessionalism) +
+        (values.specificationCredibility * RATING_WEIGHTS.specificationCredibility) +
+        (values.driverCourtesy * RATING_WEIGHTS.driverCourtesy) +
+        (values.vehicleQuality * RATING_WEIGHTS.vehicleQuality) +
+        (values.vehicleCleanliness * RATING_WEIGHTS.vehicleCleanliness);
 
-            if (!carrierDoc.exists()) {
-                throw new Error("Carrier profile does not exist!");
-            }
-            
-            // 1. Create the detailed rating document
-            const ratingData: Omit<Rating, 'id'> = {
-                tripId: trip.id,
-                carrierId: trip.carrierId!,
-                userId: user.uid,
-                ratingValue: weightedAverage,
-                details: data,
-                comment: data.comment,
-                createdAt: serverTimestamp() as any,
-            };
-            transaction.set(ratingRef, ratingData);
+      const finalTripRating = Math.max(1, Math.min(5, weightedScore));
 
-            // 2. Update the carrier's average rating atomically
-            const carrierData = carrierDoc.data() as UserProfile;
-            const oldAverage = carrierData.averageRating || 0;
-            const oldTotalRatings = carrierData.totalRatings || 0;
-            const newTotalRatings = oldTotalRatings + 1;
-            const newAverage = ((oldAverage * oldTotalRatings) + weightedAverage) / newTotalRatings;
+      await runTransaction(firestore, async (transaction) => {
+        const carrierRef = doc(firestore, "users", trip.carrierId!);
+        const newRatingRef = doc(collection(firestore, "ratings"));
 
-            transaction.update(carrierRef, {
-                averageRating: newAverage,
-                totalRatings: increment(1)
-            });
-            
-            // 3. Mark the traveler's booking as Completed
-            const bookingQuery = query(
-                collection(firestore, 'bookings'),
-                where('tripId', '==', trip.id),
-                where('userId', '==', user.uid),
-                where('status', '==', 'Confirmed') // ensure we are completing the right one
-            );
-            const bookingSnapshot = await getDocs(bookingQuery); // This is safe within a transaction if it's just reading
-            if (!bookingSnapshot.empty) {
-                const bookingDocRef = bookingSnapshot.docs[0].ref;
-                transaction.update(bookingDocRef, { status: 'Completed' });
-            }
+        const carrierDoc = await transaction.get(carrierRef);
+        if (!carrierDoc.exists()) throw "Carrier document not found!";
+        
+        const carrierData = carrierDoc.data() as UserProfile;
+        const currentAvg = carrierData.ratingStats?.average || 0;
+        const currentCount = carrierData.ratingStats?.count || 0;
+
+        const newTotalCount = currentCount + 1;
+        const newAverage = ((currentAvg * currentCount) + finalTripRating) / newTotalCount;
+        const newTier = calculateTier(newAverage);
+        
+        const ratingData: Omit<Rating, 'id'> = {
+            tripId: trip.id,
+            carrierId: trip.carrierId!,
+            userId: user.uid,
+            ratingValue: finalTripRating,
+            details: values,
+            comment: values.comment || "",
+            createdAt: serverTimestamp() as any,
+        };
+        transaction.set(newRatingRef, ratingData);
+
+        transaction.update(carrierRef, {
+          "ratingStats.average": newAverage,
+          "ratingStats.count": increment(1),
+          "ratingStats.tier": newTier,
         });
         
-        toast({
-            title: 'تم إغلاق الرحلة بنجاح!',
-            description: `شكراً لتقييمك. تم أرشفة الرحلة.`,
-        });
+        const bookingQuery = query(
+            collection(firestore, 'bookings'),
+            where('tripId', '==', trip.id),
+            where('userId', '==', user.uid),
+        );
+        const bookingSnapshot = await getDocs(bookingQuery);
+        if (!bookingSnapshot.empty) {
+            const bookingDocRef = bookingSnapshot.docs[0].ref;
+            transaction.update(bookingDocRef, { status: "Rated" });
+        }
+      });
 
-        onOpenChange(false);
-        if (onConfirm) onConfirm();
-
+      toast({ title: "تم إرسال التقييم بنجاح!", description: "شكراً لمساهمتك." });
+      onOpenChange(false);
+      if (onConfirm) onConfirm();
+      
     } catch (error) {
-        console.error("Rating and closure failed:", error);
-        toast({
-            variant: "destructive",
-            title: "فشل إرسال التقييم",
-            description: "حدث خطأ غير متوقع. الرجاء المحاولة مرة أخرى."
-        });
+      console.error("Rating Error:", error);
+      toast({ variant: "destructive", title: "حدث خطأ أثناء حفظ التقييم.", description: "يرجى المحاولة مرة أخرى." });
     } finally {
-        setIsSubmitting(false);
+      setIsSubmitting(false);
     }
   };
+  // --- نهاية الحقنة البرمجية ---
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
