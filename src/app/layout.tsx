@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 import { setupNotifications } from '@/lib/notification-manager';
 import { useUser } from '@/firebase';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 
 function NotificationSetup() {
@@ -28,6 +29,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const logoImage = PlaceHolderImages.find((img) => img.id === 'safar-logo');
+
   useEffect(() => {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
@@ -46,7 +49,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#beae77" />
         <link rel="icon" href="/favicon.ico" />
         <link rel="manifest" href="/manifest.json" />
-        <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+        {logoImage && <link rel="apple-touch-icon" href={logoImage.imageUrl} />}
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
