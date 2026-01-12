@@ -16,6 +16,7 @@ import {
   ArrowRightLeft,
   Loader2,
   FileCheck,
+  LogOut,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,10 @@ import { useEffect, useState } from 'react';
 import { Logo } from '@/components/logo';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+
 
 function AdminLoadingScreen() {
     return (
@@ -59,6 +64,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isLoading: isAdminLoading, isAdmin } = useAdmin();
   const { profile, user } = useUserProfile();
   const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
 
   // While the admin status is being determined, show a loading screen.
   // Also, if the check is complete and the user is NOT an admin, continue showing the loading/access screen.
@@ -66,6 +73,21 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   if (isAdminLoading || !isAdmin) {
     return <AdminLoadingScreen />;
   }
+  
+  const handleSignOut = async () => {
+    if (!auth) {
+      toast({ variant: 'destructive', title: 'خطأ', description: 'خدمة المصادقة غير متاحة.' });
+      return;
+    }
+    try {
+      await signOut(auth);
+      toast({ title: 'تم تسجيل الخروج بنجاح' });
+      router.push('/admin/login');
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'فشل تسجيل الخروج', description: 'حدث خطأ ما.' });
+    }
+  };
+
 
   const isDevUser = user?.email === 'dev@safar.com';
 
@@ -211,7 +233,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem>الإعدادات</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>تسجيل الخروج</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
+                   <LogOut className="ml-2 h-4 w-4" />
+                   تسجيل الخروج
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
