@@ -81,6 +81,9 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
                 participants: [user.uid, otherPartyId],
                 unreadCounts: { [user.uid]: 0, [otherPartyId]: 0 },
                 isClosed: false,
+                lastMessage: 'تم إنشاء المحادثة',
+                lastMessageSenderId: 'system',
+                lastMessageTimestamp: serverTimestamp(),
             };
             await setDoc(chatDocRef, chatData, { merge: true });
         }
@@ -245,3 +248,5 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     </Dialog>
   );
 }
+
+    

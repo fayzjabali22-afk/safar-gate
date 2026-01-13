@@ -284,36 +284,41 @@ export default function HistoryPage() {
             const batch = writeBatch(firestore);
             
             const bookingRef = doc(firestore, 'bookings', booking.id);
+            const tripRef = doc(firestore, 'trips', trip.id);
+            const chatRef = doc(firestore, 'chats', booking.id);
+
+            // 1. Update booking
             batch.update(bookingRef, {
                 status: 'Cancelled',
                 cancelledBy: 'traveler',
                 cancellationReason: 'تم الإلغاء من طرف المسافر'
             });
 
-            const tripRef = doc(firestore, 'trips', trip.id);
+            // 2. Return seats to trip
             batch.update(tripRef, {
                 availableSeats: increment(booking.seats)
             });
 
-            if (trip.carrierId) {
-                const notificationRef = doc(collection(firestore, 'users', trip.carrierId, 'notifications'));
-                batch.set(notificationRef, {
-                    id: notificationRef.id,
-                    userId: trip.carrierId,
-                    title: 'إلغاء حجز من مسافر',
-                    message: `قام مسافر بإلغاء حجزه لـ ${booking.seats} مقعد/مقاعد في رحلتك من ${getCityName(trip.origin)} إلى ${getCityName(trip.destination)}. تم إعادة المقاعد للسوق.`,
-                    link: '/carrier/bookings',
-                    type: 'new_booking_request',
-                    isRead: false,
-                    createdAt: serverTimestamp(),
-                });
-            }
+            // 3. Inject system message and close chat
+            const systemMsgRef = doc(collection(firestore, 'chats', booking.id, 'messages'));
+            batch.set(systemMsgRef, {
+                content: '⚠️ تم إلغاء الحجز من قبل المسافر. تم إخلاء المسؤولية.',
+                senderId: 'system',
+                senderName: 'النظام',
+                timestamp: serverTimestamp()
+            });
+            batch.update(chatRef, {
+                isClosed: true,
+                lastMessage: '⚠️ تم إلغاء الحجز',
+                lastMessageTimestamp: serverTimestamp()
+            });
 
+            // 4. Commit all changes
             await batch.commit();
 
             toast({
                 title: 'تم إلغاء الحجز بنجاح',
-                description: 'تمت إعادة المقاعد الشاغرة إلى سوق الحجوزات.'
+                description: 'تم توثيق الإلغاء في الدردشة وإعادة المقاعد للسوق.'
             });
             setIsCancellationDialogOpen(false);
             setItemToCancel(null);
@@ -578,3 +583,5 @@ const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarri
         </Card>
     )
 };
+
+    

@@ -244,27 +244,15 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
             // 2. Fetch all confirmed bookings for this trip
             const bookingsSnapshot = await getDocs(bookingsQuery);
     
-            // 3. Create a notification for each booked user
-            bookingsSnapshot.forEach(bookingDoc => {
-                const booking = bookingDoc.data() as Booking;
-                const notificationRef = doc(collection(firestore, 'users', booking.userId, 'notifications'));
-                batch.set(notificationRef, {
-                    userId: booking.userId,
-                    title: 'تحديث هام بخصوص رحلتك',
-                    message: `قام الناقل بتعديل تفاصيل رحلتك من ${getCityName(trip.origin)} إلى ${getCityName(trip.destination)}. الرجاء مراجعة التفاصيل المحدثة.`,
-                    type: 'trip_update',
-                    isRead: false,
-                    link: `/history`,
-                    createdAt: serverTimestamp(),
-                });
-            });
+            // 3. Create a notification for each booked user (Handled by Cloud Function)
+            // No need to create manual notification here. The Cloud Function will detect the update.
     
             // 4. Commit all changes at once
             await batch.commit();
     
             toast({
                 title: 'تم تحديث الرحلة بنجاح',
-                description: 'تم إعلام جميع المسافرين المؤكدين بالتغييرات الجديدة.',
+                description: 'سيتم إعلام جميع المسافرين المؤكدين بالتغييرات الجديدة.',
             });
             setIsEditDialogOpen(false);
     
@@ -273,7 +261,7 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
             toast({
                 variant: 'destructive',
                 title: 'فشل تحديث الرحلة',
-                description: 'حدث خطأ أثناء حفظ التغييرات وإرسال الإشعارات.',
+                description: 'حدث خطأ أثناء حفظ التغييرات.',
             });
             throw error; // Re-throw to prevent dialog from closing
         }
@@ -333,39 +321,17 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
             batch.set(newTripRef, returnTripData);
         }
 
-        // 4. Fetch confirmed bookings to send notifications
-        const bookingsQuery = query(
-            collection(firestore, 'bookings'),
-            where('tripId', '==', trip.id),
-            where('status', '==', 'Confirmed')
-        );
-
         try {
-            const bookingsSnapshot = await getDocs(bookingsQuery);
-            bookingsSnapshot.forEach(bookingDoc => {
-                const booking = bookingDoc.data() as Booking;
-                const notificationRef = doc(collection(firestore, 'users', booking.userId, 'notifications'));
-                batch.set(notificationRef, {
-                    userId: booking.userId,
-                    title: `اكتملت رحلتك! نرجو تقييم تجربتك.`,
-                    message: `لقد وصلت رحلتك من ${getCityName(trip.origin)} إلى ${getCityName(trip.destination)}. تقييمك يساعدنا على تحسين الخدمة.`,
-                    type: 'rating_request',
-                    isRead: false,
-                    link: `/history`,
-                    createdAt: serverTimestamp(),
-                });
-            });
-            
             // Commit all batched writes
             await batch.commit();
 
             toast({
                 title: 'تم إنهاء الرحلة بنجاح!',
-                description: returnDate ? 'تمت جدولة رحلة العودة وإرسال طلبات التقييم.' : 'تم إرسال طلبات التقييم للمسافرين.',
+                description: returnDate ? 'تمت جدولة رحلة العودة وسيرسل النظام طلبات التقييم.' : 'سيرسل النظام الآن طلبات التقييم للمسافرين.',
             });
 
         } catch (error) {
-            console.error("Failed to complete trip and send notifications:", error);
+            console.error("Failed to complete trip:", error);
             toast({
                 variant: 'destructive',
                 title: 'فشل إنهاء الرحلة',
@@ -385,25 +351,16 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
         
         try {
             const batch = writeBatch(firestore);
-            batch.update(tripRef, { status: newStatus });
+            batch.update(tripRef, { status: newStatus, cancellationReason: newStatus === 'Cancelled' ? 'تم الإلغاء من طرف الناقل' : '' });
             
-            // If cancelling, notify passengers
+            // If cancelling, find all associated bookings and cancel them too.
             if (newStatus === 'Cancelled') {
                  const bookingsQuery = query(collection(firestore, 'bookings'), where('tripId', '==', trip.id));
                  const bookingsSnapshot = await getDocs(bookingsQuery);
                  
                  bookingsSnapshot.forEach(bookingDoc => {
-                    const booking = bookingDoc.data() as Booking;
-                    const notificationRef = doc(collection(firestore, 'users', booking.userId, 'notifications'));
-                    batch.set(notificationRef, {
-                        userId: booking.userId,
-                        title: 'إلغاء رحلة محجوزة',
-                        message: `نعتذر، لقد قام الناقل بإلغاء رحلتك من ${getCityName(trip.origin)} إلى ${getCityName(trip.destination)}.`,
-                        type: 'trip_update',
-                        isRead: false,
-                        link: '/history',
-                        createdAt: serverTimestamp(),
-                    });
+                    // Update each booking to reflect the cancellation.
+                    // The Cloud Function will listen to this change and notify the user.
                     batch.update(bookingDoc.ref, { status: 'Cancelled', cancelledBy: 'carrier' });
                  });
             }
@@ -496,3 +453,5 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
         </>
     );
 }
+
+    
