@@ -359,9 +359,27 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
                  const bookingsSnapshot = await getDocs(bookingsQuery);
                  
                  bookingsSnapshot.forEach(bookingDoc => {
+                    const bookingData = bookingDoc.data() as Booking;
                     // Update each booking to reflect the cancellation.
                     // The Cloud Function will listen to this change and notify the user.
                     batch.update(bookingDoc.ref, { status: 'Cancelled', cancelledBy: 'carrier' });
+
+                    // --- LOGIC INJECTION: Chat Audit & Closure for each booking ---
+                    const chatRef = doc(firestore, 'chats', bookingDoc.id);
+                    const systemMsgRef = doc(collection(firestore, 'chats', bookingDoc.id, 'messages'));
+
+                    batch.set(systemMsgRef, {
+                        content: `⚠️ تم إلغاء الرحلة بالكامل من قبل الناقل. تم إخلاء المسؤولية. يرجى التواصل مع الناقل مباشرة بخصوص أي ترتيبات مالية.`,
+                        senderId: 'system',
+                        senderName: 'النظام',
+                        timestamp: serverTimestamp()
+                    });
+                    batch.update(chatRef, {
+                        isClosed: true,
+                        lastMessage: '⚠️ تم إلغاء الرحلة',
+                        lastMessageTimestamp: serverTimestamp()
+                    });
+                    // --- END OF INJECTION ---
                  });
             }
 
@@ -369,7 +387,7 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
         
             let toastTitle = '';
             if (newStatus === 'In-Transit') toastTitle = 'تم بدء الرحلة بنجاح!';
-            else if (newStatus === 'Cancelled') toastTitle = 'تم إلغاء الرحلة بنجاح.';
+            else if (newStatus === 'Cancelled') toastTitle = 'تم إلغاء الرحلة وإعلام جميع الركاب.';
 
             toast({ title: toastTitle });
         } catch (error) {
@@ -439,7 +457,7 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
                            تأكيد الإلغاء الاضطراري
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            إلغاء الرحلة سيؤدي لإلغاء جميع الحجوزات المرتبطة بها وإرسال إشعارات للمسافرين. هذا الإجراء نهائي ولا يمكن التراجع عنه. هل أنت متأكد؟
+                            إلغاء الرحلة سيؤدي لإلغاء جميع الحجوزات المرتبطة بها، وإعلام المسافرين، وتوثيق الإلغاء في دردشاتهم. هذا الإجراء نهائي ولا يمكن التراجع عنه. هل أنت متأكد؟
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-2 sm:gap-0 pt-4">

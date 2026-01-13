@@ -285,7 +285,10 @@ export default function HistoryPage() {
             
             const bookingRef = doc(firestore, 'bookings', booking.id);
             const tripRef = doc(firestore, 'trips', trip.id);
+            
+            // --- LOGIC INJECTION: Chat Audit & Closure ---
             const chatRef = doc(firestore, 'chats', booking.id);
+            const systemMsgRef = doc(collection(firestore, 'chats', booking.id, 'messages'));
 
             // 1. Update booking
             batch.update(bookingRef, {
@@ -300,7 +303,6 @@ export default function HistoryPage() {
             });
 
             // 3. Inject system message and close chat
-            const systemMsgRef = doc(collection(firestore, 'chats', booking.id, 'messages'));
             batch.set(systemMsgRef, {
                 content: '⚠️ تم إلغاء الحجز من قبل المسافر. تم إخلاء المسؤولية.',
                 senderId: 'system',
@@ -312,6 +314,7 @@ export default function HistoryPage() {
                 lastMessage: '⚠️ تم إلغاء الحجز',
                 lastMessageTimestamp: serverTimestamp()
             });
+            // --- END OF INJECTION ---
 
             // 4. Commit all changes
             await batch.commit();
