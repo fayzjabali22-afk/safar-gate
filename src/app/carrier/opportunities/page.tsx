@@ -89,7 +89,15 @@ export default function CarrierOpportunitiesPage() {
         q = query(q, where('passengers', '<=', userProfile.vehicleCapacity));
     }
     return q;
-  }, [firestore, user, filterBySpecialization, userProfile]);
+  }, [
+    firestore, 
+    user, 
+    filterBySpecialization, 
+    userProfile?.primaryRoute?.origin, 
+    userProfile?.primaryRoute?.destination, 
+    userProfile?.vehicleCapacity, 
+    userProfile?.isDeactivated
+]);
 
   const { data: generalRequests, isLoading: isLoadingGeneral } = useCollection<Trip>(opportunitiesQuery);
   
