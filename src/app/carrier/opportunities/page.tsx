@@ -90,14 +90,14 @@ export default function CarrierOpportunitiesPage() {
     }
     return q;
   }, [
-    firestore, 
-    user, 
-    filterBySpecialization, 
-    userProfile?.primaryRoute?.origin, 
-    userProfile?.primaryRoute?.destination, 
-    userProfile?.vehicleCapacity, 
+    firestore,
+    user,
+    filterBySpecialization,
+    userProfile?.primaryRoute?.origin,
+    userProfile?.primaryRoute?.destination,
+    userProfile?.vehicleCapacity,
     userProfile?.isDeactivated
-]);
+  ]);
 
   const { data: generalRequests, isLoading: isLoadingGeneral } = useCollection<Trip>(opportunitiesQuery);
   

@@ -50,7 +50,7 @@ function TripListItem({ trip, pendingBookings, onEdit, onManagePassengers, onIni
     const { toast } = useToast();
 
     useEffect(() => {
-        setFormattedDate(formatDate(trip.departureDate));
+        setFormattedDate(formatDate(trip.departureDate, 'd MMM, h:mm a'));
     }, [trip.departureDate]);
     
     const isPlanned = trip.status === 'Planned';

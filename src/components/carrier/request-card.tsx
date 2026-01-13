@@ -10,19 +10,6 @@ import { cn } from '@/lib/utils';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 
-
-const safeDateFormat = (dateInput: any): string => {
-  if (!dateInput) return 'غير محدد';
-  try {
-    const dateObj = new Date(dateInput);
-    // Format to show day and month
-    return formatDate(dateObj, 'd MMMM');
-  } catch {
-    return 'تاريخ غير صالح';
-  }
-};
-
-
 interface RequestCardProps {
     tripRequest: Trip;
     onOffer: (trip: Trip) => void;
@@ -57,7 +44,7 @@ export function RequestCard({ tripRequest, onOffer }: RequestCardProps) {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-2">
                     <div className="flex items-center gap-1 font-semibold">
                         <Calendar className="h-3.5 w-3.5" />
-                        <span>{safeDateFormat(tripRequest.departureDate)}</span>
+                        <span>{formatDate(tripRequest.departureDate, 'd MMMM')}</span>
                     </div>
                     <div className="flex items-center gap-1 font-semibold">
                         <Users className="h-3.5 w-3.5" />

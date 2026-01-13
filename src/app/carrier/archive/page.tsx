@@ -11,13 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 
-const safeDateFormat = (dateInput: any): string => {
-  if (!dateInput) return 'غير محدد';
-  try {
-    return formatDate(dateInput, 'd MMMM yyyy');
-  } catch { return 'تاريخ غير صالح'; }
-};
-
 const statusMap: Record<string, { text: string; icon: React.ElementType; className: string }> = {
   'Completed': { text: 'مكتملة', icon: CheckCircle, className: 'bg-green-100 text-green-800 border-green-300' },
   'Cancelled': { text: 'ملغاة', icon: XCircle, className: 'bg-red-100 text-red-800 border-red-300' },
@@ -34,7 +27,7 @@ function ArchivedTripItem({ trip }: { trip: Trip }) {
                         {getCityName(trip.origin)} <ArrowRight className="h-4 w-4 text-muted-foreground" /> {getCityName(trip.destination)}
                     </span>
                     <span className="text-xs text-muted-foreground flex items-center gap-2 mt-1">
-                        <Calendar className="h-3 w-3" /> {safeDateFormat(trip.departureDate)}
+                        <Calendar className="h-3 w-3" /> {formatDate(trip.departureDate, 'd MMMM yyyy')}
                     </span>
                 </div>
                 {statusInfo && (

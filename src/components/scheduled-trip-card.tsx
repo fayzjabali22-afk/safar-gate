@@ -38,18 +38,7 @@ import { cn } from '@/lib/utils';
 import { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { getCityName } from '@/lib/constants';
-
-// Helper to safely format dates and time
-const safeDateTimeFormat = (dateInput: any): string => {
-  if (!dateInput) return 'N/A';
-  try {
-    const dateObj = typeof dateInput.toDate === 'function' ? dateInput.toDate() : new Date(dateInput);
-    return format(dateObj, "d MMM, h:mm a");
-  } catch (error) {
-    console.error("Date formatting error:", error);
-    return 'Invalid Date';
-  }
-};
+import { formatDate } from '@/lib/formatters';
 
 const statusMap: Record<string, { text: string; icon: React.ElementType; color: string }> = {
   'Confirmed': { text: 'مؤكدة', icon: CheckCircle, color: 'text-green-500' },
@@ -128,7 +117,7 @@ export function ScheduledTripCard({
 
   useEffect(() => {
     // This runs only on the client, after hydration
-    setFormattedDate(safeDateTimeFormat(trip.departureDate));
+    setFormattedDate(formatDate(trip.departureDate, "d MMM, h:mm a"));
   }, [trip.departureDate]);
 
 
