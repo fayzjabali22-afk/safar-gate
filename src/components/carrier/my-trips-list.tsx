@@ -388,9 +388,10 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
             batch.update(tripRef, { status: newStatus });
             
             // If cancelling, notify passengers
-            if (newStatus === 'Cancelled' && trip.bookingIds) {
+            if (newStatus === 'Cancelled') {
                  const bookingsQuery = query(collection(firestore, 'bookings'), where('tripId', '==', trip.id));
                  const bookingsSnapshot = await getDocs(bookingsQuery);
+                 
                  bookingsSnapshot.forEach(bookingDoc => {
                     const booking = bookingDoc.data() as Booking;
                     const notificationRef = doc(collection(firestore, 'users', booking.userId, 'notifications'));
