@@ -7,17 +7,9 @@ import { Calendar, Users, Handshake, Info, ArrowRight, CircleDollarSign, UserChe
 import { Badge } from '@/components/ui/badge';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { getCityName } from '@/lib/constants';
+import { formatDate } from '@/lib/formatters';
 
-
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-    amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-    cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-    dubai: 'دبي', kuwait: 'الكويت'
-};
-
-const getCityName = (key: string) => cities[key] || key;
 
 const safeDateFormat = (dateInput: any): string => {
   if (!dateInput) return 'غير محدد';

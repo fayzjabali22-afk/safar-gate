@@ -13,15 +13,8 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Badge } from '../ui/badge';
+import { getCityName } from '@/lib/constants';
 
-
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-    amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-    cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-};
-const getCityName = (key: string) => cities[key] || key;
 
 function UserInfo({ userId }: { userId: string }) {
     const firestore = useFirestore();

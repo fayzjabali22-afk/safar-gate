@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useUser } from '@/firebase';
@@ -9,15 +8,8 @@ import { ArrowRight, Calendar, CircleDollarSign, CheckCircle, XCircle, Ship, Use
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-    amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-    cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-};
-
-const getCityName = (key: string) => cities[key] || key;
+import { getCityName } from '@/lib/constants';
+import { formatDate } from '@/lib/formatters';
 
 const safeDateFormat = (dateInput: any): string => {
   if (!dateInput) return 'غير محدد';

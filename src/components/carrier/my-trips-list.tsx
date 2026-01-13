@@ -33,24 +33,9 @@ import { BookingActionCard } from './booking-action-card';
 import { Separator } from '../ui/separator';
 import { TripCompletionDialog } from './trip-completion-dialog';
 import { TransferRequestDialog } from './transfer-request-dialog';
+import { getCityName } from '@/lib/constants';
+import { formatDate } from '@/lib/formatters';
 
-
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-    amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-    cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-};
-
-const getCityName = (key: string) => cities[key] || key;
-
-const safeDateFormat = (dateInput: any): string => {
-  if (!dateInput) return 'غير محدد';
-  try {
-    const dateObj = new Date(dateInput);
-    return dateObj.toLocaleDateString('ar-SA', { month: 'long', day: 'numeric', year: 'numeric' });
-  } catch { return 'تاريخ غير صالح'; }
-};
 
 const statusMap: Record<string, { text: string; icon: React.ElementType; className: string }> = {
   'Planned': { text: 'مجدولة', icon: Clock, className: 'bg-blue-100 text-blue-800' },
@@ -65,7 +50,7 @@ function TripListItem({ trip, pendingBookings, onEdit, onManagePassengers, onIni
     const { toast } = useToast();
 
     useEffect(() => {
-        setFormattedDate(safeDateFormat(trip.departureDate));
+        setFormattedDate(formatDate(trip.departureDate));
     }, [trip.departureDate]);
     
     const isPlanned = trip.status === 'Planned';

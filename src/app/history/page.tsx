@@ -20,12 +20,8 @@ import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
 import { ChatDialog } from '@/components/chat/chat-dialog';
 import { BookingPaymentDialog } from '@/components/booking/booking-payment-dialog';
-
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام', cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة', baghdad: 'بغداد'
-};
-const getCityName = (key: string) => cities[key] || key;
+import { getCityName } from '@/lib/constants';
+import { formatDate } from '@/lib/formatters';
 
 const PendingPaymentCard = ({ booking, trip, onClick }: { booking: Booking, trip?: Trip | null, onClick: () => void }) => (
     <Card className="border-orange-500 border-2 bg-orange-500/5 cursor-pointer hover:bg-orange-500/10" onClick={onClick}>
@@ -516,8 +512,8 @@ const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarri
                  <div className="p-3 bg-background rounded-lg border border-primary/50 space-y-2">
                     <p className="font-bold text-xs flex items-center gap-1"><MapPin className="h-4 w-4 text-primary"/> نقطة وتوقيت الانطلاق</p>
                     <div className="text-xs">
-                         <div className="flex justify-between"><span>التاريخ:</span> <span className="font-bold">{format(new Date(trip.departureDate), 'd MMM yyyy', { locale: arSA })}</span></div>
-                         <div className="flex justify-between"><span>الوقت:</span> <span className="font-bold">{format(new Date(trip.departureDate), 'h:mm a', { locale: arSA })}</span></div>
+                         <div className="flex justify-between"><span>التاريخ:</span> <span className="font-bold">{formatDate(trip.departureDate, 'd MMM yyyy')}</span></div>
+                         <div className="flex justify-between"><span>الوقت:</span> <span className="font-bold">{formatDate(trip.departureDate, 'h:mm a')}</span></div>
                          <div className="flex justify-between mt-1 pt-1 border-t border-primary/20"><span>المكان:</span> <span className="font-bold">{trip.meetingPoint}</span></div>
                     </div>
                     {trip.meetingPointLink && (
@@ -550,7 +546,7 @@ const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarri
                  <div className="p-3 bg-background rounded-lg border border-primary/50 space-y-2">
                     <p className="font-bold text-xs flex items-center gap-1"><CreditCard className="h-4 w-4 text-primary"/> التفاصيل المالية</p>
                     <div className="space-y-1 text-xs">
-                        <div className="flex justify-between"><span>تاريخ الدفع:</span> <span className="font-bold">{booking.updatedAt ? format(new Date((booking.updatedAt as any).seconds * 1000), 'd MMM yyyy', { locale: arSA }) : 'N/A'}</span></div>
+                        <div className="flex justify-between"><span>تاريخ الدفع:</span> <span className="font-bold">{booking.updatedAt ? formatDate(new Date((booking.updatedAt as any).seconds * 1000), 'd MMM yyyy') : 'N/A'}</span></div>
                         <div className="flex justify-between"><span>السعر الإجمالي:</span> <span className="font-bold">{booking.totalPrice.toFixed(2)} {booking.currency}</span></div>
                         <div className="flex justify-between"><span>العربون المدفوع:</span> <span className="font-bold text-green-500">{depositAmount.toFixed(2)} {booking.currency}</span></div>
                         <div className="flex justify-between border-t border-primary/20 mt-1 pt-1"><span>المبلغ المتبقي:</span> <span className="font-bold">{remainingAmount.toFixed(2)} {booking.currency}</span></div>

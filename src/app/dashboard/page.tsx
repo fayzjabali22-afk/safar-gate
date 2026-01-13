@@ -37,6 +37,7 @@ import { Badge } from '@/components/ui/badge';
 import { BookingDialog } from '@/components/booking-dialog';
 import { RequestDialog } from '@/components/requests/request-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CITIES, getCityName } from '@/lib/constants';
 
 // --- DATA (Keep existing) ---
 const countries: { [key: string]: { name: string; cities: string[] } } = {
@@ -45,13 +46,7 @@ const countries: { [key: string]: { name: string; cities: string[] } } = {
   ksa: { name: 'السعودية', cities: ['riyadh', 'jeddah', 'dammam'] },
   egypt: { name: 'مصر', cities: ['cairo', 'alexandria', 'giza'] },
 };
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-    amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-    cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-    dubai: 'دبي', kuwait: 'الكويت'
-};
+
 type GroupedTrips = { [date: string]: Trip[] };
 type TripDisplayResult = {
   filtered: GroupedTrips;
@@ -220,11 +215,11 @@ export default function DashboardPage() {
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Select onValueChange={setSearchOriginCountry} value={searchOriginCountry}><SelectTrigger><SelectValue placeholder="من (دولة)" /></SelectTrigger><SelectContent>{Object.entries(countries).map(([k,v])=><SelectItem key={k} value={k}>{v.name}</SelectItem>)}</SelectContent></Select>
-                        <Select onValueChange={setSearchOriginCity} value={searchOriginCity} disabled={!searchOriginCountry}><SelectTrigger><SelectValue placeholder="من (مدينة)" /></SelectTrigger><SelectContent>{searchOriginCountry&&countries[searchOriginCountry]?.cities.map(c=><SelectItem key={c} value={c}>{cities[c]}</SelectItem>)}</SelectContent></Select>
+                        <Select onValueChange={setSearchOriginCity} value={searchOriginCity} disabled={!searchOriginCountry}><SelectTrigger><SelectValue placeholder="من (مدينة)" /></SelectTrigger><SelectContent>{searchOriginCountry&&countries[searchOriginCountry]?.cities.map(c=><SelectItem key={c} value={c}>{getCityName(c)}</SelectItem>)}</SelectContent></Select>
                     </div>
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Select onValueChange={setSearchDestinationCountry} value={searchDestinationCountry}><SelectTrigger><SelectValue placeholder="إلى (دولة)" /></SelectTrigger><SelectContent>{Object.entries(countries).filter(([k])=>k!==searchOriginCountry).map(([k,v])=><SelectItem key={k} value={k}>{v.name}</SelectItem>)}</SelectContent></Select>
-                        <Select onValueChange={setSearchDestinationCity} value={searchDestinationCity} disabled={!searchDestinationCountry}><SelectTrigger><SelectValue placeholder="إلى (مدينة)" /></SelectTrigger><SelectContent>{searchDestinationCountry&&countries[searchDestinationCountry]?.cities.map(c=><SelectItem key={c} value={c}>{cities[c]}</SelectItem>)}</SelectContent></Select>
+                        <Select onValueChange={setSearchDestinationCity} value={searchDestinationCity} disabled={!searchDestinationCountry}><SelectTrigger><SelectValue placeholder="إلى (مدينة)" /></SelectTrigger><SelectContent>{searchDestinationCountry&&countries[searchDestinationCountry]?.cities.map(c=><SelectItem key={c} value={c}>{getCityName(c)}</SelectItem>)}</SelectContent></Select>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Popover><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!date&&"text-muted-foreground")}><CalendarIcon className="ml-2 h-4 w-4"/>{date?format(date,"PPP"):"تاريخ السفر"}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={date} onSelect={setDate}/></PopoverContent></Popover>

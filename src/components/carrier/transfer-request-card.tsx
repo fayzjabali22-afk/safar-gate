@@ -8,14 +8,7 @@ import { doc } from 'firebase/firestore';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Skeleton } from '../ui/skeleton';
 import { useState } from 'react';
-
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-    amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-    cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-};
-const getCityName = (key: string) => cities[key] || key;
+import { getCityName } from '@/lib/constants';
 
 function FromCarrierInfo({ carrierId }: { carrierId: string }) {
     const firestore = useFirestore();

@@ -37,6 +37,7 @@ import { format, isFuture } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
+import { getCityName } from '@/lib/constants';
 
 // Helper to safely format dates and time
 const safeDateTimeFormat = (dateInput: any): string => {
@@ -48,20 +49,6 @@ const safeDateTimeFormat = (dateInput: any): string => {
     console.error("Date formatting error:", error);
     return 'Invalid Date';
   }
-};
-
-const cities: { [key: string]: string } = {
-  damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-  amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-  riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-  cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-  dubai: 'دبي', kuwait: 'الكويت'
-};
-
-const getCityName = (key: string) => {
-    if (!key) return 'Unknown';
-    const lowerKey = key.toLowerCase();
-    return cities[lowerKey] || key; // Return mapped name or original if not found
 };
 
 const statusMap: Record<string, { text: string; icon: React.ElementType; color: string }> = {

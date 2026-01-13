@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -36,7 +36,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { collection, serverTimestamp } from 'firebase/firestore';
-import { Loader2, CalendarIcon, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, ListChecks, MapPin, Wallet } from 'lucide-react';
+import { Loader2, CalendarIcon, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, ListChecks, MapPin, Wallet, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
@@ -48,6 +48,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Textarea } from '@/components/ui/textarea';
+import { getCityName } from '@/lib/constants';
 
 
 const countries: { [key: string]: { name: string; cities: string[] } } = {
@@ -55,13 +56,6 @@ const countries: { [key: string]: { name: string; cities: string[] } } = {
   jordan: { name: 'الأردن', cities: ['amman', 'irbid', 'zarqa'] },
   ksa: { name: 'السعودية', cities: ['riyadh', 'jeddah', 'dammam'] },
   egypt: { name: 'مصر', cities: ['cairo', 'alexandria', 'giza'] },
-};
-
-const cities: { [key:string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-    amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-    cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
 };
 
 const addTripSchema = z.object({
@@ -75,7 +69,7 @@ const addTripSchema = z.object({
   currency: z.string().min(1, "العملة مطلوبة").max(10, "رمز العملة طويل جداً"),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
   depositPercentage: z.coerce.number().min(0, "الحد الأدنى 0%").max(25, "نسبة العربون لا يمكن أن تتجاوز 25% حسب قوانين المنصة"),
-  durationHours: z.coerce.number().positive('مدة الرحلة المتوقعة بالساعات إلزامية لتفعيل نظام التقييم.'),
+  durationHours: z.coerce.number().positive('مدة الرحلة التقريبية بالساعات إلزامية لتفعيل نظام التقييم.'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
 });
 
@@ -112,6 +106,52 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       currency: 'د.أ',
     }
   });
+  
+  // SOVEREIGN FIX: This useEffect hook is now properly isolated.
+  // It only depends on `isOpen` and `profile`, ensuring it runs just once
+  // when the dialog opens with the profile data, preventing data conflicts.
+  useEffect(() => {
+    if (isOpen && profile) {
+      const defaultValues: Partial<AddTripFormValues> = {};
+      
+      // Reset form fields with profile defaults
+      if (profile.primaryRoute?.origin) {
+        setOriginCountry(profile.primaryRoute.origin);
+        // Do not set form value directly, let user select city
+      }
+      if (profile.primaryRoute?.destination) {
+        setDestinationCountry(profile.primaryRoute.destination);
+         // Do not set form value directly, let user select city
+      }
+      
+      defaultValues.availableSeats = profile.vehicleCapacity || 4;
+      
+      const defaultConditions = [];
+      if (profile.bagsPerSeat) defaultConditions.push(`حقيبة ${profile.bagsPerSeat} لكل راكب.`);
+      if (profile.numberOfStops !== undefined) {
+        if (profile.numberOfStops === 0) defaultConditions.push('الرحلة مباشرة بدون توقف.');
+        else defaultConditions.push(`تتضمن الرحلة ${profile.numberOfStops} محطة توقف.`);
+      }
+      if (defaultConditions.length > 0) {
+        defaultValues.conditions = defaultConditions.join('\n');
+      }
+
+      // Reset the form with the new defaults
+      form.reset({
+        // Hard reset all fields to start fresh
+        origin: '',
+        destination: '',
+        price: undefined,
+        durationHours: undefined,
+        departureTime: '',
+        meetingPoint: '',
+        meetingPointLink: '',
+        // Apply defaults from profile
+        ...defaultValues,
+      });
+    }
+  }, [isOpen, profile, form]); // Correctly depends only on `isOpen` and `profile`
+
 
   const conditionsValue = form.watch('conditions');
   const priceValue = form.watch('price');
@@ -148,6 +188,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         vehicleImageUrls: profile.vehicleImageUrls || [],
         vehicleCategory: profile.vehicleCapacity && profile.vehicleCapacity > 7 ? 'bus' : 'small',
         status: 'Planned',
+        bagsPerSeat: profile.bagsPerSeat,
+        numberOfStops: profile.numberOfStops,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
@@ -189,11 +231,16 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             
+            <div className='p-2 bg-blue-950/50 border border-blue-800 rounded-lg text-blue-300 text-xs flex items-center gap-2'>
+              <Info className='h-4 w-4'/>
+              <span>يتم تعبئة بعض الحقول تلقائياً من "الشروط الدائمة" الخاصة بك.</span>
+            </div>
+            
             <Card className="bg-muted/30 border-accent/20">
               <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className='space-y-2'>
                       <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
-                       <Select onValueChange={setOriginCountry}>
+                       <Select onValueChange={setOriginCountry} value={originCountry}>
                           <SelectTrigger className="bg-background"><SelectValue placeholder="اختر دولة الانطلاق" /></SelectTrigger>
                           <SelectContent>
                             {Object.entries(countries).map(([key, {name}]) => (
@@ -208,7 +255,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                                       <SelectTrigger className="bg-background"><SelectValue placeholder="اختر مدينة الانطلاق" /></SelectTrigger>
                                       <SelectContent>
                                       {originCountry && countries[originCountry as keyof typeof countries]?.cities.map(cityKey => (
-                                          <SelectItem key={cityKey} value={cityKey}>{cities[cityKey]}</SelectItem>
+                                          <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey)}</SelectItem>
                                       ))}
                                       </SelectContent>
                                   </Select>
@@ -219,7 +266,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                   </div>
                    <div className='space-y-2'>
                       <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
-                      <Select onValueChange={setDestinationCountry}>
+                      <Select onValueChange={setDestinationCountry} value={destinationCountry}>
                           <SelectTrigger className="bg-background"><SelectValue placeholder="اختر دولة الوصول" /></SelectTrigger>
                           <SelectContent>
                           {Object.entries(countries).filter(([key]) => key !== originCountry).map(([key, {name}]) => (
@@ -234,7 +281,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                                       <SelectTrigger className="bg-background"><SelectValue placeholder="اختر مدينة الوصول" /></SelectTrigger>
                                       <SelectContent>
                                       {destinationCountry && countries[destinationCountry as keyof typeof countries]?.cities.map(cityKey => (
-                                          <SelectItem key={cityKey} value={cityKey}>{cities[cityKey]}</SelectItem>
+                                          <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey)}</SelectItem>
                                       ))}
                                       </SelectContent>
                                   </Select>
@@ -269,7 +316,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                                 </FormControl>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar mode="single" selected={field.value} onSelect={field.onChange}  />
+                                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} />
                                 </PopoverContent>
                             </Popover>
                             <FormMessage />
