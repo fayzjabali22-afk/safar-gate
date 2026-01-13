@@ -188,6 +188,7 @@ export type Message = {
   senderName: string;
   content: string;
   timestamp: any;
+  type?: 'system' | 'user';
 };
 
 export type TransferRequest = {

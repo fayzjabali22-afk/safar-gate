@@ -353,33 +353,36 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
             const batch = writeBatch(firestore);
             batch.update(tripRef, { status: newStatus, cancellationReason: newStatus === 'Cancelled' ? 'تم الإلغاء من طرف الناقل' : '' });
             
-            // If cancelling, find all associated bookings and cancel them too.
             if (newStatus === 'Cancelled') {
                  const bookingsQuery = query(collection(firestore, 'bookings'), where('tripId', '==', trip.id));
                  const bookingsSnapshot = await getDocs(bookingsQuery);
                  
                  bookingsSnapshot.forEach(bookingDoc => {
                     const bookingData = bookingDoc.data() as Booking;
-                    // Update each booking to reflect the cancellation.
-                    // The Cloud Function will listen to this change and notify the user.
                     batch.update(bookingDoc.ref, { status: 'Cancelled', cancelledBy: 'carrier' });
 
-                    // --- LOGIC INJECTION: Chat Audit & Closure for each booking ---
+                    // [ORD-006] Chat Audit & Closure Injection
+                    // -------------------------------------------------------
+                    // نفترض أن معرف الدردشة الخاصة هو نفسه معرف الحجز
                     const chatRef = doc(firestore, 'chats', bookingDoc.id);
+                    // إنشاء مرجع لرسالة جديدة داخل الدردشة
                     const systemMsgRef = doc(collection(firestore, 'chats', bookingDoc.id, 'messages'));
 
+                    // 1. حقن رسالة النظام (الدليل القانوني)
                     batch.set(systemMsgRef, {
-                        content: `⚠️ تم إلغاء الرحلة بالكامل من قبل الناقل. تم إخلاء المسؤولية. يرجى التواصل مع الناقل مباشرة بخصوص أي ترتيبات مالية.`,
+                        content: '⚠️ تنبيه: تم إلغاء الرحلة من قبل الناقل. تخلي المنصة مسؤوليتها.',
                         senderId: 'system',
                         senderName: 'النظام',
-                        timestamp: serverTimestamp()
+                        timestamp: serverTimestamp(),
                     });
+
+                    // 2. إغلاق الدردشة نهائياً (منع التراشق)
                     batch.update(chatRef, {
                         isClosed: true,
-                        lastMessage: '⚠️ تم إلغاء الرحلة',
+                        lastMessage: '⚠️ تم إلغاء الرحلة (مغلق)',
                         lastMessageTimestamp: serverTimestamp()
                     });
-                    // --- END OF INJECTION ---
+                    // -------------------------------------------------------
                  });
             }
 
@@ -471,5 +474,3 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
         </>
     );
 }
-
-    
