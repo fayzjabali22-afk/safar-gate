@@ -16,10 +16,7 @@ const safeDateFormat = (dateInput: any): string => {
   try {
     const dateObj = new Date(dateInput);
     // Format to show day and month
-    return dateObj.toLocaleDateString('ar-SA', {
-      month: 'long',
-      day: 'numeric',
-    });
+    return formatDate(dateObj, 'd MMMM');
   } catch {
     return 'تاريخ غير صالح';
   }

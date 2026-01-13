@@ -11,21 +11,13 @@ import { collection, query, where, serverTimestamp } from 'firebase/firestore';
 import { Input } from '../ui/input';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Skeleton } from '../ui/skeleton';
+import { getCityName } from '@/lib/constants';
 
 interface TransferRequestDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   trip: Trip | null;
 }
-
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص',
-    amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام',
-    cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-};
-const getCityName = (key: string) => cities[key] || key;
-
 
 function CarrierListItem({ carrier, onSelect, isSelected }: { carrier: UserProfile, onSelect: (carrier: UserProfile) => void, isSelected: boolean }) {
     return (

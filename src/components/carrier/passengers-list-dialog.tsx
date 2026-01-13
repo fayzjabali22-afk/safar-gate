@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback } from '../ui/avatar';
 import { useCollection, useDoc, useFirestore } from '@/firebase';
 import { collection, doc, query, where } from 'firebase/firestore';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { getCityName } from '@/lib/constants';
 
 interface PassengersListDialogProps {
     isOpen: boolean;
@@ -46,7 +47,7 @@ export function PassengersListDialog({ isOpen, onOpenChange, trip }: PassengersL
             printWindow.document.write('<style>body{direction: rtl; font-family: sans-serif;} table {width: 100%; border-collapse: collapse;} th, td {border: 1px solid #ddd; padding: 8px; text-align: right;} th {background-color: #f2f2f2;}</style>');
             printWindow.document.write('</head><body>');
             printWindow.document.write(`<h1>كشف المسافرين (المانيفست)</h1>`);
-            printWindow.document.write(`<p><strong>الرحلة:</strong> ${trip?.origin} إلى ${trip?.destination}</p>`);
+            printWindow.document.write(`<p><strong>الرحلة:</strong> ${getCityName(trip?.origin || '')} إلى ${getCityName(trip?.destination || '')}</p>`);
             printWindow.document.write(`<p><strong>تاريخ الرحلة:</strong> ${trip?.departureDate ? new Date(trip.departureDate).toLocaleDateString('ar-SA') : ''}</p>`);
             printWindow.document.write('<table>');
             printWindow.document.write('<thead><tr><th>#</th><th>الاسم الكامل</th><th>الجنسية</th><th>رقم الوثيقة</th></tr></thead>');
@@ -67,7 +68,7 @@ export function PassengersListDialog({ isOpen, onOpenChange, trip }: PassengersL
                 <DialogHeader>
                     <DialogTitle>كشف ركاب الرحلة (المانيفست)</DialogTitle>
                     <DialogDescription>
-                        قائمة الركاب المؤكدين للرحلة من {trip?.origin} إلى {trip?.destination}.
+                        قائمة الركاب المؤكدين للرحلة من {getCityName(trip?.origin || '')} إلى {getCityName(trip?.destination || '')}.
                         <br/>
                         <span className="font-bold">إجمالي الركاب: {totalPassengers}</span>
                     </DialogDescription>

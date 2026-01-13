@@ -14,8 +14,7 @@ import { formatDate } from '@/lib/formatters';
 const safeDateFormat = (dateInput: any): string => {
   if (!dateInput) return 'غير محدد';
   try {
-    const dateObj = new Date(dateInput);
-    return dateObj.toLocaleDateString('ar-SA', { month: 'long', day: 'numeric', year: 'numeric' });
+    return formatDate(dateInput, 'd MMMM yyyy');
   } catch { return 'تاريخ غير صالح'; }
 };
 
