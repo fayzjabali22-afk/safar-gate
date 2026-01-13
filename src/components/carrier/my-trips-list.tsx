@@ -228,8 +228,7 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
         if (!firestore) return;
     
         const tripRef = doc(firestore, 'trips', trip.id);
-        const bookingsQuery = query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', '==', 'Confirmed'));
-    
+        
         try {
             const batch = writeBatch(firestore);
     
@@ -241,13 +240,9 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
                 updatedAt: serverTimestamp()
             });
     
-            // 2. Fetch all confirmed bookings for this trip
-            const bookingsSnapshot = await getDocs(bookingsQuery);
+            // The Cloud Function 'onTripUpdate' will handle sending notifications.
+            // No need to manually create notifications on the client.
     
-            // 3. Create a notification for each booked user (Handled by Cloud Function)
-            // No need to create manual notification here. The Cloud Function will detect the update.
-    
-            // 4. Commit all changes at once
             await batch.commit();
     
             toast({
@@ -257,7 +252,7 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
             setIsEditDialogOpen(false);
     
         } catch (error) {
-            console.error("Failed to update trip and notify users:", error);
+            console.error("Failed to update trip:", error);
             toast({
                 variant: 'destructive',
                 title: 'فشل تحديث الرحلة',
@@ -363,20 +358,14 @@ export function MyTripsList({ trips, pendingBookingsMap }: MyTripsListProps) {
 
                     // [ORD-006] Chat Audit & Closure Injection
                     // -------------------------------------------------------
-                    // نفترض أن معرف الدردشة الخاصة هو نفسه معرف الحجز
                     const chatRef = doc(firestore, 'chats', bookingDoc.id);
-                    // إنشاء مرجع لرسالة جديدة داخل الدردشة
                     const systemMsgRef = doc(collection(firestore, 'chats', bookingDoc.id, 'messages'));
-
-                    // 1. حقن رسالة النظام (الدليل القانوني)
                     batch.set(systemMsgRef, {
                         content: '⚠️ تنبيه: تم إلغاء الرحلة من قبل الناقل. تخلي المنصة مسؤوليتها.',
                         senderId: 'system',
                         senderName: 'النظام',
-                        timestamp: serverTimestamp(),
+                        timestamp: serverTimestamp()
                     });
-
-                    // 2. إغلاق الدردشة نهائياً (منع التراشق)
                     batch.update(chatRef, {
                         isClosed: true,
                         lastMessage: '⚠️ تم إلغاء الرحلة (مغلق)',
