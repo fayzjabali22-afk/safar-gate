@@ -138,7 +138,7 @@ export default function DashboardPage() {
     let filteredTrips = [...baseTrips];
     if (searchOriginCity) filteredTrips = filteredTrips.filter(trip => trip.origin === searchOriginCity);
     if (searchDestinationCity) filteredTrips = filteredTrips.filter(trip => trip.destination === searchDestinationCity);
-    if (searchSeats > 0) filteredTrips = filteredTrips.filter(trip => (t.availableSeats || 0) >= searchSeats);
+    if (searchSeats > 0) filteredTrips = filteredTrips.filter(trip => (trip.availableSeats || 0) >= searchSeats);
     if (date) filteredTrips = filteredTrips.filter(trip => new Date(trip.departureDate).toDateString() === date.toDateString());
     const groupedFiltered = groupTrips(filteredTrips);
     const hasFilteredResults = filteredTrips.length > 0;
