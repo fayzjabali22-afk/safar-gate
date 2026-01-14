@@ -300,3 +300,4 @@ export default function DashboardPage() {
       <RequestDialog isOpen={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen} searchParams={{origin:searchOriginCity, destination:searchDestinationCity, departureDate:date, passengers:searchSeats, requestType:searchMode==='specific-carrier'&&selectedCarrier?'Direct':'General', targetCarrierId:selectedCarrier?.id}} onSuccess={handleRequestSent}/>
     </AppLayout>
   );
+}
