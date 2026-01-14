@@ -83,7 +83,16 @@ service cloud.firestore {
 
     // --- Bookings Collection ---
     match /bookings/{bookingId} {
-        allow read: if isAdmin() || isOwner(resource.data.userId) || isOwner(resource.data.carrierId);
+        allow get: if isAdmin() || isOwner(resource.data.userId) || isOwner(resource.data.carrierId);
+        
+        // SOVEREIGN SECURITY PATCH (AIAR-001-FIX & ORD-12-FIX)
+        // Admin can list all bookings.
+        // User can list their OWN bookings.
+        // Carrier can list bookings they are assigned to.
+        allow list: if isAdmin() || 
+                     (request.query.limit <= 10 && request.auth.uid == request.query.filters[0].value) ||
+                     (request.query.limit <= 20 && request.auth.uid == request.query.filters[0].value);
+                     
         allow create: if isOwner(request.resource.data.userId);
         allow update: if isAdmin() || isOwner(resource.data.userId) || isOwner(resource.data.carrierId);
         allow delete: if isAdmin();
