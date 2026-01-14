@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { LogOut, Settings, Menu, Bell, Trash2, ShieldAlert, Lock, AlertTriangle, MessageSquare, ArrowRightLeft, Loader2, User, Shield, CircleUser } from 'lucide-react';
+import { LogOut, Settings, Menu, Bell, Trash2, ShieldAlert, Lock, AlertTriangle, MessageSquare, ArrowRightLeft, Loader2, User, Shield, CircleUser, LayoutDashboard, History } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,15 +47,15 @@ import { Logo } from './logo';
 const menuItems = [
   {
     href: '/dashboard',
-    label: 'لوحة التحكم',
+    label: 'سوق الرحلات',
     auth: false,
-    icon: null,
+    icon: LayoutDashboard,
   },
   {
     href: '/history',
     label: 'إدارة الحجز',
-    auth: false,
-    icon: null,
+    auth: true,
+    icon: History,
   },
   {
     href: '/chats',
@@ -71,9 +71,6 @@ const menuItems = [
   }
 ];
 
-const mobileMenuItems = [
-  ...menuItems,
-];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -243,7 +240,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                           <div className="mb-4 flex items-center justify-center">
                             <Logo/>
                           </div>
-                          {mobileMenuItems.map((item) => {
+                          {menuItems.map((item) => {
                             const isLinkActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
                             return (
                               <Link
@@ -330,10 +327,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
         {isMounted && !isCarrierPath && <nav className="sticky top-16 z-40 hidden h-12 items-center justify-center gap-8 border-b bg-card px-6 text-muted-foreground shadow-sm md:flex">
           {menuItems.map((item) => {
+            const isLinkActive = item.href === '/dashboard' ? pathname === item.href : pathname.startsWith(item.href);
             const isDisabled = item.auth && !user;
             const linkClass = cn(
               "text-sm font-bold transition-colors hover:text-primary flex items-center gap-2",
-              pathname.startsWith(item.href) && !isDisabled && "text-primary underline decoration-2 underline-offset-4",
+              isLinkActive && !isDisabled && "text-primary",
               isDisabled && "cursor-not-allowed text-muted-foreground"
             );
 
@@ -393,5 +391,3 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </TooltipProvider>
   );
 }
-
-    

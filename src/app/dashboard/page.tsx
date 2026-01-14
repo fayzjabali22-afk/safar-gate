@@ -138,7 +138,7 @@ export default function DashboardPage() {
     let filteredTrips = [...baseTrips];
     if (searchOriginCity) filteredTrips = filteredTrips.filter(trip => trip.origin === searchOriginCity);
     if (searchDestinationCity) filteredTrips = filteredTrips.filter(trip => trip.destination === searchDestinationCity);
-    if (searchSeats > 0) filteredTrips = filteredTrips.filter(trip => (trip.availableSeats || 0) >= searchSeats);
+    if (searchSeats > 0) filteredTrips = filteredTrips.filter(trip => (t.availableSeats || 0) >= searchSeats);
     if (date) filteredTrips = filteredTrips.filter(trip => new Date(trip.departureDate).toDateString() === date.toDateString());
     const groupedFiltered = groupTrips(filteredTrips);
     const hasFilteredResults = filteredTrips.length > 0;
@@ -178,18 +178,7 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="pb-24 relative min-h-screen bg-background">
-        {/* 1. الرأس الثابت (Sticky Header) - هوية التطبيق */}
-        <div className="sticky top-[64px] md:top-auto z-20 bg-background/95 backdrop-blur-md border-b px-4 py-3 flex justify-between items-center shadow-sm supports-[backdrop-filter]:bg-background/60">
-            <div>
-              <h1 className="text-lg font-bold text-primary">سوق الرحلات</h1>
-              <p className="text-[10px] text-muted-foreground">ابحث عن رحلتك القادمة أو اطلبها مباشرة</p>
-            </div>
-            <Button variant="ghost" size="sm" className="flex items-center gap-1 text-xs" onClick={() => router.push('/history')}>
-              <History className="w-4 h-4" />
-              <span>حجوزاتي</span>
-            </Button>
-        </div>
-
+        
         {/* 2. كبسولة البحث الذكي (Accordion) */}
         <div className="p-4">
           <Accordion type="single" collapsible className="w-full bg-card rounded-lg border shadow-sm" defaultValue={!tripDisplayResult.hasFilteredResults ? 'search-filter' : undefined}>
