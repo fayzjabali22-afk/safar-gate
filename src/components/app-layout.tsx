@@ -325,7 +325,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {isMounted && !isCarrierPath && <nav className="sticky top-16 z-40 hidden h-12 items-center justify-center gap-8 border-b bg-card px-6 text-muted-foreground shadow-sm md:flex">
+        {isMounted && !isCarrierPath && pathname !== '/dashboard' && <nav className="sticky top-16 z-40 hidden h-12 items-center justify-center gap-8 border-b bg-card px-6 text-muted-foreground shadow-sm md:flex">
           {menuItems.map((item) => {
             const isLinkActive = item.href === '/dashboard' ? pathname === item.href : pathname.startsWith(item.href);
             const isDisabled = item.auth && !user;
