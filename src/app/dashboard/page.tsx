@@ -177,35 +177,57 @@ export default function DashboardPage() {
   // --- RENDER LOGIC (THE NEW SKIN) ---
   return (
     <AppLayout>
-      <div className="pb-24">
-        {/* 1. New Header */}
-        <div className="sticky top-[64px] md:top-auto z-20 bg-background/80 backdrop-blur-md border-b px-4 py-3 flex justify-between items-center shadow-sm">
+      <div className="pb-24 relative min-h-screen bg-background">
+        {/* 1. الرأس الثابت (Sticky Header) - هوية التطبيق */}
+        <div className="sticky top-[64px] md:top-auto z-20 bg-background/95 backdrop-blur-md border-b px-4 py-3 flex justify-between items-center shadow-sm supports-[backdrop-filter]:bg-background/60">
             <div>
               <h1 className="text-lg font-bold text-primary">سوق الرحلات</h1>
-              <p className="text-xs text-muted-foreground">ابحث عن رحلتك القادمة أو اطلبها مباشرة</p>
+              <p className="text-[10px] text-muted-foreground">ابحث عن رحلتك القادمة أو اطلبها مباشرة</p>
             </div>
-            <Button variant="ghost" size="sm" className="flex items-center gap-1" onClick={() => router.push('/history')}>
+            <Button variant="ghost" size="sm" className="flex items-center gap-1 text-xs" onClick={() => router.push('/history')}>
               <History className="w-4 h-4" />
               <span>حجوزاتي</span>
             </Button>
         </div>
 
-        {/* 2. Collapsible Search Form */}
+        {/* 2. كبسولة البحث الذكي (Accordion) */}
         <div className="p-4">
-          <Accordion type="single" collapsible className="w-full bg-card rounded-lg border shadow-sm" defaultValue='item-1'>
-            <AccordionItem value="item-1" className="border-none">
-              <AccordionTrigger className="p-4 hover:no-underline font-semibold">
+          <Accordion type="single" collapsible className="w-full bg-card rounded-lg border shadow-sm" defaultValue={!tripDisplayResult.hasFilteredResults ? 'search-filter' : undefined}>
+            <AccordionItem value="search-filter" className="border-none">
+              <AccordionTrigger className="p-4 hover:no-underline font-semibold text-sm">
                 <div className="flex items-center gap-2">
-                  <Filter className="w-5 h-5 text-primary"/>
-                  <span>فلترة البحث</span>
+                  <Filter className="w-4 h-4 text-primary"/>
+                  <span>فلترة البحث وتحديد الوجهة</span>
                 </div>
+                {/* عرض ملخص البحث إن وجد */}
+                {(searchOriginCity || searchDestinationCity) && (
+                    <Badge variant="secondary" className="mr-auto text-[10px] font-normal">
+                        {searchOriginCity ? getCityName(searchOriginCity) : 'الكل'} 
+                        <span className="mx-1">→</span> 
+                        {searchDestinationCity ? getCityName(searchDestinationCity) : 'الكل'}
+                    </Badge>
+                )}
               </AccordionTrigger>
-              <AccordionContent className="p-4 pt-0">
-                  {/* SEARCH FORM FROM ORIGINAL FILE - RE-INSERTED HERE */}
-                  <div className="grid grid-cols-1 gap-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <Button variant={searchMode === 'specific-carrier' ? 'default' : 'outline'} onClick={() => setSearchMode('specific-carrier')} className="w-full text-xs sm:text-sm">ناقل محدد</Button>
-                      <Button variant={searchMode === 'all-carriers' ? 'default' : 'outline'} onClick={() => setSearchMode('all-carriers')} className="w-full text-xs sm:text-sm">كل الناقلين</Button>
+              <AccordionContent className="p-4 pt-0 border-t">
+                  {/* --- حقن نموذج البحث الأصلي هنا --- */}
+                  <div className="grid grid-cols-1 gap-4 pt-4">
+                    {/* أزرار التبديل (ناقل محدد / كل الناقلين) */}
+                    <div className="grid grid-cols-2 gap-2 p-1 bg-muted rounded-lg">
+                      <Button variant={searchMode === 'all-carriers' ? 'default' : 'ghost'} size="sm" onClick={() => setSearchMode('all-carriers')} className="text-xs rounded-md shadow-none">كل الناقلين</Button>
+                      <Button variant={searchMode === 'specific-carrier' ? 'default' : 'ghost'} size="sm" onClick={() => setSearchMode('specific-carrier')} className="text-xs rounded-md shadow-none">ناقل محدد</Button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Select onValueChange={setSearchOriginCountry} value={searchOriginCountry}><SelectTrigger><SelectValue placeholder="من (دولة)" /></SelectTrigger><SelectContent>{Object.entries(countries).map(([k,v])=><SelectItem key={k} value={k}>{v.name}</SelectItem>)}</SelectContent></Select>
+                        <Select onValueChange={setSearchOriginCity} value={searchOriginCity} disabled={!searchOriginCountry}><SelectTrigger><SelectValue placeholder="من (مدينة)" /></SelectTrigger><SelectContent>{searchOriginCountry&&countries[searchOriginCountry]?.cities.map(c=><SelectItem key={c} value={c}>{getCityName(c)}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Select onValueChange={setSearchDestinationCountry} value={searchDestinationCountry}><SelectTrigger><SelectValue placeholder="إلى (دولة)" /></SelectTrigger><SelectContent>{Object.entries(countries).filter(([k])=>k!==searchOriginCountry).map(([k,v])=><SelectItem key={k} value={k}>{v.name}</SelectItem>)}</SelectContent></Select>
+                        <Select onValueChange={setSearchDestinationCity} value={searchDestinationCity} disabled={!searchDestinationCountry}><SelectTrigger><SelectValue placeholder="إلى (مدينة)" /></SelectTrigger><SelectContent>{searchDestinationCountry&&countries[searchDestinationCountry]?.cities.map(c=><SelectItem key={c} value={c}>{getCityName(c)}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Popover><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!date&&"text-muted-foreground")}><CalendarIcon className="ml-2 h-4 w-4"/>{date?format(date,"PPP"):"تاريخ السفر"}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={date} onSelect={setDate}/></PopoverContent></Popover>
+                        <Select onValueChange={(v) => setSearchSeats(parseInt(v))} value={String(searchSeats)}><SelectTrigger><SelectValue placeholder="عدد المقاعد" /></SelectTrigger><SelectContent>{Array.from({length:9},(_,i)=>i+1).map(n=><SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent></Select>
                     </div>
                     {searchMode === 'specific-carrier' && (
                       <Select onValueChange={(id) => setSelectedCarrier(allCarriers?.find(c => c.id === id) || null)}>
@@ -213,45 +235,47 @@ export default function DashboardPage() {
                         <SelectContent>{isLoadingCarriers ? <SelectItem value="loading" disabled>جاري التحميل...</SelectItem> : allCarriers?.map(c => <SelectItem key={c.id} value={c.id}>{c.firstName} {c.lastName}</SelectItem>)}</SelectContent>
                       </Select>
                     )}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Select onValueChange={setSearchOriginCountry} value={searchOriginCountry}><SelectTrigger><SelectValue placeholder="من (دولة)" /></SelectTrigger><SelectContent>{Object.entries(countries).map(([k,v])=><SelectItem key={k} value={k}>{v.name}</SelectItem>)}</SelectContent></Select>
-                        <Select onValueChange={setSearchOriginCity} value={searchOriginCity} disabled={!searchOriginCountry}><SelectTrigger><SelectValue placeholder="من (مدينة)" /></SelectTrigger><SelectContent>{searchOriginCountry&&countries[searchOriginCountry]?.cities.map(c=><SelectItem key={c} value={c}>{getCityName(c)}</SelectItem>)}</SelectContent></Select>
-                    </div>
-                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Select onValueChange={setSearchDestinationCountry} value={searchDestinationCountry}><SelectTrigger><SelectValue placeholder="إلى (دولة)" /></SelectTrigger><SelectContent>{Object.entries(countries).filter(([k])=>k!==searchOriginCountry).map(([k,v])=><SelectItem key={k} value={k}>{v.name}</SelectItem>)}</SelectContent></Select>
-                        <Select onValueChange={setSearchDestinationCity} value={searchDestinationCity} disabled={!searchDestinationCountry}><SelectTrigger><SelectValue placeholder="إلى (مدينة)" /></SelectTrigger><SelectContent>{searchDestinationCountry&&countries[searchDestinationCountry]?.cities.map(c=><SelectItem key={c} value={c}>{getCityName(c)}</SelectItem>)}</SelectContent></Select>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Popover><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!date&&"text-muted-foreground")}><CalendarIcon className="ml-2 h-4 w-4"/>{date?format(date,"PPP"):"تاريخ السفر"}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={date} onSelect={setDate}/></PopoverContent></Popover>
-                        <Select onValueChange={(v) => setSearchSeats(parseInt(v))} value={String(searchSeats)}><SelectTrigger><SelectValue placeholder="عدد المقاعد" /></SelectTrigger><SelectContent>{Array.from({length:9},(_,i)=>i+1).map(n=><SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent></Select>
-                    </div>
                   </div>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
         </div>
 
-        {/* 3. Results Section */}
+        {/* 3. شبكة النتائج (Results Grid) */}
         <div className="px-4 space-y-6">
           {isLoading || isLoadingCarriers ? (
-            <div className="space-y-4">{[...Array(3)].map((_,i) => <Skeleton key={i} className="h-48 w-full rounded-lg" />)}</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[...Array(3)].map((_,i) => <Skeleton key={i} className="h-48 w-full rounded-lg" />)}
+            </div>
           ) : tripDisplayResult.showNoResultsMessage ? (
-            <div className="text-center text-muted-foreground py-12 border-2 border-dashed rounded-lg bg-card">
-              <ShipWheel className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-              <p className="text-lg font-bold">لا توجد رحلات تطابق بحثك</p>
+            <div className="flex flex-col items-center justify-center text-center py-16 border-2 border-dashed rounded-lg bg-card text-muted-foreground">
+              <ShipWheel className="h-12 w-12 mb-4 opacity-50" />
+              <p className="text-lg font-bold text-foreground">لا توجد رحلات تطابق بحثك</p>
+              <p className="text-sm mt-2 max-w-xs">يمكنك تغيير معايير البحث أو استخدام الزر (+) في الأسفل لطلب رحلة خاصة.</p>
             </div>
           ) : (
             <>
+              {/* النتائج المباشرة */}
               {tripDisplayResult.hasFilteredResults && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {Object.values(tripDisplayResult.filtered).flat().map(trip => <ScheduledTripCard key={trip.id} trip={trip} onBookNow={handleBookNowClick} />)}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {Object.values(tripDisplayResult.filtered).flat().map(trip => (
+                          <ScheduledTripCard key={trip.id} trip={trip} onBookNow={handleBookNowClick} />
+                      ))}
                   </div>
               )}
+              
+              {/* النتائج البديلة (إن وجدت) */}
               {tripDisplayResult.hasAlternativeResults && (
-                <div>
-                  <h3 className="text-xl font-bold mb-4 border-t pt-6">رحلات بديلة مقترحة</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {Object.values(tripDisplayResult.alternatives).flat().map(trip => <ScheduledTripCard key={trip.id} trip={trip} onBookNow={handleBookNowClick} />)}
+                <div className="mt-8">
+                  <div className="flex items-center gap-2 mb-4">
+                    <span className="h-px flex-1 bg-border"></span>
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">رحلات مقترحة بديلة</span>
+                    <span className="h-px flex-1 bg-border"></span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 opacity-90">
+                    {Object.values(tripDisplayResult.alternatives).flat().map(trip => (
+                        <ScheduledTripCard key={trip.id} trip={trip} onBookNow={handleBookNowClick} />
+                    ))}
                   </div>
                 </div>
               )}
@@ -259,18 +283,20 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* 4. Floating Action Button */}
-        <div className="fixed bottom-20 md:bottom-6 left-6 z-30">
-          <Button className="rounded-full w-14 h-14 shadow-xl bg-primary hover:bg-primary/90" onClick={handleRequestAction}>
-            <Plus className="w-6 h-6 text-white" />
+        {/* 4. الزر العائم (FAB) - الإجراء الرئيسي */}
+        <div className="fixed bottom-6 left-6 z-30">
+          <Button 
+            className="rounded-full w-14 h-14 shadow-xl bg-primary hover:bg-primary/90 transition-transform hover:scale-105 flex items-center justify-center" 
+            onClick={handleRequestAction}
+          >
+            <Plus className="w-7 h-7 text-primary-foreground" />
           </Button>
         </div>
       </div>
       
-      {/* Dialogs (preserved) */}
+      {/* Dialogs (Keep Existing) */}
       <AuthRedirectDialog isOpen={isAuthRedirectOpen} onOpenChange={setIsAuthRedirectOpen} />
       {selectedTripForBooking && <BookingDialog isOpen={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen} trip={selectedTripForBooking} seatCount={searchSeats} onConfirm={handleConfirmBooking} />}
       <RequestDialog isOpen={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen} searchParams={{origin:searchOriginCity, destination:searchDestinationCity, departureDate:date, passengers:searchSeats, requestType:searchMode==='specific-carrier'&&selectedCarrier?'Direct':'General', targetCarrierId:selectedCarrier?.id}} onSuccess={handleRequestSent}/>
     </AppLayout>
   );
-}
