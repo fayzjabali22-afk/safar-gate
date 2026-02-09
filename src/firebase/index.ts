@@ -3,11 +3,10 @@
 import React from 'react';
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth, onAuthStateChanged, type User } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getAuth, type User } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 import { getFunctions, type Functions } from 'firebase/functions';
-import { FirebaseContext } from './provider';
-import { getStorage, type FirebaseStorage } from "firebase/storage";
+import { getStorage } from "firebase/storage";
 
 // --- Singleton Initialization Pattern ---
 export function initializeFirebase() {
@@ -37,6 +36,10 @@ export function getSdks(app: FirebaseApp) {
         storage: getStorage(app), 
 
   };
+}
+export function useFunctions() {
+  const { functions } = initializeFirebase();
+  return functions;
 }
 
 // --- Re-exports for Application Usage ---
