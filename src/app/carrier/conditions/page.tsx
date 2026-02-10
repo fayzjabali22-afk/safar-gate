@@ -35,6 +35,7 @@ export default function CarrierConditionsPage() {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+const [capacityError, setCapacityError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile) {
@@ -119,7 +120,52 @@ export default function CarrierConditionsPage() {
                    <div className="space-y-2"><Label>نوع المركبة <span className="text-red-500">*</span></Label><Input placeholder="مثال: Hyundai H1" value={formData.vehicleType} onChange={(e) => setFormData({...formData, vehicleType: e.target.value})} /></div>
                    <div className="space-y-2"><Label>سنة الصنع <span className="text-red-500">*</span></Label><Input type="number" placeholder="2020" value={formData.vehicleYear} onChange={(e) => setFormData({...formData, vehicleYear: e.target.value})} /></div>
                    <div className="space-y-2"><Label>رقم اللوحة <span className="text-red-500">*</span></Label><Input placeholder="50-XXXXX" value={formData.plateNumber} onChange={(e) => setFormData({...formData, plateNumber: e.target.value})} /></div>
-                   <div className="space-y-2"><Label>سعة الركاب <span className="text-red-500">*</span></Label><Input type="number" placeholder="عدد المقاعد" value={formData.vehicleCapacity} onChange={(e) => setFormData({...formData, vehicleCapacity: e.target.value})} /></div>
+                   
+                  <div className="space-y-2">
+  <Label>سعة الركاب <span className="text-red-500">*</span></Label>
+
+  {capacityError && (
+    <p className="text-sm text-red-600 font-medium">
+      {capacityError}
+    </p>
+  )}
+
+  <Input
+    type="number"
+    placeholder="عدد المقاعد"
+    min={1}
+    value={formData.vehicleCapacity}
+    onChange={(e) => {
+      const value = Number(e.target.value);
+
+      if (!value) {
+        setCapacityError("يرجى إدخال عدد المقاعد");
+        setFormData({ ...formData, vehicleCapacity: e.target.value });
+        return;
+      }
+
+      // سيارة صغيرة
+      if (value <= 8) {
+        setCapacityError(null);
+        setFormData({ ...formData, vehicleCapacity: e.target.value });
+        return;
+      }
+
+      // حافلة
+      if (value > 8 && value <= 54) {
+        setCapacityError(null);
+        setFormData({ ...formData, vehicleCapacity: e.target.value });
+        return;
+      }
+
+      // رقم غير صالح
+      setCapacityError(
+        "السيارة الصغيرة بحد أقصى 8 مقاعد، والحافلة بحد أقصى 54 مقعد."
+      );
+    }}
+  />
+</div>
+
                 </div>
             </Card>
 
