@@ -3,6 +3,9 @@ import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
+import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+
+
 // Initialize Admin SDK
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -14,12 +17,15 @@ const messaging = admin.messaging(); // [SC-119] Activate Voice Module
 // ---------------------------------------------------------------------
 // 1. New Offer Notification (VOICE RESTORED - SC-119)
 // ---------------------------------------------------------------------
-export const onNewOffer = functions.firestore
-  .document('trips/{tripId}/offers/{offerId}')
-  .onCreate(async (snap, context) => {
+
+ export const onNewOffer = onDocumentCreated(
+  'trips/{tripId}/offers/{offerId}',
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
     const offer = snap.data();
-    const tripId = context.params.tripId;
-    const offerId = context.params.offerId;
+    const { tripId, offerId } = event.params;
 
     try {
       const tripSnap = await db.collection('trips').doc(tripId).get();
@@ -36,66 +42,77 @@ export const onNewOffer = functions.firestore
       const carrierName = carrier?.firstName || 'ناقل';
 
       // A. Create Internal Notification
-      await db.collection('users').doc(trip.userId).collection('notifications').add({
-        type: 'new_offer',
-        title: 'عرض سعر جديد! 🏷️',
-        message: `لقد تلقيت عرضاً بقيمة ${offer.price} ${offer.currency} لرحلتك.`,
-        isRead: false,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        link: '/history',
-        userId: trip.userId,
-        relatedId: offerId,
-      });
+      await db
+        .collection('users')
+        .doc(trip.userId)
+        .collection('notifications')
+        .add({
+          type: 'new_offer',
+          title: 'عرض سعر جديد! 🏷️',
+          message: `لقد تلقيت عرضاً بقيمة ${offer.price} ${offer.currency} لرحلتك.`,
+          isRead: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          link: '/history',
+          userId: trip.userId,
+          relatedId: offerId,
+        });
 
       // B. Send Push Notification if tokens exist
       if (tokens.length > 0) {
-        const message = {
-          notification: {
-            title: 'عرض سعر جديد لرحلتك! 🏷️',
-            body: `الكابتن ${carrierName} قدم عرضاً بقيمة ${offer.price} ${offer.currency}.`,
-          },
-          data: {
-            link: '/history',
-            tripId: tripId,
-          },
-          tokens: tokens,
-        };
-        await admin.messaging().sendMulticast(message);
+       await admin.messaging().sendEachForMulticast({
+  tokens,
+  notification: {
+    title: 'عرض سعر جديد لرحلتك! 🏷️',
+    body: `الكابتن ${carrierName} قدم عرضاً بقيمة ${offer.price} ${offer.currency}.`,
+  },
+  data: {
+    link: '/history',
+    tripId,
+  },
+});
+
       }
     } catch (error) {
       console.error('Error in onNewOffer:', error);
     }
-  });
+  }
+);
+
 
 
 // ---------------------------------------------------------------------
 // 2. Trip Completion (Trigger Rating Cycle)
 // ---------------------------------------------------------------------
-export const onTripCompleted = functions.firestore
-  .document('trips/{tripId}')
-  .onUpdate(async (change, context) => {
-    const before = change.before.data();
-    const after = change.after.data();
-    const tripId = context.params.tripId;
+export const onTripCompleted = onDocumentUpdated(
+  'trips/{tripId}',
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    const { tripId } = event.params;
 
-    if (before.status === 'Completed' || after.status !== 'Completed') {
-      return null;
-    }
+    if (!before || !after) return;
+    if (before.status === 'Completed' || after.status !== 'Completed') return;
 
     try {
-      const bookingsSnap = await db.collection('bookings')
+      const bookingsSnap = await db
+        .collection('bookings')
         .where('tripId', '==', tripId)
         .where('status', 'in', ['Confirmed', 'Pending-Payment'])
         .get();
 
-      if (bookingsSnap.empty) return null;
+      if (bookingsSnap.empty) return;
 
       const batch = db.batch();
 
       const notificationsPromises = bookingsSnap.docs.map(async (doc) => {
         const booking = doc.data();
-        const notifRef = db.collection('users').doc(booking.userId).collection('notifications').doc();
-        
+
+        const notifRef = db
+          .collection('users')
+          .doc(booking.userId)
+          .collection('notifications')
+          .doc();
+
         batch.set(notifRef, {
           type: 'rating_request',
           title: 'حمد لله على السلامة! 🛬',
@@ -104,134 +121,148 @@ export const onTripCompleted = functions.firestore
           createdAt: admin.firestore.FieldValue.serverTimestamp(),
           link: '/history',
           userId: booking.userId,
-          relatedId: tripId
+          relatedId: tripId,
         });
-        
-        // [SC-119] FCM Injection
+
         const userSnap = await db.collection('users').doc(booking.userId).get();
         const tokens = userSnap.data()?.fcmTokens || [];
-        
-        if (tokens.length > 0) {
-            return messaging.sendMulticast({
-                tokens: tokens,
-                notification: {
-                    title: 'حمد لله على السلامة! 🛬',
-                    body: 'الرحلة انتهت. رأيك يهمنا، قيم الكابتن الآن.',
-                },
-                data: { link: `/history` }
-            });
-        }
-        return Promise.resolve();
 
+        if (tokens.length > 0) {
+          await messaging.sendEachForMulticast({
+            tokens,
+            notification: {
+              title: 'حمد لله على السلامة! 🛬',
+              body: 'الرحلة انتهت. رأيك يهمنا، قيم الكابتن الآن.',
+            },
+            data: { link: '/history' },
+          });
+        }
       });
-      
+
       await Promise.all(notificationsPromises);
       await batch.commit();
-
     } catch (error) {
       console.error('Error in onTripCompleted:', error);
     }
-    return null;
-  });
+  }
+);
+
 
 // ---------------------------------------------------------------------
 // 3. Chat Notifications (VOICE RESTORED - SC-119)
 // ---------------------------------------------------------------------
-export const sendChatMessageNotification = functions.firestore
-  .document('chats/{chatId}/messages/{messageId}')
-  .onCreate(async (snap, context) => {
-    const message = snap.data();
-    const chatId = context.params.chatId;
+export const sendChatMessageNotification = onDocumentCreated(
+  'chats/{chatId}/messages/{messageId}',
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
 
-    if (message.type === 'system') return null;
+    const message = snap.data();
+    const chatId = event.params.chatId;
+
+    if (message.type === 'system') return;
 
     try {
       const chatSnap = await db.collection('chats').doc(chatId).get();
       const chat = chatSnap.data();
 
-      if (!chat || !chat.participants) return null;
+      if (!chat || !chat.participants) return;
 
-      const recipientUids = chat.participants.filter((uid: string) => uid !== message.senderId);
-      if (recipientUids.length === 0) return null;
+      const recipientUids = chat.participants.filter(
+        (uid: string) => uid !== message.senderId
+      );
 
-      // Protocol 88: Bulk fetch user data for all recipients
-      const usersSnap = await db.collection('users').where(admin.firestore.FieldPath.documentId(), 'in', recipientUids).get();
+      if (recipientUids.length === 0) return;
+
+      const usersSnap = await db
+        .collection('users')
+        .where(admin.firestore.FieldPath.documentId(), 'in', recipientUids)
+        .get();
 
       const allTokens: string[] = [];
       const batch = db.batch();
 
       usersSnap.forEach(doc => {
-          const userData = doc.data();
-          // Collect tokens for push notification
-          if (userData.fcmTokens && Array.isArray(userData.fcmTokens)) {
-              allTokens.push(...userData.fcmTokens);
-          }
+        const userData = doc.data();
 
-          // Create internal notification
-          const notifRef = db.collection('users').doc(doc.id).collection('notifications').doc();
-          batch.set(notifRef, {
-            type: 'group_chat_message',
-            title: `رسالة من ${message.senderName || 'مستخدم'}`,
-            message: message.content.substring(0, 50) + (message.content.length > 50 ? '...' : ''),
-            isRead: false,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            link: '/chats',
-            userId: doc.id,
-            relatedId: chatId
-          });
+        if (Array.isArray(userData.fcmTokens)) {
+          allTokens.push(...userData.fcmTokens);
+        }
+
+        const notifRef = db
+          .collection('users')
+          .doc(doc.id)
+          .collection('notifications')
+          .doc();
+
+        batch.set(notifRef, {
+          type: 'group_chat_message',
+          title: `رسالة من ${message.senderName || 'مستخدم'}`,
+          message:
+            message.content.substring(0, 50) +
+            (message.content.length > 50 ? '...' : ''),
+          isRead: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          link: '/chats',
+          userId: doc.id,
+          relatedId: chatId,
+        });
       });
 
-      // Commit internal notifications
       await batch.commit();
 
-      // Send push notifications if any tokens were found
       if (allTokens.length > 0) {
-        const pushMessage = {
+        await admin.messaging().sendEachForMulticast({
+          tokens: allTokens,
           notification: {
             title: `💬 ${message.senderName || 'رسالة جديدة'}`,
             body: message.content.substring(0, 100),
           },
           data: {
-            chatId: chatId,
-            link: '/chats'
+            chatId,
+            link: '/chats',
           },
-          tokens: allTokens,
-        };
-        await admin.messaging().sendMulticast(pushMessage);
-         console.log(`[FCM] Chat notification sent to ${allTokens.length} devices.`);
+        });
+
+        console.log(
+          `[FCM] Chat notification sent to ${allTokens.length} devices.`
+        );
       }
     } catch (error) {
       console.error('Error in sendChatMessageNotification:', error);
     }
-    return null;
-  });
+  }
+);
+
 
 // ---------------------------------------------------------------------
 // 4. The Verdict Engine (Weighted Logic - NEW)
 // ---------------------------------------------------------------------
-export const onRatingCreated = functions.firestore
-  .document('ratings/{ratingId}')
-  .onCreate(async (snap, context) => {
+export const onRatingCreated = onDocumentCreated(
+  'ratings/{ratingId}',
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
     const rating = snap.data();
     const carrierId = rating.carrierId;
     const bookingId = rating.bookingId;
     const details = rating.details || {};
 
-    if (!carrierId) return null;
+    if (!carrierId) return;
 
     try {
-      const db = admin.firestore();
       const carrierRef = db.collection('users').doc(carrierId);
 
       // --- 🟢 THE LOGIC INJECTION (Server Side) 🟢 ---
       let calculatedScore = 0;
-      
+
       // Weight 1: Price Integrity (Max 2.5)
       if (details.priceAdherence === true) calculatedScore += 2.5;
-      
+
       // Weight 2: Vehicle Match (Max 1.5)
       if (details.vehicleMatch === true) calculatedScore += 1.5;
-      
+
       // Weight 3: Service Quality (Max 1.0)
       const starScore = (details.serviceStars || 0) / 5;
       calculatedScore += starScore;
@@ -239,20 +270,23 @@ export const onRatingCreated = functions.firestore
       const finalRatingValue = parseFloat(calculatedScore.toFixed(2));
       // ------------------------------------------------
 
+      let newTier = 'BRONZE';
+
       await db.runTransaction(async (t) => {
         const carrierDoc = await t.get(carrierRef);
         if (!carrierDoc.exists) return;
 
         const carrierData = carrierDoc.data();
-        const currentStats = carrierData?.ratingStats || { average: 0, count: 0 };
+        const currentStats = carrierData?.ratingStats || {
+          average: 0,
+          count: 0,
+        };
 
-        // Aggregate using the CALCULATED score
         const newCount = currentStats.count + 1;
         const oldTotal = currentStats.average * currentStats.count;
         const newAverage = (oldTotal + finalRatingValue) / newCount;
 
         // Determine Tier
-        let newTier = 'BRONZE';
         if (newAverage >= 4.8 && newCount > 50) newTier = 'PLATINUM';
         else if (newAverage >= 4.5 && newCount > 20) newTier = 'GOLD';
         else if (newAverage >= 4.0 && newCount > 10) newTier = 'SILVER';
@@ -262,93 +296,102 @@ export const onRatingCreated = functions.firestore
           ratingStats: {
             average: parseFloat(newAverage.toFixed(2)),
             count: newCount,
-            tier: newTier
-          }
+            tier: newTier,
+          },
         });
 
-        // Update the Rating Doc itself
-        t.update(snap.ref, { 
-            finalCalculatedScore: finalRatingValue,
-            processedAt: admin.firestore.FieldValue.serverTimestamp()
+        // Update Rating Doc
+        t.update(snap.ref, {
+          finalCalculatedScore: finalRatingValue,
+          processedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
         // Close the Booking Loop
         if (bookingId) {
-            const bookingRef = db.collection('bookings').doc(bookingId);
-            t.update(bookingRef, { status: 'Rated' });
+          const bookingRef = db.collection('bookings').doc(bookingId);
+          t.update(bookingRef, { status: 'Rated' });
         }
       });
 
-      console.log(`Reputation updated for carrier ${carrierId}: Score ${finalRatingValue} (Tier ${newTier})`);
-
+      console.log(
+        `Reputation updated for carrier ${carrierId}: Score ${finalRatingValue} (Tier ${newTier})`
+      );
     } catch (error) {
       console.error('Error in onRatingCreated:', error);
     }
-    return null
-  });
+  }
+);
+
 
 // [SC-018] Logic Injection: Booking Lifecycle Nervous System
-export const onBookingStatusChange = functions.firestore
-  .document('bookings/{bookingId}')
-  .onUpdate(async (change, context) => {
+export const onBookingStatusChange = onDocumentUpdated(
+  'bookings/{bookingId}',
+  async (event) => {
+    const change = event.data;
+    if (!change) return;
+
     const newData = change.after.data();
     const oldData = change.before.data();
-    const bookingId = context.params.bookingId;
+    const bookingId = event.params.bookingId;
+
+    if (!newData || !oldData) return;
 
     // Trigger only on status change
-    if (newData.status === oldData.status) return null;
+    if (newData.status === oldData.status) return;
 
-    const db = admin.firestore();
-    const messaging = admin.messaging();
-    
-    // 1. New Booking Request -> Notify Carrier (Corrected Logic)
-    if (newData.status === 'Pending-Carrier-Confirmation' && oldData.status !== 'Pending-Carrier-Confirmation') {
-        const carrierId = newData.carrierId;
-        
-        if (carrierId) {
-            const carrierSnap = await db.collection('users').doc(carrierId).get();
-            const tokens = carrierSnap.data()?.fcmTokens || [];
-            
-            if (tokens.length > 0) {
-                await messaging.sendMulticast({
-                    tokens: tokens,
-                    notification: {
-                        title: 'طلب حجز جديد! 🎟️',
-                        body: `لديك طلب حجز جديد بـ ${newData.seats} مقاعد. تفقد صندوق المهام.`
-                    },
-                    data: {
-                        type: 'BOOKING_REQUEST',
-                        bookingId: bookingId,
-                        url: '/carrier/bookings'
-                    }
-                });
-            }
+    // 1. New Booking Request -> Notify Carrier
+    if (
+      newData.status === 'Pending-Carrier-Confirmation' &&
+      oldData.status !== 'Pending-Carrier-Confirmation'
+    ) {
+      const carrierId = newData.carrierId;
+      if (carrierId) {
+        const carrierSnap = await db.collection('users').doc(carrierId).get();
+        const tokens = carrierSnap.data()?.fcmTokens || [];
+
+        if (tokens.length > 0) {
+          await admin.messaging().sendEachForMulticast({
+            tokens,
+            notification: {
+              title: 'طلب حجز جديد! 🎟️',
+              body: `لديك طلب حجز جديد بـ ${newData.seats} مقاعد. تفقد صندوق المهام.`,
+            },
+            data: {
+              type: 'BOOKING_REQUEST',
+              bookingId,
+              url: '/carrier/bookings',
+            },
+          });
         }
+      }
     }
 
     // 2. Carrier Accepted -> Notify Traveler to Pay
-    if (newData.status === 'Pending-Payment' && oldData.status === 'Pending-Carrier-Confirmation') {
-        const userSnap = await db.collection('users').doc(newData.userId).get();
-        const tokens = userSnap.data()?.fcmTokens || [];
+    if (
+      newData.status === 'Pending-Payment' &&
+      oldData.status === 'Pending-Carrier-Confirmation'
+    ) {
+      const userSnap = await db.collection('users').doc(newData.userId).get();
+      const tokens = userSnap.data()?.fcmTokens || [];
 
-        if (tokens.length > 0) {
-             await messaging.sendMulticast({
-                tokens: tokens,
-                notification: {
-                    title: 'تمت الموافقة على حجزك! ✅',
-                    body: 'وافق الناقل على طلبك. يرجى إتمام دفع العربون لتثبيت المقعد.'
-                },
-                data: {
-                    type: 'BOOKING_APPROVED',
-                    bookingId: bookingId,
-                    url: '/history'
-                }
-            });
-        }
+      if (tokens.length > 0) {
+        await admin.messaging().sendEachForMulticast({
+          tokens,
+          notification: {
+            title: 'تمت الموافقة على حجزك! ✅',
+            body: 'وافق الناقل على طلبك. يرجى إتمام دفع العربون لتثبيت المقعد.',
+          },
+          data: {
+            type: 'BOOKING_APPROVED',
+            bookingId,
+            url: '/history',
+          },
+        });
+      }
     }
-    
-    return null;
-  });
+  }
+);
+
 
 // ---------------------------------------------------------------------
 // 6. Sovereign Admin Creator [SC-179]
