@@ -30,6 +30,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { useUnreadChats } from '@/hooks/use-unread-chats';
 import { useToast } from '@/hooks/use-toast';
+import { Logo } from './logo';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -116,9 +117,10 @@ export function AppLayout({ children }: AppLayoutProps) {
           </Sheet>
 
           {/* Logo */}
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-xl tracking-tight text-primary">سفريات</span>
-          </div>
+          
+           <div className="cursor-pointer transition-transform duration-300 mt-5">
+                              <Logo />
+                            </div>
 
           {/* Desktop Navigation - [STERILIZED] */}
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
