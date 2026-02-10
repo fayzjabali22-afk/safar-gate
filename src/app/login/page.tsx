@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { useLogin } from '@/hooks/use-login';
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const roleFromUrl = searchParams.get('role'); // carrier | traveler  ناقل /  مسافر  
+  const [roleFromUrl, setRoleFromUrl] = useState<string | null>(null); // ✨
 
   const {
     step,
@@ -27,18 +27,19 @@ export default function LoginPage() {
     resetToPhoneStep,
   } = useLogin();
 
-  // ✅ خد الـ role من الـ Landing
+  // ✅ خد الـ role من الـ URL بعد ما الصفحة client
   useEffect(() => {
-    if (roleFromUrl === 'carrier' || roleFromUrl === 'traveler') {
-      setFormData((prev) => ({
-        ...prev,
-        role: roleFromUrl,
-      }));
+    const role = searchParams.get('role');
+    if (role === 'carrier' || role === 'traveler') {
+      setRoleFromUrl(role);
+      setFormData((prev) => ({ ...prev, role }));
     } else {
-      // حماية: لو حد دخل /login لوحده
-      router.replace('/');
+      router.replace('/'); // لو حد دخل /login لوحده
     }
-  }, [roleFromUrl, setFormData, router]);
+  }, [searchParams, setFormData, router]);
+
+  // ⚠ قبل ما نعرف الـ role ما نعرضش الفورم
+  if (!roleFromUrl) return null;
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background" dir="rtl">
