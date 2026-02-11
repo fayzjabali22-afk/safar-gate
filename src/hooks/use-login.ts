@@ -124,23 +124,41 @@ export function useLogin() {
     agreed: false,
   });
 
-  const handleCheckPhone = async () => {
-    if (!formData.phone || formData.phone.length < 9 || !db) return;
-    setLoading(true);
+const handleCheckPhone = async (): Promise<boolean> => {
+  if (!formData.phone || formData.phone.length < 9 || !db) {
+    return false;
+  }
+
+  setLoading(true);
+
+  try {
     const checkResult = await checkUserExistence(db, formData.phone);
-    setLoading(false);
 
     if (checkResult.exists && checkResult.data) {
       setReturningUser(checkResult.data as UserProfile);
-      setStep('authenticate');
+
+      // ⚠️ لو هتفصل الصفحات مش محتاج setStep
+      // setStep('authenticate');
+
       toast({ 
         title: "أهلاً بعودتك", 
         description: `مرحباً ${checkResult.data.firstName || 'مستخدم'}`
       });
+
+      return true; // ✅ المستخدم موجود
     } else {
-      setStep('name');
+      // setStep('name');
+      return true; // ✅ المستخدم جديد
     }
-  };
+
+  } catch (error) {
+    console.error(error);
+    return false; // ❌ حصل خطأ
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   const handleRegister = async () => {
     if (!formData.agreed) {
@@ -154,6 +172,8 @@ export function useLogin() {
 
     if (result.success) {
       toast({ title: "تم التسجيل", description: "جاري الدخول..." });
+          localStorage.removeItem('tempFirstName');
+
       router.push(formData.role === 'carrier' ? '/carrier' : '/dashboard');
     } else {
       toast({ variant: "destructive", title: "فشل التسجيل" });
