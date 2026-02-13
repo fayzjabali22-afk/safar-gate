@@ -37,12 +37,18 @@ ________________________________________
 🔴 المادة (7): المنطقة الحمراء (Red Zone)
 الملفات التالية محصنة ويُمنع لمسها أو تعديلها إلا بأمر سيادي خاص (SC) ومراجعة دقيقة:
 src/lib/data.ts (الدستور البياني - Schema Constitution).
+src/lib/constants.ts (الدستور الجغرافي).
 functions/src/index.ts (العقل السحابي - Cloud Brain): يحتوي على محرك العدالة والفيتو والخزينة.
-src/lib/sovereign-auth.ts (محرك الهوية - Identity Engine).
 src/hooks/use-admin-users.ts (دماغ القيادة والتحكم - Command Brain): أصبح مركز التحكم بعد عملية زرع الدماغ.
 SOVEREIGN_CODE_ARCHIVE.md (الذاكرة الصلبة - The Hard Memory).
 package.json (بيان الإمدادات المعتمد - النسخة المستقرة).
 firestore.indexes.json (خريطة البيانات المفهرسة).
+src/app/carrier/add-trip-dialog.tsx (بوابة تأسيس الرحلات - النسخة المؤمنة مالياً).
+src/components/carrier/offer-dialog.tsx (بوابة العروض - النسخة المؤمنة مالياً).
+src/app/admin/audit-logs/page.tsx (سجل القيادة والتحكم - النسخة المبصرة).
+src/app/dashboard/page.tsx (المايسترو - لوحة تحكم المسافر).
+src/components/traveler/dashboard/search-section.tsx (غرفة التحكم بالبحث).
+src/components/traveler/dashboard/trip-card.tsx (بطاقة العرض الدعائية).
 أي تعديل غير مصرح به في هذه المنطقة يعتبر "خيانة عظمى" للنظام.
 ________________________________________
 ⚙️ الباب الرابع: قوانين التنفيذ والتعديل (Execution Laws)
