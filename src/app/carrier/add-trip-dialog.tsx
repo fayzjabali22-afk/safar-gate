@@ -97,6 +97,21 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
+  // [SC-280] Sovereign Currency Lock
+  const countryCodeMap: { [key: string]: string } = {
+      jordan: 'JO', lebanon: 'LB', ksa: 'SA', syria: 'SY', iraq: 'IQ',
+      kuwait: 'KW', bahrain: 'BH', qatar: 'QA', uae: 'AE', oman: 'OM',
+      yemen: 'YE', iran: 'IR', turkey: 'TR',
+  };
+  const carrierCountryCode = (profile?.jurisdiction?.origin && countryCodeMap[profile.jurisdiction.origin]) || 'JO';
+  const { rule: pricingRule } = useCountryPricing(carrierCountryCode);
+
+  useEffect(() => {
+    if (isOpen && pricingRule) {
+      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
+    }
+  }, [isOpen, pricingRule, form]);
+
   const form = useForm<AddTripFormValues>({
     resolver: zodResolver(addTripSchema),
     defaultValues: {
@@ -113,24 +128,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       currency: 'د.أ',
     }
   });
-
-  // [SC-216] Injected: Carrier Sovereignty Currency Lock
-  const countryCodeMap: { [key: string]: string } = {
-      jordan: 'JO', lebanon: 'LB', ksa: 'SA', syria: 'SY', iraq: 'IQ',
-      kuwait: 'KW', bahrain: 'BH', qatar: 'QA', uae: 'AE', oman: 'OM',
-      yemen: 'YE', iran: 'IR', turkey: 'TR',
-  };
-  // The currency is now tied to the CARRIER's home country (from their profile jurisdiction), not the trip's origin.
-  const carrierCountryCode = (profile?.jurisdiction?.origin && countryCodeMap[profile.jurisdiction.origin]) || 'JO';
-  const { rule: pricingRule } = useCountryPricing(carrierCountryCode);
-
-  useEffect(() => {
-    // This effect runs when the dialog opens (profile becomes available) or if the pricing rule loads.
-    // It sets the currency based on the carrier's permanent jurisdiction.
-    if (isOpen && pricingRule) {
-      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
-    }
-  }, [isOpen, pricingRule, form, profile]);
 
   // [SC-133 FIX] Reactive Injection Engine
   useEffect(() => {
@@ -401,7 +398,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                                   <Input 
                                     {...field} 
                                     disabled 
-                                    className="bg-muted/50 text-muted-foreground font-mono cursor-not-allowed" 
+                                    className="bg-muted/50 text-muted-foreground font-mono cursor-not-allowed text-center font-bold border-dashed" 
+                                    value={field.value ?? ''}
                                   />
                                 </FormControl>
                                 <FormMessage />

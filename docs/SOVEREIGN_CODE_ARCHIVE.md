@@ -22,3 +22,13 @@
 - **Action:** Injected the Sovereign Geographic & Currency Constants. This file now acts as the SSOT for all location-based data.
 - **Compliance:** Protocol 14. `Module not found` error for constants is resolved.
 ---
+## [SC-280] OPERATION FINANCIAL LOCK RESTORATION
+- **Date:** Tue Feb 10 03:20:00 PM UTC 2026
+- **Status:** ✅ **LIVE & SECURED**
+- **Files:** `src/hooks/use-country-pricing.ts`, `src/app/carrier/add-trip-dialog.tsx`
+- **Action:**
+    1.  Created `useCountryPricing` hook with a static map to serve currency data (Protocol 88).
+    2.  Surgically injected the hook into `add-trip-dialog.tsx`.
+    3.  Replaced the manual currency input with a disabled, system-controlled field.
+- **Outcome:** Financial sovereignty restored. Currency is now derived from a Single Source of Truth (SSOT), preventing user error and ensuring data integrity.
+---

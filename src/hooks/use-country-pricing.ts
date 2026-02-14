@@ -1,44 +1,25 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useFirestore } from '@/firebase';
-import { doc, getDoc } from 'firebase/firestore';
 import { PricingRule } from '@/lib/data';
 
-export function useCountryPricing(countryCode: string = 'JO') {
-  const firestore = useFirestore();
+// SSOT: خريطة العملات الثابتة (يمنع استدعاء السيرفر لهذه المعلومة البسيطة)
+const DEFAULT_RULES: Record<string, PricingRule> = {
+  'JO': { id: 'JO', countryName: 'Jordan', currency: 'د.أ', travelerBookingFee: 0, travelerDiscount: 0, carrierSeatPrice: 1, carrierMonthlySub: 50, isActive: true },
+  'SA': { id: 'SA', countryName: 'Saudi Arabia', currency: 'ر.س', travelerBookingFee: 0, travelerDiscount: 0, carrierSeatPrice: 5, carrierMonthlySub: 200, isActive: true },
+  'TR': { id: 'TR', countryName: 'Turkey', currency: 'TRY', travelerBookingFee: 0, travelerDiscount: 0, carrierSeatPrice: 100, carrierMonthlySub: 1000, isActive: true },
+  // Default fallback for others
+  'DEFAULT': { id: 'XX', countryName: 'Global', currency: 'USD', travelerBookingFee: 0, travelerDiscount: 0, carrierSeatPrice: 2, carrierMonthlySub: 60, isActive: true },
+};
+
+export function useCountryPricing(countryCode: string) {
   const [rule, setRule] = useState<PricingRule | null>(null);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!firestore || !countryCode) return;
+    // Protocol 88: Zero Latency, Zero Network Cost
+    const code = countryCode?.toUpperCase() || 'JO';
+    setRule(DEFAULT_RULES[code] || DEFAULT_RULES['DEFAULT']);
+  }, [countryCode]);
 
-    const fetchPricing = async () => {
-      setLoading(true);
-      try {
-        // Protocol 88: Single Read Operation
-        const docRef = doc(firestore, 'pricing_rules', countryCode.toUpperCase());
-        const snapshot = await getDoc(docRef);
-        
-        if (snapshot.exists()) {
-          setRule({ id: snapshot.id, ...snapshot.data() } as PricingRule);
-        } else {
-          // Fallback to Jordan default if not found
-          setRule({
-             id: 'JO', countryName: 'Default', currency: 'JOD',
-             travelerBookingFee: 0.5, travelerDiscount: 0.5,
-             carrierSeatPrice: 0.1, carrierMonthlySub: 50, isActive: true
-          });
-        }
-      } catch (error) {
-        console.error("Pricing Fetch Error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchPricing();
-  }, [firestore, countryCode]);
-
-  return { rule, loading };
+  return { rule };
 }
