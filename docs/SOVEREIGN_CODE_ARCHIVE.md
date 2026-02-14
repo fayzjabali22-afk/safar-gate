@@ -53,6 +53,12 @@
     3.  **UI:** Restored "Refresh" button for user control.
 - **Outcome:** Zero background reads. Battery and Data usage minimized.
 
-
-
-
+---
+## [SC-273] OPERATION SOVEREIGN INSTALLATION
+- **Date:** Sat Feb 14 2026
+- **Status:** ✅ **LIVE & UNIVERSAL**
+- **Target:** `src/components/install-prompt.tsx`, `src/app/layout.tsx`
+- **Protocol 16:** Cleaned up any legacy install logic restricted to login pages.
+- **Protocol 13:** Added explicit support for iOS instructions (Manual Install).
+- **Action:** Injected global install listener.
+- **Outcome:** Installation prompt now follows the user throughout the app lifecycle, maximizing adoption rates.
