@@ -21,7 +21,7 @@ interface BookingSummaryProps {
 
 export function BookingSummarySheet({ isOpen, onClose, onConfirm, tripDetails, countryCode = 'JO' }: BookingSummaryProps) {
   // استخدام المجس الذكي لجلب الأسعار الحية
-  const { rule, loading } = useCountryPricing(countryCode);
+  const { rule } = useCountryPricing(countryCode);
 
   const calculateTotal = () => {
     if (!rule) return 0;
@@ -44,7 +44,7 @@ export function BookingSummarySheet({ isOpen, onClose, onConfirm, tripDetails, c
           </SheetDescription>
         </SheetHeader>
 
-        {loading ? (
+        {!rule ? (
           <div className="flex justify-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
           </div>
