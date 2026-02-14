@@ -1,6 +1,19 @@
 # 📜 الأرشيف السيادي (Sovereign Code Archive)
-**الحالة:** محدث حتى الأمر [SC-282] | **تاريخ التوثيق:** Sat Feb 15 2026
+**الحالة:** محدث حتى الأمر [SC-283] | **تاريخ التوثيق:** Sat Feb 15 2026
 
+## [SC-283] OPERATION TEMPORAL ANCHOR & CLEANUP (REPAIRED)
+- **Date:** Sat Feb 15 2026
+- **Status:** ✅ **LIVE, STERILIZED & RESTORED**
+- **Files:** `src/app/carrier/conditions/page.tsx`, `src/lib/data.ts`, `src/firebase/config.ts`, `src/hooks/use-login.ts`
+- **Protocol 16:** Performed massive sterilization. Removed commented-out configs, dead code.
+- **Protocol 14 (Repair):** Re-injected and integrated the "Image Uploader" feature after an erroneous removal, ensuring full functionality is restored.
+- **Action:**
+    1.  Injected `usualDurationHours` into Carrier Conditions (Data & UI).
+    2.  Purged all legacy code from Auth hooks and Config files.
+    3.  Restored the image upload functionality for `vehicleImageUrls`.
+    4.  Enforced strict Type Safety across modified files.
+- **Outcome:** System is cleaner, lighter (Protocol 88), time-aware, and has its full visual asset management capabilities restored.
+---
 ## [SC-282] OPERATION FINANCIAL SOVEREIGNTY (CURRENCY LOCK)
 - **Date:** Sat Feb 15 2026
 - **Status:** ✅ **LIVE & ENFORCED**
@@ -102,3 +115,4 @@
     2.  Purged all legacy code from Auth hooks and Config files.
     3.  Enforced strict Type Safety across modified files.
 - **Outcome:** System is cleaner, lighter (Protocol 88), and time-aware.
+
