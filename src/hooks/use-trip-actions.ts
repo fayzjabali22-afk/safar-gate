@@ -1,20 +1,77 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs } from 'firebase/firestore';
+import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs, writeBatch } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 
 export function useTripActions() {
     const firestore = useFirestore();
+    const router = useRouter();
     const { toast } = useToast();
     const { user } = useUser();
     const { profile } = useUserProfile(user?.uid);
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
+
+    // [SC-284] Operation Ignition Logic
+    const startTrip = async (trip: Trip) => {
+        if (!firestore || !user || !profile) return;
+
+        // A. بروتوكول الدفاع: منع البدء إذا كان هناك رحلة نشطة
+        if (profile?.currentActiveTripId) {
+           toast({
+            variant: "destructive",
+            title: "عذراً، لديك رحلة نشطة",
+            description: "يجب إنهاء الرحلة الحالية قبل بدء واحدة جديدة. (قانون الرحلة الواحدة)"
+          });
+          return;
+        }
+    
+        setIsProcessing(`start-${trip.id}`);
+        try {
+          const batch = writeBatch(firestore);
+          const tripRef = doc(firestore, 'trips', trip.id);
+          const userRef = doc(firestore, 'users', user.uid);
+    
+          // B. تحديث حالة الرحلة (المحرك يعمل)
+          batch.update(tripRef, {
+            status: 'In-Transit',
+            actualDepartureTime: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+    
+          // C. قفل السائق (التركيز التام)
+          batch.update(userRef, {
+            currentActiveTripId: trip.id,
+            updatedAt: serverTimestamp()
+          });
+    
+          await batch.commit();
+    
+          toast({
+            title: "تم بدء الرحلة بنجاح 🚀",
+            description: "نتمنى لكم طريقاً آمناً. تم تحديث حالة الرحلة.",
+          });
+          
+          // إنعاش الصفحة لتحديث الواجهة
+          router.refresh();
+          
+        } catch (error) {
+          console.error("Start Trip Error:", error);
+          toast({
+            variant: "destructive",
+            title: "فشل البدء",
+            description: "حدث خطأ أثناء محاولة بدء الرحلة."
+          });
+        } finally {
+          setIsProcessing(null);
+        }
+    };
 
     const completeTrip = async (trip: Trip) => {
         if (!firestore || !user || trip.status === 'Completed') return;
@@ -159,5 +216,5 @@ export function useTripActions() {
         }
     };
 
-    return { isProcessing, completeTrip, changeSeats, cancelTrip, editTrip };
+    return { isProcessing, startTrip, completeTrip, changeSeats, cancelTrip, editTrip };
 }

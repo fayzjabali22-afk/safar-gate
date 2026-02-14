@@ -1,6 +1,16 @@
 # 📜 الأرشيف السيادي (Sovereign Code Archive)
 **الحالة:** محدث حتى الأمر [SC-283] | **تاريخ التوثيق:** Sat Feb 15 2026
 
+## [SC-283] OPERATION TEMPORAL ANCHOR & ASSET RESTORATION (FINAL)
+- **Date:** Sun Feb 15 2026
+- **Status:** ✅ **LIVE & SECURED (Red Zone)**
+- **Files:** `src/app/carrier/conditions/page.tsx`, `src/firebase/config.ts`, `src/hooks/use-login.ts`
+- **Actions:**
+    1.  **Restored:** Full Vehicle & Plate Image Upload capability using Firebase Storage.
+    2.  **Injected:** `usualDurationHours` for trip time automation.
+    3.  **Sterilized:** Core config and auth hooks purged of all legacy/dead code.
+- **Outcome:** A robust, clean, and fully functional Operational Profile page.
+
 ## [SC-283] OPERATION TEMPORAL ANCHOR & CLEANUP (REPAIRED)
 - **Date:** Sat Feb 15 2026
 - **Status:** ✅ **LIVE, STERILIZED & RESTORED**
@@ -115,4 +125,5 @@
     2.  Purged all legacy code from Auth hooks and Config files.
     3.  Enforced strict Type Safety across modified files.
 - **Outcome:** System is cleaner, lighter (Protocol 88), and time-aware.
+
 
