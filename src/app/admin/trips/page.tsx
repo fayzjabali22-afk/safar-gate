@@ -139,8 +139,8 @@ export default function AdminTripsPage() {
                   <TableCell className="text-center">{getStatusBadge(trip.status)}</TableCell>
                   <TableCell className="text-center">
                     <TripRowActions 
-                        tripId={trip.id} 
-                        onView={() => router.push(`/admin/users/${trip.userId}`)} // Placeholder view action
+                        trip={trip} 
+                        onView={() => router.push(`/admin/users/${trip.userId}`)}
                     />
                   </TableCell>
                 </TableRow>
