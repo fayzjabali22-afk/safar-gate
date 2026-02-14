@@ -62,7 +62,7 @@ import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { useCountryPricing } from '@/hooks/use-country-pricing';
 
-// --- Zod Schema Definitions ---
+// --- Zod Schema Definitions (Sterilized) ---
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
   destination: z.string().min(1, 'مدينة الوصول مطلوبة'),
@@ -73,9 +73,9 @@ const addTripSchema = z.object({
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
   meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
   price: z.coerce.number().positive('السعر يجب أن يكون رقماً موجباً'),
-  currency: z.string().min(1, "العملة مطلوبة").max(10, "رمز العملة طويل جداً"),
+  currency: z.string().min(1, "العملة مطلوبة"),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
-  depositPercentage: z.coerce.number().min(0, "النسبة لا يمكن أن تكون سالبة"), // Free Market: No Max Limit
+  depositPercentage: z.coerce.number().min(0, "النسبة لا يمكن أن تكون سالبة"),
   estimatedDurationHours: z.coerce.number().positive('مدة الرحلة التقريبية بالساعات إلزامية لتفعيل نظام التقييم.'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
 });
@@ -106,12 +106,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const carrierCountryCode = (profile?.jurisdiction?.origin && countryCodeMap[profile.jurisdiction.origin]) || 'JO';
   const { rule: pricingRule } = useCountryPricing(carrierCountryCode);
 
-  useEffect(() => {
-    if (isOpen && pricingRule) {
-      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
-    }
-  }, [isOpen, pricingRule, form]);
-
   const form = useForm<AddTripFormValues>({
     resolver: zodResolver(addTripSchema),
     defaultValues: {
@@ -125,11 +119,16 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       depositPercentage: 10,
       estimatedDurationHours: undefined,
       conditions: '',
-      currency: 'د.أ',
     }
   });
 
-  // [SC-133 FIX] Reactive Injection Engine
+  useEffect(() => {
+    if (isOpen && pricingRule) {
+      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
+    }
+  }, [isOpen, pricingRule, form]);
+  
+
   useEffect(() => {
     if (isOpen && profile) {
       const defaultValues: Partial<AddTripFormValues> = {};
@@ -153,15 +152,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       defaultValues.conditions = autoConditions;
 
       form.reset({
-        origin: '',
-        destination: '',
-        price: undefined,
-        estimatedDurationHours: undefined,
-        departureTime: '',
-        meetingPoint: '',
-        meetingPointLink: '',
-        depositPercentage: 10,
-        currency: 'د.أ',
+        ...form.getValues(),
         ...defaultValues,
       });
     }
@@ -183,7 +174,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       return;
     }
     
-    // [SC-133 FIX] The Financial Shield
     if (data.depositPercentage > 0 && (!profile.paymentInformation || profile.paymentInformation.trim().length < 5)) {
         toast({
             variant: "destructive",
@@ -197,6 +187,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     try {
       const tripsCollection = collection(firestore, 'trips');
       
+      // [SC-215 CLEANUP] Use centralized formatter
       const combinedDepartureDateTime = combineDateAndTime(data.departureDate, data.departureTime);
 
       const tripData = {
