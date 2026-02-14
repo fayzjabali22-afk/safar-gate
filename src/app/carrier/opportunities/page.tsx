@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
-import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { collection, query, where, orderBy, limit, doc } from 'firebase/firestore';
+// [SC-143-R] Imports restored for manual fetch logic
+import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useUser, useFirestore, useDoc } from '@/firebase';
+// [SC-143-R] Swapped from useCollection to getDocs
+import { collection, query, where, orderBy, limit, doc, getDocs } from 'firebase/firestore'; 
 import type { Trip, UserProfile } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,7 +12,9 @@ import {
   DollarSign, 
   AlertCircle,
   Navigation,
-  Ban
+  Ban,
+  RefreshCw, // [SC-143-R] Import for refresh button
+  Loader2    // [SC-143-R] Import for loading spinner
 } from 'lucide-react';
 import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -18,13 +22,15 @@ import { useOfferDialog } from '@/hooks/use-offer-dialog';
 import { getCityName } from '@/lib/constants';
 import { RequestCard } from '@/components/carrier/request-card';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast'; // [SC-143-R] Import toast for error handling
 
 
 export default function OpportunitiesPage() {
   const { user } = useUser();
   const firestore = useFirestore();
-  const router = useRouter(); // PROTOCOL 16: Will be removed
+  const router = useRouter(); 
   const { profile, isLoading: isLoadingProfile } = useUserProfile();
+  const { toast } = useToast();
   
   // SC-056: Carrier Active Trip Monitor
   const activeTripRef = useMemo(() => {
@@ -46,50 +52,63 @@ export default function OpportunitiesPage() {
     handleSendOffer,
   } = useOfferDialog();
 
-  // [SC-022] Logic Injection: Server-Side Vehicle Filtering
+  // The smart query logic remains the same
   const opportunitiesQuery = useMemo(() => {
     if (!firestore || !user || !profile || !profile.vehicleCapacity) return null;
-
     const myCategory = (profile as any).vehicleCategory || 'small';
-
-    // 1. Core Filter: Only active trips in the future + Capacity Guard (Protocol 88)
     const constraints: any[] = [
       where('status', '==', 'Awaiting-Offers'),
       where('departureDate', '>=', new Date().toISOString()),
       where('passengers', '<=', profile.vehicleCapacity),
-      // الحقن الجراحي: فلترة المركبة سحابياً
       where('preferredVehicle', 'in', ['any', myCategory]),
       orderBy('departureDate', 'asc'),
       limit(50)
     ];
-
-    // 2. Jurisdiction & Return Trip Logic
     if (profile.currentActiveTripId && activeTrip) {
-       // Mode A: Return Trip (Guidance)
        constraints.push(where('origin', '==', activeTrip.destination));
     } else if (profile.jurisdiction?.origin) {
-       // Mode B: Jurisdiction (Normal)
        constraints.push(where('origin', 'in', [profile.jurisdiction.origin, profile.jurisdiction.destination]));
     } else {
-       // Mode C: General Pool (Fallback)
        constraints.push(where('requestType', '==', 'General'));
     }
-
     return query(collection(firestore, 'trips'), ...constraints);
   }, [firestore, user, profile, activeTrip]);
 
-  const { data: rawOpportunities, isLoading: isFetching } = useCollection<Trip>(opportunitiesQuery);
+  // --- [SC-143-R] RESTORATION LOGIC START ---
+  const [opportunities, setOpportunities] = useState<Trip[]>([]);
+  const [isFetching, setIsFetching] = useState(true);
 
-  // [SC-022] Cleaned Client Logic (Only removes own trips)
-  const opportunities = useMemo(() => {
-    if (!rawOpportunities || !user) return [];
-    // تمت إزالة فلترة المركبة المحلية
-    return rawOpportunities.filter(trip => trip.userId !== user.uid);
-  }, [rawOpportunities, user]);
+  const fetchOpportunities = useCallback(async () => {
+      if (!opportunitiesQuery || !user) return;
+      setIsFetching(true);
+      try {
+          const querySnapshot = await getDocs(opportunitiesQuery);
+          const fetchedTrips = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Trip));
+          // Filter out user's own trip requests client-side
+          const filteredTrips = fetchedTrips.filter(trip => trip.userId !== user.uid);
+          setOpportunities(filteredTrips);
+      } catch (error) {
+          console.error("Failed to fetch opportunities:", error);
+          toast({ variant: "destructive", title: "فشل تحديث السوق" });
+      } finally {
+          setIsFetching(false);
+      }
+  }, [opportunitiesQuery, user, toast]);
+
+  useEffect(() => {
+      if(opportunitiesQuery) {
+        fetchOpportunities();
+      }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opportunitiesQuery]); 
+  // --- [SC-143-R] RESTORATION LOGIC END ---
 
   const hasActiveTrip = !!profile?.currentActiveTripId;
 
-  if (isLoadingProfile || isFetching) {
+  // The overall loading state now depends on the profile and the initial fetch
+  const isLoading = isLoadingProfile || isFetching;
+
+  if (isLoading && opportunities.length === 0) {
     return (
       <div className="space-y-4 p-4">
         <Skeleton className="h-24 w-full rounded-lg" />
@@ -101,7 +120,6 @@ export default function OpportunitiesPage() {
 
   if (!profile) return null;
 
-  // 1. Block: Incomplete Profile (Corrected with `isPartial`)
   if (profile.isPartial) {
       return (
           <div className="flex flex-col items-center justify-center min-h-[60vh] p-4 text-center space-y-4">
@@ -113,7 +131,6 @@ export default function OpportunitiesPage() {
       );
   }
 
-  // 2. Guidance: Active Trip Mode
   if (hasActiveTrip && activeTrip) {
       return (
           <div className="container mx-auto p-4 space-y-4 pb-24">
@@ -122,13 +139,13 @@ export default function OpportunitiesPage() {
                   <div>
                       <h3 className="font-bold text-blue-800">وضع رحلة العودة</h3>
                       <p className="text-sm text-blue-600">
-                          بما أنك في رحلة نشطة إلى <strong>{getCityName(activeTrip.destination)}</strong>، 
+                          بما أنك في رحلة نشطة إلى <strong>{getCityName(activeTrip.destination)}</strong>, 
                           يقوم النظام الآن بالبحث حصراً عن طلبات تعيدك من هناك.
                       </p>
                   </div>
               </div>
               
-              {opportunities && opportunities.length > 0 ? (
+              {opportunities.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {opportunities.map((trip) => (
                           <RequestCard key={trip.id} tripRequest={trip} onOffer={() => openOfferDialog(trip)} />
@@ -169,11 +186,21 @@ export default function OpportunitiesPage() {
                 طلبات الركاب المتاحة ضمن نطاقك ({getCityName(profile.jurisdiction?.origin || '')} - {getCityName(profile.jurisdiction?.destination || '')})
             </p>
         </div>
-        {/* [SC-019] Removed Manual Refresh Button - The stream is now LIVE */}
+        {/* --- [SC-143-R] RESTORED REFRESH BUTTON --- */}
+        <Button variant="outline" size="sm" onClick={fetchOpportunities} disabled={isFetching}>
+            {isFetching ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <RefreshCw className="ml-2 h-4 w-4" />}
+            تحديث
+        </Button>
       </div>
 
       {/* List */}
-      {opportunities && opportunities.length > 0 ? (
+      {isFetching && opportunities.length === 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-40 w-full" />
+        </div>
+      ) : opportunities.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {opportunities.map((trip) => (
             <RequestCard key={trip.id} tripRequest={trip} onOffer={() => openOfferDialog(trip)} />
