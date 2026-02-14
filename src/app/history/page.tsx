@@ -138,7 +138,6 @@ export default function HistoryPage() {
             estimatedDurationHours: offer.estimatedDurationHours || 3
         });
         transaction.update(offerRef, { status: 'Accepted' });
-        // [SC-274] Unlock the user's request lock
         transaction.update(userProfileRef, { currentActiveRequestId: null });
     }).then(() => {
         toast({ title: "تم قبول العرض!", description: "بانتظار موافقة الناقل النهائية." });
@@ -165,7 +164,6 @@ export default function HistoryPage() {
         return;
     }
     setIsConfirmingPayment(true);
-    // [SC-020] Logic Injection: Atomic Seat Locking (Race Condition Fix)
     await runTransaction(firestore, async (transaction) => {
         const tripRef = doc(firestore, 'trips', selectedBookingForPayment.tripId);
         const bookingRef = doc(firestore, 'bookings', selectedBookingForPayment.id);
@@ -281,7 +279,6 @@ export default function HistoryPage() {
     const tripRef = doc(firestore, 'trips', trip.id);
     try {
         await deleteDoc(tripRef);
-        // [SC-274] Unlock the user's request lock
         await updateDoc(userProfileRef, { currentActiveRequestId: null });
         toast({
             title: "تم سحب الطلب بنجاح",
