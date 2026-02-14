@@ -57,7 +57,7 @@
 ## [SC-273] OPERATION SOVEREIGN INSTALLATION
 - **Date:** Sat Feb 14 2026
 - **Status:** ✅ **LIVE & UNIVERSAL**
-- **Target:** `src/components/install-prompt.tsx`, `src/components/layout/app-providers.tsx`, `src/app/layout.tsx`
+- **Target:** `src/components/install-prompt.tsx`, `src/components/layout/app-providers.tsx`
 - **Protocol 16:** Cleaned up any legacy install logic restricted to login pages.
 - **Protocol 13:** Added explicit support for iOS instructions (Manual Install).
 - **Action:** Injected global install listener via AppProviders.
@@ -73,3 +73,5 @@
     - INJECTED: Import from `src/lib/constants` (SSOT).
 - **Compliance:** File is now 100% compliant with Sovereign Architecture.
 
+
+```
