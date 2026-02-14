@@ -21,6 +21,7 @@ import { collection, query, orderBy, limit } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { useMemo } from 'react';
 import { Skeleton } from '../ui/skeleton';
+// [SC-272] Sovereign Import: Enforcing SSOT for City Names
 import { getCityName } from '@/lib/constants';
 
 export function RecentTrips() {
@@ -76,6 +77,7 @@ export function RecentTrips() {
                 <TableRow key={trip.id}>
                     <TableCell>
                         <div className="font-medium flex items-center gap-1">
+                          {/* [SC-272] Utilizing SSOT Helper */}
                           {getCityName(trip.origin)} <ArrowRight className="h-3 w-3"/> {getCityName(trip.destination)}
                         </div>
                     </TableCell>

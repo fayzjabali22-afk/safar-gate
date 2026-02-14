@@ -2,6 +2,14 @@
 **الحالة:** تم إعادة التأسيس (Reset) بناءً على نسخة GitHub الأصلية.
 **التاريخ:** Tue Feb 10 03:04:05 PM UTC 2026
 
+## [SC-272] OPERATION GEOGRAPHIC UNIFICATION
+- **Date:** Sat Feb 14 2026
+- **Status:** ✅ **LIVE & UNIFIED**
+- **Target:** `src/components/admin/recent-trips.tsx`
+- **Action:** 1. Purged hardcoded city map (Legacy Code).
+    2. Connected component to `src/lib/constants.ts` (SSOT).
+- **Compliance:** 100% SSOT. All system components now speak the same geographic language.
+---
 ## [RESET] SYSTEM RESTORATION
 - **Action:** Full Reset to `origin/main`.
 - **Status:** Clean State.
@@ -44,4 +52,5 @@
     2.  **Implantation:** Injected `getDocs` manual fetch logic (The Harvesting Tree).
     3.  **UI:** Restored "Refresh" button for user control.
 - **Outcome:** Zero background reads. Battery and Data usage minimized.
+
 
