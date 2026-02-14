@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useUserProfile } from "@/hooks/use-user-profile";
 import { useUser, initializeFirebase } from "@/firebase";
 import { updateDoc, serverTimestamp } from "firebase/firestore";
@@ -23,22 +23,16 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Loader2, Save, ListChecks, Building2, Clock, Camera, Trash2, ImagePlus } from "lucide-react";
+import { Loader2, Save, ListChecks, Building2, Clock, ImagePlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CITIES } from "@/lib/constants";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { cn } from "@/lib/utils";
-
 
 export default function CarrierConditionsPage() {
   const { user } = useUser();
   const { profile, isLoading, userProfileRef } = useUserProfile(user?.uid);
   const { toast } = useToast();
   const router = useRouter();
-
-  // Initialize storage
-  const { storage } = initializeFirebase();
 
   const [formData, setFormData] = useState({
     paymentInformation: "",
@@ -56,18 +50,13 @@ export default function CarrierConditionsPage() {
     usualDurationHours: "",
   });
 
-  const [imagePreviews, setImagePreviews] = useState<(string | null)[]>(Array(4).fill(null));
-  const [selectedFiles, setSelectedFiles] = useState<(File | null)[]>(Array(4).fill(null));
   const [isSaving, setIsSaving] = useState(false);
   const [capacityError, setCapacityError] = useState<string | null>(null);
 
-  const fileInputRefs = [
-      useRef<HTMLInputElement>(null),
-      useRef<HTMLInputElement>(null),
-      useRef<HTMLInputElement>(null),
-      useRef<HTMLInputElement>(null),
-  ];
-
+  // [RESTORATION] Image Upload States
+  const [carImage, setCarImage] = useState<File | null>(null);
+  const [plateImage, setPlateImage] = useState<File | null>(null);
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -86,43 +75,8 @@ export default function CarrierConditionsPage() {
         sidePanelNumber: profile.sidePanelNumber || "",
         usualDurationHours: profile.usualDurationHours?.toString() || "", 
       });
-       // Populate existing images
-      const existingImages = profile.vehicleImageUrls || [];
-      const newPreviews = [...Array(4).fill(null)];
-      for (let i = 0; i < Math.min(existingImages.length, 4); i++) {
-        newPreviews[i] = existingImages[i];
-      }
-      setImagePreviews(newPreviews);
     }
   }, [profile]);
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const newSelectedFiles = [...selectedFiles];
-    newSelectedFiles[index] = file;
-    setSelectedFiles(newSelectedFiles);
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const newImagePreviews = [...imagePreviews];
-      newImagePreviews[index] = reader.result as string;
-      setImagePreviews(newImagePreviews);
-    };
-    reader.readAsDataURL(file);
-  };
-  
-  const handleRemoveImage = (index: number) => {
-    const newSelectedFiles = [...selectedFiles];
-    newSelectedFiles[index] = null;
-    setSelectedFiles(newSelectedFiles);
-
-    const newImagePreviews = [...imagePreviews];
-    newImagePreviews[index] = null;
-    setImagePreviews(newImagePreviews);
-  };
-
 
   const handleSave = async () => {
     if (!userProfileRef || !user) {
@@ -130,19 +84,36 @@ export default function CarrierConditionsPage() {
       return;
     }
     setIsSaving(true);
+    
+    let newCarImageUrl = "";
+    let newPlateImageUrl = "";
+    const { storage } = initializeFirebase();
+
     try {
+        if (carImage || plateImage) {
+            setUploadingImages(true);
+            
+            if (carImage) {
+                const carRef = ref(storage, `carriers/${user.uid}/vehicle_car_${Date.now()}`);
+                await uploadBytes(carRef, carImage);
+                newCarImageUrl = await getDownloadURL(carRef);
+            }
+
+            if (plateImage) {
+                const plateRef = ref(storage, `carriers/${user.uid}/vehicle_plate_${Date.now()}`);
+                await uploadBytes(plateRef, plateImage);
+                newPlateImageUrl = await getDownloadURL(plateRef);
+            }
+            setUploadingImages(false);
+        }
+
       const capacity = Number(formData.vehicleCapacity);
       const isBus = capacity > 7;
 
-      const uploadPromises = selectedFiles.map((file, index) => {
-        if (file) {
-          const imageRef = ref(storage, `vehicle-images/${user.uid}/${Date.now()}-${file.name}`);
-          return uploadBytes(imageRef, file).then(snapshot => getDownloadURL(snapshot.ref));
-        }
-        return Promise.resolve(imagePreviews[index]); // Keep existing URL if no new file
-      });
-      
-      const newImageUrls = (await Promise.all(uploadPromises)).filter(url => url !== null) as string[];
+      const existingImages = profile?.vehicleImageUrls || [];
+      const updatedImages = [...existingImages.filter(url => !url.includes('vehicle_car_') && !url.includes('vehicle_plate_'))]; // Start with non-vehicle/plate images
+      if (newCarImageUrl) updatedImages.push(newCarImageUrl);
+      if (newPlateImageUrl) updatedImages.push(newPlateImageUrl);
 
       const payload = {
         paymentInformation: formData.paymentInformation,
@@ -153,6 +124,7 @@ export default function CarrierConditionsPage() {
         plateNumber: formData.plateNumber,
         vehicleCapacity: capacity,
         vehicleCategory: isBus ? "bus" : "small",
+        vehicleImageUrls: updatedImages.filter(Boolean), 
         jurisdiction: {
           origin: formData.jurisdictionOrigin,
           destination: formData.jurisdictionDest,
@@ -161,18 +133,19 @@ export default function CarrierConditionsPage() {
         officePhone: formData.officePhone,
         sidePanelNumber: formData.sidePanelNumber,
         usualDurationHours: Number(formData.usualDurationHours),
-        vehicleImageUrls: newImageUrls,
         updatedAt: serverTimestamp(),
         isPartial: false,
       };
+
       await updateDoc(userProfileRef, payload);
-      toast({ title: "تم الحفظ", description: "تم تحديث إعداداتك المهنية والتشغيلية بنجاح." });
+      toast({ title: "تم الحفظ", description: "تم تحديث الإعدادات والصور بنجاح." });
       router.push("/carrier");
     } catch (err) {
       console.error(err);
       toast({ title: "خطأ في الحفظ", variant: "destructive" });
     } finally {
       setIsSaving(false);
+      setUploadingImages(false);
     }
   };
 
@@ -221,47 +194,58 @@ export default function CarrierConditionsPage() {
                 />
               </div>
             </div>
-             <div className="space-y-2 pt-4">
-                <Label className="flex items-center gap-2"><Camera className="h-4 w-4"/>صور المركبة (حتى 4 صور)</Label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {imagePreviews.map((preview, index) => (
-                        <div key={index} className="aspect-square relative group">
-                            <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                ref={fileInputRefs[index]}
-                                onChange={(e) => handleImageChange(e, index)}
-                            />
-                            <Card
-                                className={cn("w-full h-full flex items-center justify-center bg-background/50 border-2 border-dashed hover:border-primary cursor-pointer", preview && 'p-0 border-solid')}
-                                onClick={() => fileInputRefs[index].current?.click()}
-                            >
-                                {preview ? (
-                                    <Image src={preview} alt={`Preview ${index}`} fill className="object-cover rounded-md" />
-                                ) : (
-                                    <ImagePlus className="h-8 w-8 text-muted-foreground"/>
-                                )}
-                            </Card>
-                             {preview && (
-                                <Button 
-                                    size="icon" 
-                                    variant="destructive" 
-                                    className="absolute -top-2 -right-2 h-7 w-7 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleRemoveImage(index);
-                                    }}
-                                >
-                                    <Trash2 className="h-4 w-4"/>
-                                </Button>
-                            )}
-                        </div>
-                    ))}
-                </div>
-            </div>
           </Card>
-
+          
+          <Card className="bg-muted/30 p-4 space-y-4">
+            <h4 className="font-semibold text-sm flex items-center gap-2">
+              <ImagePlus className="h-4 w-4" />
+              صور المركبة
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>
+                  صورة السيارة <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <label className="cursor-pointer">
+                    <div className="border-2 border-dashed rounded-xl h-40 flex items-center justify-center overflow-hidden bg-background hover:bg-muted/50 transition">
+                      {carImage ? (
+                        <img src={URL.createObjectURL(carImage)} alt="Car Preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-sm text-muted-foreground flex flex-col items-center">
+                            <ImagePlus className="h-8 w-8 mb-2 opacity-50"/>
+                            اضغط لاختيار صورة
+                        </span>
+                      )}
+                    </div>
+                    <Input type="file" accept="image/*" className="hidden" onChange={(e) => setCarImage(e.target.files?.[0] || null)} />
+                  </label>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>
+                  صورة لوحة السيارة <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative">
+                  <label className="cursor-pointer">
+                    <div className="border-2 border-dashed rounded-xl h-40 flex items-center justify-center overflow-hidden bg-background hover:bg-muted/50 transition">
+                      {plateImage ? (
+                        <img src={URL.createObjectURL(plateImage)} alt="Plate Preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-sm text-muted-foreground flex flex-col items-center">
+                             <ListChecks className="h-8 w-8 mb-2 opacity-50"/>
+                             اضغط لاختيار صورة
+                        </span>
+                      )}
+                    </div>
+                    <Input type="file" accept="image/*" className="hidden" onChange={(e) => setPlateImage(e.target.files?.[0] || null)} />
+                  </label>
+                </div>
+              </div>
+            </div>
+            {uploadingImages && <p className="text-xs text-blue-500 animate-pulse">جاري رفع الصور...</p>}
+          </Card>
+          
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2"> <Building2 className="h-5 w-5 text-blue-600" /> اللوحة التشغيلية والمكتب </CardTitle>
@@ -345,5 +329,3 @@ export default function CarrierConditionsPage() {
     </div>
   );
 }
-
-    
