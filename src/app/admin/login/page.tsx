@@ -27,6 +27,7 @@ import { signInWithEmail } from '@/lib/simple-auth';
 import { useToast } from '@/hooks/use-toast';
 import { Shield, ArrowRight } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
 
 const adminLoginSchema = z.object({
   email: z.string().email('البريد الإلكتروني غير صالح.'),
@@ -62,55 +63,66 @@ export default function AdminLoginPage() {
 
     const userCredential = await signInWithEmail(auth, firestore, data.email, data.password);
     
-    if (userCredential?.user) {
-        const userRef = doc(firestore, 'users', userCredential.user.uid);
-        try {
-            const userDoc = await getDoc(userRef);
-
-            if (userDoc.exists()) {
-                const userData = userDoc.data();
-                if (userData.role === 'admin' || userData.role === 'owner') {
-                    toast({
-                        title: 'أهلاً بعودتك أيها المدير',
-                        description: 'سيتم توجيهك إلى لوحة التحكم.',
-                    });
-                    router.push('/admin');
-                } else {
-                    // --- GHOST PROTOCOL INJECTION START ---
-                    // تفعيل بروتوكول الشبح: طرد صامت للمتطفلين دون إعطاء معلومات
-                    await auth.signOut(); // تسجيل خروج فوري
-                    router.push('/'); // العودة للرئيسية وكأن الرابط لم يعمل
-                    return;
-                    // --- GHOST PROTOCOL INJECTION END ---
-                }
-            } else {
-                toast({
-                    variant: "destructive",
-                    title: "فشل تسجيل الدخول",
-                    description: "لم يتم العثور على ملف تعريف المستخدم.",
-                });
-                 await auth.signOut();
-            }
-        } catch (err: any) {
-            // This is the critical fix.
-            // If getDoc fails due to permissions, create and emit a contextual error.
-            if (err.code === 'permission-denied') {
-                const permissionError = new FirestorePermissionError({
-                  path: userRef.path,
-                  operation: 'get',
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            } else { // For other errors, show a generic toast.
-                 toast({
-                    variant: 'destructive',
-                    title: 'فشل التحقق من الصلاحيات',
-                    description: err.message || 'حدث خطأ أثناء قراءة بيانات المستخدم.'
-                });
-            }
-            await auth.signOut();
-        }
+    if (!userCredential?.user) {
+        // signInWithEmail handles its own toasts for primary auth failure.
+        return;
     }
-    // If userCredential is null, signInWithEmail already showed a toast.
+
+    const userRef = doc(firestore, 'users', userCredential.user.uid);
+    try {
+        const userDoc = await getDoc(userRef);
+
+        if (userDoc.exists()) {
+            const userData = userDoc.data();
+            if (userData.role === 'admin' || userData.role === 'owner') {
+                toast({
+                    title: 'أهلاً بعودتك أيها المدير',
+                    description: 'سيتم توجيهك إلى لوحة التحكم.',
+                });
+                router.push('/admin');
+            } else {
+                // Ghost Protocol: User authenticated but is not an admin.
+                // Silently sign out and redirect.
+                await signOut(auth);
+                router.push('/');
+                return;
+            }
+        } else {
+            // This case might happen if user exists in Auth but not in Firestore.
+            toast({
+                variant: "destructive",
+                title: "فشل تسجيل الدخول",
+                description: "لم يتم العثور على ملف تعريف المستخدم الموافق.",
+            });
+             await signOut(auth);
+        }
+    } catch (err: any) {
+        console.error("Login Error:", err);
+    
+        // [SC-279] Security Sight Logic Injection
+        if (err.code === 'permission-denied' || err.message?.includes('permission-denied')) {
+            const permissionError = new FirestorePermissionError({
+                path: userRef.path,
+                operation: 'get',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+    
+            toast({
+                variant: 'destructive',
+                title: 'تم رفض الوصول',
+                description: 'حسابك لا يمتلك الصلاحيات السيادية اللازمة لدخول القلعة.',
+            });
+        } 
+        else {
+            toast({
+                variant: 'destructive',
+                title: 'فشل الدخول',
+                description: err.message || 'حدث خطأ غير متوقع أثناء تسجيل الدخول.',
+            });
+        }
+    
+        await signOut(auth);
+    }
   };
 
   return (
