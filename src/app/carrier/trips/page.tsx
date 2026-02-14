@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { MyTripsList } from '@/components/carrier/my-trips-list';
 import type { Trip } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFirestore, useDoc } from '@/firebase';
+import { useFirestore, useDoc, useUser } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { EditTripDialog, type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 import { useTripActions } from '@/hooks/use-trip-actions';
@@ -21,7 +21,8 @@ function LoadingState() {
 }
 
 export default function CarrierTripsPage() {
-    const { profile, isLoading: isLoadingProfile } = useUserProfile();
+    const { user } = useUser();
+    const { profile, isLoading: isLoadingProfile } = useUserProfile(user?.uid);
     const firestore = useFirestore();
     
     const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);

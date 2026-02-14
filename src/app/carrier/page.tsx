@@ -42,7 +42,7 @@ const getTierLabel = (tier?: CarrierTier) => {
 export default function CarrierDashboardPage() {
   const { user } = useUser();
   const firestore = useFirestore();
-  const { profile: userProfile, isLoading: isLoadingProfile } = useUserProfile();
+  const { profile: userProfile, isLoading: isLoadingProfile } = useUserProfile(user?.uid);
   const { toast } = useToast();
   const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
   const [isMyTrustSheetOpen, setIsMyTrustSheetOpen] = useState(false);

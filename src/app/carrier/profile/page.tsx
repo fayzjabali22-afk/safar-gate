@@ -1,9 +1,8 @@
-
-
 "use client";
 
 import { useState, useEffect, useRef } from "react";
 import { useUserProfile } from "@/hooks/use-user-profile";
+import { useUser } from "@/firebase";
 import { updateDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { initializeFirebase } from "@/firebase";
@@ -24,7 +23,8 @@ import { Loader2, Save, User, Camera } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function CarrierProfilePage() {
-  const { user, profile, isLoading, userProfileRef } = useUserProfile();
+  const { user } = useUser();
+  const { profile, isLoading, userProfileRef } = useUserProfile(user?.uid);
   const { toast } = useToast();
 
   const { storage } = initializeFirebase();

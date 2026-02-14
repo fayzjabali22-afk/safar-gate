@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useUserProfile } from "@/hooks/use-user-profile";
+import { useUser } from "@/firebase";
 import { updateDoc, serverTimestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -30,7 +31,8 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { ImagePlus } from "lucide-react";
 
 export default function CarrierConditionsPage() {
-  const { profile, isLoading, userProfileRef } = useUserProfile();
+  const { user } = useUser();
+  const { profile, isLoading, userProfileRef } = useUserProfile(user?.uid);
   const { toast } = useToast();
   const router = useRouter();
 

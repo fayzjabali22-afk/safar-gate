@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser, useAuth, useFirestore, useCollection } from "@/firebase";
@@ -32,7 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { collection, query, where, doc, onSnapshot } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
 import { Badge } from "@/components/ui/badge";
 import { CarrierMobileMenu } from "@/components/carrier/carrier-mobile-menu";
 import { CarrierBottomNav } from "@/components/carrier/carrier-bottom-nav";
@@ -40,6 +40,7 @@ import { AddTripDialog } from "./add-trip-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useUnreadChats } from "@/hooks/use-unread-chats";
 import Image from "next/image";
+import { useUserProfile } from "@/hooks/use-user-profile";
 
 interface CarrierLayoutProps {
   children: React.ReactNode;
@@ -47,6 +48,7 @@ interface CarrierLayoutProps {
 
 export default function CarrierLayout({ children }: CarrierLayoutProps) {
   const { user, isUserLoading } = useUser();
+  const { profile } = useUserProfile(user?.uid);
   const auth = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -55,23 +57,8 @@ export default function CarrierLayout({ children }: CarrierLayoutProps) {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAddTripOpen, setIsAddTripOpen] = useState(false);
-  const [profile, setProfile] = useState<any>(null);
-
+  
   const [isSocialOpen, setIsSocialOpen] = useState(false);
-
-  useEffect(() => {
-    if (user?.uid && firestore) {
-      const unsub = onSnapshot(
-        doc(firestore, "users", user.uid),
-        (docSnapshot) => {
-          if (docSnapshot.exists()) {
-            setProfile(docSnapshot.data());
-          }
-        },
-      );
-      return () => unsub();
-    }
-  }, [user, firestore]);
 
   const unreadChatsCount = useUnreadChats();
 
