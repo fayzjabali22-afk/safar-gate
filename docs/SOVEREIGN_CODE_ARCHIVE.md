@@ -2,6 +2,18 @@
 **الحالة:** تم إعادة التأسيس (Reset) بناءً على نسخة GitHub الأصلية.
 **التاريخ:** Tue Feb 10 03:04:05 PM UTC 2026
 
+## [SC-279] OPERATION SECURITY SIGHT (PERMISSION-DENIED FIX)
+- **Date:** Sat Feb 15 2026
+- **Status:** ✅ **LIVE & SECURED**
+- **Target:** `src/app/admin/login/page.tsx`
+- **Protocol 16 & 88 Compliance:** Eradicated "Security Blindness" during admin login.
+- **Action:**
+    1.  Injected specialized error handling logic into the `catch` block of the `onSubmit` function.
+    2.  The system now explicitly checks for Firestore `permission-denied` errors.
+    3.  Upon detection, it emits a rich, contextual `FirestorePermissionError` for the developer overlay, pinpointing the exact cause of the security rule failure.
+    4.  Simultaneously, it presents a generic "Access Denied" toast to the user, preventing sensitive information leakage.
+- **Outcome:** The admin login gate is now intelligent. It can distinguish between a simple wrong password and a sophisticated security rule conflict, dramatically improving debuggability and system integrity.
+---
 ## [SC-276, 277, 278] OPERATION: CONSTITUTIONAL RATIFICATION
 - **Date:** Sat Feb 15 2026
 - **Status:** ✅ **RATIFIED & ENFORCED**
@@ -152,6 +164,7 @@
   - `src/app/dashboard/page.tsx`
   - `src/app/carrier/opportunities/page.tsx`
 - **Note:** Any modification requires a Sovereign Decree.
+
 ---
 ## [SC-223/224/225] OPERATION VELOCITY (PERFORMANCE OPTIMIZATION)
 - **Date:** Mon Feb  9 04:19:29 AM UTC 2026
@@ -176,6 +189,7 @@
   - **[SC-224]:** Targeted identification of the heavy load culprit (limit 50).
   - **[SC-225]:** **The Execution:** Drastically reduced initial data fetch from **50 items** to **5 (Passenger)** and **10 (Carrier)**.
 - **Outcome:** Reduced initial load weight by 90%.
+
 ---
 ## [SC-226] OPERATION SANITATION (RED ZONE LOCK)
 - **Date:** Mon Feb 9 10:29:43 AM UTC 2026
@@ -186,6 +200,7 @@
   - **Logic:** Injected the "Clean Versions" of the Dashboard and Opportunities pages.
   - **Lock:** Moved these files to the **Red Zone** (No further edits allowed without decree).
 - **Outcome:** Codebase is clean, readable, and highly optimized.
+
 ---
 ## [SC-227] OPERATION SOLID FOUNDATION (CRASH FIX)
 - **Date:** Mon Feb 9 10:29:43 AM UTC 2026
