@@ -32,3 +32,15 @@
   2. Injected currency locking logic into Add Trip Dialog.
   3. Disabled manual currency modification by carriers.
 - **Outcome:** Financial integrity restored. No more mixed currencies in the system.
+
+---
+## [SC-143-R] OPERATION OPPORTUNITY MARKET RESTORATION
+- **Date:** Sat Feb 14 2026
+- **Status:** ✅ **LIVE & OPTIMIZED**
+- **Ref:** Protocol 88 (Resource Protection)
+- **File:** `src/app/carrier/opportunities/page.tsx`
+- **Actions:**
+    1.  **Excision:** Removed `useCollection` listener (The Bleeding Tree).
+    2.  **Implantation:** Injected `getDocs` manual fetch logic (The Harvesting Tree).
+    3.  **UI:** Restored "Refresh" button for user control.
+- **Outcome:** Zero background reads. Battery and Data usage minimized.
