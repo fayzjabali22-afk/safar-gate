@@ -2,6 +2,17 @@
 **الحالة:** تم إعادة التأسيس (Reset) بناءً على نسخة GitHub الأصلية.
 **التاريخ:** Tue Feb 10 03:04:05 PM UTC 2026
 
+## [SC-282] OPERATION FINANCIAL SOVEREIGNTY (CURRENCY LOCK)
+- **Date:** Sat Feb 15 2026
+- **Status:** ✅ **LIVE & ENFORCED**
+- **Targets:** `src/app/carrier/add-trip-dialog.tsx`, `src/components/carrier/offer-dialog.tsx`
+- **Protocol 16 & SSOT:** Enforced the Single Source of Truth for currency.
+- **Action:**
+    1.  Removed manual currency selection (`<Select>`).
+    2.  Injected read-only currency display (`<Input disabled>`).
+    3.  Bound currency value directly to `useCountryPricing` hook.
+- **Outcome:** Eliminated "Financial Anarchy". Carriers can no longer create trips or offers with incorrect currencies.
+---
 ## [SC-279] OPERATION SECURITY SIGHT (PERMISSION-DENIED FIX)
 - **Date:** Sat Feb 15 2026
 - **Status:** ✅ **LIVE & SECURED**
