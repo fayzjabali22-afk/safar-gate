@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, ArrowDown, Users } from 'lucide-react';
+import { MapPin, ArrowDown, Users, Clock } from 'lucide-react';
 import { getCityName } from '@/lib/constants';
 import { Trip } from '@/lib/data';
 import { cn } from '@/lib/utils';
@@ -55,7 +55,7 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
             </div>
 
             {/* المحتوى */}
-            <div className="flex-1 space-y-6">
+            <div className="flex-1 space-y-4">
                 {/* الانطلاق */}
                 <div>
                     <p className="text-xs text-muted-foreground">وقت الانطلاق</p>
@@ -66,6 +66,14 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                         {formatDate(trip.departureDate, "EEEE, dd MMM")}
                     </p>
                 </div>
+
+                {/* Trip Duration */}
+                {trip.estimatedDurationHours && (
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <Clock className="h-4 w-4 text-primary/70" />
+                        <span>مدة الرحلة التقريبية: <span className="font-bold text-foreground">{trip.estimatedDurationHours} ساعات</span></span>
+                    </div>
+                )}
 
                 {/* المركبة والمقاعد */}
                 <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-dashed border-muted-foreground/20">
