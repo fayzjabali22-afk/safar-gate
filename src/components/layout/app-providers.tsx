@@ -16,5 +16,3 @@ export default function AppProviders({ children }: { children: React.ReactNode }
     </FirebaseClientProvider>
   );
 }
-
-    
