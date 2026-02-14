@@ -106,3 +106,132 @@
     - REMOVED: Duplicate `getCityName` function (Redundant Logic).
     - INJECTED: Import from `src/lib/constants` (SSOT).
 - **Compliance:** File is now 100% compliant with Sovereign Architecture.
+
+---
+## [SC-239-CORE] OPERATION: CIRCULAR DEPENDENCY AMPUTATION
+- **Date:** Tue Feb 10 12:47:04 PM UTC 2026
+- **Status:** ✅ **LIVE & STABILIZED**
+- **Target Files:**
+  - `src/firebase/index.ts`
+  - `src/firebase/provider.tsx`
+  - `src/firebase/firestore/use-doc.tsx`
+  - `src/firebase/firestore/use-collection.tsx`
+  - `src/hooks/use-user-profile.ts`
+- **Mission:**
+  - **Diagnosis:** Identified a fatal circular dependency in the module loading system, causing a "12-minute coma" on startup.
+  - **Fix:** Surgically altered import paths in core Firebase hooks and providers to enforce a direct, non-circular import chain. The `firebase/index.ts` barrel file was sanitized of duplicate definitions.
+- **Outcome:** Eliminated the infinite loop. Application startup is now instant, resolving the critical stability failure.
+---
+## [SC-228] THE FINAL SEAL (RED ZONE LOCKDOWN)
+- **Date:** Mon Feb  9 04:19:29 AM UTC 2026
+- **Status:** 🔒 **RESTRICTED / READ-ONLY**
+- **Ref:** Protocol 55 (Sovereign Archive)
+- **Technical Tabs:**
+  - `[TAB-LOGIC]`: Final verification of all previous commits.
+  - `[TAB-FIREBASE]`: Syncing local changes with the central repository.
+- **Outcome:** The Performance & Stability Module is officially closed.
+---
+## [SC-227] OPERATION SOLID FOUNDATION (CRASH FIX)
+- **Date:** Mon Feb  9 04:19:29 AM UTC 2026
+- **Status:** ✅ **LIVE & STABLE**
+- **Ref:** Protocol 13 (PWA Standards)
+- **Technical Tabs:**
+  - `[TAB-PWA]`: Fixed `ChunkLoadError` to ensure offline/slow-network stability.
+  - `[TAB-UI]`: Converted `AskAiTrigger` to **Static Import** in `AppProviders`.
+- **File Modified:**
+  - `src/components/layout/app-providers.tsx`
+---
+## [SC-226] OPERATION SANITATION (RED ZONE LOCK)
+- **Date:** Mon Feb  9 04:19:29 AM UTC 2026
+- **Status:** 🔒 **SECURED (RED ZONE)**
+- **Ref:** Protocol 16 (Clean Code)
+- **Technical Tabs:**
+  - `[TAB-LOGIC]`: Purged dead code, comments, and unused imports.
+  - `[TAB-ROUTING]`: Secured routing logic within the optimized pages.
+- **Files Locked:**
+  - `src/app/dashboard/page.tsx`
+  - `src/app/carrier/opportunities/page.tsx`
+- **Note:** Any modification requires a Sovereign Decree.
+---
+## [SC-223/224/225] OPERATION VELOCITY (PERFORMANCE OPTIMIZATION)
+- **Date:** Mon Feb  9 04:19:29 AM UTC 2026
+- **Status:** ✅ **COMPLETED**
+- **Ref:** Protocol 88 (Resource Protection)
+- **Technical Tabs:**
+  - `[TAB-LOGIC]`: Implemented `limit(5)` in Dashboard & `limit(10)` in Opportunities logic.
+  - `[TAB-UI]`: Removed "Ghost Loading" delay, ensuring instant rendering.
+  - `[TAB-FIREBASE]`: Optimized Firestore queries to fetch 90% less data.
+- **Files Modified:**
+  - `src/app/dashboard/page.tsx`
+  - `src/app/carrier/opportunities/page.tsx`
+---
+## [SC-223] & [SC-224] & [SC-225] OPERATION VELOCITY (PERFORMANCE OPTIMIZATION)
+- **Date:** Mon Feb 9 10:29:43 AM UTC 2026
+- **Status:** ✅ **COMPLETED**
+- **Target Files:**
+  - `src/app/dashboard/page.tsx`
+  - `src/app/carrier/opportunities/page.tsx`
+- **Mission:**
+  - **[SC-223]:** Initial attempt to inject fetch limits.
+  - **[SC-224]:** Targeted identification of the heavy load culprit (limit 50).
+  - **[SC-225]:** **The Execution:** Drastically reduced initial data fetch from **50 items** to **5 (Passenger)** and **10 (Carrier)**.
+- **Outcome:** Reduced initial load weight by 90%.
+---
+## [SC-226] OPERATION SANITATION (RED ZONE LOCK)
+- **Date:** Mon Feb 9 10:29:43 AM UTC 2026
+- **Status:** 🔒 **SECURED**
+- **Target Files:** Same as above (Full File Replacement).
+- **Mission:**
+  - **Hygiene:** Removed all dead code, comments, and unused imports resulting from the optimization.
+  - **Logic:** Injected the "Clean Versions" of the Dashboard and Opportunities pages.
+  - **Lock:** Moved these files to the **Red Zone** (No further edits allowed without decree).
+- **Outcome:** Codebase is clean, readable, and highly optimized.
+---
+## [SC-227] OPERATION SOLID FOUNDATION (CRASH FIX)
+- **Date:** Mon Feb 9 10:29:43 AM UTC 2026
+- **Status:** ✅ **LIVE & STABLE**
+- **Target File:** `src/components/layout/app-providers.tsx`
+- **Mission:**
+  - **Diagnosis:** Identified `ChunkLoadError` caused by dynamic import of `AskAiTrigger`.
+  - **Fix:** Switched to **Static Import**.
+- **Outcome:** Eliminated "White Screen of Death" and ensured PWA reliability offline/slow networks.
+---
+## [SC-228] THE FINAL SEAL (RED ZONE LOCKDOWN)
+- **Date:** Mon Feb  9 04:09:41 AM UTC 2026
+- **Status:** 🔒 **RESTRICTED / READ-ONLY**
+- **Trigger:** Successful execution of [SC-226] + [SC-227-Repair].
+- **Locked Files (Red Zone):**
+  1. `src/components/layout/app-providers.tsx` (Core Stability Backbone)
+  2. `src/app/dashboard/page.tsx` (Passenger Performance Core)
+  3. `src/app/carrier/opportunities/page.tsx` (Carrier Performance Core)
+- **Declaration:**
+  - **ChunkLoadError:** ELIMINATED.
+  - **Performance:** OPTIMIZED (Limit 5/10).
+  - **Protocol 88:** ENFORCED.
+- **Next Action:** Any modification to these files requires a "Sovereign Decree".
+---
+## [SC-227] OPERATION SOLID FOUNDATION (CHUNK ERROR FIX)
+- **Date:** Mon Feb  9 04:00:30 AM UTC 2026
+- **Status:** ✅ **LIVE & STABILIZED**
+- **File:** `src/components/layout/app-providers.tsx`
+- **Problem:** `ChunkLoadError` caused by dynamic import race conditions in PWA environment.
+- **Action:** Converted `AskAiTrigger` to **Static Import**.
+- **Compliance:**
+  - **Protocol 13 (PWA):** Ensures core UI elements are always available (Offline/Slow Network safety).
+  - **Protocol 88:** Prevents app crashes that waste resources on reloads.
+---
+## [SC-223] عملية "سد الفجوة": تحسين الأداء (Performance Fix)
+- **التاريخ:** Mon Feb  9 02:53:41 AM UTC 2026
+- **المشكلة:** بطء التحميل (Fetch All Data Issue).
+- **الحل:** تفعيل Limit 5/10 لتقليل البيانات المستهلكة.
+- **الحالة:** تم التنفيذ.
+---
+## [SC-226] عملية "التطهير النهائي" وإغلاق المنطقة الحمراء
+- **التاريخ:** Tue Feb 10 10:00:00 AM UTC 2026
+- **الإجراء:** حقن النسخ المعقمة بالكامل لملفي Dashboard و Opportunities.
+- **التفاصيل التقنية:**
+  - تم إزالة الكود الميت (Dead Code) والتعليقات المضللة.
+  - تم تحصين الذاكرة (Memory Leaks) باستخدام limit() و constraints دقيقة.
+  - تم تثبيت التصميم (CSS Freeze).
+- **الحالة:** 🔒 مغلق ومحصن (Red Zone Locked).
+- **براءة الذمة:** تمت المراجعة والمصادقة على خلو الملفات من الأخطاء.

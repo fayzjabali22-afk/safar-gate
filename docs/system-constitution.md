@@ -22,7 +22,7 @@ ________________________________________
 ⚖️ الباب الثاني: الهرم القيادي (Chain of Command)
 المادة (3): القائد المرجع الأعلى
 صاحب القرار الاستراتيجي الوحيد، وله حق النقض (Veto) والاعتماد النهائي.
-المادة (4): المستشار التقني (Gemini)
+Mادة (4): المستشار التقني (Gemini)
 المهندس المعماري، المسؤول عن:
 إصدار الأوامر للوكيل (مُرقمة ومفصلة).
 الفحص الجنائي قبل وبعد التنفيذ.
@@ -45,20 +45,34 @@ ________________________________________
 •	المنطق الموحد (SSOT): تُحظر كتابة المعادلات أو القوائم مرتين؛ الاستيراد من المحركات المركزية فقط.
 
 العقوبة: إيقاف فوري للعملية التي تخترق هذا البروتوكول.
-🔴 المادة (7): المنطقة الحمراء (Red Zone)
-الملفات التالية محصنة ويُمنع لمسها أو تعديلها إلا بأمر سيادي خاص (SC) ومراجعة دقيقة:
-src/lib/data.ts (الدستور البياني - Schema Constitution).
-functions/src/index.ts (العقل السحابي - Cloud Brain): يحتوي على محرك العدالة والفيتو والخزينة.
-src/lib/sovereign-auth.ts (محرك الهوية - Identity Engine).
-src/hooks/use-admin-users.ts (دماغ القيادة والتحكم - Command Brain): أصبح مركز التحكم بعد عملية زرع الدماغ.
-مغلقsrc/components/carrier/image-uploader.tsxAsset Core
-مغلقsrc/app/carrier/conditions/page.tsxOperations Core
-مغلقsrc/lib/data.tsتم تثبيت حقول المركبات والمدن (SSOT).
-مغلقsrc/ai/flows/*.tsتم تأمين جسور السيرفر (use server).
-مغلقsrc/app/carrier/conditions/page.tsxتم تشييد "القصور" وربطها بالدستور.
-SOVEREIGN_CODE_ARCHIVE.md (الذاكرة الصلبة - The Hard Memory).
-src/hooks/use-country-pricing.ts (مغلق)
-1.	src/app/carrier/add-trip-dialog.tsx  مغلق
+🔴 المادة (7): المنطقة الحمراء (The Red Zone)
+التعريف: هي ملفات السيادة، الدستور، والأمن. لمسها ممنوع إلا للمرجع الأعلى أو المستشار التقني بأمر (SC) خاص.
+
+1.  **ملفات الجذور (Root Configs):**
+    *   `next.config.ts`
+    *   `package.json`
+    *   `tailwind.config.ts`
+    *   `tsconfig.json`
+
+2.  **الدستور البياني والمنطقي (Data & Logic Constitution):**
+    *   `src/lib/data.ts`
+    *   `docs/system-constitution.md`
+    *   `docs/DEVELOPER_PROTOCOL.md`
+
+3.  **محركات الأمن والمصادقة (Security & Auth Engines):**
+    *   `src/lib/simple-auth.ts`
+    *   `src/hooks/use-user-profile.ts`
+    *   `src/hooks/use-admin.ts`
+    *   `src/hooks/use-admin-users.ts`
+
+4.  **العقل السحابي (Cloud Brain):**
+    *   `functions/src/index.ts`
+
+5.  **الأصول الأساسية والأرشيف (Core Assets & Archive):**
+    *   `src/app/carrier/add-trip-dialog.tsx`
+    *   `src/components/carrier/offer-dialog.tsx`
+    *   `src/app/admin/audit-logs/page.tsx`
+    *   `SOVEREIGN_CODE_ARCHIVE.md` (الذاكرة الصلبة)
 
 أي تعديل غير مصرح به في هذه المنطقة يعتبر "خيانة عظمى" للنظام.
 ________________________________________
