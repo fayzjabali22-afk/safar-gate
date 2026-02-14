@@ -4,7 +4,7 @@ import { ReactNode, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useUserProfile } from "@/hooks/use-user-profile";
-import { useAuth, useFunctions } from "@/firebase";
+import { useAuth, useFunctions, useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
 import {
@@ -41,7 +41,8 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
-  const { user, profile } = useUserProfile();
+  const { user } = useUser();
+  const { profile } = useUserProfile(user?.uid);
   const auth = useAuth();
   const functions = useFunctions();
   const router = useRouter();
@@ -96,10 +97,8 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header Section */}
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between px-4">
-          {/* Mobile Menu (Sheet) */}
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden">
@@ -138,12 +137,9 @@ export function AppLayout({ children }: AppLayoutProps) {
             </SheetContent>
           </Sheet>
 
-          {/* Logo */}
-
           <div className="flex items-center gap-2">
             <Sheet open={isSocialOpen} onOpenChange={setIsSocialOpen}>
               <SheetTrigger asChild>
-                {/* اللوجو نفسه يكون Trigger بدون خلفية */}
                 <div className="cursor-pointer mt-5">
                   <Image
                     src="/logo.png"
@@ -155,7 +151,6 @@ export function AppLayout({ children }: AppLayoutProps) {
                 </div>
               </SheetTrigger>
 
-              {/* محتوى Popup */}
               <SheetContent
                 side="top"
                 className="max-w-sm mx-auto mt-12 p-6 rounded-2xl shadow-lg bg-background/95 backdrop-blur-md border border-muted-foreground/10"
@@ -199,7 +194,6 @@ export function AppLayout({ children }: AppLayoutProps) {
             </Sheet>
           </div>
 
-          {/* Desktop Navigation - [STERILIZED] */}
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             {navItems.map((item) => (
               <Link
@@ -216,11 +210,9 @@ export function AppLayout({ children }: AppLayoutProps) {
             ))}
           </nav>
 
-          {/* User Profile & Actions */}
           <div className="flex items-center gap-2">
             {user ? (
               <div className="flex items-center gap-3">
-                {/* [SC-172] Bell Icon updated to link to chats */}
                 <Button
                   variant="ghost"
                   size="icon"
@@ -245,7 +237,6 @@ export function AppLayout({ children }: AppLayoutProps) {
                   {profile?.firstName || "المسافر"}
                 </span>
 
-                {/* [SC-194] Modified Dropdown Menu */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -318,7 +309,6 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
       </header>
 
-      {/* Main Content Area */}
       <main className="flex-1 container py-6 px-4 md:px-6">{children}</main>
     </div>
   );

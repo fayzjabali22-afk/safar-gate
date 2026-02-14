@@ -3,23 +3,18 @@
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
 import {
-  Bell,
   Home,
   Users,
   Ship,
-  Package,
-  LineChart,
-  Settings,
   CircleUser,
   Menu,
   ShieldCheck,
   ArrowRightLeft,
-  Loader2,
   FileCheck,
   LogOut,
   Coins,
+  LineChart,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -38,9 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
 import { Logo } from '@/components/logo';
-import { useUserProfile } from '@/hooks/use-user-profile';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -60,17 +53,11 @@ function AdminLoadingScreen() {
 
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  // The layout uses the hook's state to conditionally render content.
-  // This is safer than relying on useEffect for redirection during the initial render.
-  const { isLoading: isAdminLoading, isAdmin } = useAdmin();
-  const { profile, user } = useUserProfile();
+  const { isLoading: isAdminLoading, isAdmin, user, profile } = useAdmin();
   const router = useRouter();
   const auth = useAuth();
   const { toast } = useToast();
 
-  // While the admin status is being determined, show a loading screen.
-  // Also, if the check is complete and the user is NOT an admin, continue showing the loading/access screen.
-  // The hook's useEffect will handle the eventual redirection.
   if (isAdminLoading || !isAdmin) {
     return <AdminLoadingScreen />;
   }
@@ -92,7 +79,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isDevUser = user?.email === 'dev@safar.com';
 
-  // Only if loading is false AND the user is an admin, render the actual layout.
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" dir="rtl">
       <aside className="hidden border-l bg-card md:block">
@@ -168,7 +154,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-col">
         <header className="flex h-16 items-center justify-between gap-4 border-b bg-card px-4 lg:px-6">
           
-          {/* Right Section: Mobile nav and Logo */}
           <div className='flex items-center gap-4'>
             <div className="md:hidden">
                 <Sheet>
@@ -229,7 +214,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           
-          {/* Left Section: Controls */}
           <div className='flex items-center gap-4'>
             {isDevUser && (
                 <Button variant="outline" size="icon" onClick={() => router.push('/dashboard')}>

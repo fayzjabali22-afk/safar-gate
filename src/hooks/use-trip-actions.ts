@@ -12,7 +12,8 @@ import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 export function useTripActions() {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const { user, profile } = useUserProfile();
+    const { user } = useUser();
+    const { profile } = useUserProfile(user?.uid);
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
     const completeTrip = async (trip: Trip) => {
@@ -35,11 +36,9 @@ export function useTripActions() {
         }
     };
 
-  // [SC-152] Smart Seat Guard: Prevents overbooking & negative capacity
   const changeSeats = async (trip: Trip, change: number) => {
     if (!firestore || !user || !profile) return;
 
-    // 1. Basic Safety: Prevent going below zero
     if (change < 0 && (trip.availableSeats || 0) <= 0) {
         toast({ 
             variant: "destructive", 
@@ -55,9 +54,7 @@ export function useTripActions() {
       const tripRef = doc(firestore, 'trips', trip.id);
       const newSeatCount = (trip.availableSeats || 0) + change;
 
-      // 2. The Smart Guard (Protocol 88: Query only on Increase)
       if (change > 0) {
-          // Check actual bookings to ensure (Booked + NewAvailable <= Capacity)
           const bookingsQuery = query(
               collection(firestore, 'bookings'), 
               where('tripId', '==', trip.id), 
@@ -66,7 +63,7 @@ export function useTripActions() {
           
           const bookingsSnapshot = await getDocs(bookingsQuery);
           const bookedSeats = bookingsSnapshot.docs.reduce((sum, doc) => sum + doc.data().seats, 0);
-          const totalCapacity = profile.vehicleCapacity || 99; // Fallback only if profile is incomplete
+          const totalCapacity = profile.vehicleCapacity || 99;
 
           if ((bookedSeats + newSeatCount) > totalCapacity) {
               toast({ 
@@ -75,11 +72,10 @@ export function useTripActions() {
                   description: `السعة الإجمالية لمركبتك هي ${totalCapacity} مقعداً. (${bookedSeats} محجوز + ${newSeatCount} متاح سيصبح فائضاً).` 
               });
               setIsProcessing(null);
-              return; // 🛑 Block Execution
+              return;
           }
       }
 
-      // 3. Safe Execution
       await updateDoc(tripRef, { 
           availableSeats: increment(change), 
           updatedAt: serverTimestamp() 
@@ -139,7 +135,7 @@ export function useTripActions() {
             const tripRef = doc(firestore, 'trips', trip.id);
             await updateDoc(tripRef, {
                 ...data,
-                departureDate: data.departureDate.toISOString(), // Ensure date is string
+                departureDate: data.departureDate.toISOString(),
                 updatedAt: serverTimestamp(),
             });
             toast({

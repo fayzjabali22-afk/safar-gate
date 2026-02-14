@@ -3,13 +3,15 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUserProfile } from '@/hooks/use-user-profile';
+import { useUser } from '@/firebase';
 
 export function useAdmin() {
-  const { profile, isLoading, user } = useUserProfile();
+  const { user, isUserLoading } = useUser();
+  const { profile, loading: profileLoading } = useUserProfile(user?.uid);
   const router = useRouter();
 
-  // This useEffect ONLY handles redirection and runs *after* the initial loading is complete.
-  // The layout component itself is responsible for showing a loading state, preventing race conditions.
+  const isLoading = isUserLoading || profileLoading;
+
   useEffect(() => {
     if (!isLoading) {
       if (!user) {
@@ -21,9 +23,10 @@ export function useAdmin() {
   }, [profile, isLoading, user, router]);
 
 
-  // Return the state for the consuming component to decide what to render.
   return { 
-    isLoading: isLoading,
-    isAdmin: profile?.role === 'admin' || profile?.role === 'owner'
+    isLoading,
+    isAdmin: profile?.role === 'admin' || profile?.role === 'owner',
+    user,
+    profile
   };
 }

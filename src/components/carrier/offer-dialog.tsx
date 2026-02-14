@@ -28,6 +28,7 @@ import type { Trip, Offer } from '@/lib/data';
 import { Loader2, Send, Sparkles, ListChecks, Clock, Save } from 'lucide-react';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../ui/select';
 import { useUserProfile } from '@/hooks/use-user-profile';
+import { useUser } from '@/firebase';
 import type { SuggestOfferPriceOutput } from '@/ai/flows/suggest-offer-price-flow';
 import { Badge } from '../ui/badge';
 import { updateDoc } from 'firebase/firestore';
@@ -37,7 +38,7 @@ const offerFormSchema = z.object({
   price: z.coerce.number().positive('يجب أن يكون السعر رقماً موجباً'),
   currency: z.string().min(1, "العملة مطلوبة").max(10, "رمز العملة طويل جداً"),
   vehicleType: z.string().min(3, 'نوع المركبة مطلوب'),
-  depositPercentage: z.coerce.number().min(0, "العربون لا يمكن أن يكون سالباً"), // Free Market: No Max Limit
+  depositPercentage: z.coerce.number().min(0, "العربون لا يمكن أن يكون سالباً"),
   notes: z.string().optional(),
   conditions: z.string().max(200, "الشروط يجب ألا تتجاوز 200 حرف").optional(),
   estimatedDurationHours: z.coerce.number().min(1, "يجب تحديد مدة ساعة واحدة على الأقل").max(48, "المدة طويلة جداً"),
@@ -57,7 +58,8 @@ interface OfferDialogProps {
 
 export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggestingPrice, onSuggestPrice, onSendOffer }: OfferDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { profile, userProfileRef } = useUserProfile();
+  const { user } = useUser();
+  const { profile, userProfileRef } = useUserProfile(user?.uid);
   const { toast } = useToast();
 
   const form = useForm<OfferFormValues>({
@@ -81,7 +83,6 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
   const conditionsValue = form.watch('conditions');
   const depositPercentageValue = form.watch('depositPercentage');
 
-  // [SC-216] Injected: Carrier Sovereignty Currency Lock
   const countryCodeMap: { [key: string]: string } = {
       jordan: 'JO', lebanon: 'LB', ksa: 'SA', syria: 'SY', iraq: 'IQ',
       kuwait: 'KW', bahrain: 'BH', qatar: 'QA', uae: 'AE', oman: 'OM',
@@ -179,7 +180,6 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
         return;
     }
     
-    // [SC-133 FIX] The Financial Shield (Mirroring Add Trip Logic)
     if (data.depositPercentage > 0 && (!profile.paymentInformation || profile.paymentInformation.trim().length < 5)) {
         toast({
             variant: "destructive",

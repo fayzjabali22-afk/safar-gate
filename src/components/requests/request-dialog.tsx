@@ -46,7 +46,7 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
-  const { profile, userProfileRef } = useUserProfile();
+  const { profile, userProfileRef } = useUserProfile(user?.uid);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<RequestFormValues>({
@@ -86,7 +86,6 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
         return;
     }
 
-    // [SC-274] The Traveler Lock Check
     if (profile.currentActiveRequestId) {
         toast({
             variant: "destructive",
@@ -115,10 +114,8 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
             updatedAt: serverTimestamp(),
         };
 
-        // 1. Create the Request
         const docRef = await addDocumentNonBlocking(tripsCollection, tripRequestData);
 
-        // 2. [SC-274] Apply the Lock
         if(docRef?.id) {
             await updateDoc(userProfileRef, { currentActiveRequestId: docRef.id });
         }

@@ -1,70 +1,51 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
-import { useUser, useFirestore } from '@/firebase/provider';
+import { useState, useEffect, useMemo } from 'react';
+import { useFirestore } from '@/firebase';
 import { doc, onSnapshot, type DocumentReference, type DocumentData } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/data';
 
-// This combines user auth state with the firestore profile document
-export function useUserProfile() {
-  const { user, isUserLoading, userError } = useUser();
+// [SC-275] Decoupled Hook: Now accepts uid as an argument
+// Protocol 88: No internal Auth calls. Pure Firestore logic.
+export function useUserProfile(uid?: string | null) {
   const firestore = useFirestore();
-  
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [profileLoading, setProfileLoading] = useState(true);
-  const [profileError, setProfileError] = useState<Error | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
   const userProfileRef = useMemo<DocumentReference<DocumentData> | null>(() => {
-    if (user && firestore) {
-      return doc(firestore, 'users', user.uid);
+    if (uid && firestore) {
+      return doc(firestore, 'users', uid);
     }
     return null;
-  }, [user, firestore]);
+  }, [uid, firestore]);
 
   useEffect(() => {
-    // If there's no user reference (e.g., logged out),
-    // ensure profile state is cleared once auth state is confirmed.
     if (!userProfileRef) {
-      if (!isUserLoading) {
-        setProfile(null);
-        setProfileLoading(false);
-      }
+      setProfile(null);
+      setLoading(false);
       return;
     }
 
-    // Start loading profile data
-    setProfileLoading(true);
-
-    const unsubscribe = onSnapshot(
-      userProfileRef,
-      (docSnapshot) => {
-        if (docSnapshot.exists()) {
-          setProfile({ id: docSnapshot.id, ...docSnapshot.data() } as UserProfile);
+    setLoading(true);
+    const unsubscribe = onSnapshot(userProfileRef, 
+      (docSnap) => {
+        if (docSnap.exists()) {
+          setProfile({ id: docSnap.id, ...docSnap.data() } as UserProfile);
         } else {
-          // The user is authenticated, but there's no profile document.
-          // This can happen during sign-up before the doc is created.
-          setProfile(null);
+          setProfile(null); // User document might not exist yet
         }
-        setProfileLoading(false);
-        setProfileError(null);
+        setLoading(false);
       },
-      (error) => {
-        console.error("useUserProfile snapshot error:", error);
-        setProfileError(error);
-        setProfile(null);
-        setProfileLoading(false);
+      (err) => {
+        console.error("Error fetching user profile:", err);
+        setError(err);
+        setLoading(false);
       }
     );
 
-    // Cleanup subscription on unmount
     return () => unsubscribe();
-  }, [userProfileRef, isUserLoading]); // Rerun when user changes
+  }, [userProfileRef]);
 
-  return {
-    user, // The raw Firebase Auth user object
-    profile, // The Firestore user profile document
-    userProfileRef, // The direct reference to the user's document
-    isLoading: isUserLoading || profileLoading, // Combined loading state
-    error: userError || profileError, // Combined error state
-  };
+  return { profile, loading, error, userProfileRef };
 }

@@ -11,12 +11,11 @@ import { useTripActions } from '@/hooks/use-trip-actions';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import Image from 'next/image';
 import { useUserProfile } from '@/hooks/use-user-profile';
+import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
-// [SC-159] Haptic Engine: The sensory feedback mechanism
 const triggerHaptic = (type: 'success' | 'limit') => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
-    // Limit = Double buzz (Warning) | Success = Single click (Confirmation)
     navigator.vibrate(type === 'limit' ? [50, 50, 50] : 15);
   }
 };
@@ -33,7 +32,8 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
   const [manifestTripId, setManifestTripId] = useState<string | null>(null);
   
   const { isProcessing, completeTrip, cancelTrip, changeSeats } = useTripActions();
-  const { profile: userProfile } = useUserProfile(); // Get carrier profile for capacity
+  const { user } = useUser();
+  const { profile: userProfile } = useUserProfile(user?.uid);
 
   const handleConfirmCancel = async () => {
     if (!tripToCancel) return;
@@ -68,7 +68,6 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                 ? { label: 'إيقاف مؤقت', icon: Pause, action: () => handleToggleStatus(trip), className: "bg-yellow-500 hover:bg-yellow-600" }
                 : null;
             
-            // [SC-159] Logic: Capacity Calculations
             const capacity = userProfile?.vehicleCapacity || 0;
             const available = trip.availableSeats || 0;
             const booked = Math.max(0, capacity - available);
@@ -93,7 +92,6 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                     </div>
                 }
               >
-                {/* 1. The Visual Capacity Bar */}
                 <div className="w-full space-y-1 mb-1 mt-1">
                    <div className="flex justify-between text-[10px] text-muted-foreground px-1 font-mono">
                        <span>مشغول: {booked}</span>
@@ -109,14 +107,12 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                    </div>
                 </div>
 
-                {/* 2. The Haptic Controls */}
                 <div className="flex items-center justify-between bg-muted/30 p-2 rounded-lg border border-dashed border-muted-foreground/20">
                     <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
                         <Users className="h-3 w-3"/>
                         المقاعد:
                     </span>
                     <div className="flex items-center gap-3">
-                        {/* Decrease Available = Increase Passengers */}
                         <Button 
                             size="icon" 
                             variant="outline" 
@@ -128,14 +124,13 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                                 changeSeats(trip, -1); 
                             }}
                         >
-                            <Plus className="h-4 w-4" /> {/* Plus here means "Add Passenger" / "Less Seats" */}
+                            <Plus className="h-4 w-4" />
                         </Button>
 
                         <span className={cn("text-2xl font-mono font-black min-w-[30px] text-center", isFull ? "text-red-600" : "text-primary")}>
                             {available}
                         </span>
 
-                        {/* Increase Available = Decrease Passengers */}
                         <Button 
                             size="icon" 
                             variant="outline" 
@@ -176,7 +171,6 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
             )
         })}
       </div>
-      {/* Dialogs ... (Same as before, perfectly clean) */}
       <AlertDialog open={!!tripToCancel} onOpenChange={(open) => !open && setTripToCancel(null)}>
         <AlertDialogContent>
             <AlertDialogHeader><AlertDialogTitle>تأكيد الإلغاء</AlertDialogTitle><AlertDialogDescription>سيقوم النظام بالتحقق من وجود ركاب وتوجيهك للإجراء المناسب.</AlertDialogDescription></AlertDialogHeader>

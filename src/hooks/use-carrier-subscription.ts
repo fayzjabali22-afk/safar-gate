@@ -1,14 +1,16 @@
 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
+import { useUser } from '@/firebase';
 import { differenceInDays } from 'date-fns';
 
 export type SubscriptionState = 'active' | 'warning' | 'expired';
 
 export function useCarrierSubscription() {
-  const { profile, isLoading } = useUserProfile();
+  const { user, isUserLoading } = useUser();
+  const { profile, loading: profileLoading } = useUserProfile(user?.uid);
+  const isLoading = isUserLoading || profileLoading;
 
-  // فترة السماح الافتراضية السيادية: 90 يوماً
   const GRACE_PERIOD_DAYS = 90;
 
   if (isLoading || !profile || !profile.createdAt) {
@@ -26,13 +28,12 @@ export function useCarrierSubscription() {
   const daysElapsed = differenceInDays(today, joinDate);
   const daysRemaining = GRACE_PERIOD_DAYS - daysElapsed;
 
-  // منطق الحالة الذكية (The Smart State Logic)
   let subscriptionState: SubscriptionState = 'active';
   
   if (daysRemaining <= 0) {
       subscriptionState = 'expired';
   } else if (daysRemaining <= 2) {
-      subscriptionState = 'warning'; // الإنذار الأصفر
+      subscriptionState = 'warning';
   }
 
   return {
