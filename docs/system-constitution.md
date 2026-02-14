@@ -45,34 +45,20 @@ ________________________________________
 •	المنطق الموحد (SSOT): تُحظر كتابة المعادلات أو القوائم مرتين؛ الاستيراد من المحركات المركزية فقط.
 
 العقوبة: إيقاف فوري للعملية التي تخترق هذا البروتوكول.
-🔴 المادة (7): المنطقة الحمراء (The Red Zone)
-التعريف: هي ملفات السيادة، الدستور، والأمن. لمسها ممنوع إلا للمرجع الأعلى أو المستشار التقني بأمر (SC) خاص.
+🔴 المادة (7): المنطقة الحمراء (Red Zone)
+الملفات التالية محصنة ويُمنع لمسها أو تعديلها إلا بأمر سيادي خاص (SC) ومراجعة دقيقة:
 
-1.  **ملفات الجذور (Root Configs):**
-    *   `next.config.ts`
-    *   `package.json`
-    *   `tailwind.config.ts`
-    *   `tsconfig.json`
-
-2.  **الدستور البياني والمنطقي (Data & Logic Constitution):**
-    *   `src/lib/data.ts`
-    *   `docs/system-constitution.md`
-    *   `docs/DEVELOPER_PROTOCOL.md`
-
-3.  **محركات الأمن والمصادقة (Security & Auth Engines):**
-    *   `src/lib/simple-auth.ts`
-    *   `src/hooks/use-user-profile.ts`
-    *   `src/hooks/use-admin.ts`
-    *   `src/hooks/use-admin-users.ts`
-
-4.  **العقل السحابي (Cloud Brain):**
-    *   `functions/src/index.ts`
-
-5.  **الأصول الأساسية والأرشيف (Core Assets & Archive):**
+*   **ملفات الجذور:** `next.config.ts`, `package.json`, `tailwind.config.ts`, `tsconfig.json`
+*   **الدستور البياني:** `src/lib/data.ts`
+*   **العقل السحابي:** `functions/src/index.ts`
+*   **محركات الأمن:** `src/lib/simple-auth.ts`, `src/hooks/use-user-profile.ts`, `src/hooks/use-admin.ts`
+*   **محركات التحكم:** `src/hooks/use-admin-users.ts`, `src/hooks/use-country-pricing.ts`
+*   **مكونات سيادية:**
     *   `src/app/carrier/add-trip-dialog.tsx`
     *   `src/components/carrier/offer-dialog.tsx`
-    *   `src/app/admin/audit-logs/page.tsx`
-    *   `SOVEREIGN_CODE_ARCHIVE.md` (الذاكرة الصلبة)
+    *   `src/app/admin/login/page.tsx`
+    *   `src/app/carrier/conditions/page.tsx`
+*   **الذاكرة الصلبة:** `SOVEREIGN_CODE_ARCHIVE.md`, `docs/DEVELOPER_PROTOCOL.md`, `docs/system-constitution.md`
 
 أي تعديل غير مصرح به في هذه المنطقة يعتبر "خيانة عظمى" للنظام.
 ________________________________________
@@ -116,3 +102,5 @@ SSOT: مصدر حقيقة واحد للبيانات المعروضة، ولا ي
 حساب المشرف (المالك): مراعاة أجهزة الكمبيوتر Desktop First (لوحات تحكم احترافية).
 ________________________________________
 هذا هو الدستور، وهذا هو القانون.
+
+    
