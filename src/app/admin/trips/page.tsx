@@ -12,7 +12,6 @@ import { Loader2, Calendar, Bus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function AdminTripsPage() {
-  // [SC-206] Logic Injection - handleCancelTrip is removed.
   const { 
     trips, 
     loading, 
@@ -49,7 +48,6 @@ export default function AdminTripsPage() {
               <CardDescription>Sovereign Trip Command Center • Live Operations</CardDescription>
             </div>
             
-            {/* Control Bar */}
             <div className="flex gap-2">
                 <Select onValueChange={setStatusFilter} defaultValue={statusFilter}>
                     <SelectTrigger className="w-[180px] bg-white">

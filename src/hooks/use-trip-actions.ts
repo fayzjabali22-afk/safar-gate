@@ -18,11 +18,9 @@ export function useTripActions() {
     const { profile } = useUserProfile(user?.uid);
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    // [SC-284] Operation Ignition Logic
     const startTrip = async (trip: Trip) => {
         if (!firestore || !user || !profile) return;
 
-        // A. بروتوكول الدفاع: منع البدء إذا كان هناك رحلة نشطة
         if (profile?.currentActiveTripId) {
            toast({
             variant: "destructive",
@@ -38,14 +36,12 @@ export function useTripActions() {
           const tripRef = doc(firestore, 'trips', trip.id);
           const userRef = doc(firestore, 'users', user.uid);
     
-          // B. تحديث حالة الرحلة (المحرك يعمل)
           batch.update(tripRef, {
             status: 'In-Transit',
             actualDepartureTime: serverTimestamp(),
             updatedAt: serverTimestamp()
           });
     
-          // C. قفل السائق (التركيز التام)
           batch.update(userRef, {
             currentActiveTripId: trip.id,
             updatedAt: serverTimestamp()
@@ -58,7 +54,6 @@ export function useTripActions() {
             description: "نتمنى لكم طريقاً آمناً. تم تحديث حالة الرحلة.",
           });
           
-          // إنعاش الصفحة لتحديث الواجهة
           router.refresh();
           
         } catch (error) {
