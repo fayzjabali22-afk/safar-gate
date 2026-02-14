@@ -90,7 +90,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
-  const { profile } = useUserProfile();
+  const { profile } = useUserProfile(user?.uid);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [originCountry, setOriginCountry] = useState('');
@@ -453,5 +453,3 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     </Dialog>
   );
 }
-
-    
