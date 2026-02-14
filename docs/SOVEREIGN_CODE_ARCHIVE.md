@@ -2,6 +2,16 @@
 **الحالة:** تم إعادة التأسيس (Reset) بناءً على نسخة GitHub الأصلية.
 **التاريخ:** Tue Feb 10 03:04:05 PM UTC 2026
 
+## [SC-275] OPERATION DECOUPLING (SIAMESE TWINS SEPARATION)
+- **Date:** Sat Feb 14 2026
+- **Status:** ✅ **LIVE & STERILIZED**
+- **Targets:** `src/hooks/use-user-profile.ts`, `src/app/history/page.tsx`, and all other consumers of the old hook.
+- **Protocol 88 & 16:** Eradicated "Tight Coupling" between Auth state and Firestore data fetching. `useUserProfile` is now a pure, independent function.
+- **Action:**
+    1.  Rebuilt `useUserProfile` to accept `uid` as a parameter, severing its direct dependency on `useUser`.
+    2.  Refactored all components (e.g., `history/page.tsx`, `carrier/page.tsx`, etc.) to first get `user.uid` from `useUser` and then pass it to the new, pure `useUserProfile(uid)`.
+- **Outcome:** System is more robust, modular, testable, and resource-efficient. The "architectural tumor" has been fully excised.
+---
 ## [SC-274] OPERATION SINGLE FOCUS ENFORCEMENT
 - **Date:** Sat Feb 14 2026
 - **Status:** ✅ **LIVE & ENFORCED**
@@ -86,4 +96,3 @@
 - **Compliance:** File is now 100% compliant with Sovereign Architecture.
 
 
-```
