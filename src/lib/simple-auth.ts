@@ -32,18 +32,6 @@ import { errorEmitter, FirestorePermissionError } from '@/firebase';
  * النتيجة: صفر تكديس.
  */
 export async function checkUserExistence(db: Firestore, phone: string) {
-  // Bypass for test traveler
-  if (phone === '0790000000') {
-    return {
-      exists: true,
-      data: {
-        firstName: "مسافر تجريبي",
-        lastName: "مؤقت",
-        role: "traveler",
-        id: "test-traveler-id-001"
-      }
-    };
-  }
   try {
     const q = query(collection(db, 'users'), where('phoneNumber', '==', phone), limit(1));
     const snapshot = await getDocs(q);

@@ -27,9 +27,6 @@ import { useToast } from "@/hooks/use-toast";
 import { CITIES } from "@/lib/constants";
 import { useRouter } from "next/navigation";
 
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { ImagePlus } from "lucide-react";
-
 export default function CarrierConditionsPage() {
   const { user } = useUser();
   const { profile, isLoading, userProfileRef } = useUserProfile(user?.uid);
@@ -49,15 +46,11 @@ export default function CarrierConditionsPage() {
     officeName: "",
     officePhone: "",
     sidePanelNumber: "",
-    usualDurationHours: "", // [SC-283] Injected temporal state
+    usualDurationHours: "",
   });
 
   const [isSaving, setIsSaving] = useState(false);
   const [capacityError, setCapacityError] = useState<string | null>(null);
-
-  const [carImage, setCarImage] = useState<File | null>(null);
-  const [plateImage, setPlateImage] = useState<File | null>(null);
-  const [uploadingImages, setUploadingImages] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -74,8 +67,7 @@ export default function CarrierConditionsPage() {
         officeName: profile.officeName || "",
         officePhone: profile.officePhone || "",
         sidePanelNumber: profile.sidePanelNumber || "",
-        // @ts-ignore
-        usualDurationHours: profile.usualDurationHours?.toString() || "", // [SC-283] Map saved value
+        usualDurationHours: (profile.usualDurationHours as any)?.toString() || "",
       });
     }
   }, [profile]);
@@ -110,7 +102,7 @@ export default function CarrierConditionsPage() {
         officeName: formData.officeName,
         officePhone: formData.officePhone,
         sidePanelNumber: formData.sidePanelNumber,
-        usualDurationHours: Number(formData.usualDurationHours), // [SC-283] Save value as number
+        usualDurationHours: Number(formData.usualDurationHours),
         updatedAt: serverTimestamp(),
         isPartial: false,
       };
@@ -249,88 +241,6 @@ export default function CarrierConditionsPage() {
             </div>
           </Card>
 
-
-<Card className="bg-muted/30 p-4 space-y-4">
-  <h4 className="font-semibold text-sm flex items-center gap-2">
-    <ImagePlus className="h-4 w-4" />
-    صور المركبة
-  </h4>
-
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-    
-    {/* صورة السيارة */}
-    <div className="space-y-2">
-      <Label>
-        صورة السيارة <span className="text-red-500">*</span>
-      </Label>
-
-      <div className="relative">
-        <label className="cursor-pointer">
-          <div className="border-2 border-dashed rounded-xl h-40 flex items-center justify-center overflow-hidden bg-background hover:bg-muted/50 transition">
-            
-            {carImage ? (
-              <img
-                src={URL.createObjectURL(carImage)}
-                alt="Car Preview"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="text-sm text-muted-foreground">
-                اضغط لاختيار صورة
-              </span>
-            )}
-          </div>
-
-          <Input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) =>
-              setCarImage(e.target.files?.[0] || null)
-            }
-          />
-        </label>
-      </div>
-    </div>
-
-    {/* صورة لوحة السيارة */}
-    <div className="space-y-2">
-      <Label>
-        صورة لوحة السيارة <span className="text-red-500">*</span>
-      </Label>
-
-      <div className="relative">
-        <label className="cursor-pointer">
-          <div className="border-2 border-dashed rounded-xl h-40 flex items-center justify-center overflow-hidden bg-background hover:bg-muted/50 transition">
-            
-            {plateImage ? (
-              <img
-                src={URL.createObjectURL(plateImage)}
-                alt="Plate Preview"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="text-sm text-muted-foreground">
-                اضغط لاختيار صورة
-              </span>
-            )}
-          </div>
-
-          <Input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) =>
-              setPlateImage(e.target.files?.[0] || null)
-            }
-          />
-        </label>
-      </div>
-    </div>
-
-  </div>
-</Card>
-
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
@@ -452,7 +362,6 @@ export default function CarrierConditionsPage() {
               />
             </div>
             
-            {/* [SC-283] UI Injection: Operational Timing */}
             <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-primary" />
@@ -460,7 +369,7 @@ export default function CarrierConditionsPage() {
                 </Label>
                 <Input
                     type="number"
-                    placeholder="مثال: 10 ساعات (من عمان إلى العقبة)"
+                    placeholder="مثال: 10 ساعات"
                     value={formData.usualDurationHours}
                     onChange={(e) =>
                         setFormData({ ...formData, usualDurationHours: e.target.value })

@@ -48,7 +48,6 @@ export default function LoginStep2() {
     localStorage.removeItem('termsAgreed');
   }
 }, []);
-console.log(formData);
 
 useEffect(() => {
   const savedName = localStorage.getItem('tempFirstName');
