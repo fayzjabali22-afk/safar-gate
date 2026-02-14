@@ -30,7 +30,7 @@ export type UserProfile = {
   
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;
-  currentActiveRequestId?: string | null;
+  currentActiveRequestId?: string | null; // [SC-274] INJECTED
   
   vehicleType?: string;
   vehicleModel?: string;

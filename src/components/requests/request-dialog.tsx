@@ -86,6 +86,7 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
         return;
     }
 
+    // [SC-274] The Traveler Lock Check
     if (profile.currentActiveRequestId) {
         toast({
             variant: "destructive",
@@ -114,8 +115,10 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
             updatedAt: serverTimestamp(),
         };
 
+        // 1. Create the Request
         const docRef = await addDocumentNonBlocking(tripsCollection, tripRequestData);
 
+        // 2. [SC-274] Apply the Lock
         if(docRef?.id) {
             await updateDoc(userProfileRef, { currentActiveRequestId: docRef.id });
         }

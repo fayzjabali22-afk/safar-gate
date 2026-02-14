@@ -138,6 +138,7 @@ export default function HistoryPage() {
             estimatedDurationHours: offer.estimatedDurationHours || 3
         });
         transaction.update(offerRef, { status: 'Accepted' });
+        // [SC-274] Unlock the user's request lock
         transaction.update(userProfileRef, { currentActiveRequestId: null });
     }).then(() => {
         toast({ title: "تم قبول العرض!", description: "بانتظار موافقة الناقل النهائية." });
@@ -279,6 +280,7 @@ export default function HistoryPage() {
     const tripRef = doc(firestore, 'trips', trip.id);
     try {
         await deleteDoc(tripRef);
+        // [SC-274] Unlock the user's request lock
         await updateDoc(userProfileRef, { currentActiveRequestId: null });
         toast({
             title: "تم سحب الطلب بنجاح",
