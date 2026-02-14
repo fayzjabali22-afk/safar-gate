@@ -177,6 +177,7 @@ export type Offer = {
   depositPercentage?: number;
   conditions?: string;
   estimatedDurationHours?: number;
+  vehicleImageUrls?: string[];
 };
 
 export type Notification = {
