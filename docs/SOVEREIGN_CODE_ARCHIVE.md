@@ -2,6 +2,18 @@
 **الحالة:** تم إعادة التأسيس (Reset) بناءً على نسخة GitHub الأصلية.
 **التاريخ:** Tue Feb 10 03:04:05 PM UTC 2026
 
+## [SC-274] OPERATION SINGLE FOCUS ENFORCEMENT
+- **Date:** Sat Feb 14 2026
+- **Status:** ✅ **LIVE & ENFORCED**
+- **Targets:** `src/lib/data.ts`, `src/app/history/page.tsx`, `src/components/requests/request-dialog.tsx`
+- **Protocol 13:** Improved UX by preventing user confusion with multiple active requests.
+- **Protocol 88:** Reduced system noise by limiting active listener threads per user to 1.
+- **Action:** 1. Injected `currentActiveRequestId` into UserProfile.
+    2. Implemented lock check in `request-dialog`.
+    3. Implemented lock activation upon request creation.
+    4. Implemented lock release upon request withdrawal or offer acceptance in `history/page.tsx`.
+- **Outcome:** One Traveler = One Active Request. System integrity fortified.
+---
 ## [SC-272] OPERATION GEOGRAPHIC UNIFICATION
 - **Date:** Sat Feb 14 2026
 - **Status:** ✅ **LIVE & UNIFIED**
