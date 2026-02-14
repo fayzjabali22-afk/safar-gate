@@ -92,3 +92,13 @@
 ## [PREVIOUS HISTORY OMITTED FOR BREVITY]...
 ## [SC-001] to [SC-269]
 - **Note:** Contains the foundational and incremental changes that built the system, including UI construction, initial hook implementations, Firebase setup, and early business logic. Full history available in previous session logs.
+## [SC-283] OPERATION TEMPORAL ANCHOR & CLEANUP
+- **Date:** Sat Feb 15 2026
+- **Status:** ✅ **LIVE & STERILIZED**
+- **Files:** `src/app/carrier/conditions/page.tsx`, `src/lib/data.ts`, `src/firebase/config.ts`, `src/hooks/use-login.ts`
+- **Protocol 16:** Performed massive sterilization. Removed commented-out configs, dead code, and the incomplete "Image Uploader" phantom feature.
+- **Action:**
+    1.  Injected `usualDurationHours` into Carrier Conditions (Data & UI).
+    2.  Purged all legacy code from Auth hooks and Config files.
+    3.  Enforced strict Type Safety across modified files.
+- **Outcome:** System is cleaner, lighter (Protocol 88), and time-aware.

@@ -46,7 +46,7 @@ export default function CarrierConditionsPage() {
     officeName: "",
     officePhone: "",
     sidePanelNumber: "",
-    usualDurationHours: "",
+    usualDurationHours: "", // [SC-283] Temporal Anchor
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -67,18 +67,14 @@ export default function CarrierConditionsPage() {
         officeName: profile.officeName || "",
         officePhone: profile.officePhone || "",
         sidePanelNumber: profile.sidePanelNumber || "",
-        usualDurationHours: (profile.usualDurationHours as any)?.toString() || "",
+        usualDurationHours: profile.usualDurationHours?.toString() || "", 
       });
     }
   }, [profile]);
 
   const handleSave = async () => {
     if (!userProfileRef) {
-      toast({
-        title: "خطأ",
-        description: "الجلسة غير صالحة.",
-        variant: "destructive",
-      });
+      toast({ title: "خطأ", description: "الجلسة غير صالحة.", variant: "destructive" });
       return;
     }
     setIsSaving(true);
@@ -102,15 +98,12 @@ export default function CarrierConditionsPage() {
         officeName: formData.officeName,
         officePhone: formData.officePhone,
         sidePanelNumber: formData.sidePanelNumber,
-        usualDurationHours: Number(formData.usualDurationHours),
+        usualDurationHours: Number(formData.usualDurationHours), // [SC-283]
         updatedAt: serverTimestamp(),
         isPartial: false,
       };
       await updateDoc(userProfileRef, payload);
-      toast({
-        title: "تم الحفظ",
-        description: "تم تحديث إعداداتك المهنية والتشغيلية بنجاح.",
-      });
+      toast({ title: "تم الحفظ", description: "تم تحديث إعداداتك المهنية والتشغيلية بنجاح." });
       router.push("/carrier");
     } catch (err) {
       console.error(err);
@@ -121,11 +114,7 @@ export default function CarrierConditionsPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center p-10">
-        <Loader2 className="animate-spin" />
-      </div>
-    );
+    return ( <div className="flex justify-center p-10"> <Loader2 className="animate-spin" /> </div> );
   }
 
   return (
@@ -137,104 +126,34 @@ export default function CarrierConditionsPage() {
             الإعدادات المهنية والتشغيلية
           </CardTitle>
           <CardDescription>
-            هذا هو مركز التحكم الموحد لبيانات مركبتك، مسارك الدولي، وشروطك
-            التشغيلية.
+            هذا هو مركز التحكم الموحد لبيانات مركبتك، مسارك الدولي، وشروطك التشغيلية.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          
           <Card className="bg-muted/30 p-4 space-y-4">
             <h4 className="font-semibold text-sm">فرع المركبة</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>
-                  نوع المركبة <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  placeholder="مثال: Hyundai H1"
-                  value={formData.vehicleType}
-                  onChange={(e) =>
-                    setFormData({ ...formData, vehicleType: e.target.value })
-                  }
-                />
+                <Label>نوع المركبة <span className="text-red-500">*</span></Label>
+                <Input placeholder="مثال: Hyundai H1" value={formData.vehicleType} onChange={(e) => setFormData({ ...formData, vehicleType: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>
-                  سنة الصنع <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  type="number"
-                  placeholder="2020"
-                  value={formData.vehicleYear}
-                  onChange={(e) =>
-                    setFormData({ ...formData, vehicleYear: e.target.value })
-                  }
-                />
+                <Label>سنة الصنع <span className="text-red-500">*</span></Label>
+                <Input type="number" placeholder="2020" value={formData.vehicleYear} onChange={(e) => setFormData({ ...formData, vehicleYear: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>
-                  رقم اللوحة <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  placeholder="50-XXXXX"
-                  value={formData.plateNumber}
-                  onChange={(e) =>
-                    setFormData({ ...formData, plateNumber: e.target.value })
-                  }
-                />
+                <Label>رقم اللوحة <span className="text-red-500">*</span></Label>
+                <Input placeholder="50-XXXXX" value={formData.plateNumber} onChange={(e) => setFormData({ ...formData, plateNumber: e.target.value })} />
               </div>
-
               <div className="space-y-2">
-                <Label>
-                  سعة الركاب <span className="text-red-500">*</span>
-                </Label>
-
-                {capacityError && (
-                  <p className="text-sm text-red-600 font-medium">
-                    {capacityError}
-                  </p>
-                )}
-
-                <Input
-                  type="number"
-                  placeholder="عدد المقاعد"
-                  min={1}
-                  value={formData.vehicleCapacity}
-                  onChange={(e) => {
+                <Label>سعة الركاب <span className="text-red-500">*</span></Label>
+                {capacityError && <p className="text-sm text-red-600 font-medium">{capacityError}</p>}
+                <Input type="number" placeholder="عدد المقاعد" min={1} value={formData.vehicleCapacity} onChange={(e) => {
                     const value = Number(e.target.value);
-
-                    if (!value) {
-                      setCapacityError("يرجى إدخال عدد المقاعد");
-                      setFormData({
-                        ...formData,
-                        vehicleCapacity: e.target.value,
-                      });
-                      return;
-                    }
-
-                    // سيارة صغيرة
-                    if (value <= 8) {
-                      setCapacityError(null);
-                      setFormData({
-                        ...formData,
-                        vehicleCapacity: e.target.value,
-                      });
-                      return;
-                    }
-
-                    // حافلة
-                    if (value > 8 && value <= 54) {
-                      setCapacityError(null);
-                      setFormData({
-                        ...formData,
-                        vehicleCapacity: e.target.value,
-                      });
-                      return;
-                    }
-
-                    // رقم غير صالح
-                    setCapacityError(
-                      "السيارة الصغيرة بحد أقصى 8 مقاعد، والحافلة بحد أقصى 54 مقعد.",
-                    );
+                    if (!value) { setCapacityError("يرجى إدخال عدد المقاعد"); setFormData({ ...formData, vehicleCapacity: e.target.value }); return; }
+                    if (value <= 8 || (value > 8 && value <= 54)) { setCapacityError(null); setFormData({ ...formData, vehicleCapacity: e.target.value }); return; }
+                    setCapacityError("السيارة الصغيرة بحد أقصى 8 مقاعد، والحافلة بحد أقصى 54 مقعد.");
                   }}
                 />
               </div>
@@ -243,103 +162,42 @@ export default function CarrierConditionsPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-blue-600" />
-                اللوحة التشغيلية والمكتب
-              </CardTitle>
-              <CardDescription>
-                بيانات المكتب التابع له ورقم اللوحة الجانبية للمركبة.
-              </CardDescription>
+              <CardTitle className="text-base flex items-center gap-2"> <Building2 className="h-5 w-5 text-blue-600" /> اللوحة التشغيلية والمكتب </CardTitle>
+              <CardDescription> بيانات المكتب التابع له ورقم اللوحة الجانبية للمركبة. </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>اسم المكتب / الشركة</Label>
-                  <Input
-                    placeholder="مثال: مكتب النور للنقل"
-                    value={formData.officeName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, officeName: e.target.value })
-                    }
-                  />
+                  <Input placeholder="مثال: مكتب النور للنقل" value={formData.officeName} onChange={(e) => setFormData({ ...formData, officeName: e.target.value })} />
                 </div>
                 <div className="space-y-2">
                   <Label>رقم هاتف المكتب</Label>
-                  <Input
-                    placeholder="07xxxxxxxx"
-                    type="tel"
-                    value={formData.officePhone}
-                    onChange={(e) =>
-                      setFormData({ ...formData, officePhone: e.target.value })
-                    }
-                  />
+                  <Input placeholder="07xxxxxxxx" type="tel" value={formData.officePhone} onChange={(e) => setFormData({ ...formData, officePhone: e.target.value })} />
                 </div>
                 <div className="space-y-2 md:col-span-2">
                   <Label>رقم اللوحة الجانبية (Side Panel)</Label>
-                  <Input
-                    placeholder="أدخل رقم اللوحة الجانبية المعتمد"
-                    value={formData.sidePanelNumber}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        sidePanelNumber: e.target.value,
-                      })
-                    }
-                  />
+                  <Input placeholder="أدخل رقم اللوحة الجانبية المعتمد" value={formData.sidePanelNumber} onChange={(e) => setFormData({ ...formData, sidePanelNumber: e.target.value })} />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card className="bg-muted/30 p-4 space-y-4">
-            <h4 className="font-semibold text-sm">
-              فرع المسار (النطاق الدولي)
-            </h4>
+            <h4 className="font-semibold text-sm"> فرع المسار (النطاق الدولي) </h4>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>
-                  دولة الانطلاق (من) <span className="text-red-500">*</span>
-                </Label>
-                <Select
-                  value={formData.jurisdictionOrigin}
-                  onValueChange={(val) =>
-                    setFormData({ ...formData, jurisdictionOrigin: val })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="اختر..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(CITIES).map(([key, { name }]) => (
-                      <SelectItem key={key} value={key}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
+                <Label> دولة الانطلاق (من) <span className="text-red-500">*</span> </Label>
+                <Select value={formData.jurisdictionOrigin} onValueChange={(val) => setFormData({ ...formData, jurisdictionOrigin: val })}>
+                  <SelectTrigger> <SelectValue placeholder="اختر..." /> </SelectTrigger>
+                  <SelectContent> {Object.entries(CITIES).map(([key, { name }]) => ( <SelectItem key={key} value={key}> {name} </SelectItem> ))} </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>
-                  دولة الاختصاص (إلى) <span className="text-red-500">*</span>
-                </Label>
-                <Select
-                  value={formData.jurisdictionDest}
-                  onValueChange={(val) =>
-                    setFormData({ ...formData, jurisdictionDest: val })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="اختر..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(CITIES)
-                      .filter(([key]) => key !== formData.jurisdictionOrigin)
-                      .map(([key, { name }]) => (
-                        <SelectItem key={key} value={key}>
-                          {name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
+                <Label> دولة الاختصاص (إلى) <span className="text-red-500">*</span> </Label>
+                <Select value={formData.jurisdictionDest} onValueChange={(val) => setFormData({ ...formData, jurisdictionDest: val })}>
+                  <SelectTrigger> <SelectValue placeholder="اختر..." /> </SelectTrigger>
+                  <SelectContent> {Object.entries(CITIES).filter(([key]) => key !== formData.jurisdictionOrigin).map(([key, { name }]) => ( <SelectItem key={key} value={key}> {name} </SelectItem> ))} </SelectContent>
                 </Select>
               </div>
             </div>
@@ -349,91 +207,36 @@ export default function CarrierConditionsPage() {
             <h4 className="font-semibold text-sm">الشروط التشغيلية الدائمة</h4>
             <div className="space-y-2">
               <Label>بيانات استلام الدفع (محفظة / بنك)</Label>
-              <Textarea
-                placeholder="مثال: زين كاش 079XXXXXXX أو رقم الآيبان. ستظهر هذه المعلومات للمسافر فقط بعد تأكيد الحجز."
-                value={formData.paymentInformation}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    paymentInformation: e.target.value,
-                  })
-                }
-                rows={3}
-              />
+              <Textarea placeholder="مثال: زين كاش 079XXXXXXX..." value={formData.paymentInformation} onChange={(e) => setFormData({ ...formData, paymentInformation: e.target.value })} rows={3} />
             </div>
             
+            {/* [SC-283] UI Injection: Operational Timing */}
             <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-primary" />
-                    متوسط مدة الرحلة المعتادة (بالساعات)
-                </Label>
-                <Input
-                    type="number"
-                    placeholder="مثال: 10 ساعات"
-                    value={formData.usualDurationHours}
-                    onChange={(e) =>
-                        setFormData({ ...formData, usualDurationHours: e.target.value })
-                    }
-                    min={1}
-                    max={48}
-                />
-                <p className="text-[10px] text-muted-foreground">
-                    سيتم استخدام هذا الرقم لتعبئة مدة الرحلة تلقائياً عند إنشاء رحلات جديدة لتوفير وقتك.
-                </p>
+                <Label className="flex items-center gap-2"> <Clock className="h-4 w-4 text-primary" /> متوسط مدة الرحلة المعتادة (بالساعات) </Label>
+                <Input type="number" placeholder="مثال: 10 ساعات" value={formData.usualDurationHours} onChange={(e) => setFormData({ ...formData, usualDurationHours: e.target.value })} min={1} max={48} />
+                <p className="text-[10px] text-muted-foreground"> سيتم استخدام هذا الرقم لتعبئة مدة الرحلة تلقائياً. </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>عدد الحقائب المسموح (لكل راكب)</Label>
-                <Select
-                  value={formData.bagsPerSeat}
-                  onValueChange={(val) =>
-                    setFormData({ ...formData, bagsPerSeat: val })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="اختر العدد" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">بدون حقائب</SelectItem>
-                    <SelectItem value="1">حقيبة واحدة</SelectItem>
-                    <SelectItem value="2">حقيبتان</SelectItem>
-                    <SelectItem value="3">3 حقائب</SelectItem>
-                  </SelectContent>
+                <Select value={formData.bagsPerSeat} onValueChange={(val) => setFormData({ ...formData, bagsPerSeat: val })}>
+                  <SelectTrigger> <SelectValue placeholder="اختر العدد" /> </SelectTrigger>
+                  <SelectContent> <SelectItem value="0">بدون حقائب</SelectItem> <SelectItem value="1">حقيبة واحدة</SelectItem> <SelectItem value="2">حقيبتان</SelectItem> <SelectItem value="3">3 حقائب</SelectItem> </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label>عدد التوقفات (الاستراحة)</Label>
-                <Select
-                  value={formData.numberOfStops}
-                  onValueChange={(val) =>
-                    setFormData({ ...formData, numberOfStops: val })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="اختر العدد" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">مباشر (بدون توقف)</SelectItem>
-                    <SelectItem value="1">توقف واحد</SelectItem>
-                    <SelectItem value="2">توقفان</SelectItem>
-                    <SelectItem value="3">3 توقفات</SelectItem>
-                  </SelectContent>
+                <Select value={formData.numberOfStops} onValueChange={(val) => setFormData({ ...formData, numberOfStops: val })}>
+                  <SelectTrigger> <SelectValue placeholder="اختر العدد" /> </SelectTrigger>
+                  <SelectContent> <SelectItem value="0">مباشر (بدون توقف)</SelectItem> <SelectItem value="1">توقف واحد</SelectItem> <SelectItem value="2">توقفان</SelectItem> <SelectItem value="3">3 توقفات</SelectItem> </SelectContent>
                 </Select>
               </div>
             </div>
           </Card>
 
-          <Button
-            className="w-full mt-6"
-            onClick={handleSave}
-            disabled={isSaving}
-          >
-            {isSaving ? (
-              <Loader2 className="animate-spin ml-2" />
-            ) : (
-              <Save className="ml-2 h-4 w-4" />
-            )}
+          <Button className="w-full mt-6" onClick={handleSave} disabled={isSaving}>
+            {isSaving ? ( <Loader2 className="animate-spin ml-2" /> ) : ( <Save className="ml-2 h-4 w-4" /> )}
             حفظ الإعدادات المهنية والتشغيلية
           </Button>
         </CardContent>

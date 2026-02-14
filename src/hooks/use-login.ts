@@ -33,6 +33,7 @@ const handleCheckPhone = async (): Promise<boolean> => {
   setLoading(true);
 
   try {
+    // Protocol 88: Single Read Operation
     const checkResult = await checkUserExistence(db, formData.phone);
 
     if (checkResult.exists && checkResult.data) {
@@ -41,20 +42,18 @@ const handleCheckPhone = async (): Promise<boolean> => {
         title: "أهلاً بعودتك", 
         description: `مرحباً ${checkResult.data.firstName || 'مستخدم'}`
       });
-
-      return true; // ✅ المستخدم موجود
+      return true; 
     } else {
-      return true; // ✅ المستخدم جديد
+      return true; 
     }
 
   } catch (error) {
     console.error(error);
-    return false; // ❌ حصل خطأ
+    return false; 
   } finally {
     setLoading(false);
   }
 };
-
 
   const handleRegister = async () => {
     if (!formData.agreed) {
@@ -68,8 +67,7 @@ const handleCheckPhone = async (): Promise<boolean> => {
 
     if (result.success) {
       toast({ title: "تم التسجيل", description: "جاري الدخول..." });
-          localStorage.removeItem('tempFirstName');
-
+      localStorage.removeItem('tempFirstName');
       router.push(formData.role === 'carrier' ? '/carrier' : '/dashboard');
     } else {
       toast({ variant: "destructive", title: "فشل التسجيل" });
