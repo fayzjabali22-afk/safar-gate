@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useUserProfile } from "@/hooks/use-user-profile";
-import { useUser } from "@/firebase";
+import { useUser, initializeFirebase } from "@/firebase";
 import { updateDoc, serverTimestamp } from "firebase/firestore";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -22,16 +23,22 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Loader2, Save, ListChecks, Building2, Clock } from "lucide-react";
+import { Loader2, Save, ListChecks, Building2, Clock, Camera, Trash2, ImagePlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CITIES } from "@/lib/constants";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+
 
 export default function CarrierConditionsPage() {
   const { user } = useUser();
   const { profile, isLoading, userProfileRef } = useUserProfile(user?.uid);
   const { toast } = useToast();
   const router = useRouter();
+
+  // Initialize storage
+  const { storage } = initializeFirebase();
 
   const [formData, setFormData] = useState({
     paymentInformation: "",
@@ -46,11 +53,21 @@ export default function CarrierConditionsPage() {
     officeName: "",
     officePhone: "",
     sidePanelNumber: "",
-    usualDurationHours: "", // [SC-283] Temporal Anchor
+    usualDurationHours: "",
   });
 
+  const [imagePreviews, setImagePreviews] = useState<(string | null)[]>(Array(4).fill(null));
+  const [selectedFiles, setSelectedFiles] = useState<(File | null)[]>(Array(4).fill(null));
   const [isSaving, setIsSaving] = useState(false);
   const [capacityError, setCapacityError] = useState<string | null>(null);
+
+  const fileInputRefs = [
+      useRef<HTMLInputElement>(null),
+      useRef<HTMLInputElement>(null),
+      useRef<HTMLInputElement>(null),
+      useRef<HTMLInputElement>(null),
+  ];
+
 
   useEffect(() => {
     if (profile) {
@@ -69,11 +86,46 @@ export default function CarrierConditionsPage() {
         sidePanelNumber: profile.sidePanelNumber || "",
         usualDurationHours: profile.usualDurationHours?.toString() || "", 
       });
+       // Populate existing images
+      const existingImages = profile.vehicleImageUrls || [];
+      const newPreviews = [...Array(4).fill(null)];
+      for (let i = 0; i < Math.min(existingImages.length, 4); i++) {
+        newPreviews[i] = existingImages[i];
+      }
+      setImagePreviews(newPreviews);
     }
   }, [profile]);
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const newSelectedFiles = [...selectedFiles];
+    newSelectedFiles[index] = file;
+    setSelectedFiles(newSelectedFiles);
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const newImagePreviews = [...imagePreviews];
+      newImagePreviews[index] = reader.result as string;
+      setImagePreviews(newImagePreviews);
+    };
+    reader.readAsDataURL(file);
+  };
+  
+  const handleRemoveImage = (index: number) => {
+    const newSelectedFiles = [...selectedFiles];
+    newSelectedFiles[index] = null;
+    setSelectedFiles(newSelectedFiles);
+
+    const newImagePreviews = [...imagePreviews];
+    newImagePreviews[index] = null;
+    setImagePreviews(newImagePreviews);
+  };
+
+
   const handleSave = async () => {
-    if (!userProfileRef) {
+    if (!userProfileRef || !user) {
       toast({ title: "خطأ", description: "الجلسة غير صالحة.", variant: "destructive" });
       return;
     }
@@ -81,6 +133,16 @@ export default function CarrierConditionsPage() {
     try {
       const capacity = Number(formData.vehicleCapacity);
       const isBus = capacity > 7;
+
+      const uploadPromises = selectedFiles.map((file, index) => {
+        if (file) {
+          const imageRef = ref(storage, `vehicle-images/${user.uid}/${Date.now()}-${file.name}`);
+          return uploadBytes(imageRef, file).then(snapshot => getDownloadURL(snapshot.ref));
+        }
+        return Promise.resolve(imagePreviews[index]); // Keep existing URL if no new file
+      });
+      
+      const newImageUrls = (await Promise.all(uploadPromises)).filter(url => url !== null) as string[];
 
       const payload = {
         paymentInformation: formData.paymentInformation,
@@ -98,7 +160,8 @@ export default function CarrierConditionsPage() {
         officeName: formData.officeName,
         officePhone: formData.officePhone,
         sidePanelNumber: formData.sidePanelNumber,
-        usualDurationHours: Number(formData.usualDurationHours), // [SC-283]
+        usualDurationHours: Number(formData.usualDurationHours),
+        vehicleImageUrls: newImageUrls,
         updatedAt: serverTimestamp(),
         isPartial: false,
       };
@@ -158,6 +221,45 @@ export default function CarrierConditionsPage() {
                 />
               </div>
             </div>
+             <div className="space-y-2 pt-4">
+                <Label className="flex items-center gap-2"><Camera className="h-4 w-4"/>صور المركبة (حتى 4 صور)</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {imagePreviews.map((preview, index) => (
+                        <div key={index} className="aspect-square relative group">
+                            <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                ref={fileInputRefs[index]}
+                                onChange={(e) => handleImageChange(e, index)}
+                            />
+                            <Card
+                                className={cn("w-full h-full flex items-center justify-center bg-background/50 border-2 border-dashed hover:border-primary cursor-pointer", preview && 'p-0 border-solid')}
+                                onClick={() => fileInputRefs[index].current?.click()}
+                            >
+                                {preview ? (
+                                    <Image src={preview} alt={`Preview ${index}`} fill className="object-cover rounded-md" />
+                                ) : (
+                                    <ImagePlus className="h-8 w-8 text-muted-foreground"/>
+                                )}
+                            </Card>
+                             {preview && (
+                                <Button 
+                                    size="icon" 
+                                    variant="destructive" 
+                                    className="absolute -top-2 -right-2 h-7 w-7 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleRemoveImage(index);
+                                    }}
+                                >
+                                    <Trash2 className="h-4 w-4"/>
+                                </Button>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            </div>
           </Card>
 
           <Card>
@@ -210,7 +312,6 @@ export default function CarrierConditionsPage() {
               <Textarea placeholder="مثال: زين كاش 079XXXXXXX..." value={formData.paymentInformation} onChange={(e) => setFormData({ ...formData, paymentInformation: e.target.value })} rows={3} />
             </div>
             
-            {/* [SC-283] UI Injection: Operational Timing */}
             <div className="space-y-2">
                 <Label className="flex items-center gap-2"> <Clock className="h-4 w-4 text-primary" /> متوسط مدة الرحلة المعتادة (بالساعات) </Label>
                 <Input type="number" placeholder="مثال: 10 ساعات" value={formData.usualDurationHours} onChange={(e) => setFormData({ ...formData, usualDurationHours: e.target.value })} min={1} max={48} />
@@ -244,3 +345,5 @@ export default function CarrierConditionsPage() {
     </div>
   );
 }
+
+    
