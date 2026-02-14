@@ -6,12 +6,12 @@ import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useUser, useFirestore, useCollection, useDoc, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useUser, useFirestore, useCollection, useDoc, errorEmitter, FirestorePermissionError, updateDocumentNonBlocking } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Trip, Offer, Booking } from '@/lib/data';
+import type { Trip, Offer, Booking, UserProfile } from '@/lib/data';
 import { PackageOpen, MessageSquare, LayoutGrid } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { doc, serverTimestamp, collection, query, where, runTransaction, increment, writeBatch, orderBy, getDocs, deleteDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, collection, query, where, runTransaction, increment, writeBatch, orderBy, getDocs, deleteDoc, updateDoc } from 'firebase/firestore';
 import { OfferDecisionRoom } from '@/components/offer-decision-room';
 import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
@@ -19,10 +19,12 @@ import { ChatDialog } from '@/components/chat/chat-dialog';
 import { BookingPaymentDialog } from '@/components/booking/booking-payment-dialog';
 import { PendingPaymentCard, PendingConfirmationCard, AwaitingOffersCard } from '@/components/history/status-cards';
 import { HeroTicket } from '@/components/history/hero-ticket';
+import { useUserProfile } from '@/hooks/use-user-profile';
 
 export default function HistoryPage() {
   const { toast } = useToast();
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
+  const { userProfileRef } = useUserProfile();
   const firestore = useFirestore();
   const router = useRouter();
 
@@ -107,7 +109,7 @@ export default function HistoryPage() {
 
   // --- Action Handlers ---
   const handleAcceptOffer = async (trip: Trip, offer: Offer) => {
-    if (!firestore || !user) {
+    if (!firestore || !user || !userProfileRef) {
         setIsProcessing(false);
         return;
     }
@@ -136,6 +138,8 @@ export default function HistoryPage() {
             estimatedDurationHours: offer.estimatedDurationHours || 3
         });
         transaction.update(offerRef, { status: 'Accepted' });
+        // [SC-274] Unlock the user's request lock
+        transaction.update(userProfileRef, { currentActiveRequestId: null });
     }).then(() => {
         toast({ title: "تم قبول العرض!", description: "بانتظار موافقة الناقل النهائية." });
         setActiveTripRequest(null);
@@ -272,18 +276,17 @@ export default function HistoryPage() {
     });
   };
 
-  // [SC-165] Disengagement Logic (Escape Hatch)
   const handleWithdrawRequest = async (trip: Trip) => {
-    if (!firestore) return;
+    if (!firestore || !userProfileRef) return;
     const tripRef = doc(firestore, 'trips', trip.id);
     try {
-        // [Protocol 88]: Clean delete to prevent DB pollution
         await deleteDoc(tripRef);
+        // [SC-274] Unlock the user's request lock
+        await updateDoc(userProfileRef, { currentActiveRequestId: null });
         toast({
             title: "تم سحب الطلب بنجاح",
             description: "لقد قمت بإلغاء طلبك من السوق.",
         });
-        // Note: Dashboard listener will automatically update available options
     } catch (error) {
         toast({
             variant: "destructive",
@@ -298,7 +301,7 @@ export default function HistoryPage() {
   };
   
   // --- Render Logic ---
-  const isLoading = isUserLoading || isBookingsLoading || isRequestsLoading;
+  const isLoading = isBookingsLoading || isRequestsLoading;
   
   const ConfirmedTripWrapper = ({ booking }: { booking: Booking }) => {
     const tripRef = useMemo(() => {

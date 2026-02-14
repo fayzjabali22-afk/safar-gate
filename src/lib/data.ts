@@ -30,6 +30,7 @@ export type UserProfile = {
   
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;
+  currentActiveRequestId?: string | null;
   
   vehicleType?: string;
   vehicleModel?: string;

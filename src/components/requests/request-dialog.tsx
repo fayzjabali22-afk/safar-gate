@@ -11,12 +11,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { Loader2, Send, Car, Share2 } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ScrollArea } from '../ui/scroll-area';
+import { useUserProfile } from '@/hooks/use-user-profile';
 
 const requestSchema = z.object({
   preferredVehicle: z.enum(['any', 'small', 'bus']).default('any'),
@@ -45,6 +46,7 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
+  const { profile, userProfileRef } = useUserProfile();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<RequestFormValues>({
@@ -79,10 +81,20 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
 
 
   const onSubmit = async (data: RequestFormValues) => {
-    if (!firestore || !user || !searchParams.origin || !searchParams.destination || !searchParams.departureDate) {
+    if (!firestore || !user || !profile || !userProfileRef || !searchParams.origin || !searchParams.destination || !searchParams.departureDate) {
         toast({ variant: 'destructive', title: 'خطأ', description: 'لا يمكن إرسال الطلب. البيانات الأساسية مفقودة.' });
         return;
     }
+
+    if (profile.currentActiveRequestId) {
+        toast({
+            variant: "destructive",
+            title: "عفواً، لديك طلب نشط بالفعل!",
+            description: "يجب عليك إكمال أو إلغاء طلبك الحالي قبل إنشاء طلب جديد. (قانون التركيز الأوحد)",
+        });
+        return;
+    }
+
     setIsSubmitting(true);
     try {
         const tripsCollection = collection(firestore, 'trips');
@@ -102,7 +114,11 @@ export function RequestDialog({ isOpen, onOpenChange, searchParams, onSuccess }:
             updatedAt: serverTimestamp(),
         };
 
-        await addDocumentNonBlocking(tripsCollection, tripRequestData);
+        const docRef = await addDocumentNonBlocking(tripsCollection, tripRequestData);
+
+        if(docRef?.id) {
+            await updateDoc(userProfileRef, { currentActiveRequestId: docRef.id });
+        }
         
         onOpenChange(false);
         onSuccess();
