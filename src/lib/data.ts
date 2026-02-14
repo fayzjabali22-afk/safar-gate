@@ -47,6 +47,7 @@ export type UserProfile = {
   paymentInformation?: string; 
   bagsPerSeat?: number;
   numberOfStops?: number;
+  usualDurationHours?: number; // [SC-283] INJECTED
   
   createdAt?: any;
   updatedAt?: any;

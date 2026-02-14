@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Loader2, Save, ListChecks, Building2 } from "lucide-react";
+import { Loader2, Save, ListChecks, Building2, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CITIES } from "@/lib/constants";
 import { useRouter } from "next/navigation";
@@ -49,6 +49,7 @@ export default function CarrierConditionsPage() {
     officeName: "",
     officePhone: "",
     sidePanelNumber: "",
+    usualDurationHours: "", // [SC-283] Injected temporal state
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -73,6 +74,8 @@ export default function CarrierConditionsPage() {
         officeName: profile.officeName || "",
         officePhone: profile.officePhone || "",
         sidePanelNumber: profile.sidePanelNumber || "",
+        // @ts-ignore
+        usualDurationHours: profile.usualDurationHours?.toString() || "", // [SC-283] Map saved value
       });
     }
   }, [profile]);
@@ -107,8 +110,9 @@ export default function CarrierConditionsPage() {
         officeName: formData.officeName,
         officePhone: formData.officePhone,
         sidePanelNumber: formData.sidePanelNumber,
+        usualDurationHours: Number(formData.usualDurationHours), // [SC-283] Save value as number
         updatedAt: serverTimestamp(),
-        isPartial: false, // Assume completing this form makes the profile complete
+        isPartial: false,
       };
       await updateDoc(userProfileRef, payload);
       toast({
@@ -447,6 +451,28 @@ export default function CarrierConditionsPage() {
                 rows={3}
               />
             </div>
+            
+            {/* [SC-283] UI Injection: Operational Timing */}
+            <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-primary" />
+                    متوسط مدة الرحلة المعتادة (بالساعات)
+                </Label>
+                <Input
+                    type="number"
+                    placeholder="مثال: 10 ساعات (من عمان إلى العقبة)"
+                    value={formData.usualDurationHours}
+                    onChange={(e) =>
+                        setFormData({ ...formData, usualDurationHours: e.target.value })
+                    }
+                    min={1}
+                    max={48}
+                />
+                <p className="text-[10px] text-muted-foreground">
+                    سيتم استخدام هذا الرقم لتعبئة مدة الرحلة تلقائياً عند إنشاء رحلات جديدة لتوفير وقتك.
+                </p>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>عدد الحقائب المسموح (لكل راكب)</Label>
