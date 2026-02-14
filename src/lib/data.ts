@@ -1,9 +1,7 @@
 'use client';
 
-// [SC-179] Sovereign Injection: Financial & Vehicle Class Schema
 export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
 
-// [SC-067] Reputation System Types
 export type CarrierTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
 
 export interface RatingStats {
@@ -12,15 +10,13 @@ export interface RatingStats {
   tier: CarrierTier;
 }
 
-// [SC-193] Enhanced Passenger Details (Security Manifest)
 export type PassengerDetails = {
   name: string;
-  nationality: string; // (+) Mandatory Nationality Field
+  nationality: string;
   documentNumber: string;
   type: 'adult' | 'minor' | 'infant';
 };
 
-// [SC-065] Unified User Profile (Merging Carrier & Traveler)
 export type UserProfile = {
   fullName: string;
   id: string;
@@ -32,7 +28,6 @@ export type UserProfile = {
   role?: 'traveler' | 'carrier' | 'admin' | 'owner';
   isDeactivated?: boolean;
   
-  // Carrier Specifics
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;
   
@@ -52,7 +47,6 @@ export type UserProfile = {
   bagsPerSeat?: number;
   numberOfStops?: number;
   
-  // Meta
   createdAt?: any;
   updatedAt?: any;
   fcmTokens?: string[];
@@ -63,7 +57,6 @@ export type UserProfile = {
   officePhone?: string;
   sidePanelNumber?: string;
   
-  // [SC-179] Sovereign Financial & Operational Fields
   vehicleClass?: VehicleClass;
   subscriptionStatus?: 'active' | 'frozen' | 'expired';
   subscriptionExpiresAt?: any;
@@ -72,7 +65,6 @@ export type UserProfile = {
   operatingCountry?: string;
   baseCity?: string;
   jurisdictionType?: string;
-  // [SC-188] Emergency Credit Flag
   hasUsedEmergencyCredit?: boolean;
 };
 
@@ -88,29 +80,24 @@ export type Trip = {
   estimatedDurationHours?: number;
   status: 'Planned' | 'In-Transit' | 'Completed' | 'Cancelled' | 'Awaiting-Offers' | 'Pending-Carrier-Confirmation' | 'Pending-Payment';
   
-  // Logistics
   cargoDetails?: string;
   passengers?: number;
   passengersDetails?: PassengerDetails[];
   
-  // Financials
   price?: number;
   currency?: string;
   depositPercentage?: number;
   availableSeats?: number;
   
-  // Relations
   acceptedOfferId?: string | null;
   bookingIds?: string[];
   
-  // Vehicle Snapshot
   vehicleType?: string;
   vehiclePlateNumber?: string;
   vehicleImageUrls?: string[];
   vehicleCategory?: 'small' | 'bus';
   vehicleCapacity?: number;
   
-  // Trip Details
   conditions?: string;
   meetingPoint?: string;
   meetingPointLink?: string;
@@ -118,23 +105,19 @@ export type Trip = {
   numberOfStops?: number;
   notes?: string;
 
-  // Requests Logic
   requestType?: 'General' | 'Direct';
   targetCarrierId?: string;
   preferredVehicle?: 'any' | 'small' | 'bus';
   isShared?: boolean;
   targetPrice?: number;
 
-  // Metadata & System
   createdAt?: any;
   updatedAt?: any;
   cancellationReason?: string;
   
-  // [SC-139] Transfer Logic
   originalCarrierId?: string;
   transferStatus?: 'Transferred';
   
-  // [SC-089] Time Validation
   actualDepartureTime?: any;
   isStartedConfirmed?: boolean;
 };
@@ -154,7 +137,6 @@ export type Booking = {
   cancelledBy?: 'carrier' | 'traveler';
   cancellationReason?: string;
   consentTimestamp?: any;
-  // [SC-105] Financial Notary
   cancelledAt?: any;
   cancellationFee?: number;
   refundStatus?: 'Non-Refundable (Late)' | 'Refundable (Early)';
@@ -244,35 +226,32 @@ export type TransferRequest = {
   };
 };
 
-// [SC-183] Financial Ledger Types
 export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL' | 'TRIP_COMMISSION' | 'SUBSCRIPTION_FEE' | 'PENALTY';
 
 export interface WalletTransaction {
   id: string;
   userId: string;
-  amount: number; // المبلغ (سالب للخصم، موجب للإيداع)
+  amount: number;
   currency: string;
   type: TransactionType;
   description: string;
-  relatedTripId?: string; // لربط الخصم بالرحلة
+  relatedTripId?: string;
   createdAt: any;
-  balanceAfter: number; // الرصيد بعد العملية (للأرشفة)
+  balanceAfter: number;
 }
 
-// [SC-184] SOVEREIGN PRICING SCHEMA
 export interface PricingRule {
-  id: string; // ISO Code (e.g., 'JO', 'SA')
+  id: string;
   countryName: string;
-  currency: string; // JOD, SAR
-  travelerBookingFee: number; // رسوم الحجز الأساسية
-  travelerDiscount: number;   // قيمة الخصم (للتحكم بالمجانية)
-  carrierSeatPrice: number;   // سعر نقطة المقعد (نظام النقاط)
-  carrierMonthlySub: number;  // سعر الاشتراك الشهري
+  currency: string;
+  travelerBookingFee: number;
+  travelerDiscount: number;
+  carrierSeatPrice: number;
+  carrierMonthlySub: number;
   isActive: boolean;
   updatedAt?: any;
 }
 
-// [SC-190] THE TREASURY GATE: Top-up Request Schema
 export type TopupRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type PaymentMethod = 'CLIQ' | 'BANK_TRANSFER' | 'CASH_OFFICE';
 
@@ -281,14 +260,13 @@ export interface TopupRequest {
   carrierId: string;
   carrierName: string;
   amount: number;
-  currency: string; // Usually 'JOD'
+  currency: string;
   method: PaymentMethod;
-  proofImageUrl: string; // رابط صورة الحوالة (The Evidence)
+  proofImageUrl: string;
   status: TopupRequestStatus;
   
-  // Audit Trail
   createdAt: any;
   processedAt?: any;
-  processedBy?: string; // Admin ID responsible for approval
+  processedBy?: string;
   rejectionReason?: string;
 }
