@@ -62,7 +62,6 @@ import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { useCountryPricing } from '@/hooks/use-country-pricing';
 
-// --- Zod Schema Definitions (Sterilized) ---
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
   destination: z.string().min(1, 'مدينة الوصول مطلوبة'),
@@ -97,7 +96,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
-  // [SC-280] Sovereign Currency Lock
   const countryCodeMap: { [key: string]: string } = {
       jordan: 'JO', lebanon: 'LB', ksa: 'SA', syria: 'SY', iraq: 'IQ',
       kuwait: 'KW', bahrain: 'BH', qatar: 'QA', uae: 'AE', oman: 'OM',
@@ -187,7 +185,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     try {
       const tripsCollection = collection(firestore, 'trips');
       
-      // [SC-215 CLEANUP] Use centralized formatter
       const combinedDepartureDateTime = combineDateAndTime(data.departureDate, data.departureTime);
 
       const tripData = {
@@ -456,3 +453,5 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     </Dialog>
   );
 }
+
+    

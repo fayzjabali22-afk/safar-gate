@@ -23,7 +23,6 @@ export default function LoginPhone() {
     handleCheckPhone,
   } = useLogin();
 
-  // ✅ جلب الـ role من الـ URL
   useEffect(() => {
     const role = searchParams.get('role');
 
@@ -35,14 +34,11 @@ export default function LoginPhone() {
     }
   }, [searchParams, setFormData, router]);
 
-  // ⚠️ لحد ما نعرف الـ role
   if (!roleFromUrl) return null;
 
-  // ✅ وظيفة زر التالي مع التوجيه للصفحة الجديدة
  const handleNext = async () => {
   const ok = await handleCheckPhone();
   if (ok) {
-    // التوجيه للصفحة الجديدة اللي فيها STEP 2 و STEP 3
     router.push(`/login-client?role=${formData.role}`);
   }
 };
@@ -53,7 +49,6 @@ export default function LoginPhone() {
       dir="rtl"
     >
       <div className="w-full max-w-md space-y-8">
-        {/* Header */}
         <div className="text-center">
           <h2 className="text-3xl font-bold tracking-tight">
             نظام سفريات
@@ -64,7 +59,6 @@ export default function LoginPhone() {
         </div>
 
         <div className="space-y-6 bg-card p-6 rounded-xl border shadow-sm">
-          {/* STEP 1 — PHONE */}
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>رقم الهاتف</Label>
@@ -81,7 +75,6 @@ export default function LoginPhone() {
             </div>
 
             <div className="flex gap-2">
-              {/* زر التالي */}
               <Button
                 className="w-2/3"
                 onClick={handleNext}
@@ -89,8 +82,6 @@ export default function LoginPhone() {
               >
                 {loading ? <Loader2 className="animate-spin" /> : 'التالي'}
               </Button>
-
-              {/* زر العودة */}
               <Button
                 variant="outline"
                 className="w-1/3"
@@ -106,3 +97,5 @@ export default function LoginPhone() {
     </div>
   );
 }
+
+    
