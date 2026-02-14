@@ -21,13 +21,7 @@ import { collection, query, orderBy, limit } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { useMemo } from 'react';
 import { Skeleton } from '../ui/skeleton';
-
-const cities: { [key: string]: string } = {
-    damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', amman: 'عمّان', irbid: 'إربد', zarqa: 'الزرقاء',
-    riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام', cairo: 'القاهرة', alexandria: 'الاسكندرية', giza: 'الجيزة',
-};
-
-const getCityName = (key: string) => cities[key] || key;
+import { getCityName } from '@/lib/constants';
 
 export function RecentTrips() {
   const firestore = useFirestore();

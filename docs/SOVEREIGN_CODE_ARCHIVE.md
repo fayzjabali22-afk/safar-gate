@@ -44,3 +44,4 @@
     2.  **Implantation:** Injected `getDocs` manual fetch logic (The Harvesting Tree).
     3.  **UI:** Restored "Refresh" button for user control.
 - **Outcome:** Zero background reads. Battery and Data usage minimized.
+

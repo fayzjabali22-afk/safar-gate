@@ -263,13 +263,11 @@ export default function BookingRequestsPage() {
                 onOpenChange={setIsDialogOpen}
                 trip={selectedTrip}
                 suggestion={priceSuggestion}
-                onSuggestPrice={handleSuggestPrice}
                 isSuggestingPrice={isSuggestingPrice}
+                onSuggestPrice={handleSuggestPrice}
                 onSendOffer={handleSendOffer}
             />
         )}
     </>
   );
 }
-
-    
