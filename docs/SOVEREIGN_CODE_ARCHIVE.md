@@ -1,6 +1,43 @@
 # 📜 الأرشيف السيادي (Sovereign Code Archive)
-**الحالة:** محدث حتى الأمر [SC-184-CORE] | **تاريخ التوثيق:** Sun Feb 15 2026
+**الحالة:** محدث حتى الأمر [SC-288] | **تاريخ التوثيق:** Tue Feb 17 2026
 
+## [SC-288] :: 2026-02-17 :: تحصين جبهة الناقل (Carrier Front Fortification)
+**الحالة:** ✅ تم التنفيذ والإغلاق (Executed & Sealed)
+**التصنيف:** بنية تحتية حرجة (Critical Infrastructure)
+**المسؤول:** المستشار التقني (Gemini)
+
+**الأهداف المحققة:**
+1. تطبيق "العزل المعماري" (Architectural Isolation) باستخدام Route Groups `(carrier)`.
+2. اعتماد `src/components/carrier/carrier-layout.tsx` كمصدر وحيد للحقيقة (SSOT) لواجهة الناقل.
+3. القضاء على "انزلاق الهوية" في صفحات الدردشة المشتركة.
+4. الالتزام ببروتوكول 88 في استهلاك الموارد (Targeted Queries).
+
+**سجل الملفات السيادية (Red Zone Assets):**
+- 🔴 `src/components/carrier/carrier-layout.tsx`: [LOCKED] القلب النابض لواجهة الناقل.
+- 🟡 `src/app/(carrier)/layout.tsx`: [LOCKED] الحاكم الإداري للمسار.
+- 🟡 `src/app/(carrier)/chats/page.tsx`: [LOCKED] نقطة الدخول الآمنة.
+- 🧠 `src/components/views/chat-view.tsx`: [SHARED SSOT] العقل المشترك للدردشة.
+
+**التعهد الأمني:**
+- النظام خالٍ من "التخطيط المزدوج" (Nested Layouts Conflict).
+- واجهة الناقل تعمل بوضعية Mobile-First.
+---
+## [SC-287] :: 2026-02-17 :: تحصين جبهة المسافر (Traveler Front Fortification)
+**الحالة:** ✅ تم التنفيذ والإغلاق (Executed & Sealed)
+**التصنيف:** بنية تحتية حرجة (Critical Infrastructure)
+**المسؤول:** المستشار التقني (Gemini)
+
+**الأهداف المحققة:**
+1. تطبيق "العزل المعماري" (Architectural Isolation) باستخدام Route Groups `(traveler)`.
+2. اعتماد `src/components/app-layout.tsx` كمصدر وحيد للحقيقة (SSOT) لواجهة المسافر.
+3. القضاء على "انزلاق الهوية" في صفحات الدردشة والسجل.
+
+**سجل الملفات السيادية (Red Zone Assets):**
+- 🔴 `src/components/app-layout.tsx`: [LOCKED] القلب النابض لواجهة المسافر.
+- 🟡 `src/app/(traveler)/layout.tsx`: [LOCKED] الحاكم الإداري للمسار.
+- 🟡 `src/app/(traveler)/chats/page.tsx`: [LOCKED] نقطة الدخول الآمنة للدردشة.
+- 🟡 `src/app/(traveler)/history/page.tsx`: [LOCKED] نقطة الدخول الآمنة للسجل.
+---
 ## [SC-184-CORE] OPERATION: SOVEREIGN TREASURY ESTABLISHMENT
 - **Date:** Sun Feb 15 2026
 - **Status:** ✅ **LIVE & SECURED**
