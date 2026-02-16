@@ -59,10 +59,8 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
   
   const [isSocialOpen, setIsSocialOpen] = useState(false);
 
-  // [Protocol 88] Efficient Unread Count
   const unreadChatsCount = useUnreadChats();
 
-  // [Protocol 88] Targeted Query
   const pendingBookingsQuery = useMemo(() => {
     if (!user?.uid || !firestore) return null;
     return query(
