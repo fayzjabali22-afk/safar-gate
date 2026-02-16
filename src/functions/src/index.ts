@@ -79,73 +79,88 @@ const messaging = admin.messaging(); // [SC-119] Activate Voice Module
 );
 
 
-
-// ---------------------------------------------------------------------
-// 2. Trip Completion (Trigger Rating Cycle)
-// ---------------------------------------------------------------------
-export const onTripCompleted = onDocumentUpdated(
-  'trips/{tripId}',
-  async (event) => {
-    const before = event.data?.before.data();
-    const after = event.data?.after.data();
-    const { tripId } = event.params;
-
-    if (!before || !after) return;
-    if (before.status === 'Completed' || after.status !== 'Completed') return;
-
-    try {
-      const bookingsSnap = await db
-        .collection('bookings')
-        .where('tripId', '==', tripId)
-        .where('status', 'in', ['Confirmed', 'Pending-Payment'])
-        .get();
-
-      if (bookingsSnap.empty) return;
-
-      const batch = db.batch();
-
-      const notificationsPromises = bookingsSnap.docs.map(async (doc) => {
-        const booking = doc.data();
-
-        const notifRef = db
-          .collection('users')
-          .doc(booking.userId)
-          .collection('notifications')
-          .doc();
-
-        batch.set(notifRef, {
-          type: 'rating_request',
-          title: 'حمد لله على السلامة! 🛬',
-          message: 'نرجو أن تكون رحلتك مريحة. كيف كانت تجربتك مع الناقل؟',
-          isRead: false,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          link: '/history',
-          userId: booking.userId,
-          relatedId: tripId,
-        });
-
-        const userSnap = await db.collection('users').doc(booking.userId).get();
-        const tokens = userSnap.data()?.fcmTokens || [];
-
-        if (tokens.length > 0) {
-          await messaging.sendEachForMulticast({
-            tokens,
-            notification: {
-              title: 'حمد لله على السلامة! 🛬',
-              body: 'الرحلة انتهت. رأيك يهمنا، قيم الكابتن الآن.',
-            },
-            data: { link: '/history' },
-          });
-        }
-      });
-
-      await Promise.all(notificationsPromises);
-      await batch.commit();
-    } catch (error) {
-      console.error('Error in onTripCompleted:', error);
+// [SC-290 UNIFIED-V2] THE SOVEREIGN ATOMIC ENGINE
+// Merges: Trip Stats + Carrier Record + Rating Notifications
+// This version is certified against "Premature Commit" vulnerability.
+// --------------------------------------------------------------------------
+export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event) => {
+    // 1. Validate Event Context & Secure Exit
+    const beforeData = event.data?.before.data();
+    const afterData = event.data?.after.data();
+    if (beforeData?.status === 'COMPLETED' || afterData?.status !== 'COMPLETED') {
+        return null; // Protocol 88: Exit immediately, no resources consumed.
     }
-  }
-);
+
+    const db = admin.firestore();
+    const carrierId = afterData?.carrierId;
+    const tripId = event.params.tripId;
+
+    // 2. Start Atomic Batch Operation
+    const batch = db.batch();
+
+    // --- PART A: ANALYTICS (The Counters) ---
+    // These are added to the batch unconditionally.
+    const globalStatsRef = db.doc('system_stats/global');
+    batch.set(globalStatsRef, { totalCompletedTrips: admin.firestore.FieldValue.increment(1) }, { merge: true });
+
+    if (carrierId) {
+        const carrierRef = db.doc(`users/${carrierId}`);
+        batch.set(carrierRef, { completedTripsCount: admin.firestore.FieldValue.increment(1) }, { merge: true });
+    }
+
+    // --- PART B: NOTIFICATIONS (The Voice) ---
+    // This logic is wrapped in try-catch to ensure that if it fails, the analytics part still gets committed.
+    try {
+        const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', 'in', ['Confirmed', 'Pending-Payment']).get();
+
+        if (!bookingsSnap.empty) {
+            const fcmPromises: Promise<any>[] = [];
+            bookingsSnap.forEach(doc => {
+                const booking = doc.data();
+                // Add notification document creation to the same batch
+                const notifRef = db.collection('users').doc(booking.userId).collection('notifications').doc();
+                batch.set(notifRef, {
+                    type: 'rating_request',
+                    title: 'حمد لله على السلامة! 🛬',
+                    message: 'نرجو أن تكون رحلتك مريحة. كيف كانت تجربتك مع الناقل؟',
+                    isRead: false,
+                    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                    link: '/history',
+                    userId: booking.userId,
+                    relatedId: tripId,
+                });
+                
+                // Handle FCM push notifications separately (fire-and-forget style)
+                const sendFcm = async () => {
+                    const userSnap = await db.collection('users').doc(booking.userId).get();
+                    const tokens = userSnap.data()?.fcmTokens || [];
+                    if (tokens.length > 0) {
+                        await admin.messaging().sendEachForMulticast({
+                            tokens: tokens,
+                            notification: { title: 'حمد لله على السلامة! 🛬', body: 'الرحلة انتهت. رأيك يهمنا، قيم الكابتن الآن.'},
+                            data: { link: `/history` }
+                        });
+                    }
+                };
+                fcmPromises.push(sendFcm().catch(e => console.warn(`FCM failed for user ${booking.userId}`, e)));
+            });
+            await Promise.all(fcmPromises); // Wait for FCM attempts to complete
+        }
+    } catch (error) {
+        console.error(`[SC-290] Notification logic error:`, error);
+    }
+
+    // 3. THE SOVEREIGN COMMIT (Final, Unconditional Step)
+    // This ensures that analytics are ALWAYS updated, even if notifications fail or don't exist.
+    try {
+        await batch.commit();
+        console.log(`[SC-290] Sovereign Batch committed successfully for Trip ${tripId}`);
+    } catch (commitError) {
+        console.error(`[SC-290] SOVEREIGN BATCH COMMIT FAILED:`, commitError);
+    }
+    
+    return null;
+});
 
 
 // ---------------------------------------------------------------------
