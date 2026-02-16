@@ -568,3 +568,75 @@ export const deleteTravelerAccount = onCall(async (request) => {
         throw new HttpsError('internal', error.message);
     }
 });
+
+// [+ The Injected Code]
+// [SC-200, SC-218] THE TREASURY REJECTION ARM (Bridged Void)
+export const rejectTopup = onCall(async (request) => {
+    // 1. Security Check: Admin/Owner Only
+    if (request.auth?.token.role !== 'owner' && request.auth?.token.role !== 'admin') {
+         throw new HttpsError('permission-denied', 'Financial Authority Restricted.');
+    }
+
+    const { requestId, reason } = request.data;
+    
+    if (!requestId) {
+        throw new HttpsError('invalid-argument', 'Request ID is required.');
+    }
+
+    const db = admin.firestore();
+    const requestRef = db.collection('topup_requests').doc(requestId);
+    let requestData: any; // To hold data outside transaction
+
+    try {
+        await db.runTransaction(async (t) => {
+            const requestDoc = await t.get(requestRef);
+            if (!requestDoc.exists) throw new HttpsError('not-found', 'Request not found.');
+            
+            requestData = requestDoc.data();
+            if (requestData?.status !== 'PENDING') {
+                throw new HttpsError('failed-precondition', 'Request is not pending.');
+            }
+
+            // 2. Reject and Close
+            t.update(requestRef, {
+                status: 'REJECTED',
+                processedAt: admin.firestore.FieldValue.serverTimestamp(),
+                processedBy: request.auth?.uid,
+                rejectionReason: reason || 'Rejected by admin.'
+            });
+        });
+
+        // --- [SC-218] Notification Injection START ---
+        if (requestData?.carrierId) {
+            try {
+                const userDoc = await db.collection('users').doc(requestData.carrierId).get();
+                const tokens = userDoc.data()?.fcmTokens;
+
+                if (tokens && Array.isArray(tokens) && tokens.length > 0) {
+                     await admin.messaging().sendMulticast({
+                        tokens,
+                        notification: {
+                            title: '❌ تم رفض طلب الشحن',
+                            body: `عذراً، تم رفض طلب شحن الرصيد. السبب: ${reason || 'يرجى مراجعة الإدارة'}.`,
+                        },
+                        data: {
+                            type: 'TOPUP_REJECTED',
+                            requestId: requestId,
+                            url: '/carrier'
+                        }
+                    });
+                    console.log(`[SC-218] Rejection notification sent to user ${requestData.carrierId}`);
+                }
+            } catch (msgError) {
+                console.error('[SC-218] Failed to send rejection notification:', msgError);
+            }
+        }
+        // --- [SC-218] Notification Injection END ---
+
+        return { success: true, message: "Request rejected and user notified." };
+
+    } catch (error: any) {
+        console.error("Rejection Failed:", error);
+        throw new HttpsError(error.code || 'internal', error.message); 
+    }
+});
