@@ -39,9 +39,9 @@ function CarrierInfo({ trip }: { trip: Trip }) {
             >
               
                 <Avatar className="h-10 w-10 border-2 border-background">
-  <AvatarImage src={carrier?.photoURL ?? '/avatar-placeholder.png'} alt={''} />
-  <AvatarFallback>{carrier?.firstName?.[0] || 'C'}</AvatarFallback>
-</Avatar>
+                    <AvatarImage src={carrier?.photoURL ?? '/avatar-placeholder.png'} alt={''} />
+                    <AvatarFallback>{carrier?.firstName?.[0] || 'C'}</AvatarFallback>
+                </Avatar>
 
                 <div className="flex-1">
                     <p className="text-sm font-bold">{carrier?.firstName || trip.carrierName}</p>
@@ -56,7 +56,6 @@ function CarrierInfo({ trip }: { trip: Trip }) {
                 </div>
             </button>
             
-            {/* Trust Sheet Injection */}
             <CarrierTrustSheet 
                 isOpen={isTrustSheetOpen} 
                 onClose={() => setIsTrustSheetOpen(false)} 
