@@ -579,7 +579,6 @@ export const deleteTravelerAccount = onCall(async (request) => {
     }
 });
 
-// [+ The Injected Code]
 // [SC-200, SC-218] THE TREASURY REJECTION ARM (Bridged Void)
 export const rejectTopup = onCall(async (request) => {
     // 1. Security Check: Admin/Owner Only
