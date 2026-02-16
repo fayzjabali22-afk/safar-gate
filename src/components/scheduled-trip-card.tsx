@@ -85,20 +85,17 @@ export function ScheduledTripCard({
     onMessageCarrier?: (booking: Booking, trip: Trip) => void;
     context?: 'dashboard' | 'history' 
 }) {
-  // [SC-189] State to control the Zero Invoice Sheet
   const [isBookingSheetOpen, setIsBookingSheetOpen] = useState(false);
 
-  // [SC-189] Intercept the booking action
   const handleBookClick = () => {
-    if (onBookNow) {
-        setIsBookingSheetOpen(true);
-    }
+    // Interception: This now only opens the financial summary sheet.
+    setIsBookingSheetOpen(true);
   };
 
-  // [SC-189] Execute the actual booking after invoice confirmation
-  const handleConfirmBooking = async () => {
+  const handleConfirmBooking = () => {
+    // Execution: After financial confirmation, proceed to the real booking logic.
     if (onBookNow) {
-        await onBookNow(trip);
+        onBookNow(trip);
     }
     setIsBookingSheetOpen(false);
   };
@@ -113,7 +110,6 @@ export function ScheduledTripCard({
           trip={trip} 
           headerAction={ isBookable ? <CarrierInfo trip={trip} /> : undefined }
       >
-        {/* Dashboard Actions */}
         {isBookable && (
           <>
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -137,7 +133,6 @@ export function ScheduledTripCard({
           </>
         )}
 
-        {/* History Actions */}
         {context === 'history' && (
             <>
               {onClosureAction && (
@@ -162,7 +157,6 @@ export function ScheduledTripCard({
         )}
       </TripCardBase>
       
-      {/* [SC-189] The Zero Invoice Sheet Injection */}
       {isBookable && isBookingSheetOpen && (
         <BookingSummarySheet
             isOpen={isBookingSheetOpen}
@@ -173,7 +167,7 @@ export function ScheduledTripCard({
                 destination: getCityName(trip.destination),
                 carrierName: trip.carrierName || 'الناقل'
             }}
-            countryCode="JO" // Default to JO for now, scalable later
+            countryCode="JO"
         />
       )}
     </>
