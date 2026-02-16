@@ -118,7 +118,7 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
       mobile: true,
     },
     {
-      href: "/chats",
+      href: "/carrier/chats",
       label: "الرسائل",
       icon: MessageSquare,
       exact: false,
@@ -215,7 +215,7 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
 
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" asChild className="relative ml-1">
-                <Link href="/chats">
+                <Link href="/carrier/chats">
                   <Bell className="h-5 w-5" />
                   {unreadChatsCount > 0 && (
                     <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full p-0 text-[10px] animate-in zoom-in">
