@@ -1,6 +1,26 @@
 # 📜 الأرشيف السيادي (Sovereign Code Archive)
-**الحالة:** محدث حتى الأمر [SC-288] | **تاريخ التوثيق:** Tue Feb 17 2026
+**الحالة:** محدث حتى الأمر [SC-289] | **تاريخ التوثيق:** Tue Feb 17 2026
 
+## [SC-289] :: 2026-02-16 :: ترسيم الحدود النهائية (Final Route Demarcation)
+**الحالة:** ✅ تم التنفيذ والإغلاق (Executed & Sealed)
+**المسؤول:** المستشار التقني (Gemini)
+
+**الأهداف المحققة:**
+1. القضاء على "تضارب المسارات" (Route Collision) بين الناقل والمسافر.
+2. إنشاء مسار حصري للناقل: `/carrier/chats`.
+3. تحديث خرائط التنقل (Navigation Maps) لتتوافق مع الواقع الجديد.
+4. إخلاء المنطقة المتنازع عليها (حذف محتوى `app/(carrier)/chats/page.tsx`).
+
+**سجل الملفات (Red Zone Assets):**
+- 🔴 `src/components/carrier/carrier-layout.tsx`: [UPDATED] -> NavLinks Updated.
+- 🟡 `src/app/(carrier)/carrier/chats/page.tsx`: [CREATED] -> New Entry Point.
+- 💀 `src/app/(carrier)/chats/page.tsx`: [CLEARED] -> Voided.
+
+**التعهد الأمني:**
+- النظام خالٍ من أخطاء البناء (Build Errors) المتعلقة بتكرار المسارات.
+- هوية الناقل والمسافر منفصلة تماماً (URL & Layout).
+
+---
 ## [SC-288] :: 2026-02-17 :: تحصين جبهة الناقل (Carrier Front Fortification)
 **الحالة:** ✅ تم التنفيذ والإغلاق (Executed & Sealed)
 **التصنيف:** بنية تحتية حرجة (Critical Infrastructure)
