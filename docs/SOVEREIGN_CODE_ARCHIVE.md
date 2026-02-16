@@ -1,6 +1,25 @@
 # 📜 الأرشيف السيادي (Sovereign Code Archive)
-**الحالة:** محدث حتى الأمر [SC-289] | **تاريخ التوثيق:** Tue Feb 17 2026
+**الحالة:** محدث حتى الأمر [SC-290-MERGED] | **تاريخ التوثيق:** Tue Feb 17 2026
 
+## [SC-290-MERGED] :: 2026-02-16 :: الذاكرة الرقمية الموحدة (Unified Digital Memory)
+**الحالة:** ✅ تم التنفيذ والإغلاق (Executed & Sealed)
+**المسؤول:** المستشار التقني (Gemini)
+**التصنيف:** Backend / Cloud Functions
+
+**الأهداف المحققة:**
+1. تفعيل "العدادات الصامتة" (Silent Counters) لنمو النظام وسجل الناقل.
+2. دمج منطق "إشعارات التقييم" مع "الإحصاء" في دالة ذرية واحدة (`onTripCompleted`).
+3. حماية البيانات من "الالتزام المبكر" (Premature Commit Prevention).
+4. الالتزام الصارم ببروتوكول 88 (Increment Operations).
+
+**سجل الملفات السيادية (Red Zone Assets):**
+- 🔴 `functions/src/index.ts`: [UPDATED] -> Contains the new atomic `onTripCompleted` engine.
+
+**التعهد الأمني:**
+- النظام يضمن تحديث الإحصائيات حتى في حال فشل إرسال الإشعارات (Error Isolation).
+- لا يوجد أي تداخل وظيفي مع أنظمة الدفع أو الحجز.
+
+---
 ## [SC-289] :: 2026-02-16 :: ترسيم الحدود النهائية (Final Route Demarcation)
 **الحالة:** ✅ تم التنفيذ والإغلاق (Executed & Sealed)
 **المسؤول:** المستشار التقني (Gemini)
@@ -195,3 +214,5 @@
     2.  Purged all legacy code from Auth hooks and Config files.
     3.  Enforced strict Type Safety across modified files.
 - **Outcome:** System is cleaner, lighter (Protocol 88), and time-aware.
+
+    
