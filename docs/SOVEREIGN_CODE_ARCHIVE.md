@@ -1,6 +1,19 @@
 # 📜 الأرشيف السيادي (Sovereign Code Archive)
-**الحالة:** محدث حتى الأمر [SC-283] | **تاريخ التوثيق:** Sat Feb 15 2026
+**الحالة:** محدث حتى الأمر [SC-184-CORE] | **تاريخ التوثيق:** Sun Feb 15 2026
 
+## [SC-184-CORE] OPERATION: SOVEREIGN TREASURY ESTABLISHMENT
+- **Date:** Sun Feb 15 2026
+- **Status:** ✅ **LIVE & SECURED**
+- **Scope:** Orders SC-170 to SC-184
+- **Files:** `functions/src/index.ts`, `src/lib/data.ts`, `src/app/admin/settings/pricing/page.tsx`
+- **Actions:**
+    1.  **[SC-172] Auto-Grouping:** Injected logic to automatically create chat groups upon booking confirmation.
+    2.  **[SC-179] Sovereign Admin:** Deployed the `createSovereignAdmin` cloud function, securing the admin creation process.
+    3.  **[SC-182] The Financial Brain:** Implemented the `runFinancialAudit` function for auto-freezing expired accounts.
+    4.  **[SC-183] Ledger Schema:** Defined the `WalletTransaction` entity, creating the financial ledger's backbone.
+    5.  **[SC-184] Pricing Control:** Established the international pricing control room for sovereign financial management.
+- **Outcome:** The foundational financial and administrative core of the system is now established, automated, and secured.
+---
 ## [SC-283] OPERATION TEMPORAL ANCHOR & ASSET RESTORATION (FINAL)
 - **Date:** Sun Feb 15 2026
 - **Status:** ✅ **LIVE & SECURED (Red Zone)**
@@ -125,5 +138,3 @@
     2.  Purged all legacy code from Auth hooks and Config files.
     3.  Enforced strict Type Safety across modified files.
 - **Outcome:** System is cleaner, lighter (Protocol 88), and time-aware.
-
-
