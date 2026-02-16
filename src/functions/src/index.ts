@@ -99,7 +99,6 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
     const batch = db.batch();
 
     // --- PART A: ANALYTICS (The Counters) ---
-    // These are added to the batch unconditionally.
     const globalStatsRef = db.doc('system_stats/global');
     batch.set(globalStatsRef, { totalCompletedTrips: admin.firestore.FieldValue.increment(1) }, { merge: true });
 
@@ -109,7 +108,6 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
     }
 
     // --- PART B: NOTIFICATIONS (The Voice) ---
-    // This logic is wrapped in try-catch to ensure that if it fails, the analytics part still gets committed.
     try {
         const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', 'in', ['Confirmed', 'Pending-Payment']).get();
 
@@ -117,7 +115,6 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
             const fcmPromises: Promise<any>[] = [];
             bookingsSnap.forEach(doc => {
                 const booking = doc.data();
-                // Add notification document creation to the same batch
                 const notifRef = db.collection('users').doc(booking.userId).collection('notifications').doc();
                 batch.set(notifRef, {
                     type: 'rating_request',
@@ -130,7 +127,6 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
                     relatedId: tripId,
                 });
                 
-                // Handle FCM push notifications separately (fire-and-forget style)
                 const sendFcm = async () => {
                     const userSnap = await db.collection('users').doc(booking.userId).get();
                     const tokens = userSnap.data()?.fcmTokens || [];
@@ -144,14 +140,13 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
                 };
                 fcmPromises.push(sendFcm().catch(e => console.warn(`FCM failed for user ${booking.userId}`, e)));
             });
-            await Promise.all(fcmPromises); // Wait for FCM attempts to complete
+            await Promise.all(fcmPromises);
         }
     } catch (error) {
         console.error(`[SC-290] Notification logic error:`, error);
     }
 
     // 3. THE SOVEREIGN COMMIT (Final, Unconditional Step)
-    // This ensures that analytics are ALWAYS updated, even if notifications fail or don't exist.
     try {
         await batch.commit();
         console.log(`[SC-290] Sovereign Batch committed successfully for Trip ${tripId}`);
