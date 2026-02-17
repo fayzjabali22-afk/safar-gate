@@ -24,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function CarrierProfilePage() {
   const { user } = useUser();
-  const { profile, isLoading, userProfileRef } = useUserProfile(user?.uid);
+  const { profile, loading, userProfileRef } = useUserProfile(user?.uid);
   const { toast } = useToast();
 
   const { storage } = initializeFirebase();
@@ -111,7 +111,7 @@ export default function CarrierProfilePage() {
     }
   };
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="flex justify-center p-10">
         <Loader2 className="animate-spin" />

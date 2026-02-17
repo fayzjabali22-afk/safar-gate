@@ -1,16 +1,16 @@
 'use client';
 
+import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
-import AppProviders from '@/components/layout/app-providers';
-
+import { FirebaseClientProvider } from '@/firebase';
+import InstallPrompt from '@/components/install-prompt';
+import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const logoImage = PlaceHolderImages.find((img) => img.id === 'safar-logo');
 
   return (
     <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
@@ -21,7 +21,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#10b981" />
         <link rel="icon" href="/favicon.ico" />
         <link rel="manifest" href="/manifest.json" />
-        {logoImage && <link rel="apple-touch-icon" href={logoImage.imageUrl} />}
+        <link rel="apple-touch-icon" href="https://i.postimg.cc/13q2m8G2/safar-logo.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="SafarGate" />
@@ -34,9 +34,12 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <AppProviders>
+        <FirebaseClientProvider>
           {children}
-        </AppProviders>
+          <InstallPrompt />
+          <AskAiTrigger />
+          <Toaster />
+        </FirebaseClientProvider>
       </body>
     </html>
   );

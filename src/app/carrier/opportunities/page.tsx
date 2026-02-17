@@ -29,7 +29,7 @@ export default function OpportunitiesPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter(); 
-  const { profile, isLoading: isLoadingProfile } = useUserProfile();
+  const { profile, loading: loadingProfile } = useUserProfile();
   const { toast } = useToast();
   
   // SC-056: Carrier Active Trip Monitor
@@ -106,9 +106,9 @@ export default function OpportunitiesPage() {
   const hasActiveTrip = !!profile?.currentActiveTripId;
 
   // The overall loading state now depends on the profile and the initial fetch
-  const isLoading = isLoadingProfile || isFetching;
+  const loading = loadingProfile || isFetching;
 
-  if (isLoading && opportunities.length === 0) {
+  if (loading && opportunities.length === 0) {
     return (
       <div className="space-y-4 p-4">
         <Skeleton className="h-24 w-full rounded-lg" />

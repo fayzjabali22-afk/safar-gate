@@ -22,7 +22,7 @@ function LoadingState() {
 
 export default function CarrierTripsPage() {
     const { user } = useUser();
-    const { profile, isLoading: isLoadingProfile } = useUserProfile(user?.uid);
+    const { profile, loading: loadingProfile } = useUserProfile(user?.uid);
     const firestore = useFirestore();
     
     const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
@@ -33,7 +33,7 @@ export default function CarrierTripsPage() {
         return doc(firestore, 'trips', profile.currentActiveTripId);
     }, [firestore, profile]);
 
-    const { data: activeTrip, isLoading: isLoadingTrip } = useDoc<Trip>(activeTripRef);
+    const { data: activeTrip, loading: loadingTrip } = useDoc<Trip>(activeTripRef);
     
     const handleEditTrip = (trip: Trip) => {
         setTripToEdit(trip);
@@ -46,10 +46,10 @@ export default function CarrierTripsPage() {
         }
     };
 
-    const isLoading = isLoadingProfile || isLoadingTrip;
+    const loading = loadingProfile || loadingTrip;
     const tripsToShow = activeTrip ? [activeTrip] : [];
 
-    if (isLoading) {
+    if (loading) {
         return <LoadingState />;
     }
 
@@ -66,7 +66,7 @@ export default function CarrierTripsPage() {
                 <main className="space-y-8">
                     <MyTripsList 
                         trips={tripsToShow}
-                        isLoading={isLoading}
+                        loading={loading}
                         onEdit={handleEditTrip}
                     />
                 </main>

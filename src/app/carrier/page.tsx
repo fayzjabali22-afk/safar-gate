@@ -42,7 +42,7 @@ const getTierLabel = (tier?: CarrierTier) => {
 export default function CarrierDashboardPage() {
   const { user } = useUser();
   const firestore = useFirestore();
-  const { profile: userProfile, isLoading: isLoadingProfile } = useUserProfile(user?.uid);
+  const { profile: userProfile, loading: loadingProfile } = useUserProfile(user?.uid);
   const { toast } = useToast();
   const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
   const [isMyTrustSheetOpen, setIsMyTrustSheetOpen] = useState(false);
@@ -74,8 +74,8 @@ export default function CarrierDashboardPage() {
   }, [user, firestore]);
 
   // --- Data Fetching ---
-  const { data: pendingBookings, isLoading: loadingBookings } = useCollection(pendingBookingsQuery);
-  const { data: nextTrip, isLoading: loadingTrip } = useDoc<Trip>(nextTripRef);
+  const { data: pendingBookings, loading: loadingBookings } = useCollection(pendingBookingsQuery);
+  const { data: nextTrip, loading: loadingTrip } = useDoc<Trip>(nextTripRef);
   const { data: urgentTransfers } = useCollection(urgentTransfersQuery); // [SC-148]
   const { data: directRequests } = useCollection(directRequestsQuery);   // [SC-148]
 
@@ -105,7 +105,7 @@ export default function CarrierDashboardPage() {
     setTripToEdit(null);
   };
   
-  const isLoading = loadingBookings || isLoadingProfile || loadingTrip;
+  const loading = loadingBookings || loadingProfile || loadingTrip;
 
   return (
     <>
@@ -199,10 +199,10 @@ export default function CarrierDashboardPage() {
             )}
          </section>
 
-         {isLoading ? <Skeleton className="h-48 w-full" /> : nextTrip ? (
+         {loading ? <Skeleton className="h-48 w-full" /> : nextTrip ? (
              <section className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2"><Route className="h-4 w-4 text-blue-600"/> الرحلة القادمة</h3>
-                <MyTripsList trips={[nextTrip]} isLoading={false} onEdit={handleEditTrip} />
+                <MyTripsList trips={[nextTrip]} loading={false} onEdit={handleEditTrip} />
              </section>
          ) : null}
       </div>

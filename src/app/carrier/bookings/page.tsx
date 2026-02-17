@@ -23,9 +23,9 @@ function FromCarrierInfo({ carrierId }: { carrierId: string }) {
         return doc(firestore, 'users', carrierId);
     }, [firestore, carrierId]);
 
-    const { data: carrier, isLoading } = useDoc<UserProfile>(carrierRef);
+    const { data: carrier, isLoading: loading } = useDoc<UserProfile>(carrierRef);
 
-    if (isLoading) return <Skeleton className="h-8 w-32 rounded-full" />;
+    if (loading) return <Skeleton className="h-8 w-32 rounded-full" />;
     
     if (!carrier) return <p className="text-xs text-muted-foreground">ناقل غير معروف</p>;
 
@@ -90,11 +90,11 @@ export default function BookingRequestsPage() {
     );
   }, [user, firestore]);
 
-  const { data: bookings, isLoading: loadBookings } = useCollection<Booking>(bookingReqQuery);
-  const { data: directTrips, isLoading: loadDirect } = useCollection<Trip>(directReqQuery);
-  const { data: transfers, isLoading: loadTransfers } = useCollection<TransferRequest>(transferReqQuery);
+  const { data: bookings, loading: loadBookings } = useCollection<Booking>(bookingReqQuery);
+  const { data: directTrips, loading: loadDirect } = useCollection<Trip>(directReqQuery);
+  const { data: transfers, loading: loadTransfers } = useCollection<TransferRequest>(transferReqQuery);
 
-  const isLoading = loadBookings || loadDirect || loadTransfers;
+  const loading = loadBookings || loadDirect || loadTransfers;
 
   // --- Action Handlers ---
 
@@ -173,14 +173,14 @@ export default function BookingRequestsPage() {
 
   return (
     <>
-        {isLoading && (
+        {loading && (
             <div className="space-y-4">
                 <Skeleton className="h-32 w-full rounded-xl" />
                 <Skeleton className="h-32 w-full rounded-xl" />
             </div>
         )}
 
-        {!isLoading && !hasItems && (
+        {!loading && !hasItems && (
             <div className="flex flex-col items-center justify-center py-20 text-center opacity-60">
                 <div className="bg-muted p-4 rounded-full mb-4">
                     <Inbox className="h-10 w-10 text-muted-foreground" />
@@ -271,3 +271,4 @@ export default function BookingRequestsPage() {
     </>
   );
 }
+    
