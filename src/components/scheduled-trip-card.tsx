@@ -12,6 +12,7 @@ import { CarrierTrustSheet } from './carrier/carrier-trust-sheet';
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
 import { getCityName } from '@/lib/constants';
 
+// Carrier Info Display Component remains unchanged.
 function CarrierInfo({ trip }: { trip: Trip }) {
     const firestore = useFirestore();
     const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
@@ -25,7 +26,7 @@ function CarrierInfo({ trip }: { trip: Trip }) {
     const carrier = liveCarrier; 
 
     const handleOpenTrustSheet = (e: React.MouseEvent) => {
-        e.stopPropagation(); // Prevent card expansion
+        e.stopPropagation();
         setIsTrustSheetOpen(true);
     };
 
@@ -83,12 +84,14 @@ export function ScheduledTripCard({
     context?: 'dashboard' | 'history' 
 }) {
   const [isBookingSheetOpen, setIsBookingSheetOpen] = useState(false);
-  
+
   const handleBookClick = () => {
+    // Interception: This now only opens the financial summary sheet.
     setIsBookingSheetOpen(true);
   };
-  
+
   const handleConfirmBooking = () => {
+    // Execution: After financial confirmation, proceed to the real booking logic.
     if (onBookNow) {
         onBookNow(trip);
     }
