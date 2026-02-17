@@ -47,6 +47,7 @@ export function BookingActionCard({ booking, onAccept, onReject }: BookingAction
       } else {
           await onReject(booking.id);
       }
+      // Set loading to false only on failure, as success will unmount the component
       setLoading(false);
   };
 
