@@ -66,7 +66,7 @@ export default function CarrierTripsPage() {
                 <main className="space-y-8">
                     <MyTripsList 
                         trips={tripsToShow}
-                        loading={loading}
+                        isLoading={loading}
                         onEdit={handleEditTrip}
                     />
                 </main>

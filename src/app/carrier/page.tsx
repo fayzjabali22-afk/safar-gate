@@ -202,7 +202,7 @@ export default function CarrierDashboardPage() {
          {loading ? <Skeleton className="h-48 w-full" /> : nextTrip ? (
              <section className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2"><Route className="h-4 w-4 text-blue-600"/> الرحلة القادمة</h3>
-                <MyTripsList trips={[nextTrip]} loading={false} onEdit={handleEditTrip} />
+                <MyTripsList trips={[nextTrip]} isLoading={false} onEdit={handleEditTrip} />
              </section>
          ) : null}
       </div>
