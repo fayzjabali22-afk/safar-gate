@@ -1,5 +1,3 @@
 import {genkit} from 'genkit';
 
-export const ai = genkit({
-  model: 'googleai/gemini-pro',
-});
+export const ai = genkit();
