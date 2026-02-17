@@ -55,7 +55,7 @@ export function useCarrierInbox() {
       if (action === 'reject') {
           const bookingRef = doc(firestore, 'bookings', bookingId);
           try {
-              await updateDoc(bookingRef, { status: 'Rejected', updatedAt: serverTimestamp() });
+              await updateDoc(bookingRef, { status: 'Cancelled', cancelledBy: 'carrier', cancellationReason: 'Rejected by carrier', updatedAt: serverTimestamp() });
               toast({ title: 'تم رفض الحجز ❌' });
               return true;
           } catch (error) {
