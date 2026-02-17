@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useUser, useDoc, useFirestore, updateDocumentNonBlocking } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import Link from 'next/link';
@@ -40,9 +40,12 @@ export default function CarrierDashboardPage() {
 
   // B. Next Trip (Maintained as Direct Fetch for Profile Context)
   // This is specific to the dashboard summary, kept separate from Inbox logic
-  const { data: nextTrip, isLoading: loadingTrip } = useDoc<Trip>(
-    (firestore && userProfile?.currentActiveTripId) ? doc(firestore, 'trips', userProfile.currentActiveTripId) : null
-  );
+  const nextTripRef = useMemo(() => {
+    if (!firestore || !userProfile?.currentActiveTripId) return null;
+    return doc(firestore, 'trips', userProfile.currentActiveTripId);
+  }, [firestore, userProfile]);
+  
+  const { data: nextTrip, isLoading: loadingTrip } = useDoc<Trip>(nextTripRef);
 
   const hasUrgentTransfers = urgentTransfers && urgentTransfers.length > 0;
   const hasDirectRequests = directRequests && directRequests.length > 0;
@@ -135,7 +138,7 @@ export default function CarrierDashboardPage() {
                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><Skeleton className="h-40 w-full" /><Skeleton className="h-40 w-full" /></div>
             ) : pendingBookings && pendingBookings.length > 0 ? (
                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {/* Protocol 88: Slicing to show only top 3, logic handled by hook */}
+                  {/* Protocol 88: Slicing to show only top 3 */}
                   {pendingBookings.slice(0, 3).map(booking => (
                      <BookingActionCard 
                         key={booking.id} 
