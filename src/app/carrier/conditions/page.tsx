@@ -30,7 +30,7 @@ import { useRouter } from "next/navigation";
 
 export default function CarrierConditionsPage() {
   const { user } = useUser();
-  const { profile, isLoading, userProfileRef } = useUserProfile(user?.uid);
+  const { profile, loading, userProfileRef } = useUserProfile(user?.uid);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -149,7 +149,7 @@ export default function CarrierConditionsPage() {
     }
   };
 
-  if (isLoading) {
+  if (loading) {
     return ( <div className="flex justify-center p-10"> <Loader2 className="animate-spin" /> </div> );
   }
 

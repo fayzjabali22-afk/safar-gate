@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
-import { db } from '@/firebase/config';
+import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -26,12 +26,14 @@ export function SearchSection({ setTrips, setLoading, setHasSearched, loading }:
   const [origin, setOrigin] = useState<string>('');
   const [destination, setDestination] = useState<string>('');
   const [date, setDate] = useState<Date | undefined>(undefined);
+  const firestore = useFirestore();
 
   const handleSearch = async () => {
+    if (!firestore) return;
     setLoading(true);
     setHasSearched(true);
     
-    const tripsRef = collection(db, 'trips');
+    const tripsRef = collection(firestore, 'trips');
     let q = query(tripsRef, where('status', '==', 'Planned'), orderBy('departureDate', 'asc'), limit(20));
 
     if (origin) {
