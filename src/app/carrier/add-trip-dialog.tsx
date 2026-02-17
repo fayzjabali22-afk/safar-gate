@@ -60,7 +60,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
-import { useCountryPricing } from '@/hooks/use-country-pricing';
 
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
@@ -96,14 +95,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
-  const countryCodeMap: { [key: string]: string } = {
-      jordan: 'JO', lebanon: 'LB', ksa: 'SA', syria: 'SY', iraq: 'IQ',
-      kuwait: 'KW', bahrain: 'BH', qatar: 'QA', uae: 'AE', oman: 'OM',
-      yemen: 'YE', iran: 'IR', turkey: 'TR',
-  };
-  const carrierCountryCode = (profile?.jurisdiction?.origin && countryCodeMap[profile.jurisdiction.origin]) || 'JO';
-  const { rule: pricingRule } = useCountryPricing(carrierCountryCode);
-
   const form = useForm<AddTripFormValues>({
     resolver: zodResolver(addTripSchema),
     defaultValues: {
@@ -113,20 +104,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       meetingPoint: '',
       meetingPointLink: '',
       price: undefined,
+      currency: 'JOD',
       availableSeats: 4,
       depositPercentage: 10,
       estimatedDurationHours: undefined,
       conditions: '',
     }
   });
-
-  useEffect(() => {
-    if (isOpen && pricingRule) {
-      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
-    }
-  }, [isOpen, pricingRule, form]);
   
-
   useEffect(() => {
     if (isOpen && profile) {
       const defaultValues: Partial<AddTripFormValues> = {};
@@ -379,20 +364,28 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                                 <FormMessage />
                             </FormItem>
                         )}/>
-                        <FormField control={form.control} name="currency" render={({ field }) => (
+                        <FormField
+                          control={form.control}
+                          name="currency"
+                          render={({ field }) => (
                             <FormItem>
-                                <FormLabel>العملة</FormLabel>
+                              <FormLabel>العملة</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
                                 <FormControl>
-                                  <Input 
-                                    {...field} 
-                                    disabled 
-                                    className="bg-muted/50 text-muted-foreground font-mono cursor-not-allowed text-center font-bold border-dashed" 
-                                    value={field.value ?? ''}
-                                  />
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="اختر العملة" />
+                                  </SelectTrigger>
                                 </FormControl>
-                                <FormMessage />
+                                <SelectContent>
+                                  <SelectItem value="JOD">دينار أردني (JOD)</SelectItem>
+                                  <SelectItem value="SAR">ريال سعودي (SAR)</SelectItem>
+                                  <SelectItem value="USD">دولار أمريكي (USD)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
                             </FormItem>
-                        )}/>
+                          )}
+                        />
                         <FormField control={form.control} name="depositPercentage" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>نسبة العربون</FormLabel>

@@ -32,7 +32,6 @@ import { useUser } from '@/firebase';
 import type { SuggestOfferPriceOutput } from '@/ai/flows/suggest-offer-price-flow';
 import { Badge } from '../ui/badge';
 import { updateDoc } from 'firebase/firestore';
-import { useCountryPricing } from '@/hooks/use-country-pricing';
 
 const offerFormSchema = z.object({
   price: z.coerce.number().positive('يجب أن يكون السعر رقماً موجباً'),
@@ -70,7 +69,7 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
       depositPercentage: 10,
       notes: '',
       conditions: '',
-      currency: 'د.أ',
+      currency: 'JOD',
       estimatedDurationHours: undefined,
     },
   });
@@ -82,22 +81,7 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
   const notesValue = form.watch('notes');
   const conditionsValue = form.watch('conditions');
   const depositPercentageValue = form.watch('depositPercentage');
-
-  const countryCodeMap: { [key: string]: string } = {
-      jordan: 'JO', lebanon: 'LB', ksa: 'SA', syria: 'SY', iraq: 'IQ',
-      kuwait: 'KW', bahrain: 'BH', qatar: 'QA', uae: 'AE', oman: 'OM',
-      yemen: 'YE', iran: 'IR', turkey: 'TR',
-  };
-  const carrierCountryCode = (profile?.jurisdiction?.origin && countryCodeMap[profile.jurisdiction.origin]) || 'JO';
-  const { rule: pricingRule } = useCountryPricing(carrierCountryCode);
-
-  useEffect(() => {
-    if (isOpen && pricingRule) {
-      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
-    }
-  }, [isOpen, pricingRule, form, profile]);
-
-
+  
   useEffect(() => {
     if (isOpen) {
         try {
@@ -268,19 +252,24 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
                     control={form.control}
                     name="currency"
                     render={({ field }) => (
-                    <FormItem>
+                      <FormItem>
                         <FormLabel>العملة</FormLabel>
-                        <FormControl>
-                           <Input 
-                            {...field} 
-                            disabled 
-                            className="bg-muted/50 text-muted-foreground font-mono cursor-not-allowed" 
-                          />
-                        </FormControl>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="اختر العملة" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                              <SelectItem value="JOD">دينار أردني (JOD)</SelectItem>
+                              <SelectItem value="SAR">ريال سعودي (SAR)</SelectItem>
+                              <SelectItem value="USD">دولار أمريكي (USD)</SelectItem>
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
-                    </FormItem>
+                      </FormItem>
                     )}
-                />
+                  />
             </div>
              
              <Button type="button" variant="outline" className="w-full" onClick={onSuggestPrice} disabled={isSuggestingPrice}>
