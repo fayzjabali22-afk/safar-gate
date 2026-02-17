@@ -90,9 +90,9 @@ export default function BookingRequestsPage() {
     );
   }, [user, firestore]);
 
-  const { data: bookings, loading: loadBookings } = useCollection<Booking>(bookingReqQuery);
-  const { data: directTrips, loading: loadDirect } = useCollection<Trip>(directReqQuery);
-  const { data: transfers, loading: loadTransfers } = useCollection<TransferRequest>(transferReqQuery);
+  const { data: bookings, isLoading: loadBookings } = useCollection<Booking>(bookingReqQuery);
+  const { data: directTrips, isLoading: loadDirect } = useCollection<Trip>(directReqQuery);
+  const { data: transfers, isLoading: loadTransfers } = useCollection<TransferRequest>(transferReqQuery);
 
   const loading = loadBookings || loadDirect || loadTransfers;
 

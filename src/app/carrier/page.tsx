@@ -74,8 +74,8 @@ export default function CarrierDashboardPage() {
   }, [user, firestore]);
 
   // --- Data Fetching ---
-  const { data: pendingBookings, loading: loadingBookings } = useCollection(pendingBookingsQuery);
-  const { data: nextTrip, loading: loadingTrip } = useDoc<Trip>(nextTripRef);
+  const { data: pendingBookings, isLoading: loadingBookings } = useCollection(pendingBookingsQuery);
+  const { data: nextTrip, isLoading: loadingTrip } = useDoc<Trip>(nextTripRef);
   const { data: urgentTransfers } = useCollection(urgentTransfersQuery); // [SC-148]
   const { data: directRequests } = useCollection(directRequestsQuery);   // [SC-148]
 
