@@ -33,7 +33,7 @@ export default function CarrierTripsPage() {
         return doc(firestore, 'trips', profile.currentActiveTripId);
     }, [firestore, profile]);
 
-    const { data: activeTrip, loading: loadingTrip } = useDoc<Trip>(activeTripRef);
+    const { data: activeTrip, isLoading: loadingTrip } = useDoc<Trip>(activeTripRef);
     
     const handleEditTrip = (trip: Trip) => {
         setTripToEdit(trip);
