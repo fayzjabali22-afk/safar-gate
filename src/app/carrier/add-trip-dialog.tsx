@@ -111,7 +111,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       conditions: '',
     }
   });
-  
+
   useEffect(() => {
     if (isOpen && profile) {
       const defaultValues: Partial<AddTripFormValues> = {};

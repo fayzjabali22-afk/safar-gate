@@ -47,7 +47,7 @@ export default function AdminFinancePage() {
     }
   };
 
-  const handleReject = async (request: any) => {
+  const handleReject = async (request: TopupRequest) => {
       if (!functions) return;
       
       const reason = prompt(`سبب رفض طلب الناقل ${request.carrierName}:`, "صورة الإيصال غير واضحة / المبلغ غير مطابق");
@@ -113,7 +113,7 @@ export default function AdminFinancePage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {requests.map((req: any) => (
+                        {requests.map((req: TopupRequest) => (
                             <TableRow key={req.id}>
                                 <TableCell className="font-medium">{req.carrierName}</TableCell>
                                 <TableCell>
