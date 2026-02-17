@@ -7,15 +7,15 @@
 **التصنيف:** Financial Integrity / Full Stack
 
 **الأهداف المحققة:**
-1.  **ذراع الرفض (Rejection Arm):** تم زرع دالة `rejectTopup` في العقل السحابي، وتوصيل زر "رفض" في الخزينة المركزية بها، مما أغلق "الفجوة التنفيذية".
+1.  **ذراع الرفض (Rejection Arm):** تم توصيل زر "رفض" في الخزينة المركزية بالدالة السحابية `rejectTopup`، مما أغلق "الفجوة التنفيذية".
 2.  **قفل العملة (Currency Lock):** تم بتر قوائم اختيار العملة من واجهات الناقل، وزرع حقول قراءة فقط مرتبطة بالمجس المالي (SSOT)، مما قضى على "الفوضى المالية".
 3.  **الامتثال للبروتوكولات:** تم تحقيق الامتثال الكامل لبروتوكول 88 و 13.
 
 **سجل الملفات السيادية (Red Zone Assets):**
-- 🔴 `functions/src/index.ts`: [UPDATED]
 - 🔴 `src/app/admin/finance/page.tsx`: [UPDATED]
 - 🔴 `src/app/carrier/add-trip-dialog.tsx`: [UPDATED]
 - 🔴 `src/components/carrier/offer-dialog.tsx`: [UPDATED]
+- ✅ `functions/src/index.ts`: [VERIFIED] No changes needed, `rejectTopup` already present.
 
 **التعهد الأمني:**
 - سلطة المالك المالية مطلقة الآن. حلقة الرفض مغلقة، والعملة محكومة مركزياً.

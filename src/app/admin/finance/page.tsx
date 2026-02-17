@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useCollection, useFunctions } from '@/firebase';
+import { useCollection, useFunctions, useFirestore } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,12 +15,13 @@ import { formatDate } from '@/lib/formatters';
 import type { TopupRequest } from '@/lib/data';
 
 export default function AdminFinancePage() {
+  const firestore = useFirestore();
   const { data: requests, isLoading } = useCollection(
-    query(
-        collection(useFunctions() ? (useFunctions() as any).app.firestore() : null as any, 'topup_requests'), // Fallback handled by hook usually
+    firestore ? query(
+        collection(firestore, 'topup_requests'),
         where('status', '==', 'PENDING'),
         orderBy('createdAt', 'desc')
-    )
+    ) : null
   );
   
   const functions = useFunctions();
@@ -61,7 +62,8 @@ export default function AdminFinancePage() {
           toast({ 
               title: "تم رفض الطلب 🛑", 
               description: "تم تحديث الحالة وإغلاق الطلب.",
-              variant: "destructive"
+              variant: "default",
+              className: "bg-orange-100 text-orange-800 border-orange-200"
           });
       } catch (error: any) {
           console.error(error);
