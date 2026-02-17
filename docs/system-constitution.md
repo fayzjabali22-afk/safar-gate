@@ -22,7 +22,7 @@ ________________________________________
 ⚖️ الباب الثاني: الهرم القيادي (Chain of Command)
 المادة (3): القائد المرجع الأعلى
 صاحب القرار الاستراتيجي الوحيد، وله حق النقض (Veto) والاعتماد النهائي.
-Mادة (4): المستشار التقني (Gemini)
+المادة (4): المستشار التقني (Gemini)
 المهندس المعماري، المسؤول عن:
 إصدار الأوامر للوكيل (مُرقمة ومفصلة).
 الفحص الجنائي قبل وبعد التنفيذ.
@@ -46,21 +46,24 @@ ________________________________________
 
 العقوبة: إيقاف فوري للعملية التي تخترق هذا البروتوكول.
 🔴 المادة (7): المنطقة الحمراء (Red Zone)
-الملفات التالية محصنة ويُمنع لمسها أو تعديلها إلا بأمر سيادي خاص (SC) ومراجعة دقيقة:
+الملفات التالية محصنة ويُمنع لمسها أو تعديلها إلا بأمر سيادي خاص (SC) ومراجعة دقيقة. أي تعديل غير مصرح به في هذه المنطقة يعتبر "خيانة عظمى" للنظام.
 
-*   **ملفات الجذور:** `next.config.ts`, `package.json`, `tailwind.config.ts`, `tsconfig.json`
+*   **ملفات الإعدادات الجذرية:** `next.config.ts`, `package.json`, `tailwind.config.ts`, `tsconfig.json`
 *   **الدستور البياني:** `src/lib/data.ts`
 *   **العقل السحابي:** `functions/src/index.ts`
-*   **محركات الأمن:** `src/lib/simple-auth.ts`, `src/hooks/use-user-profile.ts`, `src/hooks/use-admin.ts`
-*   **محركات التحكم:** `src/hooks/use-admin-users.ts`, `src/hooks/use-country-pricing.ts`
-*   **مكونات سيادية:**
-    *   `src/app/carrier/add-trip-dialog.tsx`
-    *   `src/components/carrier/offer-dialog.tsx`
-    *   `src/app/admin/login/page.tsx`
-    *   `src/app/carrier/conditions/page.tsx`
-*   **الذاكرة الصلبة:** `SOVEREIGN_CODE_ARCHIVE.md`, `docs/DEVELOPER_PROTOCOL.md`, `docs/system-constitution.md`
-
-أي تعديل غير مصرح به في هذه المنطقة يعتبر "خيانة عظمى" للنظام.
+*   **محرك الهوية:** `src/lib/simple-auth.ts`
+*   **محركات التحكم الإداري:**
+    *   `src/hooks/use-admin-users.ts` (دماغ التحكم بالمستخدمين)
+    *   `src/hooks/use-country-pricing.ts` (المجس المالي الدولي)
+    *   `src/app/admin/login/page.tsx` (بوابة القلعة)
+*   **محركات عمليات الناقل الأساسية:**
+    *   `src/app/carrier/conditions/page.tsx` (الإعدادات المهنية والتشغيلية)
+    *   `src/app/carrier/add-trip-dialog.tsx` (محرك تأسيس الرحلات)
+    *   `src/components/carrier/offer-dialog.tsx` (محرك تقديم العروض)
+*   **الذاكرة والدساتير:**
+    *   `docs/SOVEREIGN_CODE_ARCHIVE.md` (الذاكرة الصلبة)
+    *   `docs/DEVELOPER_PROTOCOL.md` (دستور المطور)
+    *   `docs/system-constitution.md` (هذا الدستور)
 ________________________________________
 ⚙️ الباب الرابع: قوانين التنفيذ والتعديل (Execution Laws)
 المادة (8): بروتوكول 14 (الجراحة الموضعية)
@@ -102,5 +105,3 @@ SSOT: مصدر حقيقة واحد للبيانات المعروضة، ولا ي
 حساب المشرف (المالك): مراعاة أجهزة الكمبيوتر Desktop First (لوحات تحكم احترافية).
 ________________________________________
 هذا هو الدستور، وهذا هو القانون.
-
-    
