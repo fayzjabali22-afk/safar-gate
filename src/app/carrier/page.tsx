@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useUser, useFirestore, useDoc, updateDocumentNonBlocking } from '@/firebase';
+import { useState } from 'react';
+import { useUser, useDoc, useFirestore, updateDocumentNonBlocking } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import Link from 'next/link';
 import { AlertCircle, Route, Search, ChevronLeft, ArrowRightLeft, Zap } from 'lucide-react';
@@ -17,8 +17,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { SubscriptionStatusCard } from '@/components/carrier/subscription-status-card';
+// +++ BRAIN INJECTION: Using the Sovereign Hook +++
 import { useCarrierInbox } from '@/hooks/use-carrier-inbox';
-
 
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -28,26 +28,25 @@ export default function CarrierDashboardPage() {
   const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
   const [isMyTrustSheetOpen, setIsMyTrustSheetOpen] = useState(false);
   
-  // --- Use the Sovereign Hook for Inbox data ---
+  // +++ SOVEREIGN DATA SOURCE (Protocol 3/3) +++
+  // We use the same hook as the Inbox page to ensure cached data reuse (Protocol 88)
   const { 
-      bookings: pendingBookings, 
-      directTrips: directRequests, 
-      transfers: urgentTransfers, 
-      loading: loadingInbox, 
-      handleBookingUpdate 
+    bookings: pendingBookings, 
+    directTrips: directRequests, 
+    transfers: urgentTransfers, 
+    loading: loadingInbox, 
+    handleBookingUpdate 
   } = useCarrierInbox();
 
-  // --- Direct Fetch for Active Trip ---
-  const nextTripRef = useMemo(() => {
-    if (!firestore || !userProfile?.currentActiveTripId) return null;
-    return doc(firestore, 'trips', userProfile.currentActiveTripId);
-  }, [firestore, userProfile]);
-  const { data: nextTrip, isLoading: loadingTrip } = useDoc<Trip>(nextTripRef);
+  // B. Next Trip (Maintained as Direct Fetch for Profile Context)
+  // This is specific to the dashboard summary, kept separate from Inbox logic
+  const { data: nextTrip, isLoading: loadingTrip } = useDoc<Trip>(
+    (firestore && userProfile?.currentActiveTripId) ? doc(firestore, 'trips', userProfile.currentActiveTripId) : null
+  );
 
   const hasUrgentTransfers = urgentTransfers && urgentTransfers.length > 0;
   const hasDirectRequests = directRequests && directRequests.length > 0;
 
-  // --- Local UI Handlers ---
   const handleEditTrip = (trip: Trip) => setTripToEdit(trip);
   
   const handleConfirmEdit = async (trip: Trip, data: EditTripFormValues) => {
@@ -64,6 +63,7 @@ export default function CarrierDashboardPage() {
     <>
       <div className="space-y-6 p-4 pb-20 animate-in fade-in slide-in-from-bottom-2">
          
+         {/* 1. Identity & Reputation Card */}
          <div className="mb-6 space-y-4">
             <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-primary/5 via-background to-background">
                 <div className="absolute top-0 left-0 w-24 h-24 bg-primary/10 rounded-full blur-3xl -translate-x-10 -translate-y-10" />
@@ -81,8 +81,8 @@ export default function CarrierDashboardPage() {
                                 {userProfile?.firstName} {userProfile?.lastName}
                             </h1>
                             <span className="text-sm font-normal text-muted-foreground bg-secondary px-3 -mr-3 py-1.5 rounded-full">
-                                  ناقل
-                                </span>
+                                 ناقل
+                            </span>
                         </div>
                     </div>
                     <button 
@@ -100,6 +100,7 @@ export default function CarrierDashboardPage() {
 
          <SubscriptionStatusCard />
 
+         {/* 2. Emergency & Direct Alerts */}
          {(hasUrgentTransfers || hasDirectRequests) && (
              <div className="space-y-3 animate-pulse">
                  {hasUrgentTransfers && (
@@ -123,6 +124,7 @@ export default function CarrierDashboardPage() {
              </div>
          )}
 
+         {/* 3. Action Section */}
          <section className="space-y-3">
             <div className="flex items-center justify-between">
                <h3 className="text-sm font-bold text-orange-600 flex items-center gap-2"><AlertCircle className="h-4 w-4"/> طلبات تنتظر قرارك</h3>
@@ -133,11 +135,13 @@ export default function CarrierDashboardPage() {
                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><Skeleton className="h-40 w-full" /><Skeleton className="h-40 w-full" /></div>
             ) : pendingBookings && pendingBookings.length > 0 ? (
                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {/* Protocol 88: Slicing to show only top 3, logic handled by hook */}
                   {pendingBookings.slice(0, 3).map(booking => (
                      <BookingActionCard 
                         key={booking.id} 
-                        booking={booking}
-                        onReject={() => handleBookingUpdate(booking.id, 'reject')}
+                        booking={booking} 
+                        // Protocol 3/3: Delegating logic to the Sovereign Brain
+                        onReject={() => handleBookingUpdate(booking.id, 'reject')} 
                         onAccept={() => handleBookingUpdate(booking.id, 'accept')}
                      />
                   ))}
