@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useRouter } from 'next/navigation';
 import {
   Dialog,
   DialogContent,
@@ -60,6 +61,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
+import { ToastAction } from '@/components/ui/toast';
+
 
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
@@ -91,6 +94,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { user } = useUser();
   const { profile } = useUserProfile(user?.uid);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter(); 
   
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
@@ -193,7 +197,21 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
 
       await addDocumentNonBlocking(tripsCollection, tripData);
 
-      toast({ title: 'تمت إضافة الرحلة بنجاح!', description: 'رحلتك الآن متاحة للمسافرين للحجز.' });
+      toast({ 
+        title: '✅ تم نشر رحلتك بنجاح!', 
+        description: 'هل تريد البحث عن طلبات ركاب تناسب مسارك الآن؟',
+        action: (
+          <ToastAction 
+            altText="ابحث عن ركاب" 
+            onClick={() => router.push('/carrier/opportunities')}
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
+          >
+            🔍 ابحث عن ركاب
+          </ToastAction>
+        ),
+        duration: 6000,
+      });
+
       onOpenChange(false);
       form.reset();
     } catch (error) {
