@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
 import withPWA from "next-pwa";
-// @ts-ignore
 
 const pwaConfig = withPWA({
   dest: "public",
