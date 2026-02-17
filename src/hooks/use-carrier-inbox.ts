@@ -96,6 +96,11 @@ export function useCarrierInbox() {
           );
           const bookingsSnap = await getDocs(bookingsQuery);
           const batch = writeBatch(firestore);
+
+          // SOVEREIGN INJECTION: Release the original carrier from their active trip lock.
+          const fromCarrierRef = doc(firestore, 'users', request.fromCarrierId);
+          batch.update(fromCarrierRef, { currentActiveTripId: null });
+
           const tripRef = doc(firestore, 'trips', request.originalTripId);
           batch.update(tripRef, { 
                carrierId: user.uid, 
