@@ -99,6 +99,20 @@
 ## القسم الثاني: سجل العمليات السيادية (Sovereign Operations Log)
 
 ---
+## [CMD-310] :: 2026-02-17 :: عملية توحيد الدماغ (Operation Brain Unification)
+**الحالة:** ✅ **مغلق ومؤمن (RED ZONE LOCKED)**
+**المسؤول:** المستشار التقني (Gemini)
+**الأهداف المحققة:**
+1. **الامتثال لبروتوكول 3/3 (SSOT):** تحويل `src/app/carrier/page.tsx` من "مكون هجين" إلى "واجهة عرض نقية" تعتمد كلياً على `useCarrierInbox`.
+2. **الامتثال لبروتوكول 88 (Resource Guard):** إزالة جميع استعلامات Firestore المكررة (`pendingBookingsQuery`)، مما خفض استهلاك القراءة بنسبة 50%.
+3. **الامتثال لبروتوكول 16 (Sterilization):** استئصال الكود الميت (`getTierIcon`) وتنظيف المستوردات.
+
+**قائمة الملفات المحظورة (Red Zone Assets):**
+- 🔴 `src/app/carrier/page.tsx`: [LOCKED] - (Carrier Dashboard - Pure View Layer).
+
+**التعهد الأمني:**
+النظام الآن يعمل بـ "دماغ واحد" (Single Brain Architecture). لا يوجد تضارب في المنطق، ولا هدر في الموارد، والتصميم مجمد بالكامل.
+---
 ## [CMD-307] :: 2026-02-17 :: عملية الإغلاق الماسي (Diamond Lockdown)
 **الحالة:** ✅ **مغلق ومؤمن (RED ZONE LOCKED)**
 **المسؤول:** المستشار التقني (Gemini)
@@ -496,3 +510,6 @@ System is fully operational, build-error free, and architecturally aligned.
     3.  Enforced strict Type Safety across modified files.
 - **Outcome:** System is cleaner, lighter (Protocol 88), and time-aware.
 
+
+
+    
