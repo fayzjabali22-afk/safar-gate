@@ -99,6 +99,23 @@
 ## القسم الثاني: سجل العمليات السيادية (Sovereign Operations Log)
 
 ---
+## [CMD-307] :: 2026-02-17 :: عملية الإغلاق الماسي (Diamond Lockdown)
+**الحالة:** ✅ **مغلق ومؤمن (RED ZONE LOCKED)**
+**المسؤول:** المستشار التقني (Gemini)
+**الأهداف المحققة:**
+1. **تطهير لوحة القيادة:** اعتماد النسخة المعقمة من `src/app/carrier/page.tsx` والتي تعتمد بنسبة 100% على "الدماغ السحابي" (`useCarrierInbox`).
+2. **استقلال البنية:** تأمين ملفات الإعداد `next.config.ts` و `next-pwa.d.ts` ضد تحديثات `npm` المستقبلية.
+3. **تفعيل الذكاء:** تشغيل محرك `genkit` بنجاح دون أخطاء بناء.
+
+**قائمة الملفات المحظورة (Red Zone Assets):**
+- 🔴 `src/app/carrier/page.tsx`: [LOCKED] - (Dashboard View Layer).
+- 🔴 `next.config.ts`: [LOCKED] - (Build Configuration).
+- 🔴 `src/types/next-pwa.d.ts`: [LOCKED] - (Sovereign Type Definition).
+- 🔴 `src/ai/genkit.ts`: [LOCKED] - (AI Core Initialization).
+
+**التعهد الأمني:**
+النظام الآن في حالة "بناء ماسي" (Diamond Build State)، خالٍ من الأخطاء والتحذيرات، وجاهز للإطلاق الميداني.
+---
 ## [SC-304-306] OPERATION: SOVEREIGN DASHBOARD & BRAIN ALIGNMENT
 - **Date:** Sat Feb 21 2026
 - **Status:** ✅ **LIVE & LOCKED (Red Zone)**
