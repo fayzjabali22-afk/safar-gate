@@ -1,18 +1,4 @@
-'use client';
-
-import { Toaster } from '@/components/ui/toaster';
-import { FirebaseClientProvider } from '@/firebase';
-import React from 'react';
-import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
-import InstallPrompt from '@/components/install-prompt';
-
-export default function AppProviders({ children }: { children: React.ReactNode }) {
-  return (
-    <FirebaseClientProvider>
-      {children}
-      <InstallPrompt />
-      <AskAiTrigger />
-      <Toaster />
-    </FirebaseClientProvider>
-  );
-}
+// SOVEREIGN CLEANUP: This component is redundant.
+// The functionality has been integrated directly into the root layout (src/app/layout.tsx)
+// to adhere to the Single Source of Truth (SSOT) principle.
+// This file is scheduled for deletion.
