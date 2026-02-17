@@ -1,90 +1,54 @@
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { Booking, UserProfile } from '@/lib/data';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { formatDate } from '@/lib/formatters';
-import {
-  Phone,
-  MessageCircle,
-  Users,
-  Ticket,
-  User,
-  Loader2,
-  CheckCircle2, 
-  XCircle,
-  Ghost
-} from 'lucide-react';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger
-} from '@/components/ui/accordion';
+import { Phone, MessageCircle, Users, Ticket, User, Loader2, CheckCircle2, XCircle, Ghost } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { ChatDialog } from '@/components/chat/chat-dialog';
-import { useFunctions } from '@/firebase';
-import { httpsCallable } from 'firebase/functions';
-import { useToast } from '@/hooks/use-toast';
+import { useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
 interface BookingActionCardProps {
   booking: Booking;
-  userProfile?: UserProfile;
-  onReject: (bookingId: string) => Promise<void>;
+  onAccept: (bookingId: string) => Promise<any>;
+  onReject: (bookingId: string) => Promise<any>;
 }
 
-export function BookingActionCard({ booking, userProfile, onReject }: BookingActionCardProps) {
+export function BookingActionCard({ booking, onAccept, onReject }: BookingActionCardProps) {
   const [loading, setLoading] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const functions = useFunctions();
-  const { toast } = useToast();
+  const firestore = useFirestore();
 
-  // [SC-197] THE GHOST PROTOCOL (Logic Injection)
-  // Check if the user is a "ghost" (deleted or deactivated)
+  const userProfileRef = useMemo(() => {
+    if (!firestore || !booking.userId) return null;
+    return doc(firestore, 'users', booking.userId);
+  }, [firestore, booking.userId]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
+
   const isGhost = !userProfile || userProfile.isDeactivated || userProfile.firstName?.includes('Deleted');
   
-  // Logic to retrieve name: if ghost, get the name from the original booking record (archive)
   const displayName = isGhost 
       ? booking.passengersDetails?.[0]?.name || 'مسافر (حساب محذوف)' 
       : userProfile?.firstName;
 
   const getTicketId = (index: number) => `#${booking.id.slice(-4).toUpperCase()}-${index + 1}`;
-
   const depositAmount = (booking.totalPrice * 0.10).toFixed(2);
   const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
   
-  const handleAccept = async () => {
-    if (!functions) return;
-    setLoading(true);
-    const acceptFn = httpsCallable(functions, 'acceptBookingSafe');
-
-    try {
-      await acceptFn({ bookingId: booking.id });
-      toast({ title: 'تم قبول الرحلة بنجاح ✅', className: 'bg-green-50 text-green-800' });
-      // The UI will update automatically via the live listener
-    } catch (error: any) {
-      if (error.message.includes('SUBSCRIPTION_EXPIRED')) {
-         toast({ 
-             variant: 'destructive', 
-             title: 'عفواً كابتن 🛑', 
-             description: 'انتهت باقتك واستنفذت رصيد الطوارئ. يرجى التجديد للمتابعة.' 
-         });
-      } else {
-         toast({ variant: 'destructive', title: 'خطأ', description: 'حدث خطأ أثناء المعالجة.' });
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-  
-  const handleReject = async () => {
+  const handleAction = async (action: 'accept' | 'reject') => {
       setLoading(true);
-      await onReject(booking.id);
+      if (action === 'accept') {
+          await onAccept(booking.id);
+      } else {
+          await onReject(booking.id);
+      }
       setLoading(false);
   };
-
 
   return (
     <>
@@ -96,7 +60,6 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
                 <AvatarImage src={userProfile?.photoURL || ""} alt="User Avatar" />
                 <AvatarFallback><User className="h-5 w-5 text-muted-foreground" /></AvatarFallback>
               </Avatar>
-              {/* [SC-197] Ghost Badge & Historical Name Display */}
               <div className="flex flex-col">
                   <div className="flex items-center gap-2">
                       <span className={cn("font-bold text-sm", isGhost && "text-muted-foreground line-through decoration-destructive/50")}>
@@ -109,19 +72,16 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
                           </Badge>
                       )}
                   </div>
-                  {/* عرض عدد المقاعد */}
                   <span className="text-xs text-muted-foreground">{booking.seats} مقاعد</span>
               </div>
             </div>
-            
             <div className="flex gap-1">
-              {/* [SC-197] Safe Chat Button */}
               <Button 
                   variant="ghost" 
                   size="icon" 
                   className="h-8 w-8 rounded-full"
-                  onClick={() => !isGhost && setIsChatOpen(true)} // Prevent opening
-                  disabled={isGhost} // Disable button
+                  onClick={() => !isGhost && setIsChatOpen(true)}
+                  disabled={isGhost}
                   title={isGhost ? "لا يمكن مراسلة حساب محذوف" : "مراسلة المسافر"}
               >
                   <MessageCircle className={cn("h-4 w-4", isGhost ? "text-muted-foreground" : "text-primary")} />
@@ -148,7 +108,6 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
                 </div>
               </AccordionTrigger>
               <AccordionContent className="px-4 py-4 space-y-4">
-                
                 <div className="grid grid-cols-3 gap-2 text-center text-xs bg-muted/30 p-2 rounded-lg border">
                   <div>
                     <p className="text-muted-foreground">الإجمالي</p>
@@ -163,7 +122,6 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
                     <p className="font-bold text-sm text-red-500">{remainingAmount}</p>
                   </div>
                 </div>
-
                 <div className="space-y-2">
                   <h4 className="text-xs font-semibold flex items-center gap-1 text-primary">
                     <Ticket className="h-3 w-3" /> قائمة التذاكر والركاب
@@ -182,7 +140,6 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
                     ))}
                   </div>
                 </div>
-
               </AccordionContent>
             </AccordionItem>
           </Accordion>
@@ -191,7 +148,7 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
             <CardFooter className="bg-gray-50 p-3 flex gap-2">
                 <Button 
                     className="flex-1 bg-green-600 hover:bg-green-700 text-white" 
-                    onClick={handleAccept} 
+                    onClick={() => handleAction('accept')}
                     disabled={loading}
                 >
                     {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><CheckCircle2 className="w-4 h-4 ml-2" /> قبول</>}
@@ -200,14 +157,13 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
                     variant="outline" 
                     className="flex-1 border-red-200 text-red-700 hover:bg-red-50"
                     disabled={loading}
-                    onClick={handleReject}
+                    onClick={() => handleAction('reject')}
                 >
                     <XCircle className="w-4 h-4 ml-2" /> اعتذار
                 </Button>
             </CardFooter>
         )}
       </Card>
-      
       {isChatOpen && (
           <ChatDialog 
               isOpen={isChatOpen} 
