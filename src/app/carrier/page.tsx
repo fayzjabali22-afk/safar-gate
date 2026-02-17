@@ -4,13 +4,13 @@ import { useMemo, useState } from 'react';
 import { useUser, useFirestore, useDoc, updateDocumentNonBlocking } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import Link from 'next/link';
-import { AlertCircle, Route, Search, Star, ShieldCheck, Sparkles, ChevronLeft, Award, ArrowRightLeft, Zap } from 'lucide-react';
+import { AlertCircle, Route, Search, ChevronLeft, ArrowRightLeft, Zap } from 'lucide-react';
 import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { MyTripsList } from '@/components/carrier/my-trips-list';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import type { Trip, CarrierTier } from '@/lib/data';
+import type { Trip } from '@/lib/data';
 import { EditTripDialog, type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 import { CarrierTrustSheet } from '@/components/carrier/carrier-trust-sheet';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,16 +19,6 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { SubscriptionStatusCard } from '@/components/carrier/subscription-status-card';
 import { useCarrierInbox } from '@/hooks/use-carrier-inbox';
 
-
-// Helper: Get Icon
-const getTierIcon = (tier?: CarrierTier) => {
-    switch(tier) {
-        case 'PLATINUM': return <Sparkles className="h-4 w-4 text-cyan-400" />;
-        case 'GOLD': return <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />;
-        case 'SILVER': return <ShieldCheck className="h-4 w-4 text-slate-400" />;
-        default: return <Award className="h-4 w-4 text-orange-400" />;
-    }
-};
 
 export default function CarrierDashboardPage() {
   const { user } = useUser();
