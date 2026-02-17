@@ -1,6 +1,23 @@
 # 📜 الأرشيف السيادي (Sovereign Code Archive)
-**الحالة:** محدث حتى الأمر [SC-292-MERGED] | **تاريخ التوثيق:** Tue Feb 17 2026
+**الحالة:** محدث حتى الأمر [SC-293-ROLLBACK] | **تاريخ التوثيق:** Tue Feb 17 2026
 
+## [SC-293-ROLLBACK] :: 2026-02-17 :: استعادة الحرية المالية للناقل (Carrier Financial Freedom Restored)
+**الحالة:** ✅ تم التنفيذ والإغلاق (Executed & Sealed)
+**المسؤول:** المستشار التقني (Gemini)
+
+**الأهداف المحققة:**
+1. **إلغاء قفل العملة:** تم استبدال الحقول المقفلة بقوائم اختيار حرة في `AddTripDialog` و `OfferDialog`.
+2. **احترام الرؤية التشغيلية:** الناقل يملك الصلاحية الكاملة لتحديد عملة الرحلة.
+3. **الحفاظ على البنية:** باقي إصلاحات SC-293 (بوابة الفاتورة، وذراع الرفض) بقيت فعالة ولم يتم المساس بها.
+
+**سجل الملفات السيادية (Red Zone Assets):**
+- 🔴 `src/app/carrier/add-trip-dialog.tsx`: [UPDATED] -> Currency Select Restored.
+- 🔴 `src/components/carrier/offer-dialog.tsx`: [UPDATED] -> Currency Select Restored.
+
+**التعهد الأمني:**
+- النظام يعمل بمرونة مالية كاملة تحت مسؤولية الناقل.
+
+---
 ## [SC-292] :: 2026-02-17 :: استعادة السلطة المالية السيادية (Sovereign Financial Authority)
 **الحالة:** ✅ تم التنفيذ والإغلاق (Executed & Sealed)
 **المسؤول:** المستشار التقني (Gemini)
@@ -254,3 +271,4 @@
 - **Outcome:** System is cleaner, lighter (Protocol 88), and time-aware.
 
     
+

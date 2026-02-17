@@ -292,11 +292,7 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
                             <span className="text-sm font-bold text-primary">قيمة العربون: {depositAmount} {form.watch('currency')}</span>
                         </div>
                         <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={String(field.value)}>
-                            <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="اختر نسبة العربون" />
-                                </SelectTrigger>
-                            </FormControl>
+                            <FormControl><SelectTrigger><SelectValue placeholder="اختر نسبة العربون" /></SelectTrigger></FormControl>
                             <SelectContent>
                                 {[0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100].map(p => <SelectItem key={p} value={String(p)}>{p}%</SelectItem>)}
                             </SelectContent>
