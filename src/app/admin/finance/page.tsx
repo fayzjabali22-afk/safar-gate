@@ -62,8 +62,7 @@ export default function AdminFinancePage() {
           toast({ 
               title: "تم رفض الطلب 🛑", 
               description: "تم تحديث الحالة وإغلاق الطلب.",
-              variant: "default",
-              className: "bg-orange-100 text-orange-800 border-orange-200"
+              variant: "destructive"
           });
       } catch (error: any) {
           console.error(error);
