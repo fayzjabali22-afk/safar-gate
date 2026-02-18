@@ -215,22 +215,10 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                 <AccordionContent className="p-4 pt-0 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField control={form.control} name="departureDate" render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>تاريخ المغادرة</FormLabel>
-                          <FormControl>
-                            <Input type="date" {...field} value={field.value ? format(field.value, "yyyy-MM-dd") : ''} onChange={e => field.onChange(e.target.value ? new Date(e.target.value) : undefined)} min={new Date().toISOString().split('T')[0]} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                        <FormItem className="flex flex-col"><FormLabel>تاريخ المغادرة</FormLabel><FormControl><Input type="date" {...field} value={field.value ? format(field.value, "yyyy-MM-dd") : ''} onChange={e => field.onChange(e.target.value ? new Date(e.target.value) : undefined)} min={new Date().toISOString().split('T')[0]} /></FormControl><FormMessage /></FormItem>
                     )}/>
                     <FormField control={form.control} name="departureTime" render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>وقت المغادرة</FormLabel>
-                          <FormControl>
-                            <Input type="time" {...field} value={field.value ?? ''} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                        <FormItem className="flex flex-col"><FormLabel>وقت المغادرة</FormLabel><FormControl><Input type="time" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                     )}/>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
