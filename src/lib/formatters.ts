@@ -5,8 +5,9 @@ import { arSA } from 'date-fns/locale';
 
 /**
  * @file src/lib/formatters.ts
- * @description SOVEREIGN ATOMIC ENGINE [CMD-321]
- * Centralized formatting factory for Dates, IDs, and Sequences.
+ * @description SOVEREIGN ATOMIC ENGINE [CMD-321-ST]
+ * Centralized SSOT factory for Dates, IDs, and Sequences.
+ * This file is PROTECTED and serves as the single source of truth for formatting.
  */
 
 export const formatDate = (date: Date | number | string, formatString: string = 'd MMMM yyyy'): string => {
@@ -30,7 +31,7 @@ export const combineDateAndTime = (date: Date, timeString: string): Date => {
 
 /**
  * SOVEREIGN ID FORMATTERS (Atomic Derivation)
- * Protocol 88: Pure memory logic, no DB calls.
+ * Protocol 88: Pure memory logic, zero DB overhead.
  */
 export const formatTripId = (id?: string) => id ? `TRP-${id.slice(-6).toUpperCase()}` : '---';
 export const formatBookingId = (id?: string) => id ? `BKG-${id.slice(-6).toUpperCase()}` : '---';
