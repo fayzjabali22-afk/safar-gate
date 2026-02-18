@@ -8,6 +8,11 @@ import { useAuth, useFirestore } from '@/firebase';
 import type { UserProfile } from '@/lib/data';
 import { signInAnonymously } from 'firebase/auth';
 
+/**
+ * @hook useLogin
+ * @description SOVEREIGN LOGIN ENGINE [STERILIZED CMD-339]
+ * Manages the multi-step login flow: Phone -> Name/Register -> Authenticate.
+ */
 export function useLogin() {
   const router = useRouter();
   const { toast } = useToast();
@@ -25,35 +30,35 @@ export function useLogin() {
     agreed: false,
   });
 
-const handleCheckPhone = async (): Promise<boolean> => {
-  if (!formData.phone || formData.phone.length < 9 || !db) {
-    return false;
-  }
-
-  setLoading(true);
-
-  try {
-    // Protocol 88: Single Read Operation
-    const checkResult = await checkUserExistence(db, formData.phone);
-
-    if (checkResult.exists && checkResult.data) {
-      setReturningUser(checkResult.data as UserProfile);
-      toast({ 
-        title: "أهلاً بعودتك", 
-        description: `مرحباً ${checkResult.data.firstName || 'مستخدم'}`
-      });
-      return true; 
-    } else {
-      return true; 
+  const handleCheckPhone = async (): Promise<boolean> => {
+    if (!formData.phone || formData.phone.length < 9 || !db) {
+      return false;
     }
 
-  } catch (error) {
-    console.error(error);
-    return false; 
-  } finally {
-    setLoading(false);
-  }
-};
+    setLoading(true);
+    try {
+      // Protocol 88: Single Read Operation to check identity
+      const checkResult = await checkUserExistence(db, formData.phone);
+
+      if (checkResult.exists && checkResult.data) {
+        setReturningUser(checkResult.data as UserProfile);
+        toast({ 
+          title: "أهلاً بعودتك", 
+          description: `مرحباً ${checkResult.data.firstName || 'مستخدم'}`
+        });
+        setStep('authenticate'); // Switch to returning user step
+      } else {
+        setStep('name'); // Switch to registration step
+      }
+      return true;
+    } catch (error) {
+      console.error("Identity Check Failure:", error);
+      toast({ variant: "destructive", title: "فشل التحقق من الهوية" });
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleRegister = async () => {
     if (!formData.agreed) {
@@ -63,14 +68,17 @@ const handleCheckPhone = async (): Promise<boolean> => {
     if (!db || !auth) return;
     setLoading(true);
 
-    const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
-
-    if (result.success) {
-      toast({ title: "تم التسجيل", description: "جاري الدخول..." });
-      localStorage.removeItem('tempFirstName');
-      router.push(formData.role === 'carrier' ? '/carrier' : '/dashboard');
-    } else {
-      toast({ variant: "destructive", title: "فشل التسجيل" });
+    try {
+      const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
+      if (result.success) {
+        toast({ title: "تم التسجيل بنجاح ✅", description: "جاري توجيهك للوحة التحكم..." });
+        router.push(formData.role === 'carrier' ? '/carrier' : '/dashboard');
+      } else {
+        throw new Error("Registration failed");
+      }
+    } catch (e) {
+      toast({ variant: "destructive", title: "فشل التسجيل", description: "تأكد من البيانات وحاول مرة أخرى." });
+    } finally {
       setLoading(false);
     }
   };
