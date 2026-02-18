@@ -11,16 +11,19 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useState, useEffect } from 'react';
 import type { Trip, PassengerDetails } from '@/lib/data';
-import { Send, Loader2 } from 'lucide-react';
+import { Send, Loader2, UserCircle, Globe, CreditCard, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FormControl, FormItem } from '@/components/ui/form';
-
-export type { PassengerDetails };
 
 interface BookingDialogProps {
   isOpen: boolean;
@@ -28,7 +31,6 @@ interface BookingDialogProps {
   trip: Trip;
   seatCount: number;
   onConfirm: (passengers: PassengerDetails[]) => Promise<void>;
-  isProcessing?: boolean;
 }
 
 export function BookingDialog({ 
@@ -45,7 +47,12 @@ export function BookingDialog({
 
     useEffect(() => {
         if (isOpen) {
-            setPassengers(Array.from({ length: seatCount }, () => ({ name: '', nationality: '', documentNumber: '', type: 'adult' })));
+            setPassengers(Array.from({ length: seatCount }, () => ({ 
+                name: '', 
+                nationality: '', 
+                documentNumber: '', 
+                type: 'adult' 
+            })));
             setIsAgreed(false);
         }
     }, [isOpen, seatCount]);
@@ -59,15 +66,21 @@ export function BookingDialog({
     };
 
     const handleSubmit = async () => {
-        const allNamesFilled = passengers.every(p => p.name.trim() !== '' && p.nationality.trim() !== '' && p.documentNumber.trim() !== '');
-        if (!allNamesFilled) {
+        const isValid = passengers.every(p => 
+            p.name.trim().length > 5 && 
+            p.nationality.trim() !== '' && 
+            p.documentNumber.trim().length > 4
+        );
+
+        if (!isValid) {
             toast({
                 variant: 'destructive',
-                title: 'بيانات غير مكتملة',
-                description: 'الرجاء إدخال كافة البيانات المطلوبة لكل راكب (الاسم، الجنسية، رقم الوثيقة).',
+                title: 'بيانات غير مكتملة أو غير دقيقة',
+                description: 'يرجى كتابة الأسماء الكاملة (كما في الجواز) وأرقام الوثائق بشكل صحيح.',
             });
             return;
         }
+
         setIsSubmitting(true);
         try {
             await onConfirm(passengers);
@@ -78,127 +91,125 @@ export function BookingDialog({
     
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !isSubmitting && onOpenChange(open)}>
-            <DialogContent className="sm:max-w-[480px]">
+            <DialogContent className="sm:max-w-[500px] border-primary/20">
                 <DialogHeader>
-                <DialogTitle>تأكيد الحجز: تفاصيل الركاب</DialogTitle>
-                <DialogDescription>
-                    أنت على وشك حجز {seatCount} مقعد(مقاعد) لرحلة {trip.origin} - {trip.destination}.
-                </DialogDescription>
+                    <DialogTitle className="flex items-center gap-2 text-primary text-xl">
+                        <UserCircle className="h-6 w-6" />
+                        <span>توثيق بيانات المسافرين</span>
+                    </DialogTitle>
+                    <DialogDescription className="text-muted-foreground">
+                        حجز {seatCount} مقاعد لرحلة {trip.origin} - {trip.destination}.
+                    </DialogDescription>
                 </DialogHeader>
                 
-                <ScrollArea className="max-h-[60vh] p-1 pr-4">
-                    <div className="space-y-6">
+                <ScrollArea className="max-h-[55vh] pr-4" dir="rtl">
+                    <div className="space-y-6 py-2">
                         {passengers.map((passenger, index) => (
-                        <div key={index} className="p-4 border rounded-lg space-y-4 bg-muted/30">
-                            <Label className="font-bold text-primary">الراكب {index + 1}</Label>
+                        <div key={index} className="p-4 border rounded-xl space-y-4 bg-secondary/30 border-primary/10">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-black uppercase text-primary tracking-widest bg-primary/10 px-2 py-1 rounded">راكب #{index + 1}</span>
+                            </div>
                             
-                            <div className="grid gap-2">
-                                <Label htmlFor={`name-${index}`}>الاسم الكامل (كما في الوثيقة)</Label>
+                            <div className="space-y-2">
+                                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                                    الاسم الكامل (كما في جواز السفر)
+                                </Label>
                                 <Input
-                                    id={`name-${index}`}
-                                    placeholder="أدخل الاسم الكامل"
+                                    placeholder="الاسم الثلاثي أو الرباعي"
                                     value={passenger.name}
                                     onChange={(e) => handlePassengerChange(index, 'name', e.target.value)}
                                     disabled={isSubmitting}
-                                    className="bg-background"
+                                    className="bg-background border-primary/10"
                                 />
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="grid gap-2">
-                                    <Label htmlFor={`nationality-${index}`}>الجنسية</Label>
+                                <div className="space-y-2">
+                                    <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                                        <Globe className="h-3 w-3" /> الجنسية
+                                    </Label>
                                     <Input
-                                        id={`nationality-${index}`}
                                         placeholder="مثال: أردني"
                                         value={passenger.nationality}
                                         onChange={(e) => handlePassengerChange(index, 'nationality', e.target.value)}
                                         disabled={isSubmitting}
-                                        className="bg-background"
+                                        className="bg-background border-primary/10"
                                     />
                                 </div>
-                                 <div className="grid gap-2">
-                                    <Label htmlFor={`document-${index}`}>رقم جواز السفر/الهوية</Label>
+                                 <div className="space-y-2">
+                                    <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                                        <CreditCard className="h-3 w-3" /> رقم الجواز/الهوية
+                                    </Label>
                                     <Input
-                                        id={`document-${index}`}
                                         placeholder="أدخل رقم الوثيقة"
                                         value={passenger.documentNumber}
                                         onChange={(e) => handlePassengerChange(index, 'documentNumber', e.target.value)}
                                         disabled={isSubmitting}
-                                        className="bg-background"
+                                        className="bg-background border-primary/10 font-mono"
                                     />
                                 </div>
                             </div>
-                            <div className="grid gap-2">
-                                <Label>نوع الراكب</Label>
-                                <RadioGroup
-                                    onValueChange={(value) => handlePassengerChange(index, 'type', value)}
+
+                            <div className="space-y-2">
+                                <Label className="text-[11px] font-bold text-muted-foreground">الفئة العمرية</Label>
+                                <Select 
+                                    onValueChange={(val) => handlePassengerChange(index, 'type', val)} 
                                     defaultValue={passenger.type}
-                                    className="flex gap-4 pt-1"
                                     disabled={isSubmitting}
                                 >
-                                    <FormItem className="flex items-center space-x-2 rtl:space-x-reverse">
-                                        <FormControl><RadioGroupItem value="adult" id={`adult-${index}`} /></FormControl>
-                                        <Label htmlFor={`adult-${index}`} className="font-normal cursor-pointer">بالغ</Label>
-                                    </FormItem>
-                                    <FormItem className="flex items-center space-x-2 rtl:space-x-reverse">
-                                        <FormControl><RadioGroupItem value="minor" id={`minor-${index}`} /></FormControl>
-                                        <Label htmlFor={`minor-${index}`} className="font-normal cursor-pointer">قاصر</Label>
-                                    </FormItem>
-                                    <FormItem className="flex items-center space-x-2 rtl:space-x-reverse">
-                                        <FormControl><RadioGroupItem value="infant" id={`infant-${index}`} /></FormControl>
-                                        <Label htmlFor={`infant-${index}`} className="font-normal cursor-pointer">رضيع</Label>
-                                    </FormItem>
-                                </RadioGroup>
+                                    <SelectTrigger className="bg-background border-primary/10">
+                                        <SelectValue placeholder="اختر الفئة" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="adult">بالغ (أكبر من 12 سنة)</SelectItem>
+                                        <SelectItem value="minor">قاصر (2 - 12 سنة)</SelectItem>
+                                        <SelectItem value="infant">رضيع (أقل من سنتين)</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
                         ))}
                     </div>
                 </ScrollArea>
                  
-                {/* [INJECT] Conditions & Agreement Block */}
-                <div className="my-4 p-3 bg-muted/40 rounded-md border border-dashed">
-                   <p className="text-xs font-semibold mb-1">شروط الناقل والرحلة:</p>
-                   <p className="text-xs text-muted-foreground whitespace-pre-wrap max-h-20 overflow-y-auto">
-                      {trip.conditions || "لا توجد شروط إضافية معلنة من الناقل."}
+                <div className="p-3 bg-muted/40 rounded-lg border border-dashed border-primary/20 mt-4">
+                   <p className="text-[10px] text-muted-foreground leading-relaxed">
+                      <span className="font-bold text-primary block mb-1">شروط الناقل:</span>
+                      {trip.conditions || "لا توجد شروط إضافية معلنة من الناقل لهذه الرحلة."}
                    </p>
                 </div>
-                <div className="flex items-center gap-2 mb-4">
+
+                <div className="flex items-start gap-2 mt-4">
                    <Checkbox 
                      id="agreement" 
                      checked={isAgreed}
                      onCheckedChange={(checked) => setIsAgreed(checked as boolean)}
                      disabled={isSubmitting}
+                     className="mt-1"
                    />
-                   <label htmlFor="agreement" className="text-sm cursor-pointer select-none">
-                      أقر بأنني قرأت ووافقت على شروط الرحلة أعلاه.
+                   <label htmlFor="agreement" className="text-xs text-muted-foreground cursor-pointer select-none leading-normal">
+                      أقر بصحة البيانات المدخلة ومطابقتها للوثائق الرسمية، وأوافق على شروط الناقل والرحلة.
                    </label>
                 </div>
                 
-                <DialogFooter className="gap-2 sm:gap-0">
+                <DialogFooter className="gap-2 sm:gap-0 mt-6 pt-4 border-t border-primary/5">
                     <Button 
-                        type="button" 
-                        variant="secondary" 
+                        variant="ghost" 
                         onClick={() => onOpenChange(false)} 
                         disabled={isSubmitting}
+                        className="text-muted-foreground"
                     >
-                        إلغاء
+                        تراجع
                     </Button>
                     <Button 
-                        type="submit" 
                         onClick={handleSubmit} 
                         disabled={isSubmitting || !isAgreed}
-                        className="w-full sm:w-auto"
+                        className="min-w-[160px] font-bold shadow-lg"
                     >
                         {isSubmitting ? (
-                            <>
-                                <Loader2 className="ml-2 h-4 w-4 animate-spin" />
-                                جاري الإرسال...
-                            </>
+                            <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري التوثيق...</>
                         ) : (
-                            <>
-                                <Send className="ml-2 h-4 w-4" />
-                                إرسال الطلب للناقل
-                            </>
+                            <><ShieldCheck className="ml-2 h-4 w-4" /> تأكيد وإرسال</>
                         )}
                     </Button>
                 </DialogFooter>
