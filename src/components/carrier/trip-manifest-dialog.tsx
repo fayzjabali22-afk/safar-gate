@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -10,8 +10,9 @@ import {
 } from '@/components/ui/dialog';
 import { useCollection, useFirestore, useUser } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { Loader2, User, Users, ShieldCheck, Globe, Fingerprint } from 'lucide-react';
+import { Loader2, User, Users, ShieldCheck, Globe, Fingerprint, Clock, SortAsc } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type { Booking } from '@/lib/data';
 import { ScrollArea } from '../ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,7 @@ interface TripManifestDialogProps {
 export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestDialogProps) {
   const firestore = useFirestore();
   const { user } = useUser();
+  const [sortMode, setSortMode] = useState<'time' | 'alpha'>('time');
 
   const bookingsQuery = useMemo(() => {
     if (!open || !tripId || !firestore || !user) return null;
@@ -33,7 +35,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
         where('tripId', '==', tripId),
         where('carrierId', '==', user.uid),
         where('status', 'in', ['Confirmed', 'Completed']),
-        orderBy('createdAt', 'desc')
+        orderBy('createdAt', 'asc') // نأتي بها مرتبة زمنياً من السيرفر كأصل
       );
   }, [open, tripId, firestore, user]);
 
@@ -41,20 +43,58 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
 
   const allPassengers = useMemo(() => {
     if (!bookings) return [];
-    return bookings.flatMap(b => 
-        (b.passengersDetails || []).map(p => ({ ...p, bookingId: b.id }))
-    ).sort((a,b) => a.name.localeCompare(b.name));
-  }, [bookings]);
+    
+    // 1. التسطيح وحقن البصمة الزمنية
+    const flattened = bookings.flatMap(b => 
+        (b.passengersDetails || []).map(p => ({ 
+            ...p, 
+            bookingId: b.id,
+            bookingTime: b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0
+        }))
+    );
+
+    // 2. التنفيذ البرمجي لبروتوكول الفرز
+    if (sortMode === 'alpha') {
+        return [...flattened].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    }
+    
+    return [...flattened].sort((a, b) => a.bookingTime - b.bookingTime);
+  }, [bookings, sortMode]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[80vh] flex flex-col border-primary/20 p-0 overflow-hidden">
+      <DialogContent className="max-w-md max-h-[85vh] flex flex-col border-primary/20 p-0 overflow-hidden">
         <DialogHeader className="p-6 bg-muted/30 border-b border-primary/5">
-          <DialogTitle className='flex items-center gap-2 text-primary font-black text-xl'>
-            <ShieldCheck className='h-6 w-6' /> 
-            <span>كشف الركاب السيادي</span>
-          </DialogTitle>
-          <DialogDescription className="text-xs">Manifest • وثائق معتمدة ومدققة أمنياً</DialogDescription>
+          <div className="flex justify-between items-start">
+            <div className="space-y-1">
+                <DialogTitle className='flex items-center gap-2 text-primary font-black text-xl'>
+                    <ShieldCheck className='h-6 w-6' /> 
+                    <span>كشف الركاب السيادي</span>
+                </DialogTitle>
+                <DialogDescription className="text-[10px] uppercase tracking-tighter opacity-70">
+                    Manifest • {allPassengers.length} ركاب مؤكدين
+                </DialogDescription>
+            </div>
+            {/* [CMD-319] شريط التحكم بالفرز - Mobile Optimized */}
+            <div className="flex bg-background/50 border rounded-lg p-1 gap-1">
+                <Button 
+                    variant={sortMode === 'time' ? 'secondary' : 'ghost'} 
+                    size="sm" 
+                    className="h-7 px-2 text-[10px] gap-1"
+                    onClick={() => setSortMode('time')}
+                >
+                    <Clock className="h-3 w-3" /> زمني
+                </Button>
+                <Button 
+                    variant={sortMode === 'alpha' ? 'secondary' : 'ghost'} 
+                    size="sm" 
+                    className="h-7 px-2 text-[10px] gap-1"
+                    onClick={() => setSortMode('alpha')}
+                >
+                    <SortAsc className="h-3 w-3" /> أبجدي
+                </Button>
+            </div>
+          </div>
         </DialogHeader>
 
         <div className='flex-1 min-h-0 bg-background'>
@@ -64,7 +104,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     <span className="text-xs text-muted-foreground animate-pulse">جاري سحب البيانات الوثائقية...</span>
                 </div>
-                ) : !allPassengers || allPassengers.length === 0 ? (
+                ) : allPassengers.length === 0 ? (
                 <div className="text-center p-12 space-y-3 opacity-40">
                     <Users className="h-12 w-12 mx-auto text-muted-foreground" />
                     <p className="text-sm font-medium">لا توجد حجوزات مؤكدة لهذه الرحلة.</p>
@@ -101,7 +141,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
         
         <div className="p-4 bg-muted/20 border-t border-primary/5 text-center">
             <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-mono">
-                Generated securely via Safar Gate Core v2.0
+                {sortMode === 'time' ? 'Sorted by Booking sequence' : 'Sorted Alphabetically'}
             </p>
         </div>
       </DialogContent>
