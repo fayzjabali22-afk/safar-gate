@@ -11,7 +11,6 @@ import {
   MessageSquare, 
   Archive, 
   ListChecks, 
-  User,
   Route
 } from 'lucide-react';
 
@@ -19,6 +18,7 @@ import {
  * @file src/hooks/use-carrier-navigation.ts
  * @description SOVEREIGN NAVIGATION ENGINE [STERILIZED CMD-329]
  * Centralized SSOT for all carrier navigation links and counters.
+ * This engine powers the Sidebar, Mobile Menu, and Bottom Nav.
  */
 export function useCarrierNavigation() {
   const { user } = useUser();

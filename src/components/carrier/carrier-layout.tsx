@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "next/navigation"; // Corrected import
 import { usePathname, useRouter } from "next/navigation";
 import { useUser, useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
@@ -40,7 +40,7 @@ interface CarrierLayoutProps {
 /**
  * @file src/components/carrier/carrier-layout.tsx
  * @description CARRIER COMMAND SHELL [STERILIZED CMD-329]
- * Now decoupled from navigation logic. Uses useCarrierNavigation SSOT.
+ * Purged of redundant navigation arrays. Uses useCarrierNavigation SSOT.
  */
 export function CarrierLayout({ children }: CarrierLayoutProps) {
   const { user, isUserLoading } = useUser();
@@ -78,7 +78,7 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
 
   return (
     <>
-      <div className="flex min-h-screen flex-col bg-background ">
+      <div className="flex min-h-screen flex-col bg-background">
         <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <div className="container flex h-16 items-center justify-between px-4">
             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
@@ -124,7 +124,7 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
                       <Instagram /><span className="font-medium">إنستاجرام</span>
                     </a>
                     <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-2 rounded-lg hover:bg-black hover:text-white transition-colors">
-                      <SiTiktok className="h-6 w-6 " /><span className="font-medium">تيك توك</span>
+                      <SiTiktok className="h-6 w-6" /><span className="font-medium">تيك توك</span>
                     </a>
                   </div>
                 </SheetContent>
@@ -133,15 +133,19 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
 
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
               {navLinks.filter((l) => !l.mobile).map((item) => (
-                  <Link key={item.href} href={item.href} className={`transition-colors hover:text-primary ${pathname === item.href ? "text-primary" : "text-muted-foreground"}`}>
-                    {item.label}
-                  </Link>
-                ))}
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={`transition-colors hover:text-primary ${pathname === item.href ? "text-primary font-bold" : "text-muted-foreground"}`}
+                >
+                  {item.label}
+                </a>
+              ))}
             </nav>
 
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" asChild className="relative ml-1">
-                <Link href="/carrier/chats">
+                <a href="/carrier/chats">
                   <Bell className="h-5 w-5" />
                   {unreadChatsCount > 0 && (
                     <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full p-0 text-[10px] animate-in zoom-in">
@@ -149,7 +153,7 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
                     </Badge>
                   )}
                   <span className="sr-only">الرسائل</span>
-                </Link>
+                </a>
               </Button>
               <div className="hidden md:block">
                 <DropdownMenu>
@@ -170,7 +174,7 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild className="cursor-pointer">
-                      <Link href="/carrier/profile" className="flex items-center"><User className="mr-2 h-4 w-4" /><span>ملف الناقل</span></Link>
+                      <a href="/carrier/profile" className="flex items-center"><User className="mr-2 h-4 w-4" /><span>ملف الناقل</span></a>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive cursor-pointer">

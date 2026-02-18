@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Logo } from '../logo';
 import { User, type LucideIcon } from 'lucide-react';
@@ -26,6 +25,7 @@ interface CarrierMobileMenuProps {
  * @file src/components/carrier/carrier-mobile-menu.tsx
  * @description MOBILE NAVIGATION UNIT [STERILIZED CMD-329]
  * Renders unified links with context awareness.
+ * Purged of duplicated array definitions.
  */
 export function CarrierMobileMenu({ onLinkClick, navLinks }: CarrierMobileMenuProps) {
     const pathname = usePathname();
@@ -48,7 +48,7 @@ export function CarrierMobileMenu({ onLinkClick, navLinks }: CarrierMobileMenuPr
                         const isActive = link.exact ? pathname === link.href : pathname.startsWith(link.href);
                         return (
                             <li key={link.href}>
-                                <Link
+                                <a
                                     href={link.href}
                                     onClick={onLinkClick}
                                     className={cn(
@@ -66,7 +66,7 @@ export function CarrierMobileMenu({ onLinkClick, navLinks }: CarrierMobileMenuPr
                                             {link.count}
                                         </Badge>
                                     )}
-                                </Link>
+                                </a>
                             </li>
                         );
                     })}
