@@ -34,6 +34,7 @@ interface QRDialogProps {
  * @file src/components/history/qr-dialog.tsx
  * @description SOVEREIGN BOARDING PASS [CMD-317]
  * A pixel-perfect digital ticket optimized for PWA high-contrast scanning.
+ * Moved to Red Zone - 2026-02-17
  */
 export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
   // Protocol 88: Minimal secure payload for verification
