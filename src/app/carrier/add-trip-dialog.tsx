@@ -74,22 +74,24 @@ type AddTripFormValues = z.infer<typeof addTripSchema>;
 
 /**
  * @file src/app/carrier/add-trip-dialog.tsx
- * @description TRIP CREATION UNIT [STERILIZED CMD-336]
- * Fixed: Closing tag mismatch for FormLabel.
- * Status: APPROVED & LOCKED.
+ * @description TRIP CREATION UNIT [STERILIZED CMD-338]
+ * Features:
+ * - Offline First: Opens immediately if profile is cached.
+ * - Physical Lock: Enforced via cached profile capacity.
+ * Protocol 16: Sterilized. Protocol 88: Optimized.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
-  const { profile } = useUserProfile(user?.uid);
+  const { profile, loading: loadingProfile } = useUserProfile(user?.uid);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter(); 
   
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
-  // Sovereign Physical Limit: Derived from profile
+  // Sovereign Physical Limit: Derived from profile (cached or live)
   const maxCapacity = profile?.vehicleCapacity ? parseInt(profile.vehicleCapacity.toString()) : 4;
 
   const form = useForm<AddTripFormValues>({
@@ -99,11 +101,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
 
   useEffect(() => {
     if (isOpen && profile) {
-      const originKey = profile.jurisdiction?.origin || '';
-      const destKey = profile.jurisdiction?.destination || '';
-      
-      setOriginCountry(originKey);
-      setDestinationCountry(destKey);
+      setOriginCountry(profile.jurisdiction?.origin || '');
+      setDestinationCountry(profile.jurisdiction?.destination || '');
       
       form.reset({
         ...form.getValues(),
@@ -152,6 +151,18 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   };
 
   const hasJurisdiction = !!profile?.jurisdiction?.origin;
+
+  // CMD-338: Allow rendering if profile exists, even if syncing (loadingProfile=true)
+  // Only block if loading AND no profile data is available yet (initial load)
+  if (loadingProfile && !profile) {
+      return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="flex justify-center items-center h-40">
+                <Loader2 className="animate-spin text-primary h-8 w-8" />
+            </DialogContent>
+        </Dialog>
+      );
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
