@@ -75,7 +75,8 @@ type AddTripFormValues = z.infer<typeof addTripSchema>;
 /**
  * @file src/app/carrier/add-trip-dialog.tsx
  * @description TRIP CREATION UNIT [STERILIZED CMD-336]
- * Fixed: Closing tag mismatch for FormLabel (Surgical Fix Only).
+ * Fixed: Closing tag mismatch for FormLabel.
+ * Status: APPROVED & LOCKED.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
@@ -117,6 +118,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
+    // [SOVEREIGN GUARD] - Secondary Security Check
     if (data.availableSeats > maxCapacity) {
         toast({ 
             variant: "destructive", 
