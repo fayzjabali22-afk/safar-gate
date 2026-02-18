@@ -7,7 +7,6 @@ import { getCityName } from '@/lib/constants';
 import { Trip } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { formatDate, formatTripId } from '@/lib/formatters';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface TripCardBaseProps {
   trip: Trip;
@@ -18,8 +17,8 @@ interface TripCardBaseProps {
 
 /**
  * @file src/components/trip/trip-card-base.tsx
- * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-331]
- * Enhanced Visual Identity: Vehicle Type Recognition (Bus vs Car).
+ * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-334]
+ * Fixed: Removed Tooltip dependency to resolve build errors.
  */
 export function TripCardBase({ trip, children, headerAction, vehicleAction }: TripCardBaseProps) {
   const capacity = trip.vehicleCapacity || 4;
@@ -86,26 +85,14 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                         </div>
                         <div className="flex items-center gap-2 text-[10px] font-mono">
                             <span className="text-blue-500 font-bold">SYS:{systemBooked}</span>
-                            <span className="text-slate-400">GHOST:{ghostSeats}</span>
                             <span className={cn("font-bold", isFull ? "text-destructive" : "text-emerald-500")}>FREE:{available}</span>
                         </div>
                     </div>
                     
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <div className="h-2.5 w-full bg-secondary/30 rounded-full overflow-hidden border border-border/50 flex cursor-help">
-                                    <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${(systemBooked / capacity) * 100}%` }} />
-                                    <div className="h-full bg-slate-400/50 transition-all duration-500" style={{ width: `${(ghostSeats / capacity) * 100}%` }} />
-                                </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="bg-slate-900 text-white border-slate-800 p-2 text-[10px] space-y-1">
-                                <p>● ركاب سفريات: {systemBooked}</p>
-                                <p>● مقاعد محجوبة: {ghostSeats}</p>
-                                <p>● متاح الآن: {available}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
+                    <div className="h-2.5 w-full bg-secondary/30 rounded-full overflow-hidden border border-border/50 flex">
+                        <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${(systemBooked / capacity) * 100}%` }} />
+                        <div className="h-full bg-slate-400/50 transition-all duration-500" style={{ width: `${(ghostSeats / capacity) * 100}%` }} />
+                    </div>
                 </div>
 
                 <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border border-dashed border-muted-foreground/10">
