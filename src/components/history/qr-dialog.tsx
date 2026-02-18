@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { ShieldCheck, Calendar, Clock, Bus, User, MapPin, Fingerprint, Globe } from "lucide-react";
+import { ShieldCheck, Calendar, Clock, Bus, User, MapPin } from "lucide-react";
 import { getCityName } from "@/lib/constants";
 import { formatDate } from "@/lib/formatters";
 
@@ -30,6 +30,11 @@ interface QRDialogProps {
   };
 }
 
+/**
+ * @file src/components/history/qr-dialog.tsx
+ * @description SOVEREIGN BOARDING PASS [CMD-317]
+ * A pixel-perfect digital ticket optimized for PWA high-contrast scanning.
+ */
 export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
   // Protocol 88: Minimal secure payload for verification
   const qrPayload = JSON.stringify({
@@ -42,10 +47,9 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md mx-auto rounded-[2rem] border-none p-0 overflow-hidden bg-transparent shadow-none focus:outline-none">
-        {/* Sovereign Boarding Pass Body */}
         <div className="flex flex-col bg-background border-2 border-primary/20 rounded-[2rem] overflow-hidden relative shadow-2xl">
           
-          {/* Top Section: Flight-Style Header */}
+          {/* Header Section: Visual Authority */}
           <div className="p-6 bg-primary/5 border-b-2 border-dashed border-primary/20 relative">
             <div className="flex justify-between items-center mb-6">
               <div className="flex items-center gap-2">
@@ -73,12 +77,12 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
               </div>
             </div>
 
-            {/* Aesthetic Notch Cutouts */}
+            {/* Ticket Notches */}
             <div className="absolute -bottom-3 -right-3 w-6 h-6 bg-black rounded-full z-20" />
             <div className="absolute -bottom-3 -left-3 w-6 h-6 bg-black rounded-full z-20" />
           </div>
 
-          {/* Middle Section: The Digital Seal (QR) */}
+          {/* QR Core Section: The Digital Seal */}
           <div className="p-8 flex flex-col items-center bg-card/20">
              <div className="p-4 bg-white rounded-3xl shadow-xl ring-4 ring-secondary/50 relative">
                 <QRCode 
@@ -121,7 +125,7 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
              </div>
           </div>
 
-          {/* Bottom Section: Manifest Data */}
+          {/* Footer Section: Manifest Details */}
           <div className="p-6 bg-secondary/30 border-t-2 border-dashed border-primary/20 relative">
              <div className="absolute -top-3 -right-3 w-6 h-6 bg-black rounded-full z-20" />
              <div className="absolute -top-3 -left-3 w-6 h-6 bg-black rounded-full z-20" />
@@ -135,7 +139,6 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
                     </div>
                 </div>
                 
-                {/* Secondary Passenger Verification (List) */}
                 {data.passengersDetails && data.passengersDetails.length > 1 && (
                     <div className="border-t border-primary/10 pt-3">
                         <p className="text-[9px] font-bold text-muted-foreground uppercase mb-2">المرافقون</p>
