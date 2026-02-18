@@ -20,7 +20,6 @@ import { useToast } from '@/hooks/use-toast';
  * @description OPPORTUNITIES RADAR [STERILIZED CMD-327]
  * Final Sterilization: Atomic key matching for jurisdiction and active trip returns.
  */
-
 export default function OpportunitiesPage() {
   const { user } = useUser();
   const firestore = useFirestore();
@@ -46,15 +45,18 @@ export default function OpportunitiesPage() {
       limit(50)
     ];
 
+    // Priority 1: Return Trip Logic (If Busy)
     if (profile.currentActiveTripId && activeTrip) {
        return query(collection(firestore, 'trips'), where('origin', '==', activeTrip.destination.toLowerCase().trim()), ...baseConstraints);
     } 
     
+    // Priority 2: Jurisdiction Logic (If Idle)
     if (profile.jurisdiction?.origin) {
        const jurisdictionKeys = [profile.jurisdiction.origin.toLowerCase().trim(), profile.jurisdiction.destination.toLowerCase().trim()];
        return query(collection(firestore, 'trips'), where('origin', 'in', jurisdictionKeys), ...baseConstraints);
     } 
     
+    // Fallback: General Market
     return query(collection(firestore, 'trips'), where('requestType', '==', 'General'), ...baseConstraints);
   }, [firestore, user, profile, activeTrip]);
 
@@ -66,6 +68,7 @@ export default function OpportunitiesPage() {
       setIsFetching(true);
       try {
           const snap = await getDocs(opportunitiesQuery);
+          // SSOT: Exclude own requests and ensure key matching
           setOpportunities(snap.docs.map(d => ({ id: d.id, ...d.data() } as Trip)).filter(t => t.userId !== user.uid));
       } catch { toast({ variant: "destructive", title: "فشل الرادار" }); } finally { setIsFetching(false); }
   }, [opportunitiesQuery, user, toast]);
@@ -73,7 +76,17 @@ export default function OpportunitiesPage() {
   useEffect(() => { if(opportunitiesQuery) fetchOpportunities(); }, [opportunitiesQuery, fetchOpportunities]); 
 
   if (loadingProfile || (isFetching && opportunities.length === 0)) return <div className="p-4 space-y-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-48 w-full" /></div>;
-  if (!profile || profile.isPartial || !profile.jurisdiction?.origin) return <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4"><AlertCircle className="h-12 w-12 text-yellow-600" /><h2 className="text-xl font-bold">رادار الاختصاص معطل</h2><Button onClick={() => router.push('/carrier/conditions')}>تحديد الاختصاص المهني</Button></div>;
+  
+  if (!profile || profile.isPartial || !profile.jurisdiction?.origin) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4 px-6">
+            <AlertCircle className="h-12 w-12 text-yellow-600" />
+            <h2 className="text-xl font-bold">رادار الاختصاص معطل</h2>
+            <p className="text-sm text-muted-foreground max-w-xs">يرجى تحديد اختصاصك المهني (بلد الانطلاق والوصول) لتفعيل رادار الفرص الذكي.</p>
+            <Button onClick={() => router.push('/carrier/conditions')}>تحديد الاختصاص المهني</Button>
+        </div>
+      );
+  }
 
   return (
     <div className="container mx-auto p-4 space-y-4 pb-24 animate-in fade-in">
@@ -86,7 +99,7 @@ export default function OpportunitiesPage() {
       </div>
 
       {profile.currentActiveTripId && activeTrip && (
-          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3"><Navigation className="h-5 w-5 text-blue-600 shrink-0" /><div><h3 className="font-bold text-blue-800 text-sm">وضع رحلة العودة (Return Logic)</h3><p className="text-xs text-blue-600">أنت في رحلة نشطة إلى <strong>{getCityName(activeTrip.destination)}</strong>. نعرض لك طلبات العودة فقط.</p></div></div>
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3"><Navigation className="h-5 w-5 text-blue-600 shrink-0" /><div><h3 className="font-bold text-blue-800 text-sm">وضع رحلة العودة (Return Logic)</h3><p className="text-xs text-blue-600">أنت في رحلة نشطة إلى <strong>{getCityName(activeTrip.destination)}</strong>. نعرض لك طلبات العودة فقط لضمان كفاءة المسار.</p></div></div>
       )}
 
       {opportunities.length > 0 ? (

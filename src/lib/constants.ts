@@ -4,6 +4,7 @@
  * @file src/lib/constants.ts
  * @description GEOGRAPHIC SSOT VAULT [STERILIZED CMD-327]
  * Order: Jordan > Lebanon > KSA > Syria > Iraq > GCC > Yemen > Iran > Turkey.
+ * Final Sterilization: Atomic key matching for all geographic logic.
  */
 
 export const CITIES: { [key: string]: { name: string; cities: string[] } } = {
@@ -36,6 +37,10 @@ const CITY_NAMES: { [key: string]: string } = {
   istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
 };
 
+/**
+ * Returns the localized name of a city based on its atomic key.
+ * Enforces low-case and trim to prevent duplicate entries.
+ */
 export function getCityName(cityKey: string): string {
   if (!cityKey) return 'غير محدد';
   const lowerKey = cityKey.toLowerCase().trim();

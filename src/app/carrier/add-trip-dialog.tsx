@@ -38,15 +38,8 @@ import { collection, serverTimestamp } from 'firebase/firestore';
 import { 
   Loader2, 
   Send, 
-  Clock, 
   PlaneTakeoff, 
   PlaneLanding, 
-  Settings, 
-  MapPin, 
-  Wallet, 
-  Info, 
-  Link as LinkIcon, 
-  Calendar as CalendarIcon,
   ShieldCheck
 } from 'lucide-react';
 import { format } from "date-fns";
@@ -57,7 +50,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Textarea } from '@/components/ui/textarea';
 import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { ToastAction } from '@/components/ui/toast';
@@ -68,7 +60,6 @@ const addTripSchema = z.object({
   departureDate: z.date({ required_error: 'تاريخ المغادرة مطلوب' }),
   departureTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "وقت غير صالح" }),
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
-  meetingPointLink: z.string().url('رابط غير صالح').optional().or(z.literal('')),
   price: z.coerce.number().positive('السعر مطلوب'),
   currency: z.string().min(1, "العملة مطلوبة"),
   availableSeats: z.coerce.number().int().min(1, 'مقعد واحد على الأقل'),
@@ -79,6 +70,11 @@ const addTripSchema = z.object({
 
 type AddTripFormValues = z.infer<typeof addTripSchema>;
 
+/**
+ * @file src/app/carrier/add-trip-dialog.tsx
+ * @description TRIP CREATION UNIT [STERILIZED CMD-327]
+ * Enforces Jurisdiction-based Route Lock (One Active Path Policy).
+ */
 export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -86,6 +82,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   const { profile } = useUserProfile(user?.uid);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter(); 
+  
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
@@ -98,6 +95,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     if (isOpen && profile) {
       const originKey = profile.jurisdiction?.origin || '';
       const destKey = profile.jurisdiction?.destination || '';
+      
       setOriginCountry(originKey);
       setDestinationCountry(destKey);
       
@@ -111,20 +109,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     }
   }, [isOpen, profile, form]);
 
-  const depositAmount = useMemo(() => {
-    return ((form.watch('price') || 0) * (form.watch('depositPercentage') || 0) / 100).toFixed(2);
-  }, [form.watch('price'), form.watch('depositPercentage')]);
-
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
-    if (data.depositPercentage > 0 && (!profile.paymentInformation || profile.paymentInformation.length < 5)) {
-        toast({ variant: "destructive", title: "بيانات الدفع ناقصة", description: "يرجى تحديث بيانات الدفع في الشروط الدائمة." });
-        return;
-    }
     setIsSubmitting(true);
     try {
       await addDocumentNonBlocking(collection(firestore, 'trips'), {
         ...data,
+        origin: data.origin.toLowerCase().trim(),
+        destination: data.destination.toLowerCase().trim(),
         departureDate: combineDateAndTime(data.departureDate, data.departureTime).toISOString(),
         userId: user.uid,
         carrierId: user.uid,
@@ -198,7 +190,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                     )}/>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="meetingPoint" render={({ field }) => (<FormItem><FormLabel>نقطة التجمع</FormLabel><FormControl><Input placeholder="العبدلي" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="meetingPoint" render={({ field }) => (<FormItem><FormLabel>نقطة التجمع</FormLabel><FormControl><Input placeholder="مثال: مجمع العبدلي" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="availableSeats" render={({ field }) => (<FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   </div>
                 </AccordionContent>
