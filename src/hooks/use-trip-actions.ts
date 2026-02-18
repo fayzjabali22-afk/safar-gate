@@ -10,6 +10,12 @@ import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 
+/**
+ * @file src/hooks/use-trip-actions.ts
+ * @description SOVEREIGN TRIP STATE MACHINE [CMD-323-ST]
+ * Centralized logic for Trip Lifecycle: Start, Complete, Cancel, Edit.
+ * Enforces "One Active Trip Rule" and "Manifest Locking".
+ */
 export function useTripActions() {
     const firestore = useFirestore();
     const router = useRouter();
@@ -18,6 +24,7 @@ export function useTripActions() {
     const { profile } = useUserProfile(user?.uid);
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
+    // [CMD-323] Enhanced Start Logic with Manifest Locking
     const startTrip = async (trip: Trip) => {
         if (!firestore || !user || !profile) return;
 
@@ -36,22 +43,39 @@ export function useTripActions() {
           const tripRef = doc(firestore, 'trips', trip.id);
           const userRef = doc(firestore, 'users', user.uid);
     
+          // 1. Lock the Trip
           batch.update(tripRef, {
             status: 'In-Transit',
             actualDepartureTime: serverTimestamp(),
             updatedAt: serverTimestamp()
           });
     
+          // 2. Bind the Carrier to this Trip (Atomic Lock)
           batch.update(userRef, {
             currentActiveTripId: trip.id,
             updatedAt: serverTimestamp()
+          });
+
+          // 3. Manifest Locking: Cancel all pending/unpaid bookings for this trip
+          const pendingBookingsQuery = query(
+              collection(firestore, 'bookings'),
+              where('tripId', '==', trip.id),
+              where('status', 'in', ['Pending-Carrier-Confirmation', 'Pending-Payment'])
+          );
+          const pendingSnap = await getDocs(pendingBookingsQuery);
+          pendingSnap.forEach((bDoc) => {
+              batch.update(bDoc.ref, {
+                  status: 'Cancelled',
+                  cancellationReason: 'تلقائي: بدأت الرحلة ولم يتم إتمام الحجز.',
+                  updatedAt: serverTimestamp()
+              });
           });
     
           await batch.commit();
     
           toast({
             title: "تم بدء الرحلة بنجاح 🚀",
-            description: "نتمنى لكم طريقاً آمناً. تم تحديث حالة الرحلة.",
+            description: "نتمنى لكم طريقاً آمناً. تم إغلاق الحجوزات العالقة وتثبيت المنفست.",
           });
           
           router.refresh();
@@ -75,12 +99,15 @@ export function useTripActions() {
             await runTransaction(firestore, async (transaction) => {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
+                
                 transaction.update(tripRef, { status: 'Completed', updatedAt: serverTimestamp() });
+                
+                // Release the lock only if this was the current active trip
                 if (profile?.currentActiveTripId === trip.id) {
                     transaction.update(carrierRef, { currentActiveTripId: null });
                 }
             });
-            toast({ title: "تم إنهاء الرحلة بنجاح", description: "تم تحديث حالتك إلى 'متاح'." });
+            toast({ title: "تم إنهاء الرحلة بنجاح ✅", description: "شكراً لخدمتكم، حسابك الآن متاح لاستقبال رحلات جديدة." });
         } catch (error) {
             toast({ variant: "destructive", title: "فشل إنهاء الرحلة" });
         } finally {
@@ -121,7 +148,7 @@ export function useTripActions() {
               toast({ 
                   variant: "destructive", 
                   title: "تم الوصول للسعة القصوى", 
-                  description: `السعة الإجمالية لمركبتك هي ${totalCapacity} مقعداً. (${bookedSeats} محجوز + ${newSeatCount} متاح سيصبح فائضاً).` 
+                  description: `السعة الإجمالية لمركبتك هي ${totalCapacity} مقعداً.` 
               });
               setIsProcessing(null);
               return;

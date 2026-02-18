@@ -14,6 +14,11 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
+/**
+ * @file src/components/carrier/my-trips-list.tsx
+ * @description SOVEREIGN TRIP LIST [CMD-323-ST]
+ * Sterilized View Component. Delegating all status logic to useTripActions.
+ */
 const triggerHaptic = (type: 'success' | 'limit') => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
     navigator.vibrate(type === 'limit' ? [50, 50, 50] : 15);
@@ -31,7 +36,7 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
   const [tripToTransfer, setTripToTransfer] = useState<Trip | null>(null);
   const [manifestTripId, setManifestTripId] = useState<string | null>(null);
   
-  const { isProcessing, completeTrip, cancelTrip, changeSeats } = useTripActions();
+  const { isProcessing, completeTrip, cancelTrip, changeSeats, startTrip } = useTripActions();
   const { user } = useUser();
   const { profile: userProfile } = useUserProfile(user?.uid);
 
@@ -43,12 +48,9 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
     }
     setTripToCancel(null);
   };
-  
-  const handleToggleStatus = (trip: Trip) => {
-    // Logic to be implemented in a future order
-  }
 
   if (isLoading) return <div className="text-center py-10 text-muted-foreground">جاري تحميل رحلاتك...</div>;
+  
   if (!trips?.length) return (
       <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg bg-card col-span-full">
         <Route className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
@@ -62,10 +64,10 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {trips.map((trip) => {
             const isThisTripProcessing = isProcessing?.endsWith(trip.id);
+            
+            // [CMD-323] Action Mapping: Planned -> Start Trip
             const statusButton = trip.status === 'Planned' 
-                ? { label: 'بدء الرحلة', icon: Play, action: () => handleToggleStatus(trip), className: "bg-blue-600 hover:bg-blue-700" }
-                : trip.status === 'In-Transit'
-                ? { label: 'إيقاف مؤقت', icon: Pause, action: () => handleToggleStatus(trip), className: "bg-yellow-500 hover:bg-yellow-600" }
+                ? { label: 'بدء الرحلة الآن', icon: Play, action: () => startTrip(trip), className: "bg-blue-600 hover:bg-blue-700" }
                 : null;
             
             const capacity = userProfile?.vehicleCapacity || 0;
@@ -79,9 +81,9 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                 key={trip.id} 
                 trip={trip}
                 headerAction={statusButton && (
-                    <Button size="sm" className={`gap-1 h-8 ${statusButton.className}`} onClick={statusButton.action}>
-                        <statusButton.icon className="h-4 w-4"/>
-                        <span className="text-xs">{statusButton.label}</span>
+                    <Button size="sm" className={`gap-1 h-8 shadow-lg ${statusButton.className}`} onClick={statusButton.action} disabled={isThisTripProcessing}>
+                        {isThisTripProcessing ? <Loader2 className="h-3 w-3 animate-spin"/> : <statusButton.icon className="h-3.5 w-3.5"/>}
+                        <span className="text-[10px] font-bold">{statusButton.label}</span>
                     </Button>
                 )}
                 vehicleAction={
@@ -117,7 +119,7 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                             size="icon" 
                             variant="outline" 
                             className="h-9 w-9 rounded-full border-red-200 hover:bg-red-50 hover:border-red-300 text-red-600 transition-colors"
-                            disabled={isFull || isThisTripProcessing}
+                            disabled={isFull || isThisTripProcessing || trip.status !== 'Planned'}
                             onClick={() => {
                                 if (isFull) { triggerHaptic('limit'); return; }
                                 triggerHaptic('success');
@@ -135,7 +137,7 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                             size="icon" 
                             variant="outline" 
                             className="h-9 w-9 rounded-full hover:bg-emerald-50 hover:border-emerald-300 transition-colors"
-                            disabled={available >= capacity || isThisTripProcessing}
+                            disabled={available >= capacity || isThisTripProcessing || trip.status !== 'Planned'}
                             onClick={() => {
                                 if (available >= capacity) { triggerHaptic('limit'); return; }
                                 triggerHaptic('success');
