@@ -8,7 +8,8 @@ import type { Booking, Trip, TransferRequest } from '@/lib/data';
 
 /**
  * @file src/hooks/use-carrier-inbox.ts
- * @description CARRIER INBOX ENGINE [STERILIZED CMD-326]
+ * @description CARRIER INBOX ENGINE [STERILIZED CMD-330]
+ * Sovereign Guard: Ensures original carrier release during transfers.
  * Unified Logic for Transfers, Bookings, and Requests.
  */
 export function useCarrierInbox() {
@@ -63,13 +64,15 @@ export function useCarrierInbox() {
           const bookingsSnap = await getDocs(query(collection(firestore, 'bookings'), where('tripId', '==', request.originalTripId), where('status', 'in', ['Confirmed', 'Pending-Payment'])));
           const batch = writeBatch(firestore);
 
+          // [SOVEREIGN GUARD CMD-330]: Release the original carrier to allow them to take new jobs.
           batch.update(doc(firestore, 'users', request.fromCarrierId), { currentActiveTripId: null, updatedAt: serverTimestamp() });
+          
           batch.update(doc(firestore, 'trips', request.originalTripId), { carrierId: user.uid, transferStatus: 'Transferred', originalCarrierId: request.fromCarrierId, updatedAt: serverTimestamp() });
           batch.update(doc(firestore, 'transferRequests', request.id), { status: 'accepted', updatedAt: serverTimestamp() });
           batch.update(doc(firestore, 'chats', request.originalTripId), { participants: arrayUnion(user.uid) });
           
           const sysMsgRef = doc(collection(firestore, 'chats', request.originalTripId, 'messages'));
-          batch.set(sysMsgRef, { content: `⚠️ إشعار: انتقلت مسؤولية الرحلة للكابتن الجديد.`, type: 'system', senderId: 'system', timestamp: serverTimestamp() });
+          batch.set(sysMsgRef, { content: `⚠️ إشعار سيادي: انتقلت أمانة الرحلة للكابتن الجديد.`, type: 'system', senderId: 'system', timestamp: serverTimestamp() });
 
           bookingsSnap.docs.forEach((b) => batch.update(b.ref, { carrierId: user.uid, updatedAt: serverTimestamp() }));
 
