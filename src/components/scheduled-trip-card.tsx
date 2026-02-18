@@ -2,7 +2,7 @@
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
-import { Flag, Ban, MessageSquare, ShieldCheck, Wallet, Star, Ticket } from 'lucide-react';
+import { Flag, Ban, MessageSquare, ShieldCheck, Wallet, Star, Ticket, CheckCircle2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -98,7 +98,9 @@ export function ScheduledTripCard({
     setIsBookingSheetOpen(false);
   };
   
-  const isMessageable = context === 'history' && booking?.status === 'Confirmed' && onMessageCarrier;
+  const isConfirmed = booking?.status === 'Confirmed';
+  const isCompleted = booking?.status === 'Completed' || trip.status === 'Completed';
+  const isMessageable = context === 'history' && isConfirmed && !isCompleted && onMessageCarrier;
   const isBookable = context === 'dashboard' && onBookNow;
   const hasSeats = trip.availableSeats && trip.availableSeats > 0;
 
@@ -139,7 +141,7 @@ export function ScheduledTripCard({
                       إجراءات إغلاق الرحلة
                   </Button>
               )}
-              {onCancelBooking && booking && (
+              {onCancelBooking && booking && !isCompleted && booking.status !== 'Cancelled' && (
                   <Button size="sm" variant="destructive" className="w-full" onClick={() => onCancelBooking(trip, booking)}>
                       <Ban className="ml-2 h-4 w-4" />
                       إلغاء الحجز
@@ -150,6 +152,12 @@ export function ScheduledTripCard({
                       <MessageSquare className="ml-2 h-4 w-4" />
                       مراسلة الناقل
                   </Button>
+              )}
+              {isCompleted && booking?.status === 'Rated' && (
+                  <div className="flex items-center justify-center gap-2 p-2 bg-green-500/10 text-green-600 rounded-lg text-xs font-bold border border-green-500/20">
+                      <CheckCircle2 className="h-4 w-4" />
+                      تمت الرحلة والتقييم بنجاح
+                  </div>
               )}
             </>
         )}

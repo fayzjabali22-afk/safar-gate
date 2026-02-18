@@ -6,13 +6,14 @@ import { collection, query, where, orderBy, doc, writeBatch, serverTimestamp, in
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { History, Calendar, CheckCircle2, MessageCircle, Ticket, Wallet } from 'lucide-react';
+import { History, Calendar, CheckCircle2, MessageCircle, Ticket, Wallet, Star } from 'lucide-react';
 import type { Booking, Trip } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
 import { BookingPaymentDialog } from '@/components/booking/booking-payment-dialog';
 import { ChatDialog } from '@/components/chat/chat-dialog';
 import { QRDialog } from '@/components/history/qr-dialog';
+import { RateTripDialog } from '@/components/booking/rate-trip-dialog';
 
 export default function HistoryPage() {
   const { user } = useUser();
@@ -25,6 +26,9 @@ export default function HistoryPage() {
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [activeChat, setActiveChat] = useState<{booking: Booking, trip: Trip} | null>(null);
   const [qrData, setQrData] = useState<any | null>(null);
+  
+  // [SC-131] Rating State Integration
+  const [ratingTarget, setRatingTarget] = useState<{trip: Trip, booking: Booking} | null>(null);
 
   const bookingsQuery = useMemo(() => {
     if (!firestore || !user) return null;
@@ -112,6 +116,8 @@ export default function HistoryPage() {
 
     const isPendingPayment = booking.status === 'Pending-Payment';
     const isConfirmed = booking.status === 'Confirmed';
+    const isCompleted = booking.status === 'Completed' || trip.status === 'Completed';
+    const isRated = booking.status === 'Rated';
 
     return (
       <div key={booking.id} className="relative group">
@@ -134,7 +140,7 @@ export default function HistoryPage() {
                 </button>
             )}
             
-            {isConfirmed && (
+            {isConfirmed && !isCompleted && (
                 <button
                     onClick={() => setQrData({
                         tripId: trip.id,
@@ -154,6 +160,23 @@ export default function HistoryPage() {
                     <Ticket className="h-4 w-4" />
                     عرض تذكرة العبور الرقمية
                 </button>
+            )}
+
+            {isCompleted && !isRated && (
+                <button
+                    onClick={() => setRatingTarget({ trip, booking })}
+                    className="col-span-2 flex items-center justify-center gap-2 bg-yellow-500 text-black py-2.5 rounded-lg text-sm font-black shadow-lg shadow-yellow-500/20 active:scale-95 transition-transform animate-pulse"
+                >
+                    <Star className="h-4 w-4 fill-black" />
+                    تقييم الكابتن الآن
+                </button>
+            )}
+
+            {isRated && (
+                <div className="col-span-2 flex items-center justify-center gap-2 bg-green-500/10 text-green-600 py-2 rounded-lg text-[10px] font-bold border border-green-500/20">
+                    <CheckCircle2 className="h-3 w-3" />
+                    تم التقييم - شكراً لمساهمتك
+                </div>
             )}
         </div>
       </div>
@@ -192,18 +215,18 @@ export default function HistoryPage() {
           </TabsList>
 
           <TabsContent value="active" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {bookings?.filter(b => ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'].includes(b.status)).length === 0 ? (
+            {bookings?.filter(b => ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'].includes(b.status) && tripsMap.get(b.tripId)?.status !== 'Completed').length === 0 ? (
               <EmptyState icon={Ticket} message="لا توجد حجوزات نشطة حالياً." sub="ابحث عن رحلتك القادمة الآن!" />
             ) : (
-              bookings?.filter(b => ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'].includes(b.status)).map(renderBookingCard)
+              bookings?.filter(b => ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'].includes(b.status) && tripsMap.get(b.tripId)?.status !== 'Completed').map(renderBookingCard)
             )}
           </TabsContent>
 
           <TabsContent value="past" className="space-y-6">
-            {bookings?.filter(b => ['Completed', 'Cancelled', 'Rated'].includes(b.status)).length === 0 ? (
+            {bookings?.filter(b => ['Completed', 'Cancelled', 'Rated'].includes(b.status) || tripsMap.get(b.tripId)?.status === 'Completed').length === 0 ? (
               <EmptyState icon={History} message="سجل الرحلات السابقة فارغ." />
             ) : (
-              bookings?.filter(b => ['Completed', 'Cancelled', 'Rated'].includes(b.status)).map(renderBookingCard)
+              bookings?.filter(b => ['Completed', 'Cancelled', 'Rated'].includes(b.status) || tripsMap.get(b.tripId)?.status === 'Completed').map(renderBookingCard)
             )}
           </TabsContent>
         </Tabs>
@@ -243,6 +266,17 @@ export default function HistoryPage() {
             isOpen={!!qrData} 
             onOpenChange={(open) => !open && setQrData(null)} 
             data={qrData} 
+        />
+      )}
+
+      {ratingTarget && (
+        <RateTripDialog 
+          isOpen={!!ratingTarget}
+          onOpenChange={(open) => !open && setRatingTarget(null)}
+          bookingId={ratingTarget.booking.id}
+          tripId={ratingTarget.trip.id}
+          carrierId={ratingTarget.booking.carrierId}
+          carrierName={ratingTarget.trip.carrierName || 'الناقل'}
         />
       )}
     </main>
