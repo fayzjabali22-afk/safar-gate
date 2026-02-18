@@ -63,7 +63,7 @@ export default function CarrierDashboardPage() {
     <>
       <div className="space-y-6 p-4 pb-20 animate-in fade-in slide-in-from-bottom-2">
          
-         {/* 1. Identity & Reputation Card */}
+         {/* 1. Identity & Reputation Card [CMD-322 Updated] */}
          <div className="mb-6 space-y-4">
             <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-primary/5 via-background to-background">
                 <div className="absolute top-0 left-0 w-24 h-24 bg-primary/10 rounded-full blur-3xl -translate-x-10 -translate-y-10" />

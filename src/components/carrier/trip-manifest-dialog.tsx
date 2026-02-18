@@ -13,9 +13,9 @@ import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Loader2, Users, ShieldCheck, Fingerprint, Clock, SortAsc, Printer } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatTripId, formatBookingId, formatPaxIndex } from '@/lib/formatters';
 import type { Booking } from '@/lib/data';
 import { ScrollArea } from '../ui/scroll-area';
-import { formatTripId, formatBookingId, formatPaxIndex } from '@/lib/formatters';
 
 interface TripManifestDialogProps {
   tripId: string | null;
@@ -25,8 +25,8 @@ interface TripManifestDialogProps {
 
 /**
  * @file src/components/carrier/trip-manifest-dialog.tsx
- * @description SOVEREIGN TRIP MANIFEST [STERILIZED CMD-321]
- * High-performance data flattening with atomic sorting.
+ * @description SOVEREIGN TRIP MANIFEST [STERILIZED CMD-322]
+ * High-performance data flattening with atomic sorting and print support.
  */
 export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestDialogProps) {
   const firestore = useFirestore();
@@ -50,7 +50,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
     if (typeof window !== 'undefined') window.print();
   };
 
-  // Sterilized Flattening Logic
+  // Sterilized Flattening Logic with Atomic IDs
   const allPassengers = useMemo(() => {
     if (!bookings) return [];
     

@@ -1,6 +1,6 @@
 'use client';
 
-// [SC-201] Cleaned Imports
+// [SC-322] Atomic Identity Injection
 import { UserRowActions } from '@/components/admin/users/user-row-actions';
 import type { UserProfile } from '@/lib/data';
 import { AddAdminDialog } from '@/components/admin/add-admin-dialog';
