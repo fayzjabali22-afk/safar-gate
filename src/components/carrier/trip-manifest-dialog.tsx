@@ -14,6 +14,7 @@ import { Loader2, User, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { Booking } from '@/lib/data';
 import { ScrollArea } from '../ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 interface TripManifestDialogProps {
   tripId: string | null;
@@ -66,20 +67,31 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                 ) : (
                 <div className="space-y-3 p-1">
                     {allPassengers.map((passenger, index) => (
-                    <div key={`${passenger.bookingId}-${index}`} className="flex items-center justify-between p-3 border rounded-lg bg-card">
+                    <div key={`${passenger.bookingId}-${index}`} className="flex items-center justify-between p-3 border rounded-lg bg-card hover:shadow-sm transition-shadow">
                         <div className="flex items-center gap-3">
-                        <div className="bg-primary/10 p-2 rounded-full">
-                            <User className="h-4 w-4 text-primary" />
-                        </div>
-                        <div>
-                            <p className="font-semibold text-sm">{passenger.name}</p>
-                            <div className="flex items-center gap-2 mt-1">
-                            <Badge variant="outline" className="text-xs font-normal">
-                                {passenger.nationality}
-                            </Badge>
+                            <div className="bg-primary/10 p-2 rounded-full shrink-0">
+                                <User className="h-4 w-4 text-primary" />
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="font-bold text-sm leading-tight">{passenger.name}</span>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <Badge variant="outline" className="text-[10px] font-normal px-1.5 h-4 bg-muted/50">
+                                        {passenger.nationality}
+                                    </Badge>
+                                    <span className="text-[10px] text-muted-foreground font-mono">
+                                        DOC: {passenger.documentNumber}
+                                    </span>
+                                </div>
                             </div>
                         </div>
-                        </div>
+                        <Badge className={cn(
+                            "text-[10px] h-5 px-2 border-none shadow-none",
+                            passenger.type === 'adult' ? "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20" : 
+                            passenger.type === 'minor' ? "bg-blue-500/10 text-blue-600 hover:bg-blue-500/20" : 
+                            "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
+                        )}>
+                            {passenger.type === 'adult' ? 'بالغ' : passenger.type === 'minor' ? 'قاصر' : 'رضيع'}
+                        </Badge>
                     </div>
                     ))}
                 </div>

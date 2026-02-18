@@ -9,7 +9,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, User, Hash } from "lucide-react";
+import { MapPin, User, Hash, Ticket } from "lucide-react";
 
 interface QRDialogProps {
   isOpen: boolean;
@@ -35,15 +35,18 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md mx-auto rounded-xl border-2 border-primary/20">
         <DialogHeader className="text-center space-y-2">
-          <DialogTitle className="text-2xl font-bold text-center text-primary">ختم العبور الرقمي</DialogTitle>
+          <DialogTitle className="text-2xl font-bold text-center text-primary flex items-center justify-center gap-2">
+            <Ticket className="h-6 w-6" />
+            ختم العبور الرقمي
+          </DialogTitle>
           <DialogDescription className="text-center text-muted-foreground">
-            أبرز هذا الرمز للكابتن للمسح أو المطابقة
+            أبرز هذا الرمز للكابتن للمساح أو المطابقة
           </DialogDescription>
         </DialogHeader>
         
         <div className="flex flex-col items-center justify-center py-6 space-y-6">
           {/* The Digital Seal */}
-          <div className="p-6 bg-white rounded-2xl shadow-inner border-4 border-dashed border-gray-200">
+          <div className="p-6 bg-white rounded-2xl shadow-inner border-4 border-dashed border-gray-200 transition-transform hover:scale-[1.02]">
             <QRCode 
                 value={qrPayload} 
                 size={180} 
@@ -75,6 +78,13 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
              <div className="pt-2 border-t border-gray-200/50 mt-2">
                 <p className="text-xs text-muted-foreground flex items-center justify-center gap-1 mb-1"><MapPin className="h-3 w-3"/> نقطة التجمع</p>
                 <p className="text-sm font-medium leading-tight">{data.pickup}</p>
+            </div>
+
+            {/* [CMD-315] Visual Handshake Metadata Injection */}
+            <div className="border-t pt-2 mt-2 flex justify-between items-center text-[9px] font-mono text-muted-foreground opacity-60">
+                <span>TID: {data.tripId.slice(-6).toUpperCase()}</span>
+                <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
+                <span>BID: {data.bookingId.slice(-6).toUpperCase()}</span>
             </div>
           </div>
         </div>
