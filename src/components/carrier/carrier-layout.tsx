@@ -1,21 +1,15 @@
 "use client";
 
-import { useState, useMemo, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useUser, useAuth, useFirestore, useCollection } from "@/firebase";
+import { useUser, useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
 import {
-  LayoutDashboard,
-  Map,
-  List,
-  MessageSquare,
   LogOut,
   Menu,
   Bell,
   User,
-  Archive,
-  ListChecks,
   Facebook,
   Instagram,
 } from "lucide-react";
@@ -31,54 +25,42 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { collection, query, where } from "firebase/firestore";
 import { Badge } from "@/components/ui/badge";
 import { CarrierMobileMenu } from "@/components/carrier/carrier-mobile-menu";
 import { CarrierBottomNav } from "@/components/carrier/carrier-bottom-nav";
 import { AddTripDialog } from "@/app/carrier/add-trip-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useUnreadChats } from "@/hooks/use-unread-chats";
 import Image from "next/image";
-import { useUserProfile } from "@/hooks/use-user-profile";
+import { useCarrierNavigation } from "@/hooks/use-carrier-navigation";
 
 interface CarrierLayoutProps {
   children: ReactNode;
 }
 
+/**
+ * @file src/components/carrier/carrier-layout.tsx
+ * @description CARRIER COMMAND SHELL [STERILIZED CMD-329]
+ * Now decoupled from navigation logic. Uses useCarrierNavigation SSOT.
+ */
 export function CarrierLayout({ children }: CarrierLayoutProps) {
   const { user, isUserLoading } = useUser();
-  const { profile } = useUserProfile(user?.uid);
   const auth = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const firestore = useFirestore();
   const { toast } = useToast();
+
+  const { navLinks, unreadChatsCount, profile } = useCarrierNavigation();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAddTripOpen, setIsAddTripOpen] = useState(false);
-  
   const [isSocialOpen, setIsSocialOpen] = useState(false);
-
-  const unreadChatsCount = useUnreadChats();
-
-  const pendingBookingsQuery = useMemo(() => {
-    if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, "bookings"),
-      where("carrierId", "==", user.uid),
-      where("status", "==", "Pending-Carrier-Confirmation"),
-    );
-  }, [user, firestore]);
-  const { data: pendingBookings } = useCollection(pendingBookingsQuery);
-  const pendingBookingsCount = pendingBookings?.length || 0;
 
   const handleAddTripClick = () => {
     if (profile?.currentActiveTripId) {
       toast({
         variant: "destructive",
         title: "لديك رحلة نشطة بالفعل",
-        description:
-          "سياسة المنصة لا تسمح بوجود أكثر من رحلة نشطة في نفس الوقت.",
+        description: "سياسة المنصة لا تسمح بوجود أكثر من رحلة نشطة في نفس الوقت.",
       });
     } else {
       setIsAddTripOpen(true);
@@ -91,62 +73,6 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
     }
     router.push("/login");
   };
-
-  const navLinks = [
-    {
-      href: "/carrier",
-      label: "القيادة",
-      icon: LayoutDashboard,
-      exact: true,
-      count: 0,
-      mobile: true,
-    },
-    {
-      href: "/carrier/opportunities",
-      label: "السوق",
-      icon: Map,
-      exact: false,
-      count: 0,
-      mobile: true,
-    },
-    {
-      href: "/carrier/bookings",
-      label: "الطلبات",
-      icon: List,
-      exact: false,
-      count: pendingBookingsCount,
-      mobile: true,
-    },
-    {
-      href: "/carrier/chats",
-      label: "الرسائل",
-      icon: MessageSquare,
-      exact: false,
-      count: unreadChatsCount,
-      mobile: true,
-    },
-    {
-      href: "/carrier/trips",
-      label: "رحلاتي",
-      icon: List,
-      exact: false,
-      count: 0,
-    },
-    {
-      href: "/carrier/archive",
-      label: "الأرشيف",
-      icon: Archive,
-      exact: true,
-      count: 0,
-    },
-    {
-      href: "/carrier/conditions",
-      label: "الشروط الدائمة",
-      icon: ListChecks,
-      exact: true,
-      count: 0,
-    },
-  ];
 
   if (isUserLoading) return null;
 
