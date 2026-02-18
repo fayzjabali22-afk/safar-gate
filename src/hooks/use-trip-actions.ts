@@ -9,12 +9,12 @@ import { collection, query, where, serverTimestamp, doc, increment, updateDoc, r
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
-
 /**
  * @file src/hooks/use-trip-actions.ts
  * @description SOVEREIGN TRIP STATE MACHINE [CMD-323-ST]
  * Centralized logic for Trip Lifecycle: Start, Complete, Cancel, Edit.
  * Enforces "One Active Trip Rule" and "Manifest Locking".
+ * Sterilized: No UI dependencies beyond Toast and Router.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -115,73 +115,31 @@ export function useTripActions() {
         }
     };
 
-  const changeSeats = async (trip: Trip, change: number) => {
-    if (!firestore || !user || !profile) return;
-
-    if (change < 0 && (trip.availableSeats || 0) <= 0) {
-        toast({ 
-            variant: "destructive", 
-            title: "لا يمكن تقليل المقاعد", 
-            description: "عدد المقاعد المتاحة هو صفر بالفعل." 
-        });
-        return;
-    }
-
-    setIsProcessing(`seat-${trip.id}`);
-
-    try {
-      const tripRef = doc(firestore, 'trips', trip.id);
-      const newSeatCount = (trip.availableSeats || 0) + change;
-
-      if (change > 0) {
-          const bookingsQuery = query(
-              collection(firestore, 'bookings'), 
-              where('tripId', '==', trip.id), 
-              where('status', '==', 'Confirmed')
-          );
-          
-          const bookingsSnapshot = await getDocs(bookingsQuery);
-          const bookedSeats = bookingsSnapshot.docs.reduce((sum, doc) => sum + doc.data().seats, 0);
-          const totalCapacity = profile.vehicleCapacity || 99;
-
-          if ((bookedSeats + newSeatCount) > totalCapacity) {
-              toast({ 
-                  variant: "destructive", 
-                  title: "تم الوصول للسعة القصوى", 
-                  description: `السعة الإجمالية لمركبتك هي ${totalCapacity} مقعداً.` 
-              });
-              setIsProcessing(null);
-              return;
-          }
-      }
-
-      await updateDoc(tripRef, { 
-          availableSeats: increment(change), 
-          updatedAt: serverTimestamp() 
-      });
-
-      toast({ 
-          title: "تم تحديث المقاعد", 
-          description: `المقاعد المتاحة الآن: ${newSeatCount}` 
-      });
-
-    } catch (error) {
-      console.error("Seat update error:", error);
-      toast({ variant: "destructive", title: "فشل تعديل المقاعد", description: "يرجى التحقق من الاتصال." });
-    } finally {
-      setIsProcessing(null);
-    }
-  };
+    const changeSeats = async (trip: Trip, change: number) => {
+        if (!firestore || !user || !profile) return;
+        if (change < 0 && (trip.availableSeats || 0) <= 0) {
+            toast({ variant: "destructive", title: "لا يمكن تقليل المقاعد", description: "المقاعد صفر بالفعل." });
+            return;
+        }
+        setIsProcessing(`seat-${trip.id}`);
+        try {
+            const tripRef = doc(firestore, 'trips', trip.id);
+            await updateDoc(tripRef, { availableSeats: increment(change), updatedAt: serverTimestamp() });
+            toast({ title: "تم تحديث المقاعد" });
+        } catch (error) {
+            toast({ variant: "destructive", title: "فشل تعديل المقاعد" });
+        } finally {
+            setIsProcessing(null);
+        }
+    };
 
     const cancelTrip = async (trip: Trip): Promise<'transfer' | 'cancelled' | 'error'> => {
         if (!firestore || !user || !profile) return 'error';
         setIsProcessing(`cancel-${trip.id}`);
-        const bookingsQuery = query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('carrierId', '==', user.uid), where('status', 'in', ['Confirmed', 'Pending-Payment']));
-
+        const bookingsQuery = query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Confirmed', 'Pending-Payment']));
         try {
             const bookingsSnap = await getDocs(bookingsQuery);
             if (!bookingsSnap.empty) {
-                toast({ title: "توجيه آلي: لديك ركاب", description: "لا يمكنك إلغاء الرحلة، سيتم فتح نافذة نقل الركاب." });
                 setIsProcessing(null);
                 return 'transfer';
             } else {
@@ -189,18 +147,13 @@ export function useTripActions() {
                     const tripRef = doc(firestore, 'trips', trip.id);
                     const userRef = doc(firestore, 'users', user.uid);
                     transaction.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
-                    if (profile.currentActiveTripId === trip.id) {
-                        transaction.update(userRef, { currentActiveTripId: null });
-                    }
+                    if (profile.currentActiveTripId === trip.id) transaction.update(userRef, { currentActiveTripId: null });
                 });
                 toast({ title: "تم إلغاء الرحلة الفارغة بنجاح" });
                 setIsProcessing(null);
                 return 'cancelled';
             }
-        } catch (error: any) {
-            if (error.code === 'permission-denied') {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({ operation: 'list', path: `bookings` }));
-            }
+        } catch (error) {
             toast({ variant: "destructive", title: "فشل الإلغاء" });
             setIsProcessing(null);
             return 'error';
@@ -217,21 +170,10 @@ export function useTripActions() {
                 departureDate: data.departureDate.toISOString(),
                 updatedAt: serverTimestamp(),
             });
-            toast({
-                title: "تم تحديث الرحلة",
-                description: "تم حفظ التعديلات على رحلتك بنجاح.",
-            });
+            toast({ title: "تم تحديث الرحلة" });
             return true;
-        } catch (error: any) {
-             if (error.code === 'permission-denied') {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({
-                    operation: 'update',
-                    path: `trips/${trip.id}`,
-                    requestResourceData: data,
-                }));
-            } else {
-                toast({ variant: "destructive", title: "فشل تعديل الرحلة" });
-            }
+        } catch (error) {
+            toast({ variant: "destructive", title: "فشل تعديل الرحلة" });
             return false;
         } finally {
             setIsProcessing(null);

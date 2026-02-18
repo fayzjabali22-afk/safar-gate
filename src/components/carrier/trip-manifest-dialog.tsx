@@ -25,8 +25,9 @@ interface TripManifestDialogProps {
 
 /**
  * @file src/components/carrier/trip-manifest-dialog.tsx
- * @description SOVEREIGN TRIP MANIFEST [STERILIZED CMD-322]
- * High-performance data flattening with atomic sorting and print support.
+ * @description SOVEREIGN TRIP MANIFEST [STERILIZED CMD-CLEAN-323]
+ * Sterilized Logic: Atomic flattening, sorting, and print support.
+ * Enforces SSOT formatting for IDs.
  */
 export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestDialogProps) {
   const firestore = useFirestore();
@@ -123,14 +124,14 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                         <p className="text-sm">لا توجد حجوزات مؤكدة.</p>
                     </div>
                 ) : (
-                    <div className="space-y-3 pb-6 print:space-y-4">
+                    <div className="space-y-3 pb-6 print:space-y-4 font-mono">
                         {allPassengers.map((p, i) => (
                             <div key={`${p.bookingId}-${i}`} className="flex items-center justify-between p-4 border rounded-xl bg-card/50 border-primary/10 print:border-black print:rounded-none">
                                 <div className="flex items-center gap-4">
-                                    <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 font-mono text-[10px] font-black text-primary print:text-black print:border-black">
+                                    <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 font-black text-primary print:text-black print:border-black">
                                         {p.atomicIndex}
                                     </div>
-                                    <div className="flex flex-col">
+                                    <div className="flex flex-col font-sans">
                                         <span className="font-bold text-sm print:text-lg">{p.name}</span>
                                         <div className="flex items-center gap-3 mt-1 font-mono text-[10px] text-muted-foreground print:text-black">
                                             <span className="bg-muted px-1.5 py-0.5 rounded border border-primary/5 print:border-black">
