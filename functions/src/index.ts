@@ -1,8 +1,6 @@
 'use server';
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 
 
@@ -12,10 +10,9 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
-const messaging = admin.messaging(); // [SC-119] Activate Voice Module
 
 // ---------------------------------------------------------------------
-// 1. New Offer Notification (VOICE RESTORED - SC-119)
+// 1. New Offer Notification
 // ---------------------------------------------------------------------
 
  export const onNewOffer = onDocumentCreated(
@@ -60,17 +57,16 @@ const messaging = admin.messaging(); // [SC-119] Activate Voice Module
       // B. Send Push Notification if tokens exist
       if (tokens.length > 0) {
        await admin.messaging().sendEachForMulticast({
-  tokens,
-  notification: {
-    title: 'عرض سعر جديد لرحلتك! 🏷️',
-    body: `الكابتن ${carrierName} قدم عرضاً بقيمة ${offer.price} ${offer.currency}.`,
-  },
-  data: {
-    link: '/history',
-    tripId,
-  },
-});
-
+          tokens,
+          notification: {
+            title: 'عرض سعر جديد لرحلتك! 🏷️',
+            body: `الكابتن ${carrierName} قدم عرضاً بقيمة ${offer.price} ${offer.currency}.`,
+          },
+          data: {
+            link: '/history',
+            tripId,
+          },
+        });
       }
     } catch (error) {
       console.error('Error in onNewOffer:', error);
@@ -81,24 +77,19 @@ const messaging = admin.messaging(); // [SC-119] Activate Voice Module
 
 // [SC-290 UNIFIED-V2] THE SOVEREIGN ATOMIC ENGINE
 // Merges: Trip Stats + Carrier Record + Rating Notifications
-// This version is certified against "Premature Commit" vulnerability.
 // --------------------------------------------------------------------------
 export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event) => {
-    // 1. Validate Event Context & Secure Exit
     const beforeData = event.data?.before.data();
     const afterData = event.data?.after.data();
     if (beforeData?.status === 'COMPLETED' || afterData?.status !== 'COMPLETED') {
-        return null; // Protocol 88: Exit immediately, no resources consumed.
+        return null; // Protocol 88: Exit immediately
     }
 
-    const db = admin.firestore();
     const carrierId = afterData?.carrierId;
     const tripId = event.params.tripId;
-
-    // 2. Start Atomic Batch Operation
     const batch = db.batch();
 
-    // --- PART A: ANALYTICS (The Counters) ---
+    // ANALYTICS
     const globalStatsRef = db.doc('system_stats/global');
     batch.set(globalStatsRef, { totalCompletedTrips: admin.firestore.FieldValue.increment(1) }, { merge: true });
 
@@ -107,7 +98,7 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
         batch.set(carrierRef, { completedTripsCount: admin.firestore.FieldValue.increment(1) }, { merge: true });
     }
 
-    // --- PART B: NOTIFICATIONS (The Voice) ---
+    // NOTIFICATIONS
     try {
         const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', 'in', ['Confirmed', 'Pending-Payment']).get();
 
@@ -146,10 +137,8 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
         console.error(`[SC-290] Notification logic error:`, error);
     }
 
-    // 3. THE SOVEREIGN COMMIT (Final, Unconditional Step)
     try {
         await batch.commit();
-        console.log(`[SC-290] Sovereign Batch committed successfully for Trip ${tripId}`);
     } catch (commitError) {
         console.error(`[SC-290] SOVEREIGN BATCH COMMIT FAILED:`, commitError);
     }
@@ -159,7 +148,7 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
 
 
 // ---------------------------------------------------------------------
-// 3. Chat Notifications (VOICE RESTORED - SC-119)
+// 3. Chat Notifications
 // ---------------------------------------------------------------------
 export const sendChatMessageNotification = onDocumentCreated(
   'chats/{chatId}/messages/{messageId}',
@@ -170,6 +159,7 @@ export const sendChatMessageNotification = onDocumentCreated(
     const message = snap.data();
     const chatId = event.params.chatId;
 
+    // Filter System Messages to prevent notification spam
     if (message.type === 'system') return;
 
     try {
@@ -233,10 +223,6 @@ export const sendChatMessageNotification = onDocumentCreated(
             link: '/chats',
           },
         });
-
-        console.log(
-          `[FCM] Chat notification sent to ${allTokens.length} devices.`
-        );
       }
     } catch (error) {
       console.error('Error in sendChatMessageNotification:', error);
@@ -246,7 +232,7 @@ export const sendChatMessageNotification = onDocumentCreated(
 
 
 // ---------------------------------------------------------------------
-// 4. The Verdict Engine (Weighted Logic - NEW)
+// 4. The Verdict Engine
 // ---------------------------------------------------------------------
 export const onRatingCreated = onDocumentCreated(
   'ratings/{ratingId}',
@@ -263,23 +249,14 @@ export const onRatingCreated = onDocumentCreated(
 
     try {
       const carrierRef = db.collection('users').doc(carrierId);
-
-      // --- 🟢 THE LOGIC INJECTION (Server Side) 🟢 ---
       let calculatedScore = 0;
 
-      // Weight 1: Price Integrity (Max 2.5)
       if (details.priceAdherence === true) calculatedScore += 2.5;
-
-      // Weight 2: Vehicle Match (Max 1.5)
       if (details.vehicleMatch === true) calculatedScore += 1.5;
-
-      // Weight 3: Service Quality (Max 1.0)
       const starScore = (details.serviceStars || 0) / 5;
       calculatedScore += starScore;
 
       const finalRatingValue = parseFloat(calculatedScore.toFixed(2));
-      // ------------------------------------------------
-
       let newTier = 'BRONZE';
 
       await db.runTransaction(async (t) => {
@@ -287,21 +264,16 @@ export const onRatingCreated = onDocumentCreated(
         if (!carrierDoc.exists) return;
 
         const carrierData = carrierDoc.data();
-        const currentStats = carrierData?.ratingStats || {
-          average: 0,
-          count: 0,
-        };
+        const currentStats = carrierData?.ratingStats || { average: 0, count: 0 };
 
         const newCount = currentStats.count + 1;
         const oldTotal = currentStats.average * currentStats.count;
         const newAverage = (oldTotal + finalRatingValue) / newCount;
 
-        // Determine Tier
         if (newAverage >= 4.8 && newCount > 50) newTier = 'PLATINUM';
         else if (newAverage >= 4.5 && newCount > 20) newTier = 'GOLD';
         else if (newAverage >= 4.0 && newCount > 10) newTier = 'SILVER';
 
-        // Update Carrier Profile
         t.update(carrierRef, {
           ratingStats: {
             average: parseFloat(newAverage.toFixed(2)),
@@ -310,22 +282,16 @@ export const onRatingCreated = onDocumentCreated(
           },
         });
 
-        // Update Rating Doc
         t.update(snap.ref, {
           finalCalculatedScore: finalRatingValue,
           processedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
-        // Close the Booking Loop
         if (bookingId) {
           const bookingRef = db.collection('bookings').doc(bookingId);
           t.update(bookingRef, { status: 'Rated' });
         }
       });
-
-      console.log(
-        `Reputation updated for carrier ${carrierId}: Score ${finalRatingValue} (Tier ${newTier})`
-      );
     } catch (error) {
       console.error('Error in onRatingCreated:', error);
     }
@@ -333,7 +299,6 @@ export const onRatingCreated = onDocumentCreated(
 );
 
 
-// [SC-018] Logic Injection: Booking Lifecycle Nervous System
 export const onBookingStatusChange = onDocumentUpdated(
   'bookings/{bookingId}',
   async (event) => {
@@ -345,15 +310,9 @@ export const onBookingStatusChange = onDocumentUpdated(
     const bookingId = event.params.bookingId;
 
     if (!newData || !oldData) return;
-
-    // Trigger only on status change
     if (newData.status === oldData.status) return;
 
-    // 1. New Booking Request -> Notify Carrier
-    if (
-      newData.status === 'Pending-Carrier-Confirmation' &&
-      oldData.status !== 'Pending-Carrier-Confirmation'
-    ) {
+    if (newData.status === 'Pending-Carrier-Confirmation' && oldData.status !== 'Pending-Carrier-Confirmation') {
       const carrierId = newData.carrierId;
       if (carrierId) {
         const carrierSnap = await db.collection('users').doc(carrierId).get();
@@ -376,11 +335,7 @@ export const onBookingStatusChange = onDocumentUpdated(
       }
     }
 
-    // 2. Carrier Accepted -> Notify Traveler to Pay
-    if (
-      newData.status === 'Pending-Payment' &&
-      oldData.status === 'Pending-Carrier-Confirmation'
-    ) {
+    if (newData.status === 'Pending-Payment' && oldData.status === 'Pending-Carrier-Confirmation') {
       const userSnap = await db.collection('users').doc(newData.userId).get();
       const tokens = userSnap.data()?.fcmTokens || [];
 
@@ -403,9 +358,6 @@ export const onBookingStatusChange = onDocumentUpdated(
 );
 
 
-// ---------------------------------------------------------------------
-// 6. Sovereign Admin Creator [SC-179]
-// ---------------------------------------------------------------------
 export const createSovereignAdmin = onCall(async (request) => {
   if (request.auth?.token.role !== 'owner') {
     throw new HttpsError('permission-denied', 'Access Restricted to Supreme Commander.');
@@ -439,25 +391,20 @@ export const createSovereignAdmin = onCall(async (request) => {
 });
 
 
-// (+) [SC-182] THE FINANCIAL BRAIN (Auto-Freeze Logic)
-// This function runs once daily to freeze accounts with expired subscriptions.
 export const runFinancialAudit = onCall(async (request) => {
-    // Security: Manual trigger by Owner or Admin only for now.
     if (request.auth?.token.role !== 'owner' && request.auth?.token.role !== 'admin') {
          throw new HttpsError('permission-denied', 'Financial Audit is Restricted.');
     }
 
-    const db = admin.firestore();
     const now = admin.firestore.Timestamp.now();
     const batch = db.batch();
     let operationCount = 0;
 
     try {
-        // Find users who are NOT financially frozen but their subscription expiry is in the past.
         const expiredUsersSnapshot = await db.collection('users')
             .where('isFinancialFrozen', '==', false)
             .where('subscriptionExpiresAt', '<', now)
-            .limit(400) // Protocol 88: Process in batches to protect resources
+            .limit(400)
             .get();
 
         if (expiredUsersSnapshot.empty) {
@@ -475,15 +422,13 @@ export const runFinancialAudit = onCall(async (request) => {
         });
 
         await batch.commit();
-        console.log(`[Financial Brain] Froze ${operationCount} expired accounts.`);
         return { success: true, count: operationCount };
 
     } catch (error: any) {
-        console.error("Financial Audit Failed:", error);
         throw new HttpsError('internal', error.message);
     }
 });
-// [SC-188] THE TRUST ENGINE (Accept Booking with Overdraft Logic)
+
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') {
          throw new HttpsError('permission-denied', 'Carrier access only.');
@@ -491,7 +436,6 @@ export const acceptBookingSafe = onCall(async (request) => {
 
     const { bookingId } = request.data;
     const carrierId = request.auth.uid;
-    const db = admin.firestore();
     const carrierRef = db.collection('users').doc(carrierId);
     const bookingRef = db.collection('bookings').doc(bookingId);
 
@@ -506,56 +450,41 @@ export const acceptBookingSafe = onCall(async (request) => {
             }
 
             const userData = carrierDoc.data();
-            
-            // 1. فحص الاشتراك (نسخ منطق 90 يوم للسيرفر لضمان SSOT)
             const createdAt = userData?.createdAt?.toDate ? userData.createdAt.toDate() : new Date(userData?.createdAt);
             const daysElapsed = Math.floor((new Date().getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
             const isFreePeriod = daysElapsed < 90;
 
-            // 2. منطق الطوارئ
             if (!isFreePeriod) {
-                // انتهت الفترة المجانية، نفحص رصيد الطوارئ
                 if (userData?.hasUsedEmergencyCredit) {
-                    // استنفذ الفرصة
                     throw new HttpsError('resource-exhausted', 'SUBSCRIPTION_EXPIRED');
                 } else {
-                    // لم يستخدمها بعد -> امنحه السلفة
                     t.update(carrierRef, { hasUsedEmergencyCredit: true });
-                    // يمكن إضافة منطق تسجيل دين مالي هنا لاحقاً
                 }
             }
 
-            // 3. قبول الرحلة
             t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
         });
 
         return { success: true, message: "Booking accepted successfully." };
 
     } catch (error: any) {
-        console.error("Accept Booking Failed:", error);
         throw new HttpsError(error.code || 'internal', error.message); 
     }
 });
 
-// [SC-194] SOVEREIGN EXIT PROTOCOL (Anonymization Engine)
 export const deleteTravelerAccount = onCall(async (request) => {
-    // 1. Security Barrier
     if (!request.auth) {
         throw new HttpsError('unauthenticated', 'Must be logged in to delete account.');
     }
     
     const uid = request.auth.uid;
-    const db = admin.firestore();
     
     try {
-        // 2. Verify Role (Protect Carriers/Admins from accidental suicide)
         const userDoc = await db.collection('users').doc(uid).get();
         if (userDoc.data()?.role !== 'traveler') {
              throw new HttpsError('permission-denied', 'Only travelers can self-destruct via this channel.');
         }
 
-        // 3. The Anonymization Process (Soft Delete in DB)
-        // We wipe PII but keep the doc ID so historical bookings don't break null-checks.
         await db.collection('users').doc(uid).update({
             firstName: 'Deleted User',
             lastName: 'Anonymized',
@@ -567,34 +496,24 @@ export const deleteTravelerAccount = onCall(async (request) => {
             deletedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // 4. The Execution (Hard Delete in Auth)
-        // This prevents the user from ever logging in again.
         await admin.auth().deleteUser(uid);
-
-        return { success: true, message: "Identity neutralized. Archive preserved." };
+        return { success: true, message: "Identity neutralized." };
 
     } catch (error: any) {
-        console.error("Self-Destruct Failed:", error);
         throw new HttpsError('internal', error.message);
     }
 });
 
-// [SC-200, SC-218] THE TREASURY REJECTION ARM (Bridged Void)
 export const rejectTopup = onCall(async (request) => {
-    // 1. Security Check: Admin/Owner Only
     if (request.auth?.token.role !== 'owner' && request.auth?.token.role !== 'admin') {
          throw new HttpsError('permission-denied', 'Financial Authority Restricted.');
     }
 
     const { requestId, reason } = request.data;
-    
-    if (!requestId) {
-        throw new HttpsError('invalid-argument', 'Request ID is required.');
-    }
+    if (!requestId) throw new HttpsError('invalid-argument', 'Request ID is required.');
 
-    const db = admin.firestore();
     const requestRef = db.collection('topup_requests').doc(requestId);
-    let requestData: any; // To hold data outside transaction
+    let requestData: any;
 
     try {
         await db.runTransaction(async (t) => {
@@ -602,11 +521,8 @@ export const rejectTopup = onCall(async (request) => {
             if (!requestDoc.exists) throw new HttpsError('not-found', 'Request not found.');
             
             requestData = requestDoc.data();
-            if (requestData?.status !== 'PENDING') {
-                throw new HttpsError('failed-precondition', 'Request is not pending.');
-            }
+            if (requestData?.status !== 'PENDING') throw new HttpsError('failed-precondition', 'Request is not pending.');
 
-            // 2. Reject and Close
             t.update(requestRef, {
                 status: 'REJECTED',
                 processedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -615,14 +531,13 @@ export const rejectTopup = onCall(async (request) => {
             });
         });
 
-        // --- [SC-218] Notification Injection START ---
         if (requestData?.carrierId) {
             try {
                 const userDoc = await db.collection('users').doc(requestData.carrierId).get();
                 const tokens = userDoc.data()?.fcmTokens;
 
                 if (tokens && Array.isArray(tokens) && tokens.length > 0) {
-                     await admin.messaging().sendMulticast({
+                     await admin.messaging().sendEachForMulticast({
                         tokens,
                         notification: {
                             title: '❌ تم رفض طلب الشحن',
@@ -634,18 +549,15 @@ export const rejectTopup = onCall(async (request) => {
                             url: '/carrier'
                         }
                     });
-                    console.log(`[SC-218] Rejection notification sent to user ${requestData.carrierId}`);
                 }
             } catch (msgError) {
                 console.error('[SC-218] Failed to send rejection notification:', msgError);
             }
         }
-        // --- [SC-218] Notification Injection END ---
 
-        return { success: true, message: "Request rejected and user notified." };
+        return { success: true, message: "Request rejected." };
 
     } catch (error: any) {
-        console.error("Rejection Failed:", error);
         throw new HttpsError(error.code || 'internal', error.message); 
     }
 });

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useUser, useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useDoc } from '@/firebase';
 import { collection, query, orderBy, serverTimestamp, doc, setDoc, increment } from 'firebase/firestore';
-import type { Message, Trip, Booking, UserProfile } from '@/lib/data';
+import type { Message, Trip, Chat } from '@/lib/data';
 import { MessageList } from './message-list';
 import { Loader2, Send, Sparkles, PowerOff, AlertTriangle, X } from 'lucide-react';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -60,7 +60,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     if (!firestore || !chatId) return null;
     return doc(firestore, 'chats', chatId);
   }, [firestore, chatId]);
-  const { data: chatDoc } = useDoc(chatDocRef);
+  const { data: chatDoc } = useDoc<Chat>(chatDocRef);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -75,7 +75,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
   
   useEffect(() => {
     const ensureChatExists = async () => {
-        if (firestore && user && !isGroupChat && bookingId && otherPartyId && !(chatDoc as any)?.id) {
+        if (firestore && user && !isGroupChat && bookingId && otherPartyId && !chatDoc?.id) {
             const chatDocRef = doc(firestore, 'chats', bookingId);
             const chatData = {
                 id: bookingId,
@@ -110,14 +110,17 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
       timestamp: serverTimestamp(),
     });
     
-    // [PROTOCOL 88 & CMD-311] Atomic update of the chat metadata
+    // [PROTOCOL 88 & CMD-314] Atomic update of the chat metadata with broadcast unread counts
     if (chatDocRef) {
         updateDocumentNonBlocking(chatDocRef, {
             lastMessage: messageContent,
             lastMessageSenderId: user.uid,
             lastMessageTimestamp: serverTimestamp(),
-            // Increment unread count for other participants (Simplified for 1-on-1 for now)
-            ...(otherPartyId ? { [`unreadCounts.${otherPartyId}`]: increment(1) } : {})
+            // Broadcast unread increment to all participants except the current sender
+            ...(chatDoc?.participants?.reduce((acc: any, uid: string) => {
+                if (uid !== user.uid) acc[`unreadCounts.${uid}`] = increment(1);
+                return acc;
+            }, {}) || {})
         });
     }
 
@@ -161,7 +164,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     }
   }
   
-  const isChatClosed = (chatDoc as any)?.isClosed;
+  const isChatClosed = chatDoc?.isClosed;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
