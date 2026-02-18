@@ -9,6 +9,11 @@ import { collection, query, where, serverTimestamp, doc, increment, getDocs, wri
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
+/**
+ * @file src/hooks/use-trip-actions.ts
+ * @description SOVEREIGN TRIP ENGINE [STERILIZED CMD-324]
+ * Sterilized Logic: Centralized state transitions, seat guards, and haptic feedback.
+ */
 export function useTripActions() {
     const firestore = useFirestore();
     const router = useRouter();
@@ -36,8 +41,11 @@ export function useTripActions() {
           const userRef = doc(firestore, 'users', user.uid);
           batch.update(tripRef, { status: 'In-Transit', actualDepartureTime: serverTimestamp(), updatedAt: serverTimestamp() });
           batch.update(userRef, { currentActiveTripId: trip.id, updatedAt: serverTimestamp() });
+          
+          // [CMD-323] Auto-Cancel unconfirmed bookings to secure manifest
           const pendingSnap = await getDocs(query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Pending-Carrier-Confirmation', 'Pending-Payment'])));
           pendingSnap.forEach((bDoc) => batch.update(bDoc.ref, { status: 'Cancelled', cancellationReason: 'تلقائي: بدأت الرحلة قبل إتمام الحجز.', updatedAt: serverTimestamp() }));
+          
           await batch.commit();
           toast({ title: "تم بدء الرحلة بنجاح 🚀" });
           router.refresh();
@@ -68,19 +76,32 @@ export function useTripActions() {
 
     const changeSeats = async (trip: Trip, change: number) => {
         if (!firestore || !user || !profile) return;
-        const capacity = trip.vehicleCapacity || profile.vehicleCapacity || 0;
+        
+        const capacity = trip.vehicleCapacity || profile.vehicleCapacity || 4;
         const snapshot = await getCountFromServer(query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Confirmed', 'Completed', 'Rated'])));
         const confirmedCount = snapshot.data().count;
-        const nextAvailable = (trip.availableSeats || 0) + change;
-        if (change < 0 && (trip.availableSeats || 0) <= 0) { triggerHaptic('limit'); return; }
+        
+        const currentAvailable = trip.availableSeats || 0;
+        const nextAvailable = currentAvailable + change;
+
+        // [CMD-324] GHOST SEAT PROTOCOL & GUARDS
+        if (change < 0 && currentAvailable <= 0) { 
+            triggerHaptic('limit'); 
+            return; 
+        }
+        
         if (change > 0 && (nextAvailable + confirmedCount) > capacity) {
             triggerHaptic('limit');
             toast({ variant: "destructive", title: "تجاوزت سعة المركبة", description: `مركبتك تسع لـ ${capacity} ركاب فقط.` });
             return;
         }
+
         setIsProcessing(`seat-${trip.id}`);
         try {
-            await updateDoc(doc(firestore, 'trips', trip.id), { availableSeats: increment(change), updatedAt: serverTimestamp() });
+            await updateDoc(doc(firestore, 'trips', trip.id), { 
+                availableSeats: increment(change), 
+                updatedAt: serverTimestamp() 
+            });
             triggerHaptic('success');
         } catch (error) {
             toast({ variant: "destructive", title: "فشل تحديث السعة" });
@@ -115,7 +136,11 @@ export function useTripActions() {
         if (!firestore) return false;
         setIsProcessing(`edit-${trip.id}`);
         try {
-            await updateDoc(doc(firestore, 'trips', trip.id), { ...data, departureDate: data.departureDate.toISOString(), updatedAt: serverTimestamp() });
+            await updateDoc(doc(firestore, 'trips', trip.id), { 
+                ...data, 
+                departureDate: data.departureDate.toISOString(), 
+                updatedAt: serverTimestamp() 
+            });
             toast({ title: "تم تحديث الرحلة" });
             return true;
         } catch (error) {
