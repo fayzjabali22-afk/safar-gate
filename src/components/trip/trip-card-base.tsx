@@ -34,12 +34,10 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
     fallback: "from-slate-700 to-slate-900"
   };
 
-  // Sovereign Vehicle Recognition
   const VehicleIcon = capacity > 7 || trip.vehicleCategory === 'bus' ? Bus : Car;
 
   return (
     <Card className="overflow-hidden border-0 shadow-md flex flex-col h-full bg-card">
-      {/* Header Banner */}
       <div className={cn("p-4 text-white relative bg-gradient-to-r", 
           trip.status === 'Planned' ? statusColors.Planned :
           trip.status === 'In-Transit' ? statusColors["In-Transit"] :
@@ -80,7 +78,6 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                     <p className="text-xs text-muted-foreground mt-0.5">{formatDate(trip.departureDate, "EEEE, dd MMM")}</p>
                 </div>
 
-                {/* HYBRID SEAT RADAR */}
                 <div className="space-y-2">
                     <div className="flex justify-between items-end">
                         <div className="flex items-center gap-1">

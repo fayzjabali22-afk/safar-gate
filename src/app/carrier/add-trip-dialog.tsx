@@ -72,11 +72,6 @@ const addTripSchema = z.object({
 
 type AddTripFormValues = z.infer<typeof addTripSchema>;
 
-/**
- * @file src/app/carrier/add-trip-dialog.tsx
- * @description TRIP CREATION UNIT [STERILIZED CMD-331]
- * Enforces Physical Capacity Lock based on User Profile SSOT.
- */
 export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -88,7 +83,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
-  // Sovereign Physical Limit: Derived from profile
   const maxCapacity = profile?.vehicleCapacity ? parseInt(profile.vehicleCapacity.toString()) : 4;
 
   const form = useForm<AddTripFormValues>({
@@ -98,11 +92,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
 
   useEffect(() => {
     if (isOpen && profile) {
-      const originKey = profile.jurisdiction?.origin || '';
-      const destKey = profile.jurisdiction?.destination || '';
-      
-      setOriginCountry(originKey);
-      setDestinationCountry(destKey);
+      setOriginCountry(profile.jurisdiction?.origin || '');
+      setDestinationCountry(profile.jurisdiction?.destination || '');
       
       form.reset({
         ...form.getValues(),
@@ -117,7 +108,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
-    // [SOVEREIGN GUARD] - Secondary Security Check
     if (data.availableSeats > maxCapacity) {
         toast({ 
             variant: "destructive", 
@@ -161,7 +151,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
             تأسيس رحلة سيادية
           </DialogTitle>
           <DialogDescription>
-            النظام يعمل بوضع "التحصين الجغرافي والفيزيائي". يتم قفل المسار والحمولة بناءً على أمانتك الموثقة.
+            يتم قفل المسار والحمولة بناءً على أمانتك الموثقة في ملف الناقل.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -230,7 +220,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                             <FormLabel className="flex items-center justify-between">
                                 <span>المقاعد المتاحة</span>
                                 <span className="text-[10px] text-primary font-bold bg-primary/10 px-1.5 rounded">السعة القصوى: {maxCapacity}</span>
-                            </FormLabel>
+                            </Label>
                             <FormControl>
                                 <div className="relative">
                                     <Input 
