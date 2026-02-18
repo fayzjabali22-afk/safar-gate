@@ -11,8 +11,8 @@ import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 /**
  * @file src/hooks/use-trip-actions.ts
- * @description SOVEREIGN TRIP ENGINE [STERILIZED CMD-324]
- * Sterilized Logic: Centralized state transitions, seat guards, and haptic feedback.
+ * @description SOVEREIGN TRIP ENGINE [STERILIZED CMD-326]
+ * Pure logic core for state transitions and seat guards.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -29,22 +29,19 @@ export function useTripActions() {
     };
 
     const startTrip = async (trip: Trip) => {
-        if (!firestore || !user || !profile) return;
-        if (profile?.currentActiveTripId) {
-           toast({ variant: "destructive", title: "عذراً، لديك رحلة نشطة", description: "يجب إنهاء الرحلة الحالية قبل بدء واحدة جديدة." });
-           return;
-        }
+        if (!firestore || !user || !profile || profile.currentActiveTripId) return;
+        
         setIsProcessing(`start-${trip.id}`);
         try {
           const batch = writeBatch(firestore);
           const tripRef = doc(firestore, 'trips', trip.id);
           const userRef = doc(firestore, 'users', user.uid);
+          
           batch.update(tripRef, { status: 'In-Transit', actualDepartureTime: serverTimestamp(), updatedAt: serverTimestamp() });
           batch.update(userRef, { currentActiveTripId: trip.id, updatedAt: serverTimestamp() });
           
-          // [CMD-323] Auto-Cancel unconfirmed bookings to secure manifest
           const pendingSnap = await getDocs(query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Pending-Carrier-Confirmation', 'Pending-Payment'])));
-          pendingSnap.forEach((bDoc) => batch.update(bDoc.ref, { status: 'Cancelled', cancellationReason: 'تلقائي: بدأت الرحلة قبل إتمام الحجز.', updatedAt: serverTimestamp() }));
+          pendingSnap.forEach((bDoc) => batch.update(bDoc.ref, { status: 'Cancelled', cancellationReason: 'Auto-cancelled: Trip started.', updatedAt: serverTimestamp() }));
           
           await batch.commit();
           toast({ title: "تم بدء الرحلة بنجاح 🚀" });
@@ -80,19 +77,16 @@ export function useTripActions() {
         const capacity = trip.vehicleCapacity || profile.vehicleCapacity || 4;
         const snapshot = await getCountFromServer(query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Confirmed', 'Completed', 'Rated'])));
         const confirmedCount = snapshot.data().count;
-        
-        const currentAvailable = trip.availableSeats || 0;
-        const nextAvailable = currentAvailable + change;
+        const nextAvailable = (trip.availableSeats || 0) + change;
 
-        // [CMD-324] GHOST SEAT PROTOCOL & GUARDS
-        if (change < 0 && currentAvailable <= 0) { 
+        if (change < 0 && (trip.availableSeats || 0) <= 0) { 
             triggerHaptic('limit'); 
             return; 
         }
         
         if (change > 0 && (nextAvailable + confirmedCount) > capacity) {
             triggerHaptic('limit');
-            toast({ variant: "destructive", title: "تجاوزت سعة المركبة", description: `مركبتك تسع لـ ${capacity} ركاب فقط.` });
+            toast({ variant: "destructive", title: "تجاوزت سعة المركبة" });
             return;
         }
 
@@ -116,12 +110,14 @@ export function useTripActions() {
         try {
             const bookingsSnap = await getDocs(query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Confirmed', 'Pending-Payment'])));
             if (!bookingsSnap.empty) { setIsProcessing(null); return 'transfer'; }
+            
             await runTransaction(firestore, async (transaction) => {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const userRef = doc(firestore, 'users', user.uid);
                 transaction.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
                 if (profile.currentActiveTripId === trip.id) transaction.update(userRef, { currentActiveTripId: null });
             });
+            
             toast({ title: "تم إلغاء الرحلة بنجاح" });
             setIsProcessing(null);
             return 'cancelled';

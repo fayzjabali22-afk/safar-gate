@@ -22,8 +22,8 @@ interface MyTripsListProps {
 
 /**
  * @file src/components/carrier/my-trips-list.tsx
- * @description CARRIER OPERATIONAL LIST [STERILIZED CMD-324]
- * Implements Ghost Seat Controls with centralized engine calls.
+ * @description CARRIER OPERATIONAL LIST [STERILIZED CMD-326]
+ * Visual layout for trip management using Seat Radar SSOT.
  */
 export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
   const [tripToCancel, setTripToCancel] = useState<Trip | null>(null);
@@ -41,13 +41,12 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
     setTripToCancel(null);
   };
 
-  if (isLoading) return <div className="text-center py-10 text-muted-foreground">جاري تحميل رحلاتك...</div>;
+  if (isLoading) return <div className="text-center py-10 opacity-50">جاري التحميل...</div>;
   
   if (!trips?.length) return (
       <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-2xl bg-card col-span-full opacity-60">
         <Route className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
         <p className="font-bold">لا توجد رحلات مجدولة حالياً.</p>
-        <p className="text-xs mt-1">أسس رحلة جديدة لبدء العمل.</p>
       </div>
   );
 
@@ -57,9 +56,9 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
         {trips.map((trip) => {
             const isThisTripProcessing = isProcessing?.endsWith(trip.id);
             const isTripInTransit = trip.status === 'In-Transit';
-            const available = trip.availableSeats || 0;
             const capacity = trip.vehicleCapacity || userProfile?.vehicleCapacity || 4;
             const systemBooked = trip.bookingIds?.length || 0;
+            const available = trip.availableSeats || 0;
             
             return (
               <TripCardBase 
@@ -77,36 +76,22 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                     </div>
                 }
               >
-                {/* [CMD-324] GHOST SEAT CONTROL UNIT */}
                 <div className="space-y-2">
                     <div className="flex items-center justify-between bg-muted/30 p-3 rounded-xl border border-dashed border-primary/10">
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-70">المقاعد المتاحة للبيع</span>
+                            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-70">المقاعد المتاحة</span>
                             <span className="text-[9px] text-primary/60 font-medium flex items-center gap-1">
-                                <Info className="h-2.5 w-2.5" />
-                                استخدم (-) لحجب ركاب الهاتف
+                                <Info className="h-2.5 w-2.5" /> استعمل (-) لركاب الهاتف
                             </span>
                         </div>
                         <div className="flex items-center gap-4">
-                            <Button 
-                                size="icon" 
-                                variant="outline" 
-                                className="h-9 w-9 rounded-full text-red-600 border-red-100 bg-background shadow-sm active:scale-90 transition-transform" 
-                                disabled={available <= 0 || isThisTripProcessing || isTripInTransit} 
-                                onClick={() => changeSeats(trip, -1)}
-                            >
+                            <Button size="icon" variant="outline" className="h-9 w-9 rounded-full" disabled={available <= 0 || isThisTripProcessing || isTripInTransit} onClick={() => changeSeats(trip, -1)}>
                                 <Minus className="h-4 w-4" />
                             </Button>
                             <span className={cn("text-2xl font-mono font-black", available <= 0 ? "text-red-600" : "text-primary")}>
                                 {available}
                             </span>
-                            <Button 
-                                size="icon" 
-                                variant="outline" 
-                                className="h-9 w-9 rounded-full text-emerald-600 border-emerald-100 bg-background shadow-sm active:scale-90 transition-transform" 
-                                disabled={(available + systemBooked) >= capacity || isThisTripProcessing || isTripInTransit} 
-                                onClick={() => changeSeats(trip, 1)}
-                            >
+                            <Button size="icon" variant="outline" className="h-9 w-9 rounded-full" disabled={(available + systemBooked) >= capacity || isThisTripProcessing || isTripInTransit} onClick={() => changeSeats(trip, 1)}>
                                 <Plus className="h-4 w-4" />
                             </Button>
                         </div>
@@ -116,16 +101,15 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                 {isTripInTransit ? (
                     <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-white gap-2 mt-2 shadow-lg" onClick={() => completeTrip(trip)} disabled={isThisTripProcessing}>
                         {isThisTripProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle2 className="h-4 w-4" />}
-                        <span className="font-bold">إنهاء الرحلة وتوثيق السجل</span>
+                        <span className="font-bold">إنهاء الرحلة</span>
                     </Button>
                 ) : (
                     <div className="flex gap-2 mt-2">
                         <Button variant="outline" size="sm" className="gap-2 flex-1 h-10 rounded-xl" onClick={() => setManifestTripId(trip.id)} disabled={isThisTripProcessing}>
-                            <Users className="h-4 w-4" />
-                            <span className="font-bold">كشف الركاب</span>
+                            <Users className="h-4 w-4" /> <span className="font-bold">كشف الركاب</span>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => onEdit(trip)} className="h-10 w-10 text-blue-600 hover:bg-blue-50" disabled={isThisTripProcessing}><Edit className="h-4 w-4" /></Button>
-                        <Button variant="ghost" size="icon" onClick={() => setTripToCancel(trip)} className="h-10 w-10 text-destructive hover:bg-red-50" disabled={isThisTripProcessing}><Trash2 className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => onEdit(trip)} className="text-blue-600" disabled={isThisTripProcessing}><Edit className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => setTripToCancel(trip)} className="text-destructive" disabled={isThisTripProcessing}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                 )}
               </TripCardBase>
@@ -133,18 +117,15 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
         })}
       </div>
 
-      {/* Confirmation Dialogs */}
       <AlertDialog open={!!tripToCancel} onOpenChange={(open) => !open && setTripToCancel(null)}>
-        <AlertDialogContent className="rounded-2xl">
+        <AlertDialogContent>
             <AlertDialogHeader>
-                <AlertDialogTitle>تأكيد إلغاء الرحلة</AlertDialogTitle>
-                <AlertDialogDescription>
-                    هل أنت متأكد من رغبتك في إلغاء هذه الرحلة؟ سيتم إعلام المسافرين فوراً إذا وجدوا. هذا الإجراء نهائي.
-                </AlertDialogDescription>
+                <AlertDialogTitle>إلغاء الرحلة</AlertDialogTitle>
+                <AlertDialogDescription>هل أنت متأكد؟ هذا الإجراء نهائي وسيتم إعلام الركاب.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel className="rounded-xl">تراجع</AlertDialogCancel>
-                <AlertDialogAction onClick={handleConfirmCancel} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl">تأكيد الإلغاء</AlertDialogAction>
+                <AlertDialogCancel>تراجع</AlertDialogCancel>
+                <AlertDialogAction onClick={handleConfirmCancel} className="bg-destructive text-white">تأكيد الإلغاء</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

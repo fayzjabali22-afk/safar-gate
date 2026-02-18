@@ -8,9 +8,8 @@ import type { Booking, Trip, TransferRequest } from '@/lib/data';
 
 /**
  * @file src/hooks/use-carrier-inbox.ts
- * @description CARRIER INBOX ENGINE [STERILIZED CMD-325]
- * Implements Atomic Transfer of Trust. 
- * Ensures the original carrier is released from the active trip lock upon successful hand-off.
+ * @description CARRIER INBOX ENGINE [STERILIZED CMD-326]
+ * Unified Logic for Transfers, Bookings, and Requests.
  */
 export function useCarrierInbox() {
   const { user } = useUser();
@@ -18,40 +17,18 @@ export function useCarrierInbox() {
   const functions = useFunctions();
   const { toast } = useToast();
 
-  const bookingReqQuery = useMemo(() => {
+  const queryConstraints = useMemo(() => {
     if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, 'bookings'),
-      where('carrierId', '==', user.uid),
-      where('status', '==', 'Pending-Carrier-Confirmation'),
-      orderBy('createdAt', 'desc')
-    );
+    return {
+      bookings: query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), orderBy('createdAt', 'desc')),
+      direct: query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'), orderBy('createdAt', 'desc')),
+      transfers: query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'), orderBy('createdAt', 'desc'))
+    };
   }, [user, firestore]);
 
-  const directReqQuery = useMemo(() => {
-    if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, 'trips'),
-      where('targetCarrierId', '==', user.uid),
-      where('requestType', '==', 'Direct'),
-      where('status', '==', 'Awaiting-Offers'),
-      orderBy('createdAt', 'desc')
-    );
-  }, [user, firestore]);
-
-  const transferReqQuery = useMemo(() => {
-    if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, 'transferRequests'),
-      where('toCarrierId', '==', user.uid),
-      where('status', '==', 'pending'),
-      orderBy('createdAt', 'desc')
-    );
-  }, [user, firestore]);
-
-  const { data: bookings, isLoading: loadBookings } = useCollection<Booking>(bookingReqQuery);
-  const { data: directTrips, isLoading: loadDirect } = useCollection<Trip>(directReqQuery);
-  const { data: transfers, isLoading: loadTransfers } = useCollection<TransferRequest>(transferReqQuery);
+  const { data: bookings, isLoading: loadBookings } = useCollection<Booking>(queryConstraints?.bookings);
+  const { data: directTrips, isLoading: loadDirect } = useCollection<Trip>(queryConstraints?.direct);
+  const { data: transfers, isLoading: loadTransfers } = useCollection<TransferRequest>(queryConstraints?.transfers);
 
   const loading = loadBookings || loadDirect || loadTransfers;
 
@@ -59,33 +36,21 @@ export function useCarrierInbox() {
       if (!firestore || !functions) return false;
       
       if (action === 'reject') {
-          const bookingRef = doc(firestore, 'bookings', bookingId);
           try {
-              await updateDoc(bookingRef, { status: 'Cancelled', cancelledBy: 'carrier', cancellationReason: 'Rejected by carrier', updatedAt: serverTimestamp() });
+              await updateDoc(doc(firestore, 'bookings', bookingId), { status: 'Cancelled', cancelledBy: 'carrier', cancellationReason: 'Rejected', updatedAt: serverTimestamp() });
               toast({ title: 'تم رفض الحجز ❌' });
               return true;
-          } catch (error) {
-              toast({ variant: 'destructive', title: 'فشل العملية' });
-              return false;
-          }
+          } catch { return false; }
       }
       
       if (action === 'accept') {
           const acceptFn = httpsCallable(functions, 'acceptBookingSafe');
           try {
-            await acceptFn({ bookingId: bookingId });
-            toast({ title: 'تم قبول الرحلة بنجاح ✅', className: 'bg-green-50 text-green-800' });
+            await acceptFn({ bookingId });
+            toast({ title: 'تم قبول الرحلة بنجاح ✅' });
             return true;
           } catch (error: any) {
-            if (error.message.includes('SUBSCRIPTION_EXPIRED')) {
-               toast({ 
-                   variant: 'destructive', 
-                   title: 'عفواً كابتن 🛑', 
-                   description: 'انتهت باقتك واستنفذت رصيد الطوارئ. يرجى التجديد للمتابعة.' 
-               });
-            } else {
-               toast({ variant: 'destructive', title: 'خطأ', description: 'حدث خطأ أثناء المعالجة.' });
-            }
+            toast({ variant: 'destructive', title: 'خطأ', description: error.message.includes('SUBSCRIPTION_EXPIRED') ? 'انتهت الباقة. يرجى التجديد.' : 'حدث خطأ.' });
             return false;
           }
       }
@@ -95,56 +60,23 @@ export function useCarrierInbox() {
   const handleAcceptTransfer = async (request: TransferRequest) => {
       if (!firestore || !user) return;
       try {
-          const bookingsQuery = query(
-              collection(firestore, 'bookings'), 
-              where('tripId', '==', request.originalTripId),
-              where('status', 'in', ['Confirmed', 'Pending-Payment'])
-          );
-          const bookingsSnap = await getDocs(bookingsQuery);
+          const bookingsSnap = await getDocs(query(collection(firestore, 'bookings'), where('tripId', '==', request.originalTripId), where('status', 'in', ['Confirmed', 'Pending-Payment'])));
           const batch = writeBatch(firestore);
 
-          // [CMD-325] SOVEREIGN RELEASE: Free the original carrier from their lock
-          const fromCarrierRef = doc(firestore, 'users', request.fromCarrierId);
-          batch.update(fromCarrierRef, { currentActiveTripId: null, updatedAt: serverTimestamp() });
-
-          // Atomic Trip Update
-          const tripRef = doc(firestore, 'trips', request.originalTripId);
-          batch.update(tripRef, { 
-               carrierId: user.uid, 
-               transferStatus: 'Transferred',
-               originalCarrierId: request.fromCarrierId,
-               updatedAt: serverTimestamp()
-           });
-
-          // Request Finalization
-          const reqRef = doc(firestore, 'transferRequests', request.id);
-          batch.update(reqRef, { status: 'accepted', updatedAt: serverTimestamp() });
-
-          // Communications Transfer (Open Court Protocol)
-          const chatRef = doc(firestore, 'chats', request.originalTripId);
-          batch.update(chatRef, { participants: arrayUnion(user.uid) });
+          batch.update(doc(firestore, 'users', request.fromCarrierId), { currentActiveTripId: null, updatedAt: serverTimestamp() });
+          batch.update(doc(firestore, 'trips', request.originalTripId), { carrierId: user.uid, transferStatus: 'Transferred', originalCarrierId: request.fromCarrierId, updatedAt: serverTimestamp() });
+          batch.update(doc(firestore, 'transferRequests', request.id), { status: 'accepted', updatedAt: serverTimestamp() });
+          batch.update(doc(firestore, 'chats', request.originalTripId), { participants: arrayUnion(user.uid) });
           
           const sysMsgRef = doc(collection(firestore, 'chats', request.originalTripId, 'messages'));
-          batch.set(sysMsgRef, {
-              content: `⚠️ إشعار سيادي: انتقلت مسؤولية الرحلة والركاب للكابتن الجديد. الأمانة مصونة والحقوق المالية محفوظة.`,
-              type: 'system',
-              senderId: 'system',
-              timestamp: serverTimestamp()
-          });
+          batch.set(sysMsgRef, { content: `⚠️ إشعار: انتقلت مسؤولية الرحلة للكابتن الجديد.`, type: 'system', senderId: 'system', timestamp: serverTimestamp() });
 
-          // Atomic Booking Migration
-          bookingsSnap.docs.forEach((bookingDoc) => {
-              batch.update(bookingDoc.ref, { 
-                  carrierId: user.uid,
-                  updatedAt: serverTimestamp()
-              });
-          });
+          bookingsSnap.docs.forEach((b) => batch.update(b.ref, { carrierId: user.uid, updatedAt: serverTimestamp() }));
 
           await batch.commit();
-          toast({ title: "تم النقل بنجاح 🔄", description: "استلمت الرحلة والركاب والحقوق المالية رسمياً." });
+          toast({ title: "تم النقل بنجاح 🔄" });
       } catch (error) {
-          console.error(error);
-          toast({ variant: "destructive", title: "فشل النقل الذري", description: "لم يتم تغيير أي بيانات (تراجع آمن)." });
+          toast({ variant: "destructive", title: "فشل النقل" });
       }
   };
   
