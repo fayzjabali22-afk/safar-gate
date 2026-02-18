@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { useCollection, useFirestore, useUser } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { Loader2, User, Users, ShieldCheck, Globe, Fingerprint, Clock, SortAsc } from 'lucide-react';
+import { Loader2, User, Users, ShieldCheck, Globe, Fingerprint, Clock, SortAsc, Printer, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Booking } from '@/lib/data';
@@ -25,8 +25,8 @@ interface TripManifestDialogProps {
 
 /**
  * @file src/components/carrier/trip-manifest-dialog.tsx
- * @description SOVEREIGN TRIP MANIFEST [CMD-319]
- * Optimized manifest view with dual-sorting (Time/Alpha) and sterilized logic.
+ * @description SOVEREIGN TRIP MANIFEST [CMD-320]
+ * Optimized manifest view with dual-sorting and Legal Print Engine.
  * Moved to Red Zone - 2026-02-17
  */
 export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestDialogProps) {
@@ -47,11 +47,16 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
 
   const { data: bookings, isLoading } = useCollection<Booking>(bookingsQuery);
 
+  const handlePrint = () => {
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
+  };
+
   // [PROTOCOL 16] Sterilized Data Flattening & Sorting Logic
   const allPassengers = useMemo(() => {
     if (!bookings) return [];
     
-    // Flattening bookings into individual passenger entities
     const flattened = bookings.flatMap(b => 
         (b.passengersDetails || []).map(p => ({ 
             ...p, 
@@ -60,7 +65,6 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
         }))
     );
 
-    // Optimized Sorting
     if (sortMode === 'alpha') {
         return [...flattened].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
     }
@@ -70,8 +74,20 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] flex flex-col border-primary/20 p-0 overflow-hidden bg-background">
-        <DialogHeader className="p-6 bg-muted/30 border-b border-primary/5">
+      <DialogContent className="max-w-md max-h-[85vh] flex flex-col border-primary/20 p-0 overflow-hidden bg-background print:max-h-none print:h-auto print:max-w-none print:border-none print:shadow-none">
+        
+        {/* SOVEREIGN LEGAL HEADER - PRINT ONLY */}
+        <div className="hidden print:flex flex-col items-center justify-center p-8 border-b-2 border-black mb-6 text-black">
+            <h1 className="text-3xl font-black mb-2 uppercase">بوابة سفر - كشف الركاب الرسمي</h1>
+            <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm w-full mt-4">
+                <p><strong>معرّف الرحلة:</strong> {tripId?.toUpperCase()}</p>
+                <p><strong>تاريخ الاستخراج:</strong> {new Date().toLocaleString('ar-JO')}</p>
+                <p><strong>عدد الركاب:</strong> {allPassengers.length}</p>
+                <p><strong>الناقل:</strong> {user?.displayName || 'كابتن سفريات'}</p>
+            </div>
+        </div>
+
+        <DialogHeader className="p-6 bg-muted/30 border-b border-primary/5 print:hidden">
           <div className="flex justify-between items-start">
             <div className="space-y-1">
                 <DialogTitle className='flex items-center gap-2 text-primary font-black text-xl'>
@@ -84,6 +100,15 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
             </div>
             
             <div className="flex bg-background/50 border rounded-lg p-1 gap-1">
+                <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="h-7 px-2 text-[10px] gap-1 hover:bg-primary hover:text-secondary transition-colors"
+                    onClick={handlePrint}
+                >
+                    <Printer className="h-3 w-3" /> طباعة
+                </Button>
+                <div className="w-px h-4 bg-border self-center mx-1" />
                 <Button 
                     variant={sortMode === 'time' ? 'secondary' : 'ghost'} 
                     size="sm" 
@@ -104,8 +129,8 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
           </div>
         </DialogHeader>
 
-        <div className='flex-1 min-h-0 bg-background'>
-            <ScrollArea className="h-full px-6 py-4">
+        <div className='flex-1 min-h-0 bg-background print:overflow-visible'>
+            <ScrollArea className="h-full px-6 py-4 print:h-auto print:overflow-visible">
                 {isLoading ? (
                 <div className="flex flex-col items-center justify-center p-12 gap-4">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -117,26 +142,26 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                     <p className="text-sm font-medium">لا توجد حجوزات مؤكدة لهذه الرحلة.</p>
                 </div>
                 ) : (
-                <div className="space-y-3 pb-6">
+                <div className="space-y-3 pb-6 print:space-y-4">
                     {allPassengers.map((passenger, index) => (
-                    <div key={`${passenger.bookingId}-${index}`} className="flex items-center justify-between p-4 border rounded-xl bg-card/50 border-primary/10 hover:bg-secondary/20 transition-all group">
+                    <div key={`${passenger.bookingId}-${index}`} className="flex items-center justify-between p-4 border rounded-xl bg-card/50 border-primary/10 hover:bg-secondary/20 transition-all group print:border-black print:bg-white print:text-black print:rounded-none">
                         <div className="flex items-center gap-4">
-                            <div className="bg-primary/5 p-2 rounded-full group-hover:bg-primary/10 transition-colors">
+                            <div className="bg-primary/5 p-2 rounded-full group-hover:bg-primary/10 transition-colors print:hidden">
                                 <User className="h-5 w-5 text-primary/70" />
                             </div>
                             <div className="flex flex-col">
-                                <span className="font-bold text-sm text-foreground tracking-tight">{passenger.name}</span>
+                                <span className="font-bold text-sm text-foreground tracking-tight print:text-black print:text-lg">{passenger.name}</span>
                                 <div className="flex items-center gap-3 mt-1.5">
-                                    <span className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                                    <span className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded print:bg-transparent print:text-black print:border print:border-black">
                                         <Globe className="h-3 w-3" /> {passenger.nationality}
                                     </span>
-                                    <span className="flex items-center gap-1 text-[10px] font-mono text-primary/60">
+                                    <span className="flex items-center gap-1 text-[10px] font-mono text-primary/60 print:text-black">
                                         <Fingerprint className="h-3 w-3" /> {passenger.documentNumber}
                                     </span>
                                 </div>
                             </div>
                         </div>
-                        <Badge variant={passenger.type === 'adult' ? 'default' : 'outline'} className="text-[9px] font-bold px-2 h-5 tracking-tighter">
+                        <Badge variant={passenger.type === 'adult' ? 'default' : 'outline'} className="text-[9px] font-bold px-2 h-5 tracking-tighter print:text-black print:border-black">
                             {passenger.type === 'adult' ? 'بالغ' : passenger.type === 'minor' ? 'قاصر' : 'رضيع'}
                         </Badge>
                     </div>
@@ -146,10 +171,15 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
             </ScrollArea>
         </div>
         
-        <div className="p-4 bg-muted/20 border-t border-primary/5 text-center">
+        <div className="p-4 bg-muted/20 border-t border-primary/5 text-center print:hidden">
             <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-mono">
                 {sortMode === 'time' ? 'Sorted by Booking Sequence' : 'Sorted Alphabetically'}
             </p>
+        </div>
+
+        {/* PRINT FOOTER - LEGAL DISCLAIMER */}
+        <div className="hidden print:block text-[8px] text-center mt-12 pt-4 border-t border-gray-300 text-gray-500">
+            تم استخراج هذه الوثيقة آلياً عبر نظام سفريات - المرجع التقني السيادي للربط بين الناقل والمسافر. أي تلاعب في هذه البيانات يعرض صاحبها للمساءلة القانونية.
         </div>
       </DialogContent>
     </Dialog>

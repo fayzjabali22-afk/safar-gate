@@ -93,3 +93,66 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* [CMD-320] SOVEREIGN PRINT ENGINE STYLES */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+    overflow: visible !important;
+  }
+
+  /* Hide all non-printing essential UI */
+  header, 
+  nav, 
+  footer, 
+  .no-print, 
+  button:not(.print-visible),
+  [role="presentation"],
+  .fixed.inset-0.bg-black\/80 {
+    display: none !important;
+  }
+
+  /* Force Dialog Content to expand and occupy the full printed page */
+  [role="dialog"] {
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: white !important;
+    overflow: visible !important;
+  }
+
+  /* Ensure the manifest scroll area is fully expanded */
+  .overflow-hidden,
+  .overflow-y-auto {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  .ScrollAreaViewport {
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /* Layout Adjustments for Paper */
+  .p-6, .p-4 {
+    padding: 0 !important;
+  }
+
+  /* Fix for text colors on white background */
+  .text-foreground, .text-primary, .text-muted-foreground {
+    color: black !important;
+  }
+
+  /* Page margins */
+  @page {
+    margin: 1cm;
+    size: auto;
+  }
+}
