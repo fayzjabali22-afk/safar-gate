@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -42,14 +43,13 @@ import {
   PlaneTakeoff, 
   PlaneLanding, 
   Settings, 
-  ListChecks, 
   MapPin, 
   Wallet, 
   Info, 
   Link as LinkIcon, 
-  Calendar as CalendarIcon 
+  Calendar as CalendarIcon,
+  ShieldCheck
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
 import {
@@ -63,6 +63,12 @@ import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { ToastAction } from '@/components/ui/toast';
 
+/**
+ * @file src/app/carrier/add-trip-dialog.tsx
+ * @description TRIP ESTABLISHMENT UNIT [STERILIZED CMD-327]
+ * Enforces "Destination Lock": Only allows routes defined in carrier's jurisdiction.
+ * Prevents "Semantic Noise" by using atomic city keys from constants.ts.
+ */
 
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
@@ -116,26 +122,30 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     }
   });
 
+  // [CMD-327] JURISDICTION LOCK INJECTION
   useEffect(() => {
     if (isOpen && profile) {
       const defaultValues: Partial<AddTripFormValues> = {};
       
-      if (profile.jurisdiction?.origin) setOriginCountry(profile.jurisdiction.origin);
-      if (profile.jurisdiction?.destination) setDestinationCountry(profile.jurisdiction.destination);
+      // Enforce the "Sovereign Path": Lock countries based on professional data
+      if (profile.jurisdiction?.origin) {
+          setOriginCountry(profile.jurisdiction.origin);
+      }
+      if (profile.jurisdiction?.destination) {
+          setDestinationCountry(profile.jurisdiction.destination);
+      }
       
       defaultValues.availableSeats = profile.vehicleCapacity || 4;
+      defaultValues.currency = profile.operatingCountry === 'Saudi Arabia' ? 'SAR' : 'JOD';
+      defaultValues.estimatedDurationHours = profile.usualDurationHours || undefined;
       
       let autoConditions = "";
-      if (profile.bagsPerSeat !== undefined) {
-          autoConditions += `- عدد الحقائب المسموح: ${profile.bagsPerSeat}\n`;
-      }
+      if (profile.bagsPerSeat !== undefined) autoConditions += `- عدد الحقائب المسموح: ${profile.bagsPerSeat}\n`;
       if (profile.numberOfStops !== undefined) {
-          if (profile.numberOfStops === 0) autoConditions += "- الرحلة مباشرة بدون توقف.\n";
-          else autoConditions += `- عدد التوقفات: ${profile.numberOfStops}\n`;
+          autoConditions += profile.numberOfStops === 0 ? "- الرحلة مباشرة بدون توقف.\n" : `- عدد التوقفات: ${profile.numberOfStops}\n`;
       }
-      if (profile.paymentInformation) {
-          autoConditions += `${profile.paymentInformation}\n`;
-      }
+      if (profile.paymentInformation) autoConditions += `${profile.paymentInformation}\n`;
+      
       defaultValues.conditions = autoConditions;
 
       form.reset({
@@ -145,7 +155,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     }
   }, [isOpen, profile, form]);
 
-  const conditionsValue = form.watch('conditions');
   const priceValue = form.watch('price');
   const depositPercentageValue = form.watch('depositPercentage');
 
@@ -156,24 +165,19 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   }, [priceValue, depositPercentageValue]);
 
   const onSubmit = async (data: AddTripFormValues) => {
-    if (!firestore || !user || !profile) {
-      toast({ variant: 'destructive', title: 'خطأ', description: 'يجب أن تكون مسجلاً لإنشاء رحلة.' });
-      return;
-    }
+    if (!firestore || !user || !profile) return;
     
     if (data.depositPercentage > 0 && (!profile.paymentInformation || profile.paymentInformation.trim().length < 5)) {
         toast({
             variant: "destructive",
             title: "بيانات الدفع ناقصة",
-            description: "لطلب عربون، يجب عليك أولاً تحديد تفاصيل استلام الدفع (بنك/محفظة) في صفحة 'الشروط الدائمة'.",
+            description: "لطلب عربون، يرجى تحديث بيانات استلام الدفع في صفحة 'الشروط الدائمة'.",
         });
         return;
     }
 
     setIsSubmitting(true);
     try {
-      const tripsCollection = collection(firestore, 'trips');
-      
       const combinedDepartureDateTime = combineDateAndTime(data.departureDate, data.departureTime);
 
       const tripData = {
@@ -186,37 +190,28 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         vehicleImageUrls: profile.vehicleImageUrls || [],
         vehiclePlateNumber: profile?.plateNumber || '',
         vehicleCapacity: profile?.vehicleCapacity || 0,
-        vehicleCategory: profile.vehicleCapacity && profile.vehicleCapacity > 7 ? 'bus' : 'small',
+        vehicleCategory: (profile?.vehicleCapacity || 0) > 7 ? 'bus' : 'small',
         status: 'Planned' as const,
         bagsPerSeat: profile.bagsPerSeat,
         numberOfStops: profile.numberOfStops,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
-      delete (tripData as any).departureTime;
 
-      await addDocumentNonBlocking(tripsCollection, tripData);
+      await addDocumentNonBlocking(collection(firestore, 'trips'), tripData);
 
       toast({ 
         title: '✅ تم نشر رحلتك بنجاح!', 
-        description: 'هل تريد البحث عن طلبات ركاب تناسب مسارك الآن؟',
+        description: 'يمكنك الآن متابعة الحجوزات أو البحث عن ركاب عودة.',
         action: (
-          <ToastAction 
-            altText="ابحث عن ركاب" 
-            onClick={() => router.push('/carrier/opportunities')}
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            🔍 ابحث عن ركاب
-          </ToastAction>
+          <ToastAction altText="السوق" onClick={() => router.push('/carrier/opportunities')}>🔍 رادار العودة</ToastAction>
         ),
-        duration: 6000,
       });
 
       onOpenChange(false);
       form.reset();
     } catch (error) {
-      console.error('Failed to add trip:', error);
-      toast({ variant: 'destructive', title: 'فشل إضافة الرحلة', description: 'حدث خطأ ما. يرجى المحاولة مرة أخرى.' });
+      toast({ variant: 'destructive', title: 'فشل النشر' });
     } finally {
       setIsSubmitting(false);
     }
@@ -226,25 +221,23 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>تأسيس رحلة مجدولة جديدة</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-6 w-6 text-primary" />
+              تأسيس رحلة موثقة
+          </DialogTitle>
           <DialogDescription>
-            أدخل تفاصيل رحلتك لجعلها متاحة للحجز من قبل المسافرين.
+            النظام مفعل بوضع "قفل المسار" بناءً على اختصاصك الموثق.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             
-            <div className='p-2 bg-blue-950/50 border border-blue-800 rounded-lg text-blue-300 text-xs flex items-center gap-2'>
-              <Info className='h-4 w-4'/>
-              <span>يتم تعبئة بعض الحقول تلقائياً من "الشروط الدائمة" الخاصة بك.</span>
-            </div>
-            
-            <Card className="bg-muted/30 border-accent/20">
+            <Card className="bg-muted/30 border-primary/10">
               <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className='space-y-2'>
                       <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
-                        <Select onValueChange={setOriginCountry} value={originCountry}>
-                          <SelectTrigger className="bg-background"><SelectValue placeholder="اختر دولة الانطلاق" /></SelectTrigger>
+                        <Select onValueChange={setOriginCountry} value={originCountry} disabled={!!profile?.jurisdiction?.origin}>
+                          <SelectTrigger className="bg-background"><SelectValue placeholder="بلد الانطلاق" /></SelectTrigger>
                           <SelectContent>
                             {Object.entries(CITIES).map(([key, {name}]) => (
                               <SelectItem key={key} value={key}>{name}</SelectItem>
@@ -255,7 +248,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                           <FormItem>
                               <FormControl>
                                   <Select onValueChange={field.onChange} value={field.value} disabled={!originCountry}>
-                                      <SelectTrigger className="bg-background"><SelectValue placeholder="اختر مدينة الانطلاق" /></SelectTrigger>
+                                      <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الانطلاق" /></SelectTrigger>
                                       <SelectContent>
                                       {originCountry && CITIES[originCountry as keyof typeof CITIES]?.cities.map(cityKey => (
                                           <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey)}</SelectItem>
@@ -269,10 +262,10 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                   </div>
                    <div className='space-y-2'>
                       <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
-                      <Select onValueChange={setDestinationCountry} value={destinationCountry}>
-                          <SelectTrigger className="bg-background"><SelectValue placeholder="اختر دولة الوصول" /></SelectTrigger>
+                      <Select onValueChange={setDestinationCountry} value={destinationCountry} disabled={!!profile?.jurisdiction?.destination}>
+                          <SelectTrigger className="bg-background"><SelectValue placeholder="بلد الوصول" /></SelectTrigger>
                           <SelectContent>
-                          {Object.entries(CITIES).filter(([key]) => key !== originCountry).map(([key, {name}]) => (
+                          {Object.entries(CITIES).map(([key, {name}]) => (
                               <SelectItem key={key} value={key}>{name}</SelectItem>
                           ))}
                           </SelectContent>
@@ -281,7 +274,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                           <FormItem>
                               <FormControl>
                                   <Select onValueChange={field.onChange} value={field.value} disabled={!destinationCountry}>
-                                      <SelectTrigger className="bg-background"><SelectValue placeholder="اختر مدينة الوصول" /></SelectTrigger>
+                                      <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الوصول" /></SelectTrigger>
                                       <SelectContent>
                                       {destinationCountry && CITIES[destinationCountry as keyof typeof CITIES]?.cities.map(cityKey => (
                                           <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey)}</SelectItem>
@@ -297,12 +290,9 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
             </Card>
 
             <Accordion type="single" collapsible className="w-full" defaultValue='details'>
-              <AccordionItem value="details" className="border rounded-lg bg-muted/30">
+              <AccordionItem value="details" className="border rounded-xl bg-muted/30">
                 <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
-                    <div className='flex items-center gap-2'>
-                        <Settings className='h-4 w-4'/>
-                        التفاصيل التشغيلية
-                    </div>
+                    <div className='flex items-center gap-2'><Settings className='h-4 w-4'/>التفاصيل التشغيلية</div>
                 </AccordionTrigger>
                 <AccordionContent className="p-4 pt-0 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -316,10 +306,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                                         className="bg-card block w-full pl-10 text-left" 
                                         {...field}
                                         value={field.value ? format(field.value, "yyyy-MM-dd") : ''}
-                                        onChange={(e) => {
-                                            const dateVal = e.target.value ? new Date(e.target.value) : undefined;
-                                            field.onChange(dateVal);
-                                        }}
+                                        onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : undefined)}
                                         min={new Date().toISOString().split('T')[0]}
                                     />
                                     <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -328,37 +315,24 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                             <FormMessage />
                         </FormItem>
                     )}/>
-                     
                      <FormField control={form.control} name="departureTime" render={({ field }) => (
                         <FormItem className="flex flex-col">
                             <FormLabel>وقت المغادرة</FormLabel>
-                            <FormControl>
-                                <Input type="time" className="bg-card" {...field} value={field.value ?? ''} />
-                            </FormControl>
+                            <FormControl><Input type="time" className="bg-card" {...field} value={field.value ?? ''} /></FormControl>
                             <FormMessage />
                         </FormItem>
                      )}/>
                   </div>
-                  
                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                     <FormField control={form.control} name="meetingPoint" render={({ field }) => (<FormItem><FormLabel className='flex items-center gap-1'><MapPin className="h-4 w-4"/>نقطة التجمع</FormLabel><FormControl><Input className="bg-card" placeholder="مثال: العبدلي - بجانب جت" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                     <FormField control={form.control} name="meetingPointLink" render={({ field }) => (<FormItem><FormLabel className='flex items-center gap-1'><LinkIcon className="h-4 w-4"/>رابط الموقع (اختياري)</FormLabel><FormControl><Input className="bg-card" dir="ltr" placeholder="https://maps.app.goo.gl/..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                     <FormField control={form.control} name="meetingPoint" render={({ field }) => (<FormItem><FormLabel className='flex items-center gap-1'><MapPin className="h-4 w-4"/>نقطة التجمع</FormLabel><FormControl><Input className="bg-card" placeholder="مثال: العبدلي" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                     <FormField control={form.control} name="meetingPointLink" render={({ field }) => (<FormItem><FormLabel className='flex items-center gap-1'><LinkIcon className="h-4 w-4"/>رابط الخريطة</FormLabel><FormControl><Input className="bg-card" dir="ltr" placeholder="Google Maps Link" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                    </div>
-                  
                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <FormField control={form.control} name="availableSeats" render={({ field }) => (
-                          <FormItem>
-                              <FormLabel>عدد المقاعد المتاحة</FormLabel>
-                              <FormControl><Input className="bg-card" type="number" placeholder="e.g., 4" {...field} value={field.value ?? ''} /></FormControl>
-                              <FormMessage />
-                          </FormItem>
+                          <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                         )}/>
                         <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel className="flex items-center gap-1"><Clock className="h-4 w-4 text-primary"/>مدة الرحلة التقريبية (ساعة)</FormLabel>
-                                <FormControl><Input className="bg-card" type="number" placeholder="e.g., 8" {...field} value={field.value ?? ''} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
+                            <FormItem><FormLabel className="flex items-center gap-1"><Clock className="h-4 w-4 text-primary"/>المدة المتوقعة (ساعة)</FormLabel><FormControl><Input className="bg-card" type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                         )}/>
                    </div>
                 </AccordionContent>
@@ -366,96 +340,39 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
             </Accordion>
             
             <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="financials" className="border rounded-lg bg-muted/30">
-                 <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
-                    <div className='flex items-center gap-2'>
-                        <Wallet className='h-4 w-4'/>
-                        التفاصيل المالية
-                    </div>
-                </AccordionTrigger>
+              <AccordionItem value="financials" className="border rounded-xl bg-muted/30">
+                 <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline"><div className='flex items-center gap-2'><Wallet className='h-4 w-4'/>التفاصيل المالية</div></AccordionTrigger>
                  <AccordionContent className="p-4 pt-0 space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <FormField control={form.control} name="price" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>سعر المقعد</FormLabel>
-                                <FormControl><Input className="bg-card" type="number" placeholder="e.g., 50" {...field} value={field.value ?? ''} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
+                        <FormField control={form.control} name="price" render={({ field }) => (<FormItem><FormLabel>سعر المقعد</FormLabel><FormControl><Input className="bg-card" type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)}/>
+                        <FormField control={form.control} name="currency" render={({ field }) => (
+                            <FormItem><FormLabel>العملة</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="JOD">JOD</SelectItem><SelectItem value="SAR">SAR</SelectItem><SelectItem value="USD">USD</SelectItem></SelectContent></Select><FormMessage /></FormItem>
                         )}/>
-                        <FormField
-                          control={form.control}
-                          name="currency"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>العملة</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="اختر العملة" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="JOD">دينار أردني (JOD)</SelectItem>
-                                  <SelectItem value="SAR">ريال سعودي (SAR)</SelectItem>
-                                  <SelectItem value="USD">دولار أمريكي (USD)</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
                         <FormField control={form.control} name="depositPercentage" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>نسبة العربون</FormLabel>
-                                <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={String(field.value)}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="اختر نسبة" /></SelectTrigger></FormControl>
-                                    <SelectContent>{[0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100].map(p => <SelectItem key={p} value={String(p)}>{p}%</SelectItem>)}</SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
+                            <FormItem><FormLabel>العربون (%)</FormLabel><Select onValueChange={(v) => field.onChange(parseInt(v))} defaultValue={String(field.value)}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{[0, 5, 10, 15, 20, 25, 50].map(p => <SelectItem key={p} value={String(p)}>{p}%</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
                         )}/>
                     </div>
-                    <div className="p-2 bg-background/50 border rounded-md text-center text-sm font-bold text-primary">
-                        قيمة العربون للمقعد الواحد: {depositAmount} {form.watch('currency')}
-                    </div>
+                    <div className="p-2 bg-primary/5 border rounded-md text-center text-xs font-bold text-primary">العربون لكل مقعد: {depositAmount} {form.watch('currency')}</div>
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
             
-             <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="conditions" className="border rounded-lg bg-muted/30">
-                 <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
-                    <div className='flex items-center gap-2'>
-                        <ListChecks className='h-4 w-4'/>
-                        الشروط والأحكام (اختياري)
-                    </div>
-                </AccordionTrigger>
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="conditions" className="border rounded-xl bg-muted/30">
+                 <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline"><div className='flex items-center gap-2'><Info className='h-4 w-4'/>الشروط الإضافية</div></AccordionTrigger>
                  <AccordionContent className="p-4 pt-0">
                      <FormField control={form.control} name="conditions" render={({ field }) => (
-                        <FormItem>
-                            <FormControl>
-                                <Textarea
-                                    placeholder="مثال: ممنوع التدخين، حقيبة واحدة فقط لكل راكب..."
-                                    className="resize-none bg-card"
-                                    {...field}
-                                    maxLength={200}
-                                    value={field.value ?? ''}
-                                />
-                            </FormControl>
-                            <div className="text-xs text-muted-foreground text-left pt-1">
-                                {conditionsValue?.length || 0}/200
-                            </div>
-                            <FormMessage />
-                        </FormItem>
+                        <FormItem><FormControl><Textarea placeholder="شروط خاصة بهذه الرحلة..." className="resize-none bg-card" {...field} maxLength={200} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                      )}/>
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
             
             <DialogFooter className="gap-2 sm:gap-0 pt-4">
-              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري الحفظ...</> : <><Send className="ml-2 h-4 w-4" /> نشر الرحلة</>}
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>إلغاء</Button>
+              <Button type="submit" disabled={isSubmitting} className="min-w-[140px]">
+                {isSubmitting ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Send className="ml-2 h-4 w-4" />}
+                نشر الرحلة
               </Button>
             </DialogFooter>
           </form>
