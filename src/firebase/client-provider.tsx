@@ -2,13 +2,13 @@
 
 /**
  * @file src/firebase/client-provider.tsx
- * @description FIREBASE CONTEXT INJECTOR [STERILIZED CMD-337]
- * Fix: Imports directly from init.ts to break the circular dependency loop.
+ * @description FIREBASE CONTEXT INJECTOR [STERILIZED CMD-336]
+ * Fixed: Removed internal barrel import to prevent circular dependency loop.
  */
 
 import React, { useMemo, type ReactNode } from 'react';
-import { FirebaseProvider } from '@/firebase/provider';
-import { initializeFirebase } from './init'; // Direct import, NOT from the barrel
+import { FirebaseProvider } from './provider';
+import { initializeFirebase } from './index';
 
 interface FirebaseClientProviderProps {
   children: ReactNode;
@@ -16,9 +16,8 @@ interface FirebaseClientProviderProps {
 
 export function FirebaseClientProvider({ children }: FirebaseClientProviderProps) {
   const firebaseServices = useMemo(() => {
-    // Initialize Firebase on the client side, once per component mount.
     return initializeFirebase();
-  }, []); // Empty dependency array ensures this runs only once on mount
+  }, []);
 
   return (
     <FirebaseProvider

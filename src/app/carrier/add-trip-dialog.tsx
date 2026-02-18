@@ -74,8 +74,8 @@ type AddTripFormValues = z.infer<typeof addTripSchema>;
 
 /**
  * @file src/app/carrier/add-trip-dialog.tsx
- * @description TRIP CREATION UNIT [STERILIZED CMD-337]
- * Final Sterilization: Fixed JSX tag consistency and enforced capacity guards.
+ * @description TRIP CREATION UNIT [STERILIZED CMD-336]
+ * Fixed: Closing tag mismatch for FormLabel (Surgical Fix Only).
  */
 export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
@@ -88,28 +88,21 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
+  // Sovereign Physical Limit: Derived from profile
   const maxCapacity = profile?.vehicleCapacity ? parseInt(profile.vehicleCapacity.toString()) : 4;
 
   const form = useForm<AddTripFormValues>({
     resolver: zodResolver(addTripSchema),
-    defaultValues: { 
-      origin: '', 
-      destination: '', 
-      departureTime: '', 
-      meetingPoint: '', 
-      price: undefined, 
-      currency: 'JOD', 
-      availableSeats: maxCapacity, 
-      depositPercentage: 10, 
-      estimatedDurationHours: undefined, 
-      conditions: '' 
-    }
+    defaultValues: { origin: '', destination: '', departureTime: '', meetingPoint: '', price: undefined, currency: 'JOD', availableSeats: maxCapacity, depositPercentage: 10, estimatedDurationHours: undefined, conditions: '' }
   });
 
   useEffect(() => {
     if (isOpen && profile) {
-      setOriginCountry(profile.jurisdiction?.origin || '');
-      setDestinationCountry(profile.jurisdiction?.destination || '');
+      const originKey = profile.jurisdiction?.origin || '';
+      const destKey = profile.jurisdiction?.destination || '';
+      
+      setOriginCountry(originKey);
+      setDestinationCountry(destKey);
       
       form.reset({
         ...form.getValues(),
@@ -167,7 +160,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
             تأسيس رحلة سيادية
           </DialogTitle>
           <DialogDescription>
-            يتم قفل المسار والحمولة بناءً على أمانتك الموثقة في ملف الناقل.
+            النظام يعمل بوضع "التحصين الجغرافي والفيزيائي". يتم قفل المسار والحمولة بناءً على أمانتك الموثقة.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -241,15 +234,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                     )}/>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="meetingPoint" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>نقطة التجمع</FormLabel>
-                        <FormControl>
-                          <Input placeholder="مثال: مجمع العبدلي" {...field} value={field.value ?? ''} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+                    <FormField control={form.control} name="meetingPoint" render={({ field }) => (<FormItem><FormLabel>نقطة التجمع</FormLabel><FormControl><Input placeholder="مثال: مجمع العبدلي" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     
                     <FormField control={form.control} name="availableSeats" render={({ field }) => (
                         <FormItem>
@@ -281,24 +266,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                     )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="price" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>السعر للمقعد الواحد ({form.watch('currency')})</FormLabel>
-                        <FormControl>
-                          <Input type="number" {...field} value={field.value ?? ''} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>مدة الرحلة المتوقعة (ساعات)</FormLabel>
-                        <FormControl>
-                          <Input type="number" {...field} value={field.value ?? ''} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+                    <FormField control={form.control} name="price" render={({ field }) => (<FormItem><FormLabel>السعر للمقعد الواحد ({form.watch('currency')})</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (<FormItem><FormLabel>مدة الرحلة المتوقعة (ساعات)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   </div>
                 </AccordionContent>
               </AccordionItem>
