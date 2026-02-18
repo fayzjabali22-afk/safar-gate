@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * @file src/components/trip/trip-card-base.tsx
+ * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-337]
+ * Final Sterilization: No Tooltip dependencies. Visual vehicle recognition active.
+ */
+
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Users, Bus, Car } from 'lucide-react';
@@ -15,12 +21,6 @@ interface TripCardBaseProps {
   vehicleAction?: React.ReactNode; 
 }
 
-/**
- * @file src/components/trip/trip-card-base.tsx
- * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-334]
- * Final Sterilization: Pure functional rendering without missing dependencies.
- * Status: LOCKED & STERILE.
- */
 export function TripCardBase({ trip, children, headerAction, vehicleAction }: TripCardBaseProps) {
   const capacity = trip.vehicleCapacity || 4;
   const available = trip.availableSeats || 0;
@@ -64,7 +64,6 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
         </div>
       </div>
 
-      {/* Main Content Area */}
       <div className="p-5 flex-1 relative">
         <div className="flex gap-4 h-full">
             {/* Timeline Visual Indicator */}
@@ -75,14 +74,14 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
             </div>
 
             <div className="flex-1 space-y-4">
-                {/* Departure Time */}
+                {/* Departure Info */}
                 <div>
                     <p className="text-[10px] text-muted-foreground uppercase tracking-widest opacity-70">Departure</p>
                     <p className="font-semibold text-lg font-mono">{formatDate(trip.departureDate, "hh:mm a")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{formatDate(trip.departureDate, "EEEE, dd MMM")}</p>
                 </div>
 
-                {/* Seat Radar (Sterilized - No Tooltip) */}
+                {/* Seat Radar (Sterilized Display) */}
                 <div className="space-y-2">
                     <div className="flex justify-between items-end">
                         <div className="flex items-center gap-1">
@@ -101,7 +100,7 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                     </div>
                 </div>
 
-                {/* Vehicle Specs Section */}
+                {/* Vehicle Specifications */}
                 <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border border-dashed border-muted-foreground/10">
                     <div className="flex items-center gap-3">
                         {vehicleAction || <VehicleIcon className="h-4 w-4 opacity-40"/>}
@@ -119,7 +118,6 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
         </div>
       </div>
 
-      {/* Footer Actions Injection Point */}
       {children && (
           <div className="p-4 bg-muted/10 border-t flex flex-col gap-3">
               {children}

@@ -72,6 +72,11 @@ const addTripSchema = z.object({
 
 type AddTripFormValues = z.infer<typeof addTripSchema>;
 
+/**
+ * @file src/app/carrier/add-trip-dialog.tsx
+ * @description TRIP CREATION UNIT [STERILIZED CMD-337]
+ * Final Sterilization: Fixed JSX tag consistency and enforced capacity guards.
+ */
 export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -87,7 +92,18 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
 
   const form = useForm<AddTripFormValues>({
     resolver: zodResolver(addTripSchema),
-    defaultValues: { origin: '', destination: '', departureTime: '', meetingPoint: '', price: undefined, currency: 'JOD', availableSeats: maxCapacity, depositPercentage: 10, estimatedDurationHours: undefined, conditions: '' }
+    defaultValues: { 
+      origin: '', 
+      destination: '', 
+      departureTime: '', 
+      meetingPoint: '', 
+      price: undefined, 
+      currency: 'JOD', 
+      availableSeats: maxCapacity, 
+      depositPercentage: 10, 
+      estimatedDurationHours: undefined, 
+      conditions: '' 
+    }
   });
 
   useEffect(() => {
@@ -206,21 +222,41 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                 <AccordionContent className="p-4 pt-0 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField control={form.control} name="departureDate" render={({ field }) => (
-                        <FormItem className="flex flex-col"><FormLabel>تاريخ المغادرة</FormLabel><FormControl><Input type="date" {...field} value={field.value ? format(field.value, "yyyy-MM-dd") : ''} onChange={e => field.onChange(e.target.value ? new Date(e.target.value) : undefined)} min={new Date().toISOString().split('T')[0]} /></FormControl><FormMessage /></FormItem>
+                        <FormItem className="flex flex-col">
+                          <FormLabel>تاريخ المغادرة</FormLabel>
+                          <FormControl>
+                            <Input type="date" {...field} value={field.value ? format(field.value, "yyyy-MM-dd") : ''} onChange={e => field.onChange(e.target.value ? new Date(e.target.value) : undefined)} min={new Date().toISOString().split('T')[0]} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
                     )}/>
                     <FormField control={form.control} name="departureTime" render={({ field }) => (
-                        <FormItem className="flex flex-col"><FormLabel>وقت المغادرة</FormLabel><FormControl><Input type="time" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                        <FormItem className="flex flex-col">
+                          <FormLabel>وقت المغادرة</FormLabel>
+                          <FormControl>
+                            <Input type="time" {...field} value={field.value ?? ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
                     )}/>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="meetingPoint" render={({ field }) => (<FormItem><FormLabel>نقطة التجمع</FormLabel><FormControl><Input placeholder="مثال: مجمع العبدلي" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="meetingPoint" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>نقطة التجمع</FormLabel>
+                        <FormControl>
+                          <Input placeholder="مثال: مجمع العبدلي" {...field} value={field.value ?? ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
                     
                     <FormField control={form.control} name="availableSeats" render={({ field }) => (
                         <FormItem>
                             <FormLabel className="flex items-center justify-between">
                                 <span>المقاعد المتاحة</span>
                                 <span className="text-[10px] text-primary font-bold bg-primary/10 px-1.5 rounded">السعة القصوى: {maxCapacity}</span>
-                            </Label>
+                            </FormLabel>
                             <FormControl>
                                 <div className="relative">
                                     <Input 
@@ -245,8 +281,24 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                     )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="price" render={({ field }) => (<FormItem><FormLabel>السعر للمقعد الواحد ({form.watch('currency')})</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (<FormItem><FormLabel>مدة الرحلة المتوقعة (ساعات)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="price" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>السعر للمقعد الواحد ({form.watch('currency')})</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} value={field.value ?? ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>مدة الرحلة المتوقعة (ساعات)</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} value={field.value ?? ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
                   </div>
                 </AccordionContent>
               </AccordionItem>

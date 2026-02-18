@@ -1,8 +1,14 @@
 'use client';
 
+/**
+ * @file src/firebase/client-provider.tsx
+ * @description FIREBASE CONTEXT INJECTOR [STERILIZED CMD-337]
+ * Fix: Imports directly from init.ts to break the circular dependency loop.
+ */
+
 import React, { useMemo, type ReactNode } from 'react';
 import { FirebaseProvider } from '@/firebase/provider';
-import { initializeFirebase } from '@/firebase';
+import { initializeFirebase } from './init'; // Direct import, NOT from the barrel
 
 interface FirebaseClientProviderProps {
   children: ReactNode;
