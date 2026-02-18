@@ -19,7 +19,7 @@ import { FileText, ShieldCheck, UserCog, Activity, ArrowLeft } from 'lucide-reac
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDate } from '@/lib/formatters';
+import { formatDate, formatAdminId } from '@/lib/formatters';
 import { useAdmin } from '@/hooks/use-admin';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
@@ -27,12 +27,12 @@ import { Badge } from '@/components/ui/badge';
 // Define the structure of an admin log entry
 interface AdminLog {
     id: string;
-    action: 'FREEZE' | 'UNFREEZE';
+    action: 'FREEZE' | 'UNFREEZE' | 'PRICING_UPDATE';
     freezeType: 'financial' | 'security';
     reason: string;
     targetUserId: string;
     adminId: string;
-    timestamp: any; // Firestore Timestamp
+    timestamp: any; 
     snapshot?: {
       userEmail?: string;
     }
@@ -62,6 +62,9 @@ export default function AuditLogsPage() {
   };
 
   const getActionBadge = (log: AdminLog) => {
+    if (log.action === 'PRICING_UPDATE') {
+        return <Badge className="bg-blue-100 text-blue-800 border-blue-200">تحديث مالي</Badge>;
+    }
     const isFreeze = log.action === 'FREEZE';
     const variant = isFreeze ? 'destructive' : 'default';
     const text = isFreeze ? `تجميد ${log.freezeType === 'financial' ? 'مالي' : 'أمني'}` : `فك ${log.freezeType === 'financial' ? 'مالي' : 'أمني'}`;
@@ -100,13 +103,17 @@ export default function AuditLogsPage() {
             <TableCell>{getActionBadge(log)}</TableCell>
             <TableCell>
                 <div className="flex flex-col">
-                    <span className="font-semibold">{log.snapshot?.userEmail || 'User'}</span>
-                    <span className="font-mono text-xs text-muted-foreground">{log.targetUserId}</span>
+                    <span className="font-semibold text-xs">{log.snapshot?.userEmail || 'System Target'}</span>
+                    <span className="font-mono text-[9px] text-muted-foreground">{log.targetUserId}</span>
                 </div>
             </TableCell>
             <TableCell className="text-xs text-muted-foreground">{log.reason}</TableCell>
-            <TableCell className="font-mono text-xs">{log.adminId}</TableCell>
-            <TableCell className="font-semibold text-xs">{safeFormatTimestamp(log.timestamp)}</TableCell>
+            <TableCell>
+                <Badge variant="outline" className="font-mono text-[10px] bg-background">
+                    {formatAdminId(log.adminId)}
+                </Badge>
+            </TableCell>
+            <TableCell className="font-semibold text-[10px]">{safeFormatTimestamp(log.timestamp)}</TableCell>
         </TableRow>
     ));
   }
@@ -127,9 +134,9 @@ export default function AuditLogsPage() {
           <TableHeader className="bg-muted/30">
             <TableRow>
               <TableHead>الإجراء</TableHead>
-              <TableHead>المستخدم المستهدف</TableHead>
+              <TableHead>المستهدف</TableHead>
               <TableHead>السبب</TableHead>
-              <TableHead>المنفذ (Admin ID)</TableHead>
+              <TableHead>المنفذ</TableHead>
               <TableHead>التوقيت</TableHead>
             </TableRow>
           </TableHeader>

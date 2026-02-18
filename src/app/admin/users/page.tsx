@@ -10,14 +10,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Car, Loader2, User, ShieldCheck, DollarSign } from 'lucide-react';
+import { Car, Loader2, User, ShieldCheck, DollarSign, Crown } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAdminUsers } from '@/hooks/use-admin-users';
-import { useRouter } from 'next/navigation'; // [SC-208] Router lives here now
+import { useRouter } from 'next/navigation';
+import { formatCarrierId, formatTravelerId, formatAdminId } from '@/lib/formatters';
 
 export default function AdminUsersPage() {
-  const router = useRouter(); // [SC-208] Initialize Router
-  // [SC-208] Updated destructuring to get the new specialized function
+  const router = useRouter();
   const {
     users,
     loading,
@@ -30,23 +30,39 @@ export default function AdminUsersPage() {
     setFilterStatus
   } = useAdminUsers();
 
-  // [SC-208] The Bridge between UI and Logic
   const handleActionBridge = (action: 'view' | 'finance_freeze' | 'security_freeze', id: string) => {
     if (action === 'view') {
-        // UI Responsibility: Navigation
         router.push(`/admin/users/${id}`);
     } else {
-        // Logic Responsibility: Data Mutation
         toggleUserFreeze(action, id);
     }
   };
 
-  const getRoleBadge = (role?: string) => {
+  const getRoleBadge = (user: UserProfile) => {
+    const role = user.role;
     switch (role) {
-      case 'owner': return <Badge variant="destructive">مالك</Badge>;
-      case 'admin': return <Badge variant="destructive" className="bg-red-700">مدير</Badge>;
-      case 'carrier': return <Badge variant="secondary" className="bg-blue-100 text-blue-800">ناقل</Badge>;
-      case 'traveler': return <Badge variant="outline">مسافر</Badge>;
+      case 'owner': return (
+        <Badge variant="destructive" className="bg-slate-900 border-primary text-primary gap-1">
+            <Crown className="h-3 w-3" />
+            {formatAdminId(user.id)}
+        </Badge>
+      );
+      case 'admin': return (
+        <Badge variant="destructive" className="bg-red-700 gap-1">
+            <ShieldCheck className="h-3 w-3" />
+            {formatAdminId(user.id)}
+        </Badge>
+      );
+      case 'carrier': return (
+        <Badge variant="secondary" className="bg-blue-100 text-blue-800 font-mono">
+            {formatCarrierId(user.id)}
+        </Badge>
+      );
+      case 'traveler': return (
+        <Badge variant="outline" className="font-mono">
+            {formatTravelerId(user.id)}
+        </Badge>
+      );
       default: return <Badge variant="outline">غير محدد</Badge>;
     }
   };
@@ -68,7 +84,6 @@ export default function AdminUsersPage() {
             <AddAdminDialog />
         </div>
 
-        {/* Layered Filter Bar */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-muted/30 p-4 rounded-xl border">
             <Select onValueChange={setFilterCountry} defaultValue="all">
                 <SelectTrigger className="bg-white"><SelectValue placeholder="الدولة" /></SelectTrigger>
@@ -110,7 +125,7 @@ export default function AdminUsersPage() {
             <TableHeader className="bg-gray-50/50">
               <TableRow>
                 <TableHead className="w-[280px] py-4 text-right">المستخدم</TableHead>
-                <TableHead className="text-right">التصنيف</TableHead>
+                <TableHead className="text-right">التصنيف الذري</TableHead>
                 <TableHead className="text-right">الحالة المالية</TableHead>
                 <TableHead className="text-right">النطاق</TableHead>
                 <TableHead className="text-center">الإجراءات</TableHead>
@@ -133,13 +148,13 @@ export default function AdminUsersPage() {
                         </Avatar>
                         <div>
                           <div className="font-semibold text-gray-900">{user.firstName} {user.lastName}</div>
-                          <div className="text-xs text-gray-500 font-mono">{user.phoneNumber || user.email}</div>
+                          <div className="text-[10px] text-gray-500 font-mono tracking-tighter">{user.email}</div>
                         </div>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1 items-start">
-                      {getRoleBadge(user.role)}
+                      {getRoleBadge(user)}
                       {user.vehicleClass && (
                         <Badge variant="outline" className="text-[10px] font-mono flex items-center gap-1 border-gray-300">
                           <Car className="h-3 w-3 text-gray-500"/>

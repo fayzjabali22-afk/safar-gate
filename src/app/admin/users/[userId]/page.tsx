@@ -8,11 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, ShieldAlert, Calendar, User, Activity, FileText } from 'lucide-react';
+import { ArrowRight, ShieldAlert, Calendar, User, Activity, FileText, Fingerprint } from 'lucide-react';
 import { UserRowActions } from '@/components/admin/users/user-row-actions';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/data';
+import { formatCarrierId, formatTravelerId, formatAdminId } from '@/lib/formatters';
 
 export default function UserDetailPage() {
   const { userId } = useParams();
@@ -37,6 +38,12 @@ export default function UserDetailPage() {
 
   const userData = userSnapshot?.data() as UserProfile;
 
+  const getAtomicId = (user: UserProfile) => {
+      if (user.role === 'owner' || user.role === 'admin') return formatAdminId(user.id);
+      if (user.role === 'carrier') return formatCarrierId(user.id);
+      return formatTravelerId(user.id);
+  };
+
   if (loadingUser) return <div className="p-8"><Skeleton className="h-64 w-full" /></div>;
   if (!userData) return <div className="p-8 text-center text-red-500">مستخدم غير موجود</div>;
 
@@ -54,7 +61,10 @@ export default function UserDetailPage() {
           <Card className="border-t-4 border-t-blue-600 shadow-md">
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
-                <span>الهوية</span>
+                <span className="flex items-center gap-2">
+                    <Fingerprint className="h-5 w-5 text-primary" />
+                    {getAtomicId(userData)}
+                </span>
                 <Badge variant="outline">{userData.role}</Badge>
               </CardTitle>
             </CardHeader>
@@ -64,7 +74,7 @@ export default function UserDetailPage() {
                   {userData.photoURL ? <img src={userData.photoURL} alt="Avatar" className="w-full h-full rounded-full object-cover" /> : "👤"}
                 </div>
                 <h3 className="text-xl font-bold">{userData.firstName} {userData.lastName}</h3>
-                <p className="text-slate-500 font-mono text-sm">{userId}</p>
+                <p className="text-slate-500 font-mono text-[10px] opacity-50">{userId}</p>
               </div>
               
               <div className="space-y-2 border-t pt-4">
@@ -156,8 +166,8 @@ export default function UserDetailPage() {
                                         <p className="text-sm font-medium mt-2 text-slate-800">
                                             {log.reason}
                                         </p>
-                                        <p className="text-xs text-slate-400 mt-1">
-                                            Admin ID: {log.adminId}
+                                        <p className="text-[10px] text-slate-400 mt-1 font-mono">
+                                            Admin: {formatAdminId(log.adminId)}
                                         </p>
                                     </div>
                                 </div>
