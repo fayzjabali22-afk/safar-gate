@@ -2,7 +2,7 @@
 
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Users, Bus } from 'lucide-react';
+import { Users, Bus, Car } from 'lucide-react';
 import { getCityName } from '@/lib/constants';
 import { Trip } from '@/lib/data';
 import { cn } from '@/lib/utils';
@@ -18,8 +18,8 @@ interface TripCardBaseProps {
 
 /**
  * @file src/components/trip/trip-card-base.tsx
- * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-326]
- * Visual Seat Radar SSOT: Confirmed (Blue) | Ghost (Grey) | Free (White/Green).
+ * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-331]
+ * Enhanced Visual Identity: Vehicle Type Recognition (Bus vs Car).
  */
 export function TripCardBase({ trip, children, headerAction, vehicleAction }: TripCardBaseProps) {
   const capacity = trip.vehicleCapacity || 4;
@@ -33,6 +33,9 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
     "In-Transit": "from-green-600 to-green-800",
     fallback: "from-slate-700 to-slate-900"
   };
+
+  // Sovereign Vehicle Recognition
+  const VehicleIcon = capacity > 7 || trip.vehicleCategory === 'bus' ? Bus : Car;
 
   return (
     <Card className="overflow-hidden border-0 shadow-md flex flex-col h-full bg-card">
@@ -110,10 +113,10 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
 
                 <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border border-dashed border-muted-foreground/10">
                     <div className="flex items-center gap-3">
-                        {vehicleAction || <Bus className="h-4 w-4 opacity-40"/>}
+                        {vehicleAction || <VehicleIcon className="h-4 w-4 opacity-40"/>}
                         <div>
                             <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">Vehicle</p>
-                            <p className="text-xs font-medium">{trip.vehicleCategory === 'bus' ? 'حافلة' : 'سيارة صغيرة'}</p>
+                            <p className="text-xs font-medium">{capacity > 7 ? 'حافلة' : 'سيارة صغيرة'}</p>
                         </div>
                     </div>
                     <div className="text-right">

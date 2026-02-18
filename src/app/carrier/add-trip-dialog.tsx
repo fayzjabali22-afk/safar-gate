@@ -41,7 +41,8 @@ import {
   PlaneTakeoff, 
   PlaneLanding, 
   ShieldCheck,
-  Lock
+  Lock,
+  Info
 } from 'lucide-react';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
@@ -73,8 +74,8 @@ type AddTripFormValues = z.infer<typeof addTripSchema>;
 
 /**
  * @file src/app/carrier/add-trip-dialog.tsx
- * @description TRIP CREATION UNIT [STERILIZED CMD-328]
- * Enforces Absolute Jurisdiction Lock (Origin & Destination Sovereignty).
+ * @description TRIP CREATION UNIT [STERILIZED CMD-331]
+ * Enforces Physical Capacity Lock based on User Profile SSOT.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
@@ -87,9 +88,12 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
+  // Sovereign Physical Limit: Derived from profile
+  const maxCapacity = profile?.vehicleCapacity ? parseInt(profile.vehicleCapacity.toString()) : 4;
+
   const form = useForm<AddTripFormValues>({
     resolver: zodResolver(addTripSchema),
-    defaultValues: { origin: '', destination: '', departureTime: '', meetingPoint: '', price: undefined, currency: 'JOD', availableSeats: 4, depositPercentage: 10, estimatedDurationHours: undefined, conditions: '' }
+    defaultValues: { origin: '', destination: '', departureTime: '', meetingPoint: '', price: undefined, currency: 'JOD', availableSeats: maxCapacity, depositPercentage: 10, estimatedDurationHours: undefined, conditions: '' }
   });
 
   useEffect(() => {
@@ -112,6 +116,17 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
 
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
+
+    // [SOVEREIGN GUARD] - Secondary Security Check
+    if (data.availableSeats > maxCapacity) {
+        toast({ 
+            variant: "destructive", 
+            title: "تجاوز السعة المسموحة", 
+            description: `لا يمكن تأسيس رحلة بـ ${data.availableSeats} مقعد بينما سعة مركبتك المسجلة هي ${maxCapacity}.` 
+        });
+        return;
+    }
+
     setIsSubmitting(true);
     try {
       await addDocumentNonBlocking(collection(firestore, 'trips'), {
@@ -146,7 +161,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
             تأسيس رحلة سيادية
           </DialogTitle>
           <DialogDescription>
-            النظام يعمل بوضع "التحصين الجغرافي". يتم قفل المسار بناءً على أمانتك المهنية الموثقة.
+            النظام يعمل بوضع "التحصين الجغرافي والفيزيائي". يتم قفل المسار والحمولة بناءً على أمانتك الموثقة.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -209,7 +224,35 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField control={form.control} name="meetingPoint" render={({ field }) => (<FormItem><FormLabel>نقطة التجمع</FormLabel><FormControl><Input placeholder="مثال: مجمع العبدلي" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="availableSeats" render={({ field }) => (<FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    
+                    <FormField control={form.control} name="availableSeats" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel className="flex items-center justify-between">
+                                <span>المقاعد المتاحة</span>
+                                <span className="text-[10px] text-primary font-bold bg-primary/10 px-1.5 rounded">السعة القصوى: {maxCapacity}</span>
+                            </FormLabel>
+                            <FormControl>
+                                <div className="relative">
+                                    <Input 
+                                        type="number" 
+                                        {...field} 
+                                        className="pr-10 font-mono font-bold"
+                                        onChange={(e) => {
+                                            const val = parseInt(e.target.value);
+                                            if (val > maxCapacity) {
+                                                field.onChange(maxCapacity);
+                                                toast({ title: "تنبيه السعة", description: `سعة مركبتك المسجلة هي ${maxCapacity} مقعداً فقط.` });
+                                            } else {
+                                                field.onChange(e.target.value);
+                                            }
+                                        }}
+                                    />
+                                    <Info className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground opacity-50" />
+                                </div>
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField control={form.control} name="price" render={({ field }) => (<FormItem><FormLabel>السعر للمقعد الواحد ({form.watch('currency')})</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
