@@ -48,10 +48,13 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[80vh] flex flex-col">
+      <DialogContent className="max-w-md max-h-[80vh] flex flex-col border-primary/20">
         <DialogHeader>
-          <DialogTitle className='flex items-center gap-2'><Users className='h-5 w-5 text-primary' /> كشف الركاب (Manifest)</DialogTitle>
-          <DialogDescription>قائمة الركاب المؤكدين على هذه الرحلة.</DialogDescription>
+          <DialogTitle className='flex items-center gap-2 text-primary'>
+            <Users className='h-5 w-5' /> 
+            <span>كشف الركاب السيادي (Manifest)</span>
+          </DialogTitle>
+          <DialogDescription>قائمة الركاب الموثقة والمدققة أمنياً لهذه الرحلة.</DialogDescription>
         </DialogHeader>
 
         <div className='flex-1 min-h-0'>
@@ -67,15 +70,15 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                 ) : (
                 <div className="space-y-3 p-1">
                     {allPassengers.map((passenger, index) => (
-                    <div key={`${passenger.bookingId}-${index}`} className="flex items-center justify-between p-3 border rounded-lg bg-card hover:shadow-sm transition-shadow">
+                    <div key={`${passenger.bookingId}-${index}`} className="flex items-center justify-between p-3 border rounded-lg bg-card/50 hover:bg-accent/5 transition-colors border-primary/10">
                         <div className="flex items-center gap-3">
                             <div className="bg-primary/10 p-2 rounded-full shrink-0">
                                 <User className="h-4 w-4 text-primary" />
                             </div>
                             <div className="flex flex-col">
-                                <span className="font-bold text-sm leading-tight">{passenger.name}</span>
+                                <span className="font-bold text-sm leading-tight text-foreground">{passenger.name}</span>
                                 <div className="flex items-center gap-2 mt-1">
-                                    <Badge variant="outline" className="text-[10px] font-normal px-1.5 h-4 bg-muted/50">
+                                    <Badge variant="secondary" className="text-[9px] font-normal px-1.5 h-4">
                                         {passenger.nationality}
                                     </Badge>
                                     <span className="text-[10px] text-muted-foreground font-mono">
@@ -84,12 +87,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                                 </div>
                             </div>
                         </div>
-                        <Badge className={cn(
-                            "text-[10px] h-5 px-2 border-none shadow-none",
-                            passenger.type === 'adult' ? "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20" : 
-                            passenger.type === 'minor' ? "bg-blue-500/10 text-blue-600 hover:bg-blue-500/20" : 
-                            "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
-                        )}>
+                        <Badge variant={passenger.type === 'adult' ? 'default' : 'outline'} className="text-[10px] h-5 px-2">
                             {passenger.type === 'adult' ? 'بالغ' : passenger.type === 'minor' ? 'قاصر' : 'رضيع'}
                         </Badge>
                     </div>

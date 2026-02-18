@@ -57,14 +57,14 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
           </div>
 
           {/* Human Readable Manifest (Visual Handshake) */}
-          <div className="w-full space-y-4 bg-muted/40 p-5 rounded-xl border text-center">
+          <div className="w-full space-y-4 bg-muted/40 p-5 rounded-xl border text-center border-primary/10">
             
             <div className="flex flex-col items-center gap-1">
                 <span className="text-xs text-muted-foreground flex items-center gap-1"><User className="h-3 w-3"/> المسافر</span>
                 <span className="text-xl font-bold text-foreground">{data.passengerName}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 border-t border-gray-200/50 pt-4">
+            <div className="grid grid-cols-2 gap-4 border-t border-primary/10 pt-4">
                 <div className="flex flex-col items-center gap-1">
                     <span className="text-xs text-muted-foreground">المقاعد</span>
                     <Badge variant="secondary" className="text-lg px-4 py-1 font-mono">{data.seats}</Badge>
@@ -75,15 +75,15 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
                 </div>
             </div>
 
-             <div className="pt-2 border-t border-gray-200/50 mt-2">
+             <div className="pt-2 border-t border-primary/10 mt-2">
                 <p className="text-xs text-muted-foreground flex items-center justify-center gap-1 mb-1"><MapPin className="h-3 w-3"/> نقطة التجمع</p>
                 <p className="text-sm font-medium leading-tight">{data.pickup}</p>
             </div>
 
             {/* [CMD-315] Visual Handshake Metadata Injection */}
-            <div className="border-t pt-2 mt-2 flex justify-between items-center text-[9px] font-mono text-muted-foreground opacity-60">
+            <div className="border-t border-primary/10 pt-2 mt-2 flex justify-between items-center text-[9px] font-mono text-muted-foreground opacity-60">
                 <span>TID: {data.tripId.slice(-6).toUpperCase()}</span>
-                <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
+                <span className="w-1 h-1 rounded-full bg-primary/30" />
                 <span>BID: {data.bookingId.slice(-6).toUpperCase()}</span>
             </div>
           </div>
