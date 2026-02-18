@@ -7,7 +7,7 @@ import type { UserProfile } from '@/lib/data';
 
 /**
  * @hook useUserProfile
- * @description SOVEREIGN USER BRAIN [UPGRADED CMD-338]
+ * @description SOVEREIGN USER BRAIN [STERILIZED CMD-338]
  * Features:
  * - Offline First: Serves cached data immediately using includeMetadataChanges.
  * - Anti-Flicker: Prevents resetting loading state if local data exists.
