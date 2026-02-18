@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import type { Trip, UserProfile, TransferRequest } from '@/lib/data';
-import { Loader2, Send, Users, ArrowRight, UserCheck, Search, ShieldCheck } from 'lucide-react';
+import { Loader2, Send, Users, ArrowRight, UserCheck, Search, ShieldCheck, ArrowRightLeft } from 'lucide-react';
 import { useCollection, useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, serverTimestamp } from 'firebase/firestore';
 import { Input } from '../ui/input';
@@ -193,4 +193,3 @@ export function TransferRequestDialog({ isOpen, onOpenChange, trip }: TransferRe
         </Dialog>
     );
 }
-import { ArrowRightLeft } from 'lucide-react';
