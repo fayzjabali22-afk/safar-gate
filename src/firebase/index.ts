@@ -2,7 +2,7 @@
 
 /**
  * @file src/firebase/index.ts
- * @description SOVEREIGN FIREBASE BARREL [STERILIZED CMD-336]
+ * @description SOVEREIGN FIREBASE BARREL [STERILIZED CMD-337]
  * Restored to a stable barrel configuration to resolve circular dependencies.
  * Exporting core SDKs and Hooks.
  */
