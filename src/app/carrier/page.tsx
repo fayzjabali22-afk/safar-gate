@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -23,8 +24,11 @@ import { useTripActions } from '@/hooks/use-trip-actions';
 
 /**
  * @file src/app/carrier/page.tsx
- * @description CARRIER ACTION CENTER [STERILIZED CMD-326]
- * High-performance Live Radar. Uses formatters.ts for all identity logic.
+ * @description CARRIER ACTION CENTER [STERILIZED CMD-326 / UPGRADED CMD-338]
+ * Features:
+ * - Offline First: Dashboard loads immediately if profile is cached.
+ * - Protocol 88: Minimal network overhead.
+ * Protocol 16: Sterilized. Protocol 13: Responsive PWA.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -70,7 +74,8 @@ export default function CarrierDashboardPage() {
     if (success) setTripToEdit(null);
   };
   
-  const loading = loadingInbox || loadingProfile || loadingActiveTrip || loadingUpcoming;
+  // [UPGRADED CMD-338]: Unblocking the loader if profile data is available from cache.
+  const loading = loadingInbox || (loadingProfile && !userProfile) || loadingActiveTrip || loadingUpcoming;
 
   return (
     <>

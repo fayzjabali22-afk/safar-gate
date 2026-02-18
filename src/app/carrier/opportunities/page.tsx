@@ -1,12 +1,13 @@
+
 'use client';
 
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { useUser, useFirestore, useDoc } from '@/firebase';
-import { collection, query, where, orderBy, limit, doc, getDocs } from 'firebase/firestore'; 
+import { collection, query, where, orderBy, limit, doc, getDocs } from 'firebase/firestore';  
 import type { Trip } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { DollarSign, AlertCircle, Navigation, RefreshCw, Loader2, Target } from 'lucide-react';
+import { DollarSign, AlertCircle, Navigation, RefreshCw, Loader2, Target } from 'lucide-react'; 
 import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useOfferDialog } from '@/hooks/use-offer-dialog';
@@ -17,14 +18,17 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @file src/app/carrier/opportunities/page.tsx
- * @description OPPORTUNITIES RADAR [STERILIZED CMD-328]
- * Final Sterilization: Atomic key matching for origin-based market sovereignty.
+ * @description OPPORTUNITIES RADAR [STERILIZED CMD-328 / UPGRADED CMD-338]
+ * Features:
+ * - Offline First: Radar loads immediately if profile is cached.
+ * - Anti-Flicker: Optimized loading conditions.
+ * Protocol 16: Sterilized. Protocol 88: Resource Protected.
  */
 export default function OpportunitiesPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter(); 
-  const { profile, loading: loadingProfile } = useUserProfile();
+  const { profile, loading: loadingProfile } = useUserProfile(user?.uid);
   const { toast } = useToast();
   
   const activeTripRef = useMemo(() => (!firestore || !profile?.currentActiveTripId) ? null : doc(firestore, 'trips', profile.currentActiveTripId), [firestore, profile]);
@@ -75,7 +79,15 @@ export default function OpportunitiesPage() {
 
   useEffect(() => { if(opportunitiesQuery) fetchOpportunities(); }, [opportunitiesQuery, fetchOpportunities]); 
 
-  if (loadingProfile || (isFetching && opportunities.length === 0)) return <div className="p-4 space-y-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-48 w-full" /></div>;
+  // [UPGRADED CMD-338]: Allow rendering if profile is cached even if background sync is active.
+  if ((loadingProfile && !profile) || (isFetching && opportunities.length === 0)) {
+      return (
+        <div className="p-4 space-y-4">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-48 w-full" />
+        </div>
+      );
+  }
   
   if (!profile || profile.isPartial || !profile.jurisdiction?.origin) {
       return (
@@ -94,7 +106,7 @@ export default function OpportunitiesPage() {
         <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
               <Target className="h-6 w-6 text-primary" />
-              سوق الفرص الذكي
+              سوق الفرص الذكي 
             </h1>
             <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-mono">
               {profile.currentActiveTripId ? 'وضع رحلة العودة نشط' : 'وضع سيادة المنشأ نشط'}
