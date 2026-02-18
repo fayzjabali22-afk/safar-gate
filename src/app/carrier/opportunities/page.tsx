@@ -6,7 +6,7 @@ import { collection, query, where, orderBy, limit, doc, getDocs } from 'firebase
 import type { Trip } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { DollarSign, AlertCircle, Navigation, RefreshCw, Loader2 } from 'lucide-react';
+import { DollarSign, AlertCircle, Navigation, RefreshCw, Loader2, Target } from 'lucide-react';
 import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useOfferDialog } from '@/hooks/use-offer-dialog';
@@ -17,8 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @file src/app/carrier/opportunities/page.tsx
- * @description OPPORTUNITIES RADAR [STERILIZED CMD-327]
- * Final Sterilization: Atomic key matching for jurisdiction and active trip returns.
+ * @description OPPORTUNITIES RADAR [STERILIZED CMD-328]
+ * Final Sterilization: Atomic key matching for origin-based market sovereignty.
  */
 export default function OpportunitiesPage() {
   const { user } = useUser();
@@ -45,18 +45,21 @@ export default function OpportunitiesPage() {
       limit(50)
     ];
 
-    // Priority 1: Return Trip Logic (If Busy)
+    // Priority 1: Return Trip Radar (If Active Trip Exists)
+    // If the carrier is in transit to 'Damascus', they want trips FROM 'Damascus'
     if (profile.currentActiveTripId && activeTrip) {
-       return query(collection(firestore, 'trips'), where('origin', '==', activeTrip.destination.toLowerCase().trim()), ...baseConstraints);
+       const returnOrigin = activeTrip.destination.toLowerCase().trim();
+       return query(collection(firestore, 'trips'), where('origin', '==', returnOrigin), ...baseConstraints);
     } 
     
-    // Priority 2: Jurisdiction Logic (If Idle)
+    // Priority 2: Origin Sovereignty (If Idle)
+    // If idle, the carrier wants trips FROM their documented origin jurisdiction
     if (profile.jurisdiction?.origin) {
-       const jurisdictionKeys = [profile.jurisdiction.origin.toLowerCase().trim(), profile.jurisdiction.destination.toLowerCase().trim()];
-       return query(collection(firestore, 'trips'), where('origin', 'in', jurisdictionKeys), ...baseConstraints);
+       const primaryOrigin = profile.jurisdiction.origin.toLowerCase().trim();
+       return query(collection(firestore, 'trips'), where('origin', '==', primaryOrigin), ...baseConstraints);
     } 
     
-    // Fallback: General Market
+    // Fallback: General Market (Global)
     return query(collection(firestore, 'trips'), where('requestType', '==', 'General'), ...baseConstraints);
   }, [firestore, user, profile, activeTrip]);
 
@@ -68,9 +71,12 @@ export default function OpportunitiesPage() {
       setIsFetching(true);
       try {
           const snap = await getDocs(opportunitiesQuery);
-          // SSOT: Exclude own requests and ensure key matching
+          // SSOT Filtering: Always exclude own requests
           setOpportunities(snap.docs.map(d => ({ id: d.id, ...d.data() } as Trip)).filter(t => t.userId !== user.uid));
-      } catch { toast({ variant: "destructive", title: "فشل الرادار" }); } finally { setIsFetching(false); }
+      } catch (err) { 
+          console.error("Radar Failure:", err);
+          toast({ variant: "destructive", title: "فشل رادار الفرص" }); 
+      } finally { setIsFetching(false); }
   }, [opportunitiesQuery, user, toast]);
 
   useEffect(() => { if(opportunitiesQuery) fetchOpportunities(); }, [opportunitiesQuery, fetchOpportunities]); 
@@ -92,21 +98,48 @@ export default function OpportunitiesPage() {
     <div className="container mx-auto p-4 space-y-4 pb-24 animate-in fade-in">
       <div className="flex items-center justify-between">
         <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2"><DollarSign className="h-6 w-6 text-primary" />سوق الفرص الذكي</h1>
-            <p className="text-xs text-muted-foreground">{profile.currentActiveTripId ? `رادار العودة من: ${getCityName(activeTrip?.destination || '')}` : `مطابقة الاختصاص: ${getCityName(profile.jurisdiction.origin)} - ${getCityName(profile.jurisdiction.destination)}`}</p>
+            <h1 className="text-2xl font-bold flex items-center gap-2">
+              <Target className="h-6 w-6 text-primary" />
+              سوق الفرص الذكي
+            </h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-mono">
+              {profile.currentActiveTripId ? 'وضع رحلة العودة نشط' : 'وضع سيادة المنشأ نشط'}
+            </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchOpportunities} disabled={isFetching} className="rounded-full h-10 px-4">{isFetching ? <Loader2 className="animate-spin h-4 w-4" /> : <RefreshCw className="h-4 w-4" />} تحديث</Button>
+        <Button variant="outline" size="sm" onClick={fetchOpportunities} disabled={isFetching} className="rounded-full h-10 px-4">
+          {isFetching ? <Loader2 className="animate-spin h-4 w-4" /> : <RefreshCw className="h-4 w-4" />} 
+          تحديث الرادار
+        </Button>
       </div>
 
-      {profile.currentActiveTripId && activeTrip && (
-          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3"><Navigation className="h-5 w-5 text-blue-600 shrink-0" /><div><h3 className="font-bold text-blue-800 text-sm">وضع رحلة العودة (Return Logic)</h3><p className="text-xs text-blue-600">أنت في رحلة نشطة إلى <strong>{getCityName(activeTrip.destination)}</strong>. نعرض لك طلبات العودة فقط لضمان كفاءة المسار.</p></div></div>
+      {profile.currentActiveTripId && activeTrip ? (
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3">
+            <Navigation className="h-5 w-5 text-blue-600 shrink-0" />
+            <div>
+              <h3 className="font-bold text-blue-800 text-sm">رادار العودة (Return Radar)</h3>
+              <p className="text-xs text-blue-600">أنت في الطريق إلى <strong>{getCityName(activeTrip.destination)}</strong>. نبحث لك الآن عن ركاب للعودة من هناك حصراً لضمان ربحية المسار.</p>
+            </div>
+          </div>
+      ) : (
+          <div className="bg-muted/30 border border-border rounded-2xl p-4 flex items-start gap-3">
+            <ShieldCheck className="h-5 w-5 text-primary shrink-0" />
+            <div>
+              <h3 className="font-bold text-foreground text-sm">سيادة المنشأ (Origin Lock)</h3>
+              <p className="text-xs text-muted-foreground">يتم عرض الطلبات التي تنطلق من <strong>{getCityName(profile.jurisdiction.origin)}</strong> بناءً على اختصاصك الموثق.</p>
+            </div>
+          </div>
       )}
 
       {opportunities.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {opportunities.map(trip => <RequestCard key={trip.id} tripRequest={trip} onOffer={() => openOfferDialog(trip)} />)}
         </div>
-      ) : <div className="flex flex-col items-center justify-center min-h-[40vh] text-center border-2 border-dashed rounded-3xl bg-muted/10 opacity-50"><DollarSign className="h-8 w-8 mb-2" /><p className="text-xs font-bold">لا توجد فرص مطابقة حالياً.</p></div>}
+      ) : (
+        <div className="flex flex-col items-center justify-center min-h-[40vh] text-center border-2 border-dashed rounded-3xl bg-muted/10 opacity-50">
+          <DollarSign className="h-8 w-8 mb-2" />
+          <p className="text-xs font-bold">الرادار نظيف حالياً. لا توجد فرص مطابقة لاختصاصك.</p>
+        </div>
+      )}
 
       {selectedTrip && <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip} suggestion={priceSuggestion} isSuggestingPrice={isSuggestingPrice} onSuggestPrice={handleSuggestPrice} onSendOffer={handleSendOffer} />}
     </div>

@@ -40,7 +40,8 @@ import {
   Send, 
   PlaneTakeoff, 
   PlaneLanding, 
-  ShieldCheck
+  ShieldCheck,
+  Lock
 } from 'lucide-react';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
@@ -72,8 +73,8 @@ type AddTripFormValues = z.infer<typeof addTripSchema>;
 
 /**
  * @file src/app/carrier/add-trip-dialog.tsx
- * @description TRIP CREATION UNIT [STERILIZED CMD-327]
- * Enforces Jurisdiction-based Route Lock (One Active Path Policy).
+ * @description TRIP CREATION UNIT [STERILIZED CMD-328]
+ * Enforces Absolute Jurisdiction Lock (Origin & Destination Sovereignty).
  */
 export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
@@ -99,6 +100,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
       setOriginCountry(originKey);
       setDestinationCountry(destKey);
       
+      // Auto-lock logic: If jurisdiction is set, we pre-fill the cities if they belong to those countries
       form.reset({
         ...form.getValues(),
         availableSeats: profile.vehicleCapacity || 4,
@@ -134,20 +136,32 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     } catch { toast({ variant: 'destructive', title: 'فشل النشر' }); } finally { setIsSubmitting(false); }
   };
 
+  const hasJurisdiction = !!profile?.jurisdiction?.origin;
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-primary" />تأسيس رحلة موثقة</DialogTitle>
-          <DialogDescription>النظام مفعل بوضع "قفل المسار" بناءً على اختصاصك الموثق.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            <ShieldCheck className="h-6 w-6 text-primary" />
+            تأسيس رحلة سيادية
+          </DialogTitle>
+          <DialogDescription>
+            النظام يعمل بوضع "التحصين الجغرافي". يتم قفل المسار بناءً على أمانتك المهنية الموثقة.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <Card className="bg-muted/30 border-primary/10">
               <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {/* Origin Lock Unit */}
                   <div className='space-y-2'>
-                      <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
-                      <Select onValueChange={setOriginCountry} value={originCountry} disabled={!!profile?.jurisdiction?.origin}>
+                      <Label className='flex items-center gap-2 font-bold text-accent'>
+                        <PlaneTakeoff className='h-4 w-4' /> 
+                        نقطة الانطلاق (المنشأ)
+                        {hasJurisdiction && <Lock className="h-3 w-3 opacity-50" />}
+                      </Label>
+                      <Select onValueChange={setOriginCountry} value={originCountry} disabled={hasJurisdiction}>
                           <SelectTrigger className="bg-background"><SelectValue placeholder="بلد الانطلاق" /></SelectTrigger>
                           <SelectContent>{Object.entries(CITIES).map(([k, {name}]) => <SelectItem key={k} value={k}>{name}</SelectItem>)}</SelectContent>
                       </Select>
@@ -160,9 +174,15 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                           </FormControl><FormMessage /></FormItem>
                       )}/>
                   </div>
+
+                  {/* Destination Lock Unit */}
                   <div className='space-y-2'>
-                      <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
-                      <Select onValueChange={setDestinationCountry} value={destinationCountry} disabled={!!profile?.jurisdiction?.destination}>
+                      <Label className='flex items-center gap-2 font-bold text-accent'>
+                        <PlaneLanding className='h-4 w-4' /> 
+                        نقطة الوصول (الهدف)
+                        {hasJurisdiction && <Lock className="h-3 w-3 opacity-50" />}
+                      </Label>
+                      <Select onValueChange={setDestinationCountry} value={destinationCountry} disabled={hasJurisdiction}>
                           <SelectTrigger className="bg-background"><SelectValue placeholder="بلد الوصول" /></SelectTrigger>
                           <SelectContent>{Object.entries(CITIES).map(([k, {name}]) => <SelectItem key={k} value={k}>{name}</SelectItem>)}</SelectContent>
                       </Select>
@@ -177,6 +197,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                   </div>
               </CardContent>
             </Card>
+
             <Accordion type="single" collapsible className="w-full" defaultValue='details'>
               <AccordionItem value="details" className="border rounded-xl bg-muted/30">
                 <AccordionTrigger className="p-4 font-semibold text-sm">التفاصيل التشغيلية</AccordionTrigger>
@@ -193,12 +214,20 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                     <FormField control={form.control} name="meetingPoint" render={({ field }) => (<FormItem><FormLabel>نقطة التجمع</FormLabel><FormControl><Input placeholder="مثال: مجمع العبدلي" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="availableSeats" render={({ field }) => (<FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="price" render={({ field }) => (<FormItem><FormLabel>السعر للمقعد الواحد ({form.watch('currency')})</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (<FormItem><FormLabel>مدة الرحلة المتوقعة (ساعات)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                  </div>
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
+
             <DialogFooter className="gap-2 pt-4">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>إلغاء</Button>
-              <Button type="submit" disabled={isSubmitting}>{isSubmitting ? <Loader2 className="animate-spin ml-2 h-4 w-4" /> : <Send className="ml-2 h-4 w-4" />}نشر الرحلة</Button>
+              <Button type="submit" disabled={isSubmitting} className="min-w-[150px]">
+                {isSubmitting ? <Loader2 className="animate-spin ml-2 h-4 w-4" /> : <Send className="ml-2 h-4 w-4" />}
+                نشر الرحلة الموثقة
+              </Button>
             </DialogFooter>
           </form>
         </Form>
