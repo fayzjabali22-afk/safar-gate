@@ -23,6 +23,12 @@ interface TripManifestDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/**
+ * @file src/components/carrier/trip-manifest-dialog.tsx
+ * @description SOVEREIGN TRIP MANIFEST [CMD-319]
+ * Optimized manifest view with dual-sorting (Time/Alpha) and sterilized logic.
+ * Moved to Red Zone - 2026-02-17
+ */
 export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestDialogProps) {
   const firestore = useFirestore();
   const { user } = useUser();
@@ -35,16 +41,17 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
         where('tripId', '==', tripId),
         where('carrierId', '==', user.uid),
         where('status', 'in', ['Confirmed', 'Completed']),
-        orderBy('createdAt', 'asc') // نأتي بها مرتبة زمنياً من السيرفر كأصل
+        orderBy('createdAt', 'asc')
       );
   }, [open, tripId, firestore, user]);
 
   const { data: bookings, isLoading } = useCollection<Booking>(bookingsQuery);
 
+  // [PROTOCOL 16] Sterilized Data Flattening & Sorting Logic
   const allPassengers = useMemo(() => {
     if (!bookings) return [];
     
-    // 1. التسطيح وحقن البصمة الزمنية
+    // Flattening bookings into individual passenger entities
     const flattened = bookings.flatMap(b => 
         (b.passengersDetails || []).map(p => ({ 
             ...p, 
@@ -53,7 +60,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
         }))
     );
 
-    // 2. التنفيذ البرمجي لبروتوكول الفرز
+    // Optimized Sorting
     if (sortMode === 'alpha') {
         return [...flattened].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
     }
@@ -63,7 +70,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] flex flex-col border-primary/20 p-0 overflow-hidden">
+      <DialogContent className="max-w-md max-h-[85vh] flex flex-col border-primary/20 p-0 overflow-hidden bg-background">
         <DialogHeader className="p-6 bg-muted/30 border-b border-primary/5">
           <div className="flex justify-between items-start">
             <div className="space-y-1">
@@ -75,7 +82,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                     Manifest • {allPassengers.length} ركاب مؤكدين
                 </DialogDescription>
             </div>
-            {/* [CMD-319] شريط التحكم بالفرز - Mobile Optimized */}
+            
             <div className="flex bg-background/50 border rounded-lg p-1 gap-1">
                 <Button 
                     variant={sortMode === 'time' ? 'secondary' : 'ghost'} 
@@ -141,7 +148,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
         
         <div className="p-4 bg-muted/20 border-t border-primary/5 text-center">
             <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-mono">
-                {sortMode === 'time' ? 'Sorted by Booking sequence' : 'Sorted Alphabetically'}
+                {sortMode === 'time' ? 'Sorted by Booking Sequence' : 'Sorted Alphabetically'}
             </p>
         </div>
       </DialogContent>
