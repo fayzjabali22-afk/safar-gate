@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useUser, useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useDoc } from '@/firebase';
-import { collection, query, orderBy, serverTimestamp, doc, setDoc } from 'firebase/firestore';
+import { collection, query, orderBy, serverTimestamp, doc, setDoc, increment } from 'firebase/firestore';
 import type { Message, Trip, Booking, UserProfile } from '@/lib/data';
 import { MessageList } from './message-list';
 import { Loader2, Send, Sparkles, PowerOff, AlertTriangle, X } from 'lucide-react';
@@ -25,7 +25,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 interface ChatDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  // MODIFIED: Support both group (trip) and 1-on-1 (booking) chats
   trip?: Trip | null;
   bookingId?: string | null; 
   otherPartyName?: string;
@@ -34,7 +33,7 @@ interface ChatDialogProps {
 
 export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyName, otherPartyId }: ChatDialogProps) {
   const { user } = useUser();
-  const { profile } = useUserProfile();
+  const { profile } = useUserProfile(user?.uid);
   const firestore = useFirestore();
   const [newMessage, setNewMessage] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -44,7 +43,6 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
   const [suggestedReplies, setSuggestedReplies] = useState<string[]>([]);
   const [isClosingChat, setIsClosingChat] = useState(false);
 
-  // Determine chat type and ID
   const isGroupChat = !!trip;
   const chatId = isGroupChat ? trip?.id : bookingId;
 
@@ -76,7 +74,6 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
   }, [isOpen, messages]);
   
   useEffect(() => {
-    // Automatically create the chat document if it doesn't exist for 1-on-1 chats
     const ensureChatExists = async () => {
         if (firestore && user && !isGroupChat && bookingId && otherPartyId && !(chatDoc as any)?.id) {
             const chatDocRef = doc(firestore, 'chats', bookingId);
@@ -104,24 +101,25 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     if (!firestore || !user || !profile || !messageContent.trim() || !chatId) return;
 
     const messagesCollection = collection(firestore, 'chats', chatId, 'messages');
-    const chatDocRef = doc(firestore, 'chats', chatId);
     
-    const messageData = {
+    // [PROTOCOL 88] Non-blocking addition of the message
+    addDocumentNonBlocking(messagesCollection, {
       content: messageContent,
       senderId: user.uid,
       senderName: profile.firstName,
       timestamp: serverTimestamp(),
-    };
+    });
     
-    addDocumentNonBlocking(messagesCollection, messageData);
-    
-    // Update last message details on the chat document
-    const chatUpdateData = {
-        lastMessage: messageContent,
-        lastMessageSenderId: user.uid,
-        lastMessageTimestamp: serverTimestamp(),
-    };
-    updateDocumentNonBlocking(chatDocRef, chatUpdateData);
+    // [PROTOCOL 88 & CMD-311] Atomic update of the chat metadata
+    if (chatDocRef) {
+        updateDocumentNonBlocking(chatDocRef, {
+            lastMessage: messageContent,
+            lastMessageSenderId: user.uid,
+            lastMessageTimestamp: serverTimestamp(),
+            // Increment unread count for other participants (Simplified for 1-on-1 for now)
+            ...(otherPartyId ? { [`unreadCounts.${otherPartyId}`]: increment(1) } : {})
+        });
+    }
 
     setNewMessage('');
     setSuggestedReplies([]);
@@ -167,7 +165,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 gap-0">
+      <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 gap-0 overflow-hidden">
         <DialogHeader className="p-4 border-b">
           <DialogTitle>{isGroupChat ? 'دردشة الرحلة الجماعية' : `محادثة مع ${otherPartyName}`}</DialogTitle>
            {trip && (
@@ -182,7 +180,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
           <div ref={messagesEndRef} />
         </div>
         
-        <DialogFooter className="p-4 border-t bg-background flex-col gap-2">
+        <DialogFooter className="p-4 border-t bg-background flex-col gap-2 pb-[env(safe-area-inset-bottom)]">
             {profile?.role === 'carrier' && suggestedReplies.length > 0 && !isChatClosed && (
                 <div className="flex flex-wrap gap-2 justify-center pb-2">
                     {suggestedReplies.map((reply, index) => (
@@ -253,5 +251,3 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     </Dialog>
   );
 }
-
-    
