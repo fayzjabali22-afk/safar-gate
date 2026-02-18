@@ -3,7 +3,7 @@
 /**
  * @file src/firebase/client-provider.tsx
  * @description FIREBASE CONTEXT INJECTOR [STERILIZED CMD-336]
- * Fixed: Circular dependency broken by importing initializeFirebase directly from provider.
+ * Fixed: Imports initializeFirebase directly from provider to avoid cycle with index.ts.
  */
 
 import React, { useMemo, type ReactNode } from 'react';

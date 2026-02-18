@@ -12,6 +12,7 @@ import { firebaseConfig } from '@/firebase/config';
 /**
  * SOVEREIGN IDENTITY DEFENDER [CMD-336]
  * Defines the core initialization logic to break circular dependencies.
+ * SSOT for Firebase initialization.
  */
 export function initializeFirebase() {
   if (!getApps().length) {
