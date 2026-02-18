@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -100,7 +100,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
       setOriginCountry(originKey);
       setDestinationCountry(destKey);
       
-      // Auto-lock logic: If jurisdiction is set, we pre-fill the cities if they belong to those countries
       form.reset({
         ...form.getValues(),
         availableSeats: profile.vehicleCapacity || 4,
@@ -154,7 +153,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <Card className="bg-muted/30 border-primary/10">
               <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {/* Origin Lock Unit */}
                   <div className='space-y-2'>
                       <Label className='flex items-center gap-2 font-bold text-accent'>
                         <PlaneTakeoff className='h-4 w-4' /> 
@@ -175,7 +173,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                       )}/>
                   </div>
 
-                  {/* Destination Lock Unit */}
                   <div className='space-y-2'>
                       <Label className='flex items-center gap-2 font-bold text-accent'>
                         <PlaneLanding className='h-4 w-4' /> 

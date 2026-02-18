@@ -45,21 +45,16 @@ export default function OpportunitiesPage() {
       limit(50)
     ];
 
-    // Priority 1: Return Trip Radar (If Active Trip Exists)
-    // If the carrier is in transit to 'Damascus', they want trips FROM 'Damascus'
     if (profile.currentActiveTripId && activeTrip) {
        const returnOrigin = activeTrip.destination.toLowerCase().trim();
        return query(collection(firestore, 'trips'), where('origin', '==', returnOrigin), ...baseConstraints);
     } 
     
-    // Priority 2: Origin Sovereignty (If Idle)
-    // If idle, the carrier wants trips FROM their documented origin jurisdiction
     if (profile.jurisdiction?.origin) {
        const primaryOrigin = profile.jurisdiction.origin.toLowerCase().trim();
        return query(collection(firestore, 'trips'), where('origin', '==', primaryOrigin), ...baseConstraints);
     } 
     
-    // Fallback: General Market (Global)
     return query(collection(firestore, 'trips'), where('requestType', '==', 'General'), ...baseConstraints);
   }, [firestore, user, profile, activeTrip]);
 
@@ -71,7 +66,6 @@ export default function OpportunitiesPage() {
       setIsFetching(true);
       try {
           const snap = await getDocs(opportunitiesQuery);
-          // SSOT Filtering: Always exclude own requests
           setOpportunities(snap.docs.map(d => ({ id: d.id, ...d.data() } as Trip)).filter(t => t.userId !== user.uid));
       } catch (err) { 
           console.error("Radar Failure:", err);
