@@ -5,16 +5,15 @@ import { useRouter } from 'next/navigation';
 import { useFirestore, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { collection, query, where, serverTimestamp, doc, increment, getDocs, writeBatch, runTransaction, updateDoc } from 'firebase/firestore';
+import { collection, query, where, serverTimestamp, doc, increment, getDocs, writeBatch, runTransaction, updateDoc, getCountFromServer } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 /**
  * @file src/hooks/use-trip-actions.ts
- * @description SOVEREIGN TRIP STATE MACHINE [CMD-323-ST]
- * Centralized logic for Trip Lifecycle: Start, Complete, Cancel, Edit.
- * Enforces "One Active Trip Rule" and "Manifest Locking".
- * Sterilized: Decoupled from UI components for absolute SSOT.
+ * @description SOVEREIGN TRIP STATE MACHINE [CMD-324-ST]
+ * Centralized logic for Trip Lifecycle.
+ * Enforces "Hybrid Capacity Management" & "Ghost Seat Protocol".
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -24,7 +23,12 @@ export function useTripActions() {
     const { profile } = useUserProfile(user?.uid);
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    // [CMD-323] Start Logic: Manifest Locking & Geographic Binding
+    const triggerHaptic = (type: 'success' | 'limit') => {
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate(type === 'limit' ? [50, 50, 50] : 15);
+      }
+    };
+
     const startTrip = async (trip: Trip) => {
         if (!firestore || !user || !profile) return;
 
@@ -43,20 +47,17 @@ export function useTripActions() {
           const tripRef = doc(firestore, 'trips', trip.id);
           const userRef = doc(firestore, 'users', user.uid);
     
-          // 1. Lock the Trip
           batch.update(tripRef, {
             status: 'In-Transit',
             actualDepartureTime: serverTimestamp(),
             updatedAt: serverTimestamp()
           });
     
-          // 2. Bind the Carrier (Atomic Lock)
           batch.update(userRef, {
             currentActiveTripId: trip.id,
             updatedAt: serverTimestamp()
           });
 
-          // 3. Manifest Locking: Purge pending/unpaid bookings
           const pendingBookingsQuery = query(
               collection(firestore, 'bookings'),
               where('tripId', '==', trip.id),
@@ -72,21 +73,10 @@ export function useTripActions() {
           });
     
           await batch.commit();
-    
-          toast({
-            title: "تم بدء الرحلة بنجاح 🚀",
-            description: "نتمنى لكم طريقاً آمناً. تم إغلاق الحجوزات العالقة وتثبيت المنفست النهائي.",
-          });
-          
+          toast({ title: "تم بدء الرحلة بنجاح 🚀" });
           router.refresh();
-          
         } catch (error) {
-          console.error("Start Trip Error:", error);
-          toast({
-            variant: "destructive",
-            title: "فشل البدء",
-            description: "حدث خطأ تقني أثناء محاولة بدء الرحلة."
-          });
+          toast({ variant: "destructive", title: "فشل البدء" });
         } finally {
           setIsProcessing(null);
         }
@@ -99,14 +89,12 @@ export function useTripActions() {
             await runTransaction(firestore, async (transaction) => {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
-                
                 transaction.update(tripRef, { status: 'Completed', updatedAt: serverTimestamp() });
-                
                 if (profile?.currentActiveTripId === trip.id) {
                     transaction.update(carrierRef, { currentActiveTripId: null });
                 }
             });
-            toast({ title: "تم إنهاء الرحلة بنجاح ✅", description: "تم تحرير حسابك لاستقبال رحلات جديدة." });
+            toast({ title: "تم إنهاء الرحلة بنجاح ✅" });
         } catch (error) {
             toast({ variant: "destructive", title: "فشل إنهاء الرحلة" });
         } finally {
@@ -114,19 +102,51 @@ export function useTripActions() {
         }
     };
 
+    // [CMD-324] Ghost Seat Protocol: Dynamic Floor & Ceiling Control
     const changeSeats = async (trip: Trip, change: number) => {
         if (!firestore || !user || !profile) return;
-        if (change < 0 && (trip.availableSeats || 0) <= 0) {
-            toast({ variant: "destructive", title: "لا يمكن تقليل المقاعد", description: "المقاعد صفر بالفعل." });
-            return;
+
+        const capacity = trip.vehicleCapacity || profile.vehicleCapacity || 0;
+        
+        // Calculate system-confirmed bookings to set the dynamic floor
+        const confirmedBookingsQuery = query(
+            collection(firestore, 'bookings'),
+            where('tripId', '==', trip.id),
+            where('status', 'in', ['Confirmed', 'Completed', 'Rated'])
+        );
+        const snapshot = await getCountFromServer(confirmedBookingsQuery);
+        const confirmedCount = snapshot.data().count;
+
+        const currentAvailable = trip.availableSeats || 0;
+        const nextAvailable = currentAvailable + change;
+
+        // Boundary Check: Floor (Don't kill confirmed bookings)
+        if (change < 0) {
+            if (currentAvailable <= 0) {
+                triggerHaptic('limit');
+                return;
+            }
         }
+
+        // Boundary Check: Ceiling (Don't exceed vehicle limits)
+        if (change > 0) {
+            if ((nextAvailable + confirmedCount) > capacity) {
+                triggerHaptic('limit');
+                toast({ variant: "destructive", title: "تجاوزت سعة المركبة", description: `مركبتك تسع لـ ${capacity} ركاب فقط.` });
+                return;
+            }
+        }
+
         setIsProcessing(`seat-${trip.id}`);
         try {
             const tripRef = doc(firestore, 'trips', trip.id);
-            await updateDoc(tripRef, { availableSeats: increment(change), updatedAt: serverTimestamp() });
-            toast({ title: "تم تحديث المقاعد" });
+            await updateDoc(tripRef, { 
+                availableSeats: increment(change), 
+                updatedAt: serverTimestamp() 
+            });
+            triggerHaptic('success');
         } catch (error) {
-            toast({ variant: "destructive", title: "فشل تعديل المقاعد" });
+            toast({ variant: "destructive", title: "فشل تحديث السعة" });
         } finally {
             setIsProcessing(null);
         }
@@ -148,7 +168,7 @@ export function useTripActions() {
                     transaction.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
                     if (profile.currentActiveTripId === trip.id) transaction.update(userRef, { currentActiveTripId: null });
                 });
-                toast({ title: "تم إلغاء الرحلة الفارغة بنجاح" });
+                toast({ title: "تم إلغاء الرحلة بنجاح" });
                 setIsProcessing(null);
                 return 'cancelled';
             }

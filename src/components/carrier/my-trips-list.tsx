@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Edit, Trash2, Loader2, CheckCircle2, Users, Play, Route, Plus, Minus } from 'lucide-react';
+import { Edit, Trash2, Loader2, CheckCircle2, Users, Play, Route, Plus, Minus, Info } from 'lucide-react';
 import type { Trip } from '@/lib/data';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { TransferRequestDialog } from './transfer-request-dialog';
@@ -16,22 +16,10 @@ import { cn } from '@/lib/utils';
 
 /**
  * @file src/components/carrier/my-trips-list.tsx
- * @description SOVEREIGN TRIP LIST [STERILIZED CMD-323]
+ * @description SOVEREIGN TRIP LIST [CMD-324-ST]
  * High-precision view component.
- * Delegating all operations to the useTripActions state machine.
+ * Implementing Hybrid Capacity Controls (Confirmed vs Ghost Seats).
  */
-const triggerHaptic = (type: 'success' | 'limit') => {
-  if (typeof navigator !== 'undefined' && navigator.vibrate) {
-    navigator.vibrate(type === 'limit' ? [50, 50, 50] : 15);
-  }
-};
-
-interface MyTripsListProps {
-  trips: Trip[];
-  isLoading: boolean;
-  onEdit: (trip: Trip) => void;
-}
-
 export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
   const [tripToCancel, setTripToCancel] = useState<Trip | null>(null);
   const [tripToTransfer, setTripToTransfer] = useState<Trip | null>(null);
@@ -62,18 +50,16 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {trips.map((trip) => {
             const isThisTripProcessing = isProcessing?.endsWith(trip.id);
+            const isTripInTransit = trip.status === 'In-Transit';
             
-            // Start Trip Button Logic [CMD-323]
             const statusButton = trip.status === 'Planned' 
                 ? { label: 'بدء الرحلة الآن', icon: Play, action: () => startTrip(trip), className: "bg-blue-600 hover:bg-blue-700" }
                 : null;
             
-            const capacity = userProfile?.vehicleCapacity || 0;
             const available = trip.availableSeats || 0;
-            const booked = Math.max(0, capacity - available);
-            const fillPercentage = capacity > 0 ? Math.min(100, (booked / capacity) * 100) : 0;
-            const isFull = available <= 0;
-
+            const capacity = trip.vehicleCapacity || userProfile?.vehicleCapacity || 4;
+            const systemBooked = trip.bookingIds?.length || 0;
+            
             return (
               <TripCardBase 
                 key={trip.id} 
@@ -90,36 +76,44 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                     </div>
                 }
               >
-                {/* Visual Capacity Monitor */}
-                <div className="w-full space-y-1 mb-1 mt-1 font-mono">
-                   <div className="flex justify-between text-[10px] text-muted-foreground px-1">
-                       <span>مشغول: {booked}</span>
-                       <span>السعة: {capacity}</span>
-                   </div>
-                   <div className="h-2 w-full bg-secondary/50 rounded-full overflow-hidden border">
-                       <div className={cn("h-full transition-all duration-500", isFull ? "bg-red-500" : "bg-emerald-500")} style={{ width: `${fillPercentage}%` }} />
-                   </div>
-                </div>
-
-                {/* Seat Management Controls */}
-                <div className="flex items-center justify-between bg-muted/30 p-2 rounded-lg border border-dashed">
-                    <span className="text-xs font-bold text-muted-foreground">المقاعد المتاحة:</span>
-                    <div className="flex items-center gap-3">
-                        <Button size="icon" variant="outline" className="h-8 w-8 rounded-full text-red-600" disabled={isFull || isThisTripProcessing || trip.status !== 'Planned'} onClick={() => { triggerHaptic('success'); changeSeats(trip, -1); }}>
-                            <Plus className="h-4 w-4" />
-                        </Button>
-                        <span className={cn("text-xl font-mono font-black", isFull ? "text-red-600" : "text-primary")}>{available}</span>
-                        <Button size="icon" variant="outline" className="h-8 w-8 rounded-full text-emerald-600" disabled={available >= capacity || isThisTripProcessing || trip.status !== 'Planned'} onClick={() => { triggerHaptic('success'); changeSeats(trip, 1); }}>
-                            <Minus className="h-4 w-4" />
-                        </Button>
+                {/* [CMD-324] Seat Management Controls */}
+                <div className="space-y-2">
+                    <div className="flex items-center justify-between bg-muted/30 p-2 rounded-lg border border-dashed border-primary/10">
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">المقاعد المتاحة للبيع</span>
+                            <span className="text-[9px] text-primary/60 font-medium">استخدم (-) لحجب مقاعد الهاتف</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <Button 
+                                size="icon" 
+                                variant="outline" 
+                                className="h-8 w-8 rounded-full text-red-600 border-red-100 hover:bg-red-50" 
+                                disabled={available <= 0 || isThisTripProcessing || isTripInTransit} 
+                                onClick={() => changeSeats(trip, -1)}
+                            >
+                                <Minus className="h-4 w-4" />
+                            </Button>
+                            <span className={cn("text-xl font-mono font-black", available <= 0 ? "text-red-600" : "text-primary")}>
+                                {available}
+                            </span>
+                            <Button 
+                                size="icon" 
+                                variant="outline" 
+                                className="h-8 w-8 rounded-full text-emerald-600 border-emerald-100 hover:bg-emerald-50" 
+                                disabled={(available + systemBooked) >= capacity || isThisTripProcessing || isTripInTransit} 
+                                onClick={() => changeSeats(trip, 1)}
+                            >
+                                <Plus className="h-4 w-4" />
+                            </Button>
+                        </div>
                     </div>
                 </div>
                 
                 {/* Contextual Action Footer */}
-                {trip.status === 'In-Transit' ? (
+                {isTripInTransit ? (
                     <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-white gap-1 mt-2" onClick={() => completeTrip(trip)} disabled={isThisTripProcessing}>
                         {isThisTripProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle2 className="h-4 w-4" />}
-                        <span>إنهاء الرحلة</span>
+                        <span>إنهاء الرحلة وتوثيق السجل</span>
                     </Button>
                 ) : (
                     <div className="flex gap-2 mt-2">
@@ -145,4 +139,10 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
       <TripManifestDialog tripId={manifestTripId} open={!!manifestTripId} onOpenChange={(open) => !open && setManifestTripId(null)} />
     </>
   );
+}
+
+interface MyTripsListProps {
+  trips: Trip[];
+  isLoading: boolean;
+  onEdit: (trip: Trip) => void;
 }
