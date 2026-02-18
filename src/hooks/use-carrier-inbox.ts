@@ -6,6 +6,12 @@ import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
 import type { Booking, Trip, TransferRequest } from '@/lib/data';
 
+/**
+ * @file src/hooks/use-carrier-inbox.ts
+ * @description CARRIER INBOX ENGINE [STERILIZED CMD-325]
+ * Implements Atomic Transfer of Trust. 
+ * Ensures the original carrier is released from the active trip lock upon successful hand-off.
+ */
 export function useCarrierInbox() {
   const { user } = useUser();
   const firestore = useFirestore();
@@ -92,43 +98,53 @@ export function useCarrierInbox() {
           const bookingsQuery = query(
               collection(firestore, 'bookings'), 
               where('tripId', '==', request.originalTripId),
-              where('status', '==', 'Confirmed')
+              where('status', 'in', ['Confirmed', 'Pending-Payment'])
           );
           const bookingsSnap = await getDocs(bookingsQuery);
           const batch = writeBatch(firestore);
 
-          // SOVEREIGN INJECTION: Release the original carrier from their active trip lock.
+          // [CMD-325] SOVEREIGN RELEASE: Free the original carrier from their lock
           const fromCarrierRef = doc(firestore, 'users', request.fromCarrierId);
-          batch.update(fromCarrierRef, { currentActiveTripId: null });
+          batch.update(fromCarrierRef, { currentActiveTripId: null, updatedAt: serverTimestamp() });
 
+          // Atomic Trip Update
           const tripRef = doc(firestore, 'trips', request.originalTripId);
           batch.update(tripRef, { 
                carrierId: user.uid, 
                transferStatus: 'Transferred',
-               originalCarrierId: request.fromCarrierId 
+               originalCarrierId: request.fromCarrierId,
+               updatedAt: serverTimestamp()
            });
+
+          // Request Finalization
           const reqRef = doc(firestore, 'transferRequests', request.id);
           batch.update(reqRef, { status: 'accepted', updatedAt: serverTimestamp() });
+
+          // Communications Transfer (Open Court Protocol)
           const chatRef = doc(firestore, 'chats', request.originalTripId);
           batch.update(chatRef, { participants: arrayUnion(user.uid) });
+          
           const sysMsgRef = doc(collection(firestore, 'chats', request.originalTripId, 'messages'));
           batch.set(sysMsgRef, {
-              content: `⚠️ إشعار رسمي: انتقلت مسؤولية الرحلة والركاب للكابتن الجديد.`,
+              content: `⚠️ إشعار سيادي: انتقلت مسؤولية الرحلة والركاب للكابتن الجديد. الأمانة مصونة والحقوق المالية محفوظة.`,
               type: 'system',
               senderId: 'system',
               timestamp: serverTimestamp()
           });
+
+          // Atomic Booking Migration
           bookingsSnap.docs.forEach((bookingDoc) => {
               batch.update(bookingDoc.ref, { 
                   carrierId: user.uid,
                   updatedAt: serverTimestamp()
               });
           });
+
           await batch.commit();
-          toast({ title: "تم النقل بنجاح", description: "تم استلام الرحلة والركاب والحقوق المالية." });
+          toast({ title: "تم النقل بنجاح 🔄", description: "استلمت الرحلة والركاب والحقوق المالية رسمياً." });
       } catch (error) {
           console.error(error);
-          toast({ variant: "destructive", title: "فشل نقل الرحلة", description: "لم يتم إجراء أي تغيير (تراجع آمن)." });
+          toast({ variant: "destructive", title: "فشل النقل الذري", description: "لم يتم تغيير أي بيانات (تراجع آمن)." });
       }
   };
   
