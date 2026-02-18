@@ -28,7 +28,7 @@ interface QRDialogProps {
 /**
  * @file src/components/history/qr-dialog.tsx
  * @description SOVEREIGN BOARDING PASS [STERILIZED CMD-321]
- * Pure visual component utilizing the Atomic Engine for branding.
+ * Decoupled view component using the Atomic Engine for all identity codes.
  */
 export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
   const qrPayload = JSON.stringify({

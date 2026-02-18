@@ -16,6 +16,11 @@ import { useAdminUsers } from '@/hooks/use-admin-users';
 import { useRouter } from 'next/navigation';
 import { formatCarrierId, formatTravelerId, formatAdminId } from '@/lib/formatters';
 
+/**
+ * @file src/app/admin/users/page.tsx
+ * @description USER COMMAND CENTER [STERILIZED CMD-322]
+ * Enforces Role-based Atomic IDs for all users in the management console.
+ */
 export default function AdminUsersPage() {
   const router = useRouter();
   const {

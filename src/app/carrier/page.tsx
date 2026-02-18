@@ -23,9 +23,9 @@ import { useTripActions } from '@/hooks/use-trip-actions';
 
 /**
  * @file src/app/carrier/page.tsx
- * @description CARRIER ACTION CENTER [STERILIZED CMD-CLEAN-323]
+ * @description CARRIER ACTION CENTER [STERILIZED CMD-323]
  * High-performance "Live Radar" dashboard.
- * Enforces SSOT for user identity and trip lifecycle.
+ * Prioritizes the active 'In-Transit' trip for immediate operational control.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -43,7 +43,7 @@ export default function CarrierDashboardPage() {
     handleBookingUpdate 
   } = useCarrierInbox();
 
-  // [CMD-323] Live Radar Logic: Prioritize active trip, then upcoming planned trip
+  // [CMD-323] Live Radar Logic: Prioritize active trip ID from profile lock
   const activeTripRef = useMemo(() => {
     if (!firestore || !userProfile?.currentActiveTripId) return null;
     return doc(firestore, 'trips', userProfile.currentActiveTripId);
@@ -51,6 +51,7 @@ export default function CarrierDashboardPage() {
   
   const { data: activeTrip, isLoading: loadingActiveTrip } = useDoc<Trip>(activeTripRef);
 
+  // Fallback: Show next upcoming planned trip if no trip is currently active
   const upcomingTripsQuery = useMemo(() => {
     if (!firestore || !user?.uid || userProfile?.currentActiveTripId) return null;
     return query(
@@ -78,7 +79,7 @@ export default function CarrierDashboardPage() {
     <>
       <div className="space-y-6 p-4 pb-20 animate-in fade-in slide-in-from-bottom-2">
          
-         {/* 1. Identity Card (Atomic) */}
+         {/* 1. Identity Card (Atomic) [CMD-322] */}
          <div className="mb-6">
             <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-primary/5 via-background to-background">
                 <div className="p-4 flex items-center justify-between relative z-10">
@@ -118,7 +119,7 @@ export default function CarrierDashboardPage() {
              </Link>
          )}
 
-         {/* 2. Tasks Radar */}
+         {/* 2. Urgent Tasks Radar */}
          {!isTripInTransit && (
              <section className="space-y-3">
                 <h3 className="text-sm font-bold text-orange-600 flex items-center gap-2"><AlertCircle className="h-4 w-4"/> طلبات تنتظر قرارك</h3>
@@ -145,7 +146,7 @@ export default function CarrierDashboardPage() {
              </section>
          )}
 
-         {/* 3. Live Radar Unit */}
+         {/* 3. Live Radar Display Unit [CMD-323] */}
          {loading ? <Skeleton className="h-48 w-full rounded-xl" /> : displayedTrip ? (
              <section className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2 text-primary">

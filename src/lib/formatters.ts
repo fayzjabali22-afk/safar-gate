@@ -5,9 +5,10 @@ import { arSA } from 'date-fns/locale';
 
 /**
  * @file src/lib/formatters.ts
- * @description SOVEREIGN ATOMIC ENGINE [CMD-322-ST]
+ * @description SOVEREIGN ATOMIC ENGINE [CMD-323-ST]
  * Centralized SSOT factory for Dates, IDs, and User Identity.
  * This file is PROTECTED and serves as the single source of truth for formatting.
+ * Enforces Monospace font-ready strings for UI consistency.
  */
 
 export const formatDate = (date: Date | number | string, formatString: string = 'd MMMM yyyy'): string => {
@@ -32,12 +33,13 @@ export const combineDateAndTime = (date: Date, timeString: string): Date => {
 /**
  * SOVEREIGN ID FORMATTERS (Atomic Derivation)
  * Protocol 88: Pure memory logic, zero DB overhead.
+ * Using slice(-6) for entities and slice(-4) for users.
  */
 export const formatTripId = (id?: string) => id ? `TRP-${id.slice(-6).toUpperCase()}` : '---';
 export const formatBookingId = (id?: string) => id ? `BKG-${id.slice(-6).toUpperCase()}` : '---';
 export const formatPaxIndex = (index: number) => (index + 1).toString().padStart(2, '0');
 
-// [CMD-322] User Identity Encoders
+// User Identity Encoders [CMD-322]
 export const formatCarrierId = (id?: string) => id ? `CR-${id.slice(-4).toUpperCase()}` : '---';
 export const formatTravelerId = (id?: string) => id ? `TRV-${id.slice(-4).toUpperCase()}` : '---';
 export const formatAdminId = (id?: string) => id ? `ADM-${id.slice(-4).toUpperCase()}` : '---';

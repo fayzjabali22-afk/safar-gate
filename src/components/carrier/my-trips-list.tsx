@@ -16,9 +16,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * @file src/components/carrier/my-trips-list.tsx
- * @description SOVEREIGN TRIP LIST [STERILIZED CMD-CLEAN-323]
- * Sterilized View Component. Delegating all logic to useTripActions.
- * Presentation Only.
+ * @description SOVEREIGN TRIP LIST [STERILIZED CMD-323]
+ * High-precision view component.
+ * Delegating all operations to the useTripActions state machine.
  */
 const triggerHaptic = (type: 'success' | 'limit') => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -62,6 +62,8 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {trips.map((trip) => {
             const isThisTripProcessing = isProcessing?.endsWith(trip.id);
+            
+            // Start Trip Button Logic [CMD-323]
             const statusButton = trip.status === 'Planned' 
                 ? { label: 'بدء الرحلة الآن', icon: Play, action: () => startTrip(trip), className: "bg-blue-600 hover:bg-blue-700" }
                 : null;
@@ -88,6 +90,7 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                     </div>
                 }
               >
+                {/* Visual Capacity Monitor */}
                 <div className="w-full space-y-1 mb-1 mt-1 font-mono">
                    <div className="flex justify-between text-[10px] text-muted-foreground px-1">
                        <span>مشغول: {booked}</span>
@@ -98,6 +101,7 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                    </div>
                 </div>
 
+                {/* Seat Management Controls */}
                 <div className="flex items-center justify-between bg-muted/30 p-2 rounded-lg border border-dashed">
                     <span className="text-xs font-bold text-muted-foreground">المقاعد المتاحة:</span>
                     <div className="flex items-center gap-3">
@@ -111,6 +115,7 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                     </div>
                 </div>
                 
+                {/* Contextual Action Footer */}
                 {trip.status === 'In-Transit' ? (
                     <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-white gap-1 mt-2" onClick={() => completeTrip(trip)} disabled={isThisTripProcessing}>
                         {isThisTripProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle2 className="h-4 w-4" />}
@@ -132,8 +137,8 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
       </div>
       <AlertDialog open={!!tripToCancel} onOpenChange={(open) => !open && setTripToCancel(null)}>
         <AlertDialogContent>
-            <AlertDialogHeader><AlertDialogTitle>إلغاء الرحلة</AlertDialogTitle><AlertDialogDescription>هل أنت متأكد من إلغاء هذه الرحلة؟</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel>تراجع</AlertDialogCancel><AlertDialogAction onClick={handleConfirmCancel} className="bg-destructive">تأكيد</AlertDialogAction></AlertDialogFooter>
+            <AlertDialogHeader><AlertDialogTitle>إلغاء الرحلة</AlertDialogTitle><AlertDialogDescription>هل أنت متأكد من إلغاء هذه الرحلة؟ لا يمكن التراجع عن هذا الإجراء.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>تراجع</AlertDialogCancel><AlertDialogAction onClick={handleConfirmCancel} className="bg-destructive">تأكيد الإلغاء</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
       <TransferRequestDialog isOpen={!!tripToTransfer} onOpenChange={(open) => !open && setTripToTransfer(null)} trip={tripToTransfer} />

@@ -25,9 +25,9 @@ interface TripManifestDialogProps {
 
 /**
  * @file src/components/carrier/trip-manifest-dialog.tsx
- * @description SOVEREIGN TRIP MANIFEST [STERILIZED CMD-CLEAN-323]
- * Sterilized Logic: Atomic flattening, sorting, and print support.
- * Enforces SSOT formatting for IDs.
+ * @description SOVEREIGN TRIP MANIFEST [STERILIZED CMD-323]
+ * Sterilized Logic: Minimal memory footprint for data flattening.
+ * Supports Print engine and Atomic Formatting.
  */
 export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestDialogProps) {
   const firestore = useFirestore();
@@ -40,7 +40,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
         collection(firestore, 'bookings'),
         where('tripId', '==', tripId),
         where('carrierId', '==', user.uid),
-        where('status', 'in', ['Confirmed', 'Completed']),
+        where('status', 'in', ['Confirmed', 'Completed', 'Rated']),
         orderBy('createdAt', 'asc')
       );
   }, [open, tripId, firestore, user]);
@@ -51,7 +51,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
     if (typeof window !== 'undefined') window.print();
   };
 
-  // Sterilized Flattening Logic with Atomic IDs
+  // Sterilized Flattening Logic with Atomic IDs [CMD-321]
   const allPassengers = useMemo(() => {
     if (!bookings) return [];
     
@@ -73,7 +73,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[85vh] flex flex-col border-primary/20 p-0 overflow-hidden bg-background print:max-h-none print:h-auto print:max-w-none print:border-none print:shadow-none">
         
-        {/* PRINT-ONLY LEGAL HEADER */}
+        {/* PRINT-ONLY LEGAL HEADER [CMD-320] */}
         <div className="hidden print:flex flex-col items-center justify-center p-8 border-b-2 border-black mb-6 text-black">
             <h1 className="text-3xl font-black mb-2">بوابة سفر - كشف الركاب الرسمي</h1>
             <div className="grid grid-cols-2 gap-4 text-sm w-full mt-4" dir="rtl">
@@ -121,7 +121,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                 ) : allPassengers.length === 0 ? (
                     <div className="text-center p-12 opacity-40">
                         <Users className="h-12 w-12 mx-auto mb-2" />
-                        <p className="text-sm">لا توجد حجوزات مؤكدة.</p>
+                        <p className="text-sm">لا توجد حجوزات مؤكدة لهذه الرحلة بعد.</p>
                     </div>
                 ) : (
                     <div className="space-y-3 pb-6 print:space-y-4 font-mono">

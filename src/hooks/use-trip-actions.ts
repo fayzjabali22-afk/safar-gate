@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, query, where, serverTimestamp, doc, increment, getDocs, writeBatch, runTransaction, updateDoc } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
@@ -14,7 +14,7 @@ import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
  * @description SOVEREIGN TRIP STATE MACHINE [CMD-323-ST]
  * Centralized logic for Trip Lifecycle: Start, Complete, Cancel, Edit.
  * Enforces "One Active Trip Rule" and "Manifest Locking".
- * Sterilized: No UI dependencies beyond Toast and Router.
+ * Sterilized: Decoupled from UI components for absolute SSOT.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -24,7 +24,7 @@ export function useTripActions() {
     const { profile } = useUserProfile(user?.uid);
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    // [CMD-323] Enhanced Start Logic with Manifest Locking
+    // [CMD-323] Start Logic: Manifest Locking & Geographic Binding
     const startTrip = async (trip: Trip) => {
         if (!firestore || !user || !profile) return;
 
@@ -50,13 +50,13 @@ export function useTripActions() {
             updatedAt: serverTimestamp()
           });
     
-          // 2. Bind the Carrier to this Trip (Atomic Lock)
+          // 2. Bind the Carrier (Atomic Lock)
           batch.update(userRef, {
             currentActiveTripId: trip.id,
             updatedAt: serverTimestamp()
           });
 
-          // 3. Manifest Locking: Cancel all pending/unpaid bookings for this trip
+          // 3. Manifest Locking: Purge pending/unpaid bookings
           const pendingBookingsQuery = query(
               collection(firestore, 'bookings'),
               where('tripId', '==', trip.id),
@@ -66,7 +66,7 @@ export function useTripActions() {
           pendingSnap.forEach((bDoc) => {
               batch.update(bDoc.ref, {
                   status: 'Cancelled',
-                  cancellationReason: 'تلقائي: بدأت الرحلة ولم يتم إتمام الحجز.',
+                  cancellationReason: 'تلقائي: بدأت الرحلة ولم يتم إتمام الحجز قبل الانطلاق.',
                   updatedAt: serverTimestamp()
               });
           });
@@ -75,7 +75,7 @@ export function useTripActions() {
     
           toast({
             title: "تم بدء الرحلة بنجاح 🚀",
-            description: "نتمنى لكم طريقاً آمناً. تم إغلاق الحجوزات العالقة وتثبيت المنفست.",
+            description: "نتمنى لكم طريقاً آمناً. تم إغلاق الحجوزات العالقة وتثبيت المنفست النهائي.",
           });
           
           router.refresh();
@@ -85,7 +85,7 @@ export function useTripActions() {
           toast({
             variant: "destructive",
             title: "فشل البدء",
-            description: "حدث خطأ أثناء محاولة بدء الرحلة."
+            description: "حدث خطأ تقني أثناء محاولة بدء الرحلة."
           });
         } finally {
           setIsProcessing(null);
@@ -102,12 +102,11 @@ export function useTripActions() {
                 
                 transaction.update(tripRef, { status: 'Completed', updatedAt: serverTimestamp() });
                 
-                // Release the lock only if this was the current active trip
                 if (profile?.currentActiveTripId === trip.id) {
                     transaction.update(carrierRef, { currentActiveTripId: null });
                 }
             });
-            toast({ title: "تم إنهاء الرحلة بنجاح ✅", description: "شكراً لخدمتكم، حسابك الآن متاح لاستقبال رحلات جديدة." });
+            toast({ title: "تم إنهاء الرحلة بنجاح ✅", description: "تم تحرير حسابك لاستقبال رحلات جديدة." });
         } catch (error) {
             toast({ variant: "destructive", title: "فشل إنهاء الرحلة" });
         } finally {
