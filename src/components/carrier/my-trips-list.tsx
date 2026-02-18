@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Edit, Trash2, Loader2, CheckCircle2, Users, Play, Route, Plus, Minus, Info } from 'lucide-react';
+import { Edit, Trash2, Loader2, CheckCircle2, Users, Play, Plus, Minus, Route } from 'lucide-react';
 import type { Trip } from '@/lib/data';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { TransferRequestDialog } from './transfer-request-dialog';
@@ -14,12 +14,12 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { useUser } from '@/firebase';
 import { cn } from '@/lib/utils';
 
-/**
- * @file src/components/carrier/my-trips-list.tsx
- * @description SOVEREIGN TRIP LIST [CMD-324-ST]
- * High-precision view component.
- * Implementing Hybrid Capacity Controls (Confirmed vs Ghost Seats).
- */
+interface MyTripsListProps {
+  trips: Trip[];
+  isLoading: boolean;
+  onEdit: (trip: Trip) => void;
+}
+
 export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
   const [tripToCancel, setTripToCancel] = useState<Trip | null>(null);
   const [tripToTransfer, setTripToTransfer] = useState<Trip | null>(null);
@@ -51,11 +51,6 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
         {trips.map((trip) => {
             const isThisTripProcessing = isProcessing?.endsWith(trip.id);
             const isTripInTransit = trip.status === 'In-Transit';
-            
-            const statusButton = trip.status === 'Planned' 
-                ? { label: 'بدء الرحلة الآن', icon: Play, action: () => startTrip(trip), className: "bg-blue-600 hover:bg-blue-700" }
-                : null;
-            
             const available = trip.availableSeats || 0;
             const capacity = trip.vehicleCapacity || userProfile?.vehicleCapacity || 4;
             const systemBooked = trip.bookingIds?.length || 0;
@@ -64,10 +59,10 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
               <TripCardBase 
                 key={trip.id} 
                 trip={trip}
-                headerAction={statusButton && (
-                    <Button size="sm" className={`gap-1 h-8 shadow-lg ${statusButton.className}`} onClick={statusButton.action} disabled={isThisTripProcessing}>
-                        {isThisTripProcessing ? <Loader2 className="h-3 w-3 animate-spin"/> : <statusButton.icon className="h-3.5 w-3.5"/>}
-                        <span className="text-[10px] font-bold">{statusButton.label}</span>
+                headerAction={trip.status === 'Planned' && (
+                    <Button size="sm" className="gap-1 h-8 shadow-lg bg-blue-600 hover:bg-blue-700" onClick={() => startTrip(trip)} disabled={isThisTripProcessing}>
+                        {isThisTripProcessing ? <Loader2 className="h-3 w-3 animate-spin"/> : <Play className="h-3.5 w-3.5"/>}
+                        <span className="text-[10px] font-bold">بدء الرحلة الآن</span>
                     </Button>
                 )}
                 vehicleAction={
@@ -76,7 +71,6 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                     </div>
                 }
               >
-                {/* [CMD-324] Seat Management Controls */}
                 <div className="space-y-2">
                     <div className="flex items-center justify-between bg-muted/30 p-2 rounded-lg border border-dashed border-primary/10">
                         <div className="flex flex-col">
@@ -84,32 +78,17 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
                             <span className="text-[9px] text-primary/60 font-medium">استخدم (-) لحجب مقاعد الهاتف</span>
                         </div>
                         <div className="flex items-center gap-3">
-                            <Button 
-                                size="icon" 
-                                variant="outline" 
-                                className="h-8 w-8 rounded-full text-red-600 border-red-100 hover:bg-red-50" 
-                                disabled={available <= 0 || isThisTripProcessing || isTripInTransit} 
-                                onClick={() => changeSeats(trip, -1)}
-                            >
+                            <Button size="icon" variant="outline" className="h-8 w-8 rounded-full text-red-600 border-red-100" disabled={available <= 0 || isThisTripProcessing || isTripInTransit} onClick={() => changeSeats(trip, -1)}>
                                 <Minus className="h-4 w-4" />
                             </Button>
-                            <span className={cn("text-xl font-mono font-black", available <= 0 ? "text-red-600" : "text-primary")}>
-                                {available}
-                            </span>
-                            <Button 
-                                size="icon" 
-                                variant="outline" 
-                                className="h-8 w-8 rounded-full text-emerald-600 border-emerald-100 hover:bg-emerald-50" 
-                                disabled={(available + systemBooked) >= capacity || isThisTripProcessing || isTripInTransit} 
-                                onClick={() => changeSeats(trip, 1)}
-                            >
+                            <span className={cn("text-xl font-mono font-black", available <= 0 ? "text-red-600" : "text-primary")}>{available}</span>
+                            <Button size="icon" variant="outline" className="h-8 w-8 rounded-full text-emerald-600 border-emerald-100" disabled={(available + systemBooked) >= capacity || isThisTripProcessing || isTripInTransit} onClick={() => changeSeats(trip, 1)}>
                                 <Plus className="h-4 w-4" />
                             </Button>
                         </div>
                     </div>
                 </div>
                 
-                {/* Contextual Action Footer */}
                 {isTripInTransit ? (
                     <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-white gap-1 mt-2" onClick={() => completeTrip(trip)} disabled={isThisTripProcessing}>
                         {isThisTripProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle2 className="h-4 w-4" />}
@@ -139,10 +118,4 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
       <TripManifestDialog tripId={manifestTripId} open={!!manifestTripId} onOpenChange={(open) => !open && setManifestTripId(null)} />
     </>
   );
-}
-
-interface MyTripsListProps {
-  trips: Trip[];
-  isLoading: boolean;
-  onEdit: (trip: Trip) => void;
 }

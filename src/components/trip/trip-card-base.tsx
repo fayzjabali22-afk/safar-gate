@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, ArrowDown, Users, Clock, Fingerprint, Info } from 'lucide-react';
+import { Users, Bus } from 'lucide-react';
 import { getCityName } from '@/lib/constants';
 import { Trip } from '@/lib/data';
 import { cn } from '@/lib/utils';
@@ -14,17 +14,9 @@ interface TripCardBaseProps {
   vehicleAction?: React.ReactNode; 
 }
 
-/**
- * @file src/components/trip/trip-card-base.tsx
- * @description SOVEREIGN TRIP CARD [CMD-324 UPDATED]
- * Injecting the Hybrid Capacity Radar (Ghost Seat Protocol).
- * Visualizing 3 layers of seat status: System, Ghost, Available.
- */
 export function TripCardBase({ trip, children, headerAction, vehicleAction }: TripCardBaseProps) {
-  // Logic: [Capacity] = [System Bookings] + [Ghost/Blocked] + [Available]
   const capacity = trip.vehicleCapacity || 4;
   const available = trip.availableSeats || 0;
-  // Approximate system bookings from IDs array (Protocol 88: Avoid extra reads)
   const systemBooked = trip.bookingIds?.length || 0;
   const ghostSeats = Math.max(0, capacity - available - systemBooked);
   
@@ -34,7 +26,6 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
 
   return (
     <Card className="overflow-hidden border-0 shadow-md flex flex-col h-full bg-card">
-      {/* 1. Header Horizon */}
       <div className={cn("p-4 text-white relative", 
           trip.status === 'Planned' ? "bg-gradient-to-r from-blue-600 to-blue-800" :
           trip.status === 'In-Transit' ? "bg-gradient-to-r from-green-600 to-green-800" :
@@ -48,9 +39,7 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                         {formatTripId(trip.id)}
                     </Badge>
                 </div>
-                <p className="text-blue-100 text-sm flex items-center gap-1">
-                    من: {getCityName(trip.origin)}
-                </p>
+                <p className="text-blue-100 text-sm">من: {getCityName(trip.origin)}</p>
             </div>
             <div className="flex flex-col items-end gap-1">
                 {headerAction || (
@@ -62,7 +51,6 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
         </div>
       </div>
 
-      {/* 2. Operational Body */}
       <div className="p-5 flex-1 relative">
         <div className="flex gap-4 h-full">
             <div className="flex flex-col items-center pt-1">
@@ -74,15 +62,10 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
             <div className="flex-1 space-y-4">
                 <div>
                     <p className="text-[10px] text-muted-foreground uppercase tracking-widest opacity-70">Departure</p>
-                    <p className="font-semibold text-lg font-mono">
-                        {formatDate(trip.departureDate, "hh:mm a")}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                        {formatDate(trip.departureDate, "EEEE, dd MMM")}
-                    </p>
+                    <p className="font-semibold text-lg font-mono">{formatDate(trip.departureDate, "hh:mm a")}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{formatDate(trip.departureDate, "EEEE, dd MMM")}</p>
                 </div>
 
-                {/* [CMD-324] HYBRID CAPACITY RADAR */}
                 <div className="space-y-2">
                     <div className="flex justify-between items-end">
                         <div className="flex items-center gap-1">
@@ -100,11 +83,8 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <div className="h-2.5 w-full bg-secondary/30 rounded-full overflow-hidden border flex cursor-help">
-                                    {/* Layer 1: System Bookings (Blue) */}
                                     <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${systemPercent}%` }} />
-                                    {/* Layer 2: Ghost/Blocked Seats (Slate/Grey) */}
                                     <div className="h-full bg-slate-400/50 transition-all duration-500 border-l border-white/10" style={{ width: `${ghostPercent}%` }} />
-                                    {/* Layer 3: Remaining is Available (Transparent/Empty) */}
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent className="bg-slate-900 text-white border-slate-800 p-2 text-[10px]">
