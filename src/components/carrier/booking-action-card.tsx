@@ -11,6 +11,7 @@ import { ChatDialog } from '@/components/chat/chat-dialog';
 import { useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { formatBookingId, formatPaxIndex } from '@/lib/formatters';
 
 interface BookingActionCardProps {
   booking: Booking;
@@ -36,7 +37,7 @@ export function BookingActionCard({ booking, onAccept, onReject }: BookingAction
       ? booking.passengersDetails?.[0]?.name || 'مسافر (حساب محذوف)' 
       : userProfile?.firstName;
 
-  const getTicketId = (index: number) => `#${booking.id.slice(-4).toUpperCase()}-${index + 1}`;
+  const getTicketId = (index: number) => `${formatBookingId(booking.id)}-${formatPaxIndex(index)}`;
   const depositAmount = (booking.totalPrice * 0.10).toFixed(2);
   const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
   
@@ -47,7 +48,6 @@ export function BookingActionCard({ booking, onAccept, onReject }: BookingAction
       } else {
           await onReject(booking.id);
       }
-      // Set loading to false only on failure, as success will unmount the component
       setLoading(false);
   };
 
@@ -73,7 +73,9 @@ export function BookingActionCard({ booking, onAccept, onReject }: BookingAction
                           </Badge>
                       )}
                   </div>
-                  <span className="text-xs text-muted-foreground">{booking.seats} مقاعد</span>
+                  <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-tight">
+                      {formatBookingId(booking.id)}
+                  </span>
               </div>
             </div>
             <div className="flex gap-1">
@@ -103,38 +105,40 @@ export function BookingActionCard({ booking, onAccept, onReject }: BookingAction
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4" />
                   <span>{booking.seats} مقاعد</span>
-                  <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full mx-2">
+                  <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full mx-2 font-mono">
                     {booking.totalPrice} {booking.currency}
                   </span>
                 </div>
               </AccordionTrigger>
               <AccordionContent className="px-4 py-4 space-y-4">
-                <div className="grid grid-cols-3 gap-2 text-center text-xs bg-muted/30 p-2 rounded-lg border">
+                <div className="grid grid-cols-3 gap-2 text-center text-[10px] bg-muted/30 p-2 rounded-lg border font-mono">
                   <div>
-                    <p className="text-muted-foreground">الإجمالي</p>
+                    <p className="text-muted-foreground uppercase opacity-70">Total</p>
                     <p className="font-bold text-sm">{booking.totalPrice}</p>
                   </div>
                   <div className="border-r border-l">
-                    <p className="text-muted-foreground">العربون</p>
+                    <p className="text-muted-foreground uppercase opacity-70">Deposit</p>
                     <p className="font-bold text-sm text-green-600">{depositAmount}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">المتبقي</p>
+                    <p className="text-muted-foreground uppercase opacity-70">Rem.</p>
                     <p className="font-bold text-sm text-red-500">{remainingAmount}</p>
                   </div>
                 </div>
                 <div className="space-y-2">
                   <h4 className="text-xs font-semibold flex items-center gap-1 text-primary">
-                    <Ticket className="h-3 w-3" /> قائمة التذاكر والركاب
+                    <Ticket className="h-3 w-3" /> قائمة التذاكر السيادية
                   </h4>
                   <div className="border rounded-md divide-y">
                     {booking.passengersDetails?.map((p, i) => (
                       <div key={i} className="flex justify-between items-center p-2 text-sm">
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="font-mono text-[10px]">{getTicketId(i)}</Badge>
-                          <span className="font-medium">{p.name}</span>
+                          <Badge variant="outline" className="font-mono text-[10px] bg-background">
+                              {getTicketId(i)}
+                          </Badge>
+                          <span className="font-medium text-xs">{p.name}</span>
                         </div>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-[10px] text-muted-foreground">
                           {p.type === 'adult' ? 'بالغ' : p.type === 'minor' ? 'طفل' : 'رضيع'}
                         </span>
                       </div>

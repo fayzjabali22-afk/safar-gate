@@ -5,18 +5,10 @@ import { arSA } from 'date-fns/locale';
 
 /**
  * @file src/lib/formatters.ts
- * @description SOVEREIGN-ORD-008
- * This file acts as the "Formatting Engine". It centralizes all date and time
- * formatting logic to ensure consistency across the entire application.
+ * @description SOVEREIGN ATOMIC ENGINE [CMD-321]
+ * Centralized formatting factory for Dates, IDs, and Sequences.
  */
 
-/**
- * The unified function to format dates throughout the application.
- * It uses a consistent Arabic locale and a predefined format string.
- * @param date The date to format (can be a Date object, string, or number).
- * @param formatString The desired format string (defaults to 'd MMMM yyyy').
- * @returns The formatted date string, or an empty string if the date is invalid.
- */
 export const formatDate = (date: Date | number | string, formatString: string = 'd MMMM yyyy'): string => {
   if (!date) return '';
   try {
@@ -27,17 +19,20 @@ export const formatDate = (date: Date | number | string, formatString: string = 
   }
 };
 
-/**
- * Combines a Date object with a time string (HH:MM) to create a new Date object.
- * @param date The base date.
- * @param timeString The time in "HH:MM" format.
- * @returns A new Date object with the combined date and time.
- */
 export const combineDateAndTime = (date: Date, timeString: string): Date => {
     const [hours, minutes] = timeString.split(':');
     const newDate = new Date(date);
     newDate.setHours(parseInt(hours, 10));
     newDate.setMinutes(parseInt(minutes, 10));
-    newDate.setSeconds(0, 0); // Reset seconds and milliseconds
+    newDate.setSeconds(0, 0);
     return newDate;
 };
+
+/**
+ * SOVEREIGN ID FORMATTERS (Atomic Derivation)
+ * Protocol 88: Pure memory logic, no DB calls.
+ */
+export const formatTripId = (id?: string) => id ? `TRP-${id.slice(-6).toUpperCase()}` : '---';
+export const formatBookingId = (id?: string) => id ? `BKG-${id.slice(-6).toUpperCase()}` : '---';
+export const formatCarrierId = (id?: string) => id ? `CR-${id.slice(-4).toUpperCase()}` : '---';
+export const formatPaxIndex = (index: number) => (index + 1).toString().padStart(2, '0');

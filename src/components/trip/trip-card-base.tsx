@@ -1,22 +1,24 @@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, ArrowDown, Users, Clock } from 'lucide-react';
+import { MapPin, ArrowDown, Users, Clock, Fingerprint } from 'lucide-react';
 import { getCityName } from '@/lib/constants';
 import { Trip } from '@/lib/data';
 import { cn } from '@/lib/utils';
-import { formatDate } from '@/lib/formatters';
+import { formatDate, formatTripId } from '@/lib/formatters';
 
 interface TripCardBaseProps {
   trip: Trip;
-  children?: React.ReactNode; // منطقة "غرفة القيادة" (Footer)
-  headerAction?: React.ReactNode; // شريط الحالة التفاعلي
-  vehicleAction?: React.ReactNode; // زر معاينة المركبة
+  children?: React.ReactNode; 
+  headerAction?: React.ReactNode; 
+  vehicleAction?: React.ReactNode; 
 }
 
+/**
+ * @file src/components/trip/trip-card-base.tsx
+ * @description SOVEREIGN TRIP CARD [CMD-321 UPDATED]
+ * Injecting the Atomic Trip Code for brand consistency.
+ */
 export function TripCardBase({ trip, children, headerAction, vehicleAction }: TripCardBaseProps) {
-  // حساب المقاعد الشاغرة
-  const occupied = (trip.passengers || 0); // أو حسب منطق الحجوزات
-  const capacity = trip.vehicleCapacity || 0; // أو من البروفايل
   const isFull = trip.availableSeats === 0;
 
   return (
@@ -28,8 +30,13 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
           "bg-gradient-to-r from-slate-700 to-slate-900"
       )}>
         <div className="flex justify-between items-start">
-            <div>
-                <h2 className="text-2xl font-bold tracking-tight">{getCityName(trip.destination)}</h2>
+            <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-bold tracking-tight">{getCityName(trip.destination)}</h2>
+                    <Badge variant="outline" className="border-white/30 text-white/80 text-[10px] font-mono h-5">
+                        {formatTripId(trip.id)}
+                    </Badge>
+                </div>
                 <p className="text-blue-100 text-sm flex items-center gap-1">
                     من: {getCityName(trip.origin)}
                 </p>
@@ -58,8 +65,8 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
             <div className="flex-1 space-y-4">
                 {/* الانطلاق */}
                 <div>
-                    <p className="text-xs text-muted-foreground">وقت الانطلاق</p>
-                    <p className="font-semibold text-lg">
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest opacity-70">Departure</p>
+                    <p className="font-semibold text-lg font-mono">
                         {formatDate(trip.departureDate, "hh:mm a")}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -71,23 +78,23 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                 {trip.estimatedDurationHours && (
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         <Clock className="h-4 w-4 text-primary/70" />
-                        <span>مدة الرحلة التقريبية: <span className="font-bold text-foreground">{trip.estimatedDurationHours} ساعات</span></span>
+                        <span>المدة التقريبية: <span className="font-bold text-foreground font-mono">{trip.estimatedDurationHours} HR</span></span>
                     </div>
                 )}
 
                 {/* المركبة والمقاعد */}
                 <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-dashed border-muted-foreground/20">
                     <div className="flex items-center gap-3">
-                        {vehicleAction} {/* زر معاينة المركبة */}
+                        {vehicleAction}
                         <div>
-                            <p className="text-xs font-bold text-muted-foreground">المركبة</p>
+                            <p className="text-xs font-bold text-muted-foreground uppercase opacity-70">Vehicle</p>
                             <p className="text-sm font-medium">{trip.vehicleCategory === 'bus' ? 'حافلة' : 'سيارة'}</p>
                         </div>
                     </div>
                     
                     {/* العداد الرقمي للمقاعد */}
                     <div className={cn("px-3 py-1.5 rounded text-center min-w-[70px]", isFull ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700")}>
-                        <p className="text-xs font-bold">المتاح</p>
+                        <p className="text-xs font-bold uppercase opacity-70">Seats</p>
                         <p className="text-lg font-black font-mono leading-none mt-0.5">
                             {trip.availableSeats} <span className="text-[10px] opacity-60">/ {trip.vehicleCapacity || '?'}</span>
                         </p>
@@ -96,8 +103,8 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
 
                 {/* الوصول (تقديري) */}
                 <div>
-                    <p className="text-xs text-muted-foreground">الوصول (تقديري)</p>
-                    <p className="font-semibold text-lg opacity-60">--:--</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest opacity-70">Arrival (Est)</p>
+                    <p className="font-semibold text-lg opacity-60 font-mono">--:--</p>
                 </div>
             </div>
         </div>

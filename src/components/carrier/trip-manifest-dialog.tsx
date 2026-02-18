@@ -10,12 +10,13 @@ import {
 } from '@/components/ui/dialog';
 import { useCollection, useFirestore, useUser } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { Loader2, User, Users, ShieldCheck, Globe, Fingerprint, Clock, SortAsc, Printer, X } from 'lucide-react';
+import { Loader2, User, Users, ShieldCheck, Globe, Fingerprint, Clock, SortAsc, Printer } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Booking } from '@/lib/data';
 import { ScrollArea } from '../ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { formatTripId, formatBookingId, formatPaxIndex } from '@/lib/formatters';
 
 interface TripManifestDialogProps {
   tripId: string | null;
@@ -25,9 +26,8 @@ interface TripManifestDialogProps {
 
 /**
  * @file src/components/carrier/trip-manifest-dialog.tsx
- * @description SOVEREIGN TRIP MANIFEST [CMD-320]
- * Optimized manifest view with dual-sorting and Legal Print Engine.
- * Moved to Red Zone - 2026-02-17
+ * @description SOVEREIGN TRIP MANIFEST [CMD-321 UPDATED]
+ * Optimized with Atomic Sequencing and official print branding.
  */
 export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestDialogProps) {
   const firestore = useFirestore();
@@ -53,14 +53,15 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
     }
   };
 
-  // [PROTOCOL 16] Sterilized Data Flattening & Sorting Logic
+  // [CMD-321] Sterilized Data Flattening with Atomic Indexing
   const allPassengers = useMemo(() => {
     if (!bookings) return [];
     
     const flattened = bookings.flatMap(b => 
-        (b.passengersDetails || []).map(p => ({ 
+        (b.passengersDetails || []).map((p, idx) => ({ 
             ...p, 
             bookingId: b.id,
+            atomicIndex: formatPaxIndex(idx),
             bookingTime: b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0
         }))
     );
@@ -80,7 +81,7 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
         <div className="hidden print:flex flex-col items-center justify-center p-8 border-b-2 border-black mb-6 text-black">
             <h1 className="text-3xl font-black mb-2 uppercase">بوابة سفر - كشف الركاب الرسمي</h1>
             <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm w-full mt-4">
-                <p><strong>معرّف الرحلة:</strong> {tripId?.toUpperCase()}</p>
+                <p><strong>معرّف الرحلة:</strong> {formatTripId(tripId || '')}</p>
                 <p><strong>تاريخ الاستخراج:</strong> {new Date().toLocaleString('ar-JO')}</p>
                 <p><strong>عدد الركاب:</strong> {allPassengers.length}</p>
                 <p><strong>الناقل:</strong> {user?.displayName || 'كابتن سفريات'}</p>
@@ -94,8 +95,8 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                     <ShieldCheck className='h-6 w-6' /> 
                     <span>كشف الركاب السيادي</span>
                 </DialogTitle>
-                <DialogDescription className="text-[10px] uppercase tracking-tighter opacity-70">
-                    Manifest • {allPassengers.length} ركاب مؤكدين
+                <DialogDescription className="text-[10px] uppercase tracking-tighter opacity-70 font-mono">
+                    Manifest • {formatTripId(tripId || '')}
                 </DialogDescription>
             </div>
             
@@ -146,14 +147,14 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
                     {allPassengers.map((passenger, index) => (
                     <div key={`${passenger.bookingId}-${index}`} className="flex items-center justify-between p-4 border rounded-xl bg-card/50 border-primary/10 hover:bg-secondary/20 transition-all group print:border-black print:bg-white print:text-black print:rounded-none">
                         <div className="flex items-center gap-4">
-                            <div className="bg-primary/5 p-2 rounded-full group-hover:bg-primary/10 transition-colors print:hidden">
-                                <User className="h-5 w-5 text-primary/70" />
+                            <div className="flex flex-col items-center justify-center w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 print:border-black">
+                                <span className="text-[10px] font-black text-primary print:text-black font-mono">{passenger.atomicIndex}</span>
                             </div>
                             <div className="flex flex-col">
                                 <span className="font-bold text-sm text-foreground tracking-tight print:text-black print:text-lg">{passenger.name}</span>
                                 <div className="flex items-center gap-3 mt-1.5">
-                                    <span className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded print:bg-transparent print:text-black print:border print:border-black">
-                                        <Globe className="h-3 w-3" /> {passenger.nationality}
+                                    <span className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded print:bg-transparent print:text-black print:border print:border-black font-mono">
+                                        {formatBookingId(passenger.bookingId)}
                                     </span>
                                     <span className="flex items-center gap-1 text-[10px] font-mono text-primary/60 print:text-black">
                                         <Fingerprint className="h-3 w-3" /> {passenger.documentNumber}
@@ -177,9 +178,8 @@ export function TripManifestDialog({ tripId, open, onOpenChange }: TripManifestD
             </p>
         </div>
 
-        {/* PRINT FOOTER - LEGAL DISCLAIMER */}
         <div className="hidden print:block text-[8px] text-center mt-12 pt-4 border-t border-gray-300 text-gray-500">
-            تم استخراج هذه الوثيقة آلياً عبر نظام سفريات - المرجع التقني السيادي للربط بين الناقل والمسافر. أي تلاعب في هذه البيانات يعرض صاحبها للمساءلة القانونية.
+            تم استخراج هذه الوثيقة آلياً عبر نظام سفريات. أي تلاعب يعرض صاحبه للمساءلة القانونية.
         </div>
       </DialogContent>
     </Dialog>

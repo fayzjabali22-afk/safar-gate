@@ -4,13 +4,11 @@ import QRCode from "react-qr-code";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ShieldCheck, Calendar, Clock, Bus, User, MapPin } from "lucide-react";
 import { getCityName } from "@/lib/constants";
-import { formatDate } from "@/lib/formatters";
+import { formatDate, formatBookingId, formatTripId } from "@/lib/formatters";
 
 interface QRDialogProps {
   isOpen: boolean;
@@ -32,12 +30,10 @@ interface QRDialogProps {
 
 /**
  * @file src/components/history/qr-dialog.tsx
- * @description SOVEREIGN BOARDING PASS [CMD-317]
- * A pixel-perfect digital ticket optimized for PWA high-contrast scanning.
- * Moved to Red Zone - 2026-02-17
+ * @description SOVEREIGN BOARDING PASS [CMD-321 UPDATED]
+ * Enhanced with Atomic Numbering for instant field matching.
  */
 export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
-  // Protocol 88: Minimal secure payload for verification
   const qrPayload = JSON.stringify({
     bid: data.bookingId,
     tid: data.tripId,
@@ -55,7 +51,9 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
             <div className="flex justify-between items-center mb-6">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                <span className="text-[10px] font-black text-primary uppercase tracking-widest">Safar Gate Official</span>
+                <span className="text-[10px] font-black text-primary uppercase tracking-widest font-mono">
+                    {formatBookingId(data.bookingId)}
+                </span>
               </div>
               <Badge variant="outline" className="border-primary/30 text-primary text-[10px] font-bold">
                 تذكرة عبور معتمدة
@@ -78,12 +76,10 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
               </div>
             </div>
 
-            {/* Ticket Notches */}
             <div className="absolute -bottom-3 -right-3 w-6 h-6 bg-black rounded-full z-20" />
             <div className="absolute -bottom-3 -left-3 w-6 h-6 bg-black rounded-full z-20" />
           </div>
 
-          {/* QR Core Section: The Digital Seal */}
           <div className="p-8 flex flex-col items-center bg-card/20">
              <div className="p-4 bg-white rounded-3xl shadow-xl ring-4 ring-secondary/50 relative">
                 <QRCode 
@@ -106,27 +102,26 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
                         </div>
                         <span className="text-sm font-bold text-foreground">{data.passengerName}</span>
                     </div>
-                    <Badge className="font-black bg-primary text-secondary">{data.seats} مقاعد</Badge>
+                    <Badge className="font-black bg-primary text-secondary font-mono">{data.seats} PAX</Badge>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-muted/20 p-2.5 rounded-xl border border-primary/5">
-                        <p className="text-[9px] text-muted-foreground mb-1 flex items-center gap-1">
-                            <Calendar className="h-3 w-3 text-primary" /> تاريخ الرحلة
+                    <div className="bg-muted/20 p-2.5 rounded-xl border border-primary/5 text-center">
+                        <p className="text-[9px] text-muted-foreground mb-1 flex items-center justify-center gap-1">
+                            <Calendar className="h-3 w-3 text-primary" /> التاريخ
                         </p>
-                        <p className="text-xs font-bold">{formatDate(data.departureDate, "dd MMM yyyy")}</p>
+                        <p className="text-xs font-bold font-mono">{formatDate(data.departureDate, "dd MMM yyyy")}</p>
                     </div>
-                    <div className="bg-muted/20 p-2.5 rounded-xl border border-primary/5">
-                        <p className="text-[9px] text-muted-foreground mb-1 flex items-center gap-1">
-                            <Clock className="h-3 w-3 text-primary" /> وقت الحضور
+                    <div className="bg-muted/20 p-2.5 rounded-xl border border-primary/5 text-center">
+                        <p className="text-[9px] text-muted-foreground mb-1 flex items-center justify-center gap-1">
+                            <Clock className="h-3 w-3 text-primary" /> التوقيت
                         </p>
-                        <p className="text-xs font-bold">{formatDate(data.departureDate, "hh:mm a")}</p>
+                        <p className="text-xs font-bold font-mono">{formatDate(data.departureDate, "hh:mm a")}</p>
                     </div>
                 </div>
              </div>
           </div>
 
-          {/* Footer Section: Manifest Details */}
           <div className="p-6 bg-secondary/30 border-t-2 border-dashed border-primary/20 relative">
              <div className="absolute -top-3 -right-3 w-6 h-6 bg-black rounded-full z-20" />
              <div className="absolute -top-3 -left-3 w-6 h-6 bg-black rounded-full z-20" />
@@ -135,7 +130,7 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
                 <div className="flex items-start gap-2">
                     <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                     <div>
-                        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">نقطة التجمع المعتمدة</p>
+                        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">نقطة التجمع</p>
                         <p className="text-xs font-medium leading-relaxed">{data.pickup}</p>
                     </div>
                 </div>
@@ -156,10 +151,10 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
                 <div className="flex justify-between items-center pt-4 border-t border-primary/5 text-[8px] font-mono text-muted-foreground uppercase tracking-[0.2em]">
                     <div className="flex flex-col gap-0.5">
                         <span>الناقل: {data.carrierName}</span>
-                        <span>BID: {data.bookingId.slice(-10).toUpperCase()}</span>
+                        <span>{formatTripId(data.tripId)}</span>
                     </div>
                     <div className="text-left font-black text-primary/60">
-                        OFFICIAL TICKET
+                        OFFICIAL SEAL
                     </div>
                 </div>
              </div>
