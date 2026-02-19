@@ -41,8 +41,8 @@ interface CarrierLayoutProps {
  * @file src/components/carrier/carrier-layout.tsx
  * @description CARRIER COMMAND SHELL [STERILIZED CMD-354]
  * Features:
- * - Added Data Quality Guard before opening Trip Dialog (Hamza's Logic).
- * - Protocol 16: Sterilized.
+ * - [CMD-354] Data Quality Guard: Ensures vehicle data existence before trip creation.
+ * - [PROTOCOL 16] Sterilized: Fixed Link imports and navigation flow.
  */
 export function CarrierLayout({ children }: CarrierLayoutProps) {
   const { user, isUserLoading } = useUser();

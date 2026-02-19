@@ -1,5 +1,13 @@
 'use client';
 
+/**
+ * @file src/app/carrier/add-trip-dialog.tsx
+ * @description CARRIER OPERATIONAL DIALOG [STERILIZED CMD-352]
+ * Features:
+ * - [CMD-352] Atomic Sync: Uses writeBatch to create trip and lock carrier profile.
+ * - [PROTOCOL 16] Sterilized: Removed unused icons and cleaned naming logic.
+ */
+
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -138,7 +146,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label>دولة الانطلاق</Label>
+                <Label>بلد الانطلاق</Label>
                 <Select value={originCountry} onValueChange={setOriginCountry}>
                   <SelectTrigger><SelectValue placeholder="اختر البلد" /></SelectTrigger>
                   <SelectContent>{Object.entries(CITIES).map(([k, v]) => <SelectItem key={k} value={k}>{v.name}</SelectItem>)}</SelectContent>
@@ -154,7 +162,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                 )}/>
               </div>
               <div className="space-y-2">
-                <Label>دولة الوصول</Label>
+                <Label>بلد الوصول</Label>
                 <Select value={destinationCountry} onValueChange={setDestinationCountry}>
                   <SelectTrigger><SelectValue placeholder="اختر البلد" /></SelectTrigger>
                   <SelectContent>{Object.entries(CITIES).map(([k, v]) => <SelectItem key={k} value={k}>{v.name}</SelectItem>)}</SelectContent>

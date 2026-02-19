@@ -6,7 +6,7 @@
  * Unified Search & Booking Engine. 
  * Features:
  * - [CMD-355] Deep Guard: Prevents bookings on trips with missing carrier data.
- * - [PROTOCOL 16] Sterilized: Removed dead imports and redundant logic.
+ * - [PROTOCOL 16] Sterilized: Removed dead imports (AlertTriangle) and redundant logic.
  * - [PROTOCOL 88] Atomic Sync: Using arrayUnion for race-condition-free updates.
  */
 
@@ -35,11 +35,9 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   
-  // Booking Logic States
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   
-  // Request Logic States
   const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [searchParams, setSearchParams] = useState<any>(null);
 
@@ -108,7 +106,6 @@ export default function DashboardPage() {
 
   return (
     <main className="min-h-screen bg-background pb-24" dir="rtl">
-      {/* Header Banner */}
       <div className="bg-primary pb-32 pt-10 px-4 relative overflow-hidden">
         <div className="absolute top-0 right-0 opacity-10"><MapPinned className="h-64 w-64 rotate-12" /></div>
         <div className="container mx-auto max-w-5xl text-center relative z-10">
@@ -162,18 +159,16 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* Booking Flow */}
       {selectedTrip && (
         <BookingDialog
           isOpen={isBookingOpen}
           onOpenChange={setIsBookingOpen}
           trip={selectedTrip}
-          seatCount={1} // Default to 1 for quick booking, can be expanded
+          seatCount={1}
           onConfirm={handleConfirmBooking}
         />
       )}
 
-      {/* Request Flow */}
       {searchParams && (
         <RequestDialog 
           isOpen={isRequestOpen}
