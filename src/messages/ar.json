@@ -1,0 +1,104 @@
+{
+  "scheduledTripCard": {
+    "new": "جديد",
+    "ratings": "تقييم",
+    "deposit": "العربون",
+    "terms": "الشروط",
+    "noSeats": "لا توجد مقاعد متاحة",
+    "bookSeat": "حجز مقعد",
+    "closure": "إجراءات إغلاق الرحلة",
+    "cancel": "إلغاء الحجز",
+    "messageCarrier": "مراسلة الناقل"
+  },
+  "trip": {
+    "from": "من",
+    "departureTime": "وقت الانطلاق",
+    "vehicle": "المركبة",
+    "bus": "حافلة",
+    "car": "سيارة",
+    "type": "النوع",
+    "available": "المتاح",
+    "price": "السعر",
+    "carrier": "الناقل",
+    "duration": "المدة",
+    "hours": "ساعة",
+    "stops": "التوقفات",
+    "meetingPoint": "نقطة التجمع",
+    "bagsPerSeat": "الحقائب / مقعد",
+    "deposit": "العربون",
+    "notSpecified": "غير محدد",
+    "seatRadar": "رادار المقاعد",
+    "capacity": "السعة",
+    "status": {
+      "planned": "مجدولة",
+      "In-Transit": "قيد الرحلة",
+      "Completed": "مكتملة"
+    }
+  },
+  "booking": {
+    "summaryTitle": "ملخص الحجز المالي",
+    "summaryDescription": "يرجى مراجعة تفاصيل الفاتورة قبل تأكيد المقعد.",
+    "routeLabel": "الرحلة:",
+    "carrierLabel": "الناقل:",
+    "platformFeeLabel": "رسوم خدمة المنصة",
+    "promoDiscountLabel": "خصم الفترة الترويجية",
+    "totalPayableLabel": "المطلوب دفعه الآن",
+    "assuranceMessage": "نحن في فترة الإطلاق التجريبي. لقد تحملت إدارة \"سفريات\" كافة الرسوم عنك. استمتع برحلتك!",
+    "confirmButton": "تأكيد الحجز المجاني ✅",
+    "pricingError": "خطأ في تحميل بيانات التسعير"
+  },
+  "bookingDialog": {
+    "title": "تأكيد الحجز: تفاصيل الركاب",
+    "description": "أنت على وشك حجز {seats} مقعد(مقاعد) لرحلة {origin} - {destination}.",
+    "passenger": "الراكب",
+    "fullName": "الاسم الكامل (كما في الوثيقة)",
+    "fullNamePlaceholder": "أدخل الاسم الكامل",
+    "nationality": "الجنسية",
+    "nationalityPlaceholder": "مثال: أردني",
+    "documentNumber": "رقم جواز السفر/الهوية",
+    "documentPlaceholder": "أدخل رقم الوثيقة",
+    "passengerType": "نوع الراكب",
+    "types": {
+      "adult": "بالغ",
+      "minor": "قاصر",
+      "infant": "رضيع"
+    },
+    "conditionsTitle": "شروط الناقل والرحلة:",
+    "noConditions": "لا توجد شروط إضافية معلنة من الناقل.",
+    "agreement": "أقر بأنني قرأت ووافقت على شروط الرحلة أعلاه.",
+    "cancel": "إلغاء",
+    "submit": "إرسال الطلب للناقل",
+    "sending": "جاري الإرسال...",
+    "errors": {
+      "incompleteTitle": "بيانات غير مكتملة",
+      "incompleteDescription": "الرجاء إدخال كافة البيانات المطلوبة لكل راكب (الاسم، الجنسية، رقم الوثيقة)."
+    }
+  },
+  "history": {
+    "title": "سجل رحلاتي",
+    "subtitle": "تتبع حجوزاتك، تذاكرك، وتواصل مع الناقلين.",
+    "tabs": {
+      "active": "رحلات قائمة",
+      "past": "السجل السابق"
+    },
+    "empty": {
+      "active": "لا توجد حجوزات نشطة حالياً.",
+      "past": "سجل الرحلات السابقة فارغ."
+    },
+    "actions": {
+      "payDeposit": "دفع العربون وتثبيت الحجز",
+      "viewTicket": "عرض تذكرة العبور الرقمية",
+      "rateCarrier": "تقييم الكابتن الآن",
+      "rated": "تم التقييم - شكراً لمساهمتك"
+    },
+    "toasts": {
+      "cancelledTitle": "تم إلغاء الحجز بنجاح.",
+      "paymentConfirmedTitle": "تم تأكيد الحجز! ✅",
+      "paymentConfirmedDesc": "تم إخطار الناقل باستلام العربون."
+    },
+    "errors": {
+      "cancelFailed": "فشل الإلغاء",
+      "paymentFailed": "فشل التأكيد"
+    }
+  }
+}

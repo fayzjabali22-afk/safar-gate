@@ -19,6 +19,7 @@ export type PassengerDetails = {
 
 export type UserProfile = {
   fullName: string;
+  displayName?: string;
   id: string;
   firstName: string;
   lastName: string;
