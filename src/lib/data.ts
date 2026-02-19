@@ -30,6 +30,7 @@ export type UserProfile = {
   photoURL?: string;
   role?: 'traveler' | 'carrier' | 'admin' | 'owner';
   isDeactivated?: boolean;
+  isVerifiedCarrier?: boolean;
   
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;
@@ -71,7 +72,6 @@ export type UserProfile = {
   baseCity?: string;
   jurisdictionType?: string;
   hasUsedEmergencyCredit?: boolean;
-  isVerifiedCarrier?: boolean;
 };
 
 export type Trip = {

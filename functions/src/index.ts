@@ -480,38 +480,6 @@ export const acceptBookingSafe = onCall(async (request) => {
     }
 });
 
-export const deleteTravelerAccount = onCall(async (request) => {
-    if (!request.auth) {
-        throw new HttpsError('unauthenticated', 'Must be logged in to delete account.');
-    }
-    
-    const uid = request.auth.uid;
-    
-    try {
-        const userDoc = await db.collection('users').doc(uid).get();
-        if (userDoc.data()?.role !== 'traveler') {
-             throw new HttpsError('permission-denied', 'Only travelers can self-destruct via this channel.');
-        }
-
-        await db.collection('users').doc(uid).update({
-            firstName: 'Deleted User',
-            lastName: 'Anonymized',
-            email: `deleted_${uid}@safargate.void`,
-            phoneNumber: admin.firestore.FieldValue.delete(),
-            photoURL: null,
-            fcmTokens: [],
-            isDeactivated: true,
-            deletedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        await admin.auth().deleteUser(uid);
-        return { success: true, message: "Identity neutralized." };
-
-    } catch (error: any) {
-        throw new HttpsError('internal', error.message);
-    }
-});
-
 export const rejectTopup = onCall(async (request) => {
     if (request.auth?.token.role !== 'owner' && request.auth?.token.role !== 'admin') {
          throw new HttpsError('permission-denied', 'Financial Authority Restricted.');
