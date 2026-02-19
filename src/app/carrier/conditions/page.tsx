@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -191,7 +190,7 @@ export default function CarrierConditionsPage() {
                 {capacityError && <p className="text-sm text-red-600 font-medium">{capacityError}</p>}
                 <Input type="number" placeholder="عدد المقاعد" min={1} value={formData.vehicleCapacity} onChange={(e) => {
                     const value = Number(e.target.value);
-                    if (!value) { setCapacityError("يرجى إدخال عدد المقاعد"); setFormData({ ...formData, vehicleCapacity: e.target.value }); return; }
+                    if (!value) { setCapacityError("يرجى إدخل عدد المقاعد"); setFormData({ ...formData, vehicleCapacity: e.target.value }); return; }
                     if (value <= 8 || (value > 8 && value <= 54)) { setCapacityError(null); setFormData({ ...formData, vehicleCapacity: e.target.value }); return; }
                     setCapacityError("السيارة الصغيرة بحد أقصى 8 مقاعد، والحافلة بحد أقصى 54 مقعد.");
                   }}
