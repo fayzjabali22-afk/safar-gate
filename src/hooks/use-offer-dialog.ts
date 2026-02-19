@@ -3,10 +3,15 @@
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore } from '@/firebase';
-import { sendOffer } from '@/lib/carrier-actions';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { suggestOfferPrice, type SuggestOfferPriceInput, type SuggestOfferPriceOutput } from '@/ai/flows/suggest-offer-price-flow';
 import type { Trip, Offer } from '@/lib/data';
 
+/**
+ * @hook useOfferDialog
+ * @description SOVEREIGN OFFER ENGINE [STERILIZED CMD-343]
+ * Consolidated logic: Now includes internal handle for sending offers (formerly in carrier-actions).
+ */
 export function useOfferDialog() {
     const { toast } = useToast();
     const { user } = useUser();
@@ -50,15 +55,25 @@ export function useOfferDialog() {
     const handleSendOffer = async (offerData: Omit<Offer, 'id' | 'tripId' | 'carrierId' | 'status' | 'createdAt'>): Promise<boolean> => {
         if (!firestore || !user || !selectedTrip) return false;
         
-        const success = await sendOffer(firestore, user, selectedTrip, offerData);
-        
-        if (success) {
+        try {
+            const offersCollection = collection(firestore, 'trips', selectedTrip.id, 'offers');
+            const offerPayload: Omit<Offer, 'id'> = {
+                ...offerData,
+                tripId: selectedTrip.id,
+                carrierId: user.uid,
+                status: 'Pending',
+                createdAt: serverTimestamp() as any,
+            };
+
+            await addDoc(offersCollection, offerPayload);
             toast({ title: 'تم إرسال العرض بنجاح!', description: 'سيتم إعلام المسافر بعرضك.' });
             setIsDialogOpen(false);
-        } else {
+            return true;
+        } catch (error) {
+            console.error("Error sending offer:", error);
             toast({ variant: 'destructive', title: 'فشل إرسال العرض', description: 'حدث خطأ ما.' });
+            return false;
         }
-        return success;
     };
 
     return {
