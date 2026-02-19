@@ -1,10 +1,11 @@
-
 'use client';
 
 /**
  * @file src/app/dashboard/page.tsx
- * @description SOVEREIGN TRAVELER COMMAND CENTER [STERILIZED CMD-343]
- * Unified Search & Booking Engine. Replaced legacy stubs with Sovereign components.
+ * @description SOVEREIGN TRAVELER COMMAND CENTER [STERILIZED CMD-355]
+ * Unified Search & Booking Engine. 
+ * Features:
+ * - [CMD-355] Booking Guard: Prevents interaction with orphaned trips (missing carrierId).
  * Protocol 16: Zero Duplication. Protocol 13: Mobile-First UX.
  */
 
@@ -19,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Trip, PassengerDetails } from '@/lib/data';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { Ghost, MapPinned, Info } from 'lucide-react';
+import { Ghost, MapPinned, Info, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function DashboardPage() {
@@ -47,6 +48,17 @@ export default function DashboardPage() {
       router.push('/login?role=traveler');
       return;
     }
+
+    // [CMD-355] SOVEREIGN GUARD: Prevent booking on trips without a valid carrierId
+    if (!trip.carrierId) {
+      toast({ 
+        variant: "destructive", 
+        title: "عفواً، الرحلة غير متاحة", 
+        description: "بيانات الناقل لهذه الرحلة غير مكتملة حالياً. يرجى اختيار رحلة أخرى.",
+      });
+      return;
+    }
+
     setSelectedTrip(trip);
     setIsBookingOpen(true);
   };
