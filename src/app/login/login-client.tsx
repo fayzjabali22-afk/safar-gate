@@ -64,7 +64,7 @@ export default function LoginPhone() {
   // [CMD-357] CLEANUP WRAPPER: تنظيف السجلات بعد النجاح
   const handleRegisterWithPersistence = useCallback(async () => {
     const success = await handleRegister();
-    if (success !== false) { // Assuming handleRegister handles its own error toasts
+    if (success !== false) {
       localStorage.removeItem('tempPhone');
       localStorage.removeItem('tempFirstName');
     }
@@ -81,7 +81,6 @@ export default function LoginPhone() {
         </div>
 
         <div className="bg-card p-8 rounded-[2.5rem] border shadow-2xl relative overflow-hidden ring-1 ring-primary/5">
-          {/* Progress Bar Component */}
           <div className="absolute top-0 left-0 h-1.5 bg-muted w-full">
             <div 
               className="h-full bg-primary transition-all duration-700 ease-in-out" 
@@ -109,11 +108,7 @@ export default function LoginPhone() {
                 </div>
                 <p className="text-[10px] text-muted-foreground px-2">سيتم استخدام هذا الرقم كمعرّف وحيد لك في النظام.</p>
               </div>
-              <Button 
-                className="w-full h-14 text-lg font-black rounded-2xl shadow-lg active:scale-95 transition-all" 
-                onClick={handleCheckPhone} 
-                disabled={loading || formData.phone.length < 9}
-              >
+              <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg active:scale-95" onClick={handleCheckPhone} disabled={loading || formData.phone.length < 9}>
                 {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'متابعة الخطوات'}
               </Button>
             </div>
@@ -134,26 +129,14 @@ export default function LoginPhone() {
                 />
               </div>
               
-              <div className={cn(
-                  "flex items-start gap-3 p-4 rounded-2xl border transition-colors",
-                  formData.agreed ? "bg-primary/5 border-primary/20" : "bg-muted/30 border-transparent"
-              )}>
-                <Checkbox 
-                    id="agreed" 
-                    checked={formData.agreed} 
-                    onCheckedChange={(v) => setFormData({...formData, agreed: !!v})} 
-                    className="mt-1"
-                />
+              <div className={cn("flex items-start gap-3 p-4 rounded-2xl border transition-colors", formData.agreed ? "bg-primary/5 border-primary/20" : "bg-muted/30 border-transparent")}>
+                <Checkbox id="agreed" checked={formData.agreed} onCheckedChange={(v) => setFormData({...formData, agreed: !!v})} className="mt-1" />
                 <label htmlFor="agreed" className="text-xs leading-relaxed cursor-pointer select-none text-muted-foreground">
                     أوافق على <span className="text-primary font-bold">دستور سفريات</span> وشروط الاستخدام وحماية البيانات.
                 </label>
               </div>
 
-              <Button 
-                className="w-full h-14 text-lg font-black rounded-2xl shadow-lg shadow-primary/20" 
-                onClick={handleRegisterWithPersistence} 
-                disabled={loading || !formData.agreed || formData.firstName.length < 3}
-              >
+              <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg" onClick={handleRegisterWithPersistence} disabled={loading || !formData.agreed || formData.firstName.length < 3}>
                 {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'إكمال عملية التسجيل'}
               </Button>
               <Button variant="ghost" className="w-full text-muted-foreground" onClick={resetToPhoneStep} disabled={loading}>تعديل رقم الهاتف</Button>
@@ -171,26 +154,16 @@ export default function LoginPhone() {
                     <p className="text-primary font-bold text-lg">{returningUser?.firstName}</p>
                 </div>
               </div>
-              
               <div className="space-y-3">
-                  <Button 
-                    className="w-full h-14 text-lg font-black rounded-2xl shadow-xl" 
-                    onClick={handleReturningUserLogin} 
-                    disabled={loading}
-                  >
+                  <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-xl" onClick={handleReturningUserLogin} disabled={loading}>
                     {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'دخول سريع وآمن'}
                   </Button>
-                  <Button variant="ghost" className="w-full text-muted-foreground" onClick={resetToPhoneStep} disabled={loading}>
-                    تبديل الحساب
-                  </Button>
+                  <Button variant="ghost" className="w-full text-muted-foreground" onClick={resetToPhoneStep} disabled={loading}>تبديل الحساب</Button>
               </div>
             </div>
           )}
         </div>
-        
-        <p className="text-center text-[10px] text-muted-foreground opacity-50 font-mono tracking-widest uppercase">
-            SafarGate Secure Identity Engine v2.0
-        </p>
+        <p className="text-center text-[10px] text-muted-foreground opacity-50 font-mono tracking-widest uppercase">SafarGate Secure Identity Engine v2.0</p>
       </div>
     </div>
   );

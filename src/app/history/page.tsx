@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl'; // [CMD-356] Injection
+import { useTranslations } from 'next-intl';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, orderBy, doc, writeBatch, serverTimestamp, increment } from 'firebase/firestore';
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
@@ -16,11 +16,16 @@ import { ChatDialog } from '@/components/chat/chat-dialog';
 import { QRDialog } from '@/components/history/qr-dialog';
 import { RateTripDialog } from '@/components/booking/rate-trip-dialog';
 
+/**
+ * @file src/app/history/page.tsx
+ * @description SOVEREIGN HISTORY OPS [STERILIZED CMD-356]
+ * Unified Trip History with i18n support and atomic batch processing.
+ */
 export default function HistoryPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const t = useTranslations('history'); // [CMD-356] Translation Hook
+  const t = useTranslations('history');
 
   const [bookingToCancel, setBookingToCancel] = useState<{trip: Trip, booking: Booking} | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -28,8 +33,6 @@ export default function HistoryPage() {
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [activeChat, setActiveChat] = useState<{booking: Booking, trip: Trip} | null>(null);
   const [qrData, setQrData] = useState<any | null>(null);
-  
-  // [SC-131] Rating State Integration
   const [ratingTarget, setRatingTarget] = useState<{trip: Trip, booking: Booking} | null>(null);
 
   const bookingsQuery = useMemo(() => {
@@ -65,32 +68,22 @@ export default function HistoryPage() {
 
     try {
       const batch = writeBatch(firestore);
-      const bookingRef = doc(firestore, 'bookings', booking.id);
-      const tripRef = doc(firestore, 'trips', trip.id);
-
-      batch.update(bookingRef, {
+      batch.update(doc(firestore, 'bookings', booking.id), {
         status: 'Cancelled',
         cancelledBy: 'traveler',
         updatedAt: serverTimestamp(),
       });
-
-      batch.update(tripRef, {
+      batch.update(doc(firestore, 'trips', trip.id), {
         availableSeats: increment(booking.seats),
         updatedAt: serverTimestamp(),
       });
-
       await batch.commit();
-      // [CMD-356] i18n Translation Inject
       toast({ 
           title: t('toasts.cancelledTitle') || 'تم إلغاء الحجز بنجاح.',
           description: t('toasts.cancelledDesc') || undefined 
       });
     } catch (error) {
-      toast({ 
-          variant: 'destructive', 
-          title: t('errors.cancelFailed') || 'فشل الإلغاء', 
-          description: 'حدث خطأ ما.' 
-      });
+      toast({ variant: 'destructive', title: t('errors.cancelFailed') || 'فشل الإلغاء' });
     } finally {
       setIsCancelling(false);
       setBookingToCancel(null);
@@ -103,25 +96,19 @@ export default function HistoryPage() {
     const { booking } = paymentBooking;
 
     try {
-      const bookingRef = doc(firestore, 'bookings', booking.id);
       const batch = writeBatch(firestore);
-      batch.update(bookingRef, {
+      batch.update(doc(firestore, 'bookings', booking.id), {
         status: 'Confirmed',
         consentTimestamp: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
-      // [CMD-356] i18n Translation Inject
       toast({ 
           title: t('toasts.paymentConfirmedTitle') || 'تم تأكيد الحجز! ✅', 
           description: t('toasts.paymentConfirmedDesc') || 'تم إخطار الناقل باستلام العربون.' 
       });
     } catch (error) {
-      toast({ 
-          variant: 'destructive', 
-          title: t('errors.paymentFailed') || 'فشل التأكيد', 
-          description: 'حدث خطأ في النظام.' 
-      });
+      toast({ variant: 'destructive', title: t('errors.paymentFailed') || 'فشل التأكيد' });
     } finally {
       setIsProcessingPayment(false);
       setPaymentBooking(null);
@@ -149,51 +136,31 @@ export default function HistoryPage() {
         
         <div className="mt-3 grid grid-cols-2 gap-2 px-1">
             {isPendingPayment && (
-                <button
-                    onClick={() => setPaymentBooking({ trip, booking })}
-                    className="col-span-2 flex items-center justify-center gap-2 bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-bold shadow-lg shadow-accent/20 active:scale-95 transition-transform"
-                >
-                    <Wallet className="h-4 w-4" />
-                    دفع العربون وتثبيت الحجز
+                <button onClick={() => setPaymentBooking({ trip, booking })} className="col-span-2 flex items-center justify-center gap-2 bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-bold shadow-lg active:scale-95 transition-transform">
+                    <Wallet className="h-4 w-4" /> دفع العربون وتثبيت الحجز
                 </button>
             )}
             
             {isConfirmed && !isCompleted && (
-                <button
-                    onClick={() => setQrData({
-                        tripId: trip.id,
-                        bookingId: booking.id,
-                        passengerName: booking.passengersDetails?.[0]?.name || 'مسافر',
-                        seats: booking.seats,
-                        pickup: trip.meetingPoint || 'سيتم التنسيق مع الناقل',
-                        origin: trip.origin,
-                        destination: trip.destination,
-                        departureDate: trip.departureDate,
-                        carrierName: trip.carrierName || 'الكابتن',
-                        vehicleType: trip.vehicleType || 'مركبة سياحية',
-                        passengersDetails: booking.passengersDetails
-                    })}
-                    className="col-span-2 flex items-center justify-center gap-2 bg-primary text-secondary py-2.5 rounded-lg text-sm font-black shadow-lg shadow-primary/20 active:scale-95 transition-transform"
-                >
-                    <Ticket className="h-4 w-4" />
-                    عرض تذكرة العبور الرقمية
+                <button onClick={() => setQrData({
+                    tripId: trip.id, bookingId: booking.id, passengerName: booking.passengersDetails?.[0]?.name || 'مسافر',
+                    seats: booking.seats, pickup: trip.meetingPoint || 'سيتم التنسيق مع الناقل',
+                    origin: trip.origin, destination: trip.destination, departureDate: trip.departureDate,
+                    carrierName: trip.carrierName || 'الكابتن', vehicleType: trip.vehicleType || 'مركبة سياحية'
+                })} className="col-span-2 flex items-center justify-center gap-2 bg-primary text-secondary py-2.5 rounded-lg text-sm font-black shadow-lg active:scale-95 transition-transform">
+                    <Ticket className="h-4 w-4" /> عرض تذكرة العبور الرقمية
                 </button>
             )}
 
             {isCompleted && !isRated && (
-                <button
-                    onClick={() => setRatingTarget({ trip, booking })}
-                    className="col-span-2 flex items-center justify-center gap-2 bg-yellow-500 text-black py-2.5 rounded-lg text-sm font-black shadow-lg shadow-yellow-500/20 active:scale-95 transition-transform animate-pulse"
-                >
-                    <Star className="h-4 w-4 fill-black" />
-                    تقييم الكابتن الآن
+                <button onClick={() => setRatingTarget({ trip, booking })} className="col-span-2 flex items-center justify-center gap-2 bg-yellow-500 text-black py-2.5 rounded-lg text-sm font-black shadow-lg active:scale-95 transition-transform animate-pulse">
+                    <Star className="h-4 w-4 fill-black" /> تقييم الكابتن الآن
                 </button>
             )}
 
             {isRated && (
                 <div className="col-span-2 flex items-center justify-center gap-2 bg-green-500/10 text-green-600 py-2 rounded-lg text-[10px] font-bold border border-green-500/20">
-                    <CheckCircle2 className="h-3 w-3" />
-                    تم التقييم - شكراً لمساهمتك
+                    <CheckCircle2 className="h-3 w-3" /> تم التقييم - شكراً لمساهمتك
                 </div>
             )}
         </div>
@@ -214,27 +181,27 @@ export default function HistoryPage() {
       <div className="p-6">
         <header className="mb-8">
           <h1 className="text-3xl font-black text-foreground flex items-center gap-3">
-            <History className="h-8 w-8 text-primary" />
-            سجل رحلاتي
+            <History className="h-8 w-8 text-primary" /> سجل رحلاتي
           </h1>
           <p className="text-muted-foreground text-sm mt-1">تتبع حجوزاتك، تذاكرك، وتواصل مع الناقلين.</p>
         </header>
 
         <Tabs defaultValue="active" className="w-full">
           <TabsList className="grid w-full grid-cols-2 h-12 bg-muted/50 p-1 rounded-xl mb-6">
-            <TabsTrigger value="active" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
-              <Calendar className="h-4 w-4 ml-2" />
-              رحلات قائمة
+            <TabsTrigger value="active" className="rounded-lg data-[state=active]:bg-background">
+              <Calendar className="h-4 w-4 ml-2" /> رحلات قائمة
             </TabsTrigger>
-            <TabsTrigger value="past" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
-              <CheckCircle2 className="h-4 w-4 ml-2" />
-              السجل السابق
+            <TabsTrigger value="past" className="rounded-lg data-[state=active]:bg-background">
+              <CheckCircle2 className="h-4 w-4 ml-2" /> السجل السابق
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="active" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <TabsContent value="active" className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
             {bookings?.filter(b => ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'].includes(b.status) && tripsMap.get(b.tripId)?.status !== 'Completed').length === 0 ? (
-              <EmptyState icon={Ticket} message="لا توجد حجوزات نشطة حالياً." sub="ابحث عن رحلتك القادمة الآن!" />
+              <div className="flex flex-col items-center justify-center py-20 text-center bg-card/30 rounded-2xl border-2 border-dashed">
+                <Ticket className="h-10 w-10 text-muted-foreground/50 mb-4" />
+                <h3 className="font-bold text-lg">لا توجد حجوزات نشطة حالياً.</h3>
+              </div>
             ) : (
               bookings?.filter(b => ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'].includes(b.status) && tripsMap.get(b.tripId)?.status !== 'Completed').map(renderBookingCard)
             )}
@@ -242,7 +209,10 @@ export default function HistoryPage() {
 
           <TabsContent value="past" className="space-y-6">
             {bookings?.filter(b => ['Completed', 'Cancelled', 'Rated'].includes(b.status) || tripsMap.get(b.tripId)?.status === 'Completed').length === 0 ? (
-              <EmptyState icon={History} message="سجل الرحلات السابقة فارغ." />
+              <div className="flex flex-col items-center justify-center py-20 text-center bg-card/30 rounded-2xl border-2 border-dashed">
+                <History className="h-10 w-10 text-muted-foreground/50 mb-4" />
+                <h3 className="font-bold text-lg">سجل الرحلات السابقة فارغ.</h3>
+              </div>
             ) : (
               bookings?.filter(b => ['Completed', 'Cancelled', 'Rated'].includes(b.status) || tripsMap.get(b.tripId)?.status === 'Completed').map(renderBookingCard)
             )}
@@ -250,65 +220,11 @@ export default function HistoryPage() {
         </Tabs>
       </div>
 
-      <CancellationDialog
-        isOpen={!!bookingToCancel}
-        onOpenChange={(open) => !open && setBookingToCancel(null)}
-        isCancelling={isCancelling}
-        onConfirm={handleConfirmCancellation}
-        trip={bookingToCancel?.trip}
-      />
-
-      {paymentBooking && (
-        <BookingPaymentDialog
-          isOpen={!!paymentBooking}
-          onOpenChange={(open) => !open && setPaymentBooking(null)}
-          trip={paymentBooking.trip}
-          booking={paymentBooking.booking}
-          onConfirm={handleConfirmPayment}
-          isProcessing={isProcessingPayment}
-        />
-      )}
-
-      {activeChat && (
-        <ChatDialog
-          isOpen={!!activeChat}
-          onOpenChange={(open) => !open && setActiveChat(null)}
-          bookingId={activeChat.booking.id}
-          otherPartyId={activeChat.booking.carrierId}
-          otherPartyName={activeChat.trip.carrierName || 'الناقل'}
-        />
-      )}
-
-      {qrData && (
-        <QRDialog 
-            isOpen={!!qrData} 
-            onOpenChange={(open) => !open && setQrData(null)} 
-            data={qrData} 
-        />
-      )}
-
-      {ratingTarget && (
-        <RateTripDialog 
-          isOpen={!!ratingTarget}
-          onOpenChange={(open) => !open && setRatingTarget(null)}
-          bookingId={ratingTarget.booking.id}
-          tripId={ratingTarget.trip.id}
-          carrierId={ratingTarget.booking.carrierId}
-          carrierName={ratingTarget.trip.carrierName || 'الناقل'}
-        />
-      )}
+      <CancellationDialog isOpen={!!bookingToCancel} onOpenChange={(open) => !open && setBookingToCancel(null)} isCancelling={isCancelling} onConfirm={handleConfirmCancellation} trip={bookingToCancel?.trip} />
+      {paymentBooking && <BookingPaymentDialog isOpen={!!paymentBooking} onOpenChange={(open) => !open && setPaymentBooking(null)} trip={paymentBooking.trip} booking={paymentBooking.booking} onConfirm={handleConfirmPayment} isProcessing={isProcessingPayment} />}
+      {activeChat && <ChatDialog isOpen={!!activeChat} onOpenChange={(open) => !open && setActiveChat(null)} bookingId={activeChat.booking.id} otherPartyId={activeChat.booking.carrierId} otherPartyName={activeChat.trip.carrierName || 'الناقل'} />}
+      {qrData && <QRDialog isOpen={!!qrData} onOpenChange={(open) => !open && setQrData(null)} data={qrData} />}
+      {ratingTarget && <RateTripDialog isOpen={!!ratingTarget} onOpenChange={(open) => !open && setRatingTarget(null)} bookingId={ratingTarget.booking.id} tripId={ratingTarget.trip.id} carrierId={ratingTarget.booking.carrierId} carrierName={ratingTarget.trip.carrierName || 'الناقل'} />}
     </main>
-  );
-}
-
-function EmptyState({ icon: Icon, message, sub }: { icon: any, message: string, sub?: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-20 text-center bg-card/30 rounded-2xl border-2 border-dashed border-muted">
-      <div className="bg-muted p-4 rounded-full mb-4">
-        <Icon className="h-10 w-10 text-muted-foreground/50" />
-      </div>
-      <h3 className="font-bold text-lg">{message}</h3>
-      {sub && <p className="text-sm text-muted-foreground mt-1">{sub}</p>}
-    </div>
   );
 }
