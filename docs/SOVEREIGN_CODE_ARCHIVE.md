@@ -8,21 +8,32 @@
 ### [CMD-343] :: 2026-02-18 :: عملية التطهير والتعقيم النهائية (Sterile Code)
 - **الحالة:** ✅ **مغلق ومحصن (STERILE)**
 - **المسؤول:** المستشار التقني (Gemini)
-- **التبويب:** [TAB-UI], [TAB-LOGIC], [TAB-FIREBASE]
-- **الإجراء:** إبادة "مكونات الأشباح" والملفات المهجورة لتقليل الدين التقني.
+- **التبويب:** [TAB-UI], [TAB-LOGIC], [TAB-FIREBASE], [TAB-PWA]
+- **الإجراء:** إبادة "مكونات الأشباح" والملفات المهجورة والوثائق المضللة لتقليل الدين التقني.
+
 - **الأهداف المرحلة الأولى:**
   1. `src/components/traveler/dashboard/trip-card.tsx` (تكرار UI) - [تم المحو]
   2. `src/components/carrier/transfer-request-card.tsx` (تكرار المنطق) - [تم المحو]
   3. `src/firebase/init.ts` (ملف مهجور) - [تم المحو]
+
 - **الأهداف المرحلة الثانية:**
   4. `src/components/ui/menubar.tsx` (مكون UI غير مستخدم) - [تم المحو]
   5. `src/components/ui/context-menu.tsx` (مكون UI غير مستخدم) - [تم المحو]
   6. `docs/10-hour-session-plan.md` (توثيق مضلل) - [تم المحو]
+
 - **الأهداف المرحلة الثالثة:**
   7. `src/lib/analytics.ts` (خدمة ميتة) - [تم المحو]
-  8. `src/lib/carrier-actions.ts` (منطق مشتت - دمج في الهوك) - [تم المحو]
+  8. `src/lib/carrier-actions.ts` (منطق مشتت) - [تم المحو]
   9. `src/app/admin/settings/page.tsx` (مسار يتيم) - [تم المحو]
-- **النتائج:** توحيد SSOT، تنظيف الهيكل، تقليل حجم الحزمة البرمجية بنجاح 100%.
+
+- **الأهداف المرحلة الرابعة:**
+  10. `src/components/booking/smart-resubmission-dialog.tsx` (Ghost UI) - [تم المحو]
+  11. `src/components/offer-decision-room.tsx` (Ghost UI) - [تم المحو]
+  12. `src/components/offer-card.tsx` (Ghost UI) - [تم المحو]
+  13. `docs/project-status-report.md` (وثيقة مهجورة) - [تم المحو]
+  14. `docs/system-architecture-notifications.md` (وثيقة مكررة) - [تم المحو]
+
+- **النتائج:** توحيد SSOT، تنظيف الهيكل المعرفي، تقليل حجم الحزمة البرمجية بنجاح 100%. النظام الآن في حالة "الاستقرار الماسي".
 
 ### [CMD-342] :: 2026-02-18 :: التطهير والتعقيم الماسي النهائي
 - **الحالة:** ✅ **مغلق ومحصن (STERILE)**
@@ -34,11 +45,6 @@
 - **الحالة:** ✅ **مكتمل**
 - **التبويب:** [TAB-FIREBASE]
 - **الإجراء:** حل مشكلة الاستيراد الدائري (Circular Dependency) في ملفات الفايربيس. تم ترحيل منطق التهيئة إلى `provider.tsx` وتطهير `index.ts` ليكون برميل تصدير نقي.
-
-### [CMD-340] :: 2026-02-18 :: تعقيم بوابة الدخول (Auth Gateway Sterilization)
-- **الحالة:** ✅ **مكتمل**
-- **التبويب:** [TAB-ROUTING], [TAB-LOGIC]
-- **الإجراء:** حذف ملف `login-client.tsx` المكرر وتوحيد منطق الدخول في `login/page.tsx` باستخدام العقل المدبر `useLogin.ts`.
 
 ---
 *نلتزم التزامًا تامًا بالأمر السيادي رقم 55، ونعتمد الأرشيف السيادي كذاكرة حية للمشروع.*
