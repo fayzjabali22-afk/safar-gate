@@ -20,15 +20,12 @@ interface BookingSummaryProps {
 }
 
 export function BookingSummarySheet({ isOpen, onClose, onConfirm, tripDetails, countryCode = 'JO' }: BookingSummaryProps) {
-  // [CMD-359] i18n Activation
   const t = useTranslations('booking');
   
-  // استخدام المجس الذكي لجلب الأسعار الحية
   const { rule } = useCountryPricing(countryCode);
 
   const calculateTotal = () => {
     if (!rule) return 0;
-    // السيادة للمنطق الصفري الحالي - منع لغم حمزة المالي
     const total = rule.travelerBookingFee - rule.travelerDiscount;
     return total > 0 ? total : 0;
   };
@@ -54,7 +51,6 @@ export function BookingSummarySheet({ isOpen, onClose, onConfirm, tripDetails, c
           </div>
         ) : rule ? (
           <div className="space-y-6">
-            {/* تفاصيل الرحلة */}
             <div className="bg-muted/30 p-4 rounded-lg border border-primary/10 space-y-2">
                 <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{t('routeLabel') || 'الرحلة:'}</span>
@@ -66,7 +62,6 @@ export function BookingSummarySheet({ isOpen, onClose, onConfirm, tripDetails, c
                 </div>
             </div>
 
-            {/* الفاتورة الصفرية - The Zero Invoice Logic */}
             <div className="space-y-3">
                 <div className="flex justify-between items-center text-muted-foreground">
                     <span>{t('platformFeeLabel') || 'رسوم خدمة المنصة'}</span>
@@ -92,7 +87,6 @@ export function BookingSummarySheet({ isOpen, onClose, onConfirm, tripDetails, c
                 </div>
             </div>
 
-            {/* رسالة الطمأنة السيادية */}
             <div className="flex items-start gap-2 bg-primary/10 p-3 rounded-md text-xs text-primary">
                 <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
                 <p className="leading-relaxed">
