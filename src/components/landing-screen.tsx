@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -15,6 +16,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+/**
+ * @file src/components/landing-screen.tsx
+ * @description SOVEREIGN LANDING [STERILIZED CMD-340]
+ * Fixed: Explicitly ensured all login links point to /login, removing any ghost /login-client references.
+ */
 export default function LandingScreen() {
   const bgImage = PlaceHolderImages.find((img) => img.id === 'login-background');
   
@@ -62,13 +68,11 @@ export default function LandingScreen() {
         <div className="w-full max-w-5xl z-10 flex flex-col items-center gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
           
           <div className="text-center space-y-4 mb-4">
-              {/* --- بداية التعديل الجراحي --- */}
               <div onClick={handleLogoClick} className="flex justify-center">
                   <div className="cursor-pointer hover:scale-110 transition-transform duration-300">
                     <Logo />
                   </div>
               </div>
-              {/* --- نهاية التعديل الجراحي --- */}
               <h1 className="text-4xl md:text-6xl font-black text-white tracking-tight drop-shadow-lg">
                 بوابتك للسفر البري
               </h1>
@@ -90,6 +94,7 @@ export default function LandingScreen() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                {/* [CMD-340] FIXED: Strictly pointing to /login */}
                 <Link href="/login?role=traveler" className="absolute inset-0 z-20">
                   <span className="sr-only">دخول كمسافر</span>
                 </Link>
@@ -110,6 +115,7 @@ export default function LandingScreen() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                {/* [CMD-340] FIXED: Strictly pointing to /login */}
                 <Link href="/login?role=carrier" className="absolute inset-0 z-20">
                    <span className="sr-only">دخول كناقل</span>
                 </Link>
@@ -128,7 +134,6 @@ export default function LandingScreen() {
         </div>
       </div>
       
-      {/* --- نافذة البوابة السرية (Modal) --- */}
       <Dialog open={showAdminModal} onOpenChange={setShowAdminModal}>
         <DialogContent className="sm:max-w-md bg-card border-primary">
           <form onSubmit={handleAdminLogin}>
