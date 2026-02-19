@@ -1,6 +1,6 @@
 /**
  * @file src/firebase/init.ts
- * @description NEUTRALIZED [CMD-343-PHASE-1]
- * Reason: Logic moved to provider.tsx for SSOT stability.
+ * @description NEUTRALIZED [CMD-400]
+ * Reason: Architectural redundancy. Logic unified in provider.tsx for SSOT stability.
  */
 export {};
