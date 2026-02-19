@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import { useUserProfile } from "@/hooks/use-user-profile";
 import { useUser, initializeFirebase } from "@/firebase";
-import { updateDoc, serverTimestamp } from "firebase/firestore";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { setDoc, serverTimestamp } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -27,8 +28,17 @@ import { Loader2, Save, ListChecks, Building2, Clock, ImagePlus } from "lucide-r
 import { useToast } from "@/hooks/use-toast";
 import { CITIES } from "@/lib/constants";
 import { useRouter } from "next/navigation";
+import { useTranslations } from 'next-intl';
 
+/**
+ * @file src/app/carrier/conditions/page.tsx
+ * @description CARRIER CONDITIONS CONSOLE [STERILIZED CMD-353]
+ * Robust Identity Engine: Uses setDoc with merge to ensure safe profile creation/updates.
+ * Sovereign i18n: Integrated next-intl for global expansion.
+ * Protocol 16: Sterilized. Protocol 13: Responsive UX.
+ */
 export default function CarrierConditionsPage() {
+  const t = useTranslations('carrierConditions');
   const { user } = useUser();
   const { profile, loading, userProfileRef } = useUserProfile(user?.uid);
   const { toast } = useToast();
@@ -52,8 +62,6 @@ export default function CarrierConditionsPage() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [capacityError, setCapacityError] = useState<string | null>(null);
-
-  // [RESTORATION] Image Upload States
   const [carImage, setCarImage] = useState<File | null>(null);
   const [plateImage, setPlateImage] = useState<File | null>(null);
   const [uploadingImages, setUploadingImages] = useState(false);
@@ -80,7 +88,7 @@ export default function CarrierConditionsPage() {
 
   const handleSave = async () => {
     if (!userProfileRef || !user) {
-      toast({ title: "خطأ", description: "الجلسة غير صالحة.", variant: "destructive" });
+      toast({ title: t('errors.invalidSession') || "خطأ", description: t('errors.invalidSessionDesc') || "الجلسة غير صالحة.", variant: "destructive" });
       return;
     }
     setIsSaving(true);
@@ -92,13 +100,11 @@ export default function CarrierConditionsPage() {
     try {
         if (carImage || plateImage) {
             setUploadingImages(true);
-            
             if (carImage) {
                 const carRef = ref(storage, `carriers/${user.uid}/vehicle_car_${Date.now()}`);
                 await uploadBytes(carRef, carImage);
                 newCarImageUrl = await getDownloadURL(carRef);
             }
-
             if (plateImage) {
                 const plateRef = ref(storage, `carriers/${user.uid}/vehicle_plate_${Date.now()}`);
                 await uploadBytes(plateRef, plateImage);
@@ -109,9 +115,8 @@ export default function CarrierConditionsPage() {
 
       const capacity = Number(formData.vehicleCapacity);
       const isBus = capacity > 7;
-
       const existingImages = profile?.vehicleImageUrls || [];
-      const updatedImages = [...existingImages.filter(url => !url.includes('vehicle_car_') && !url.includes('vehicle_plate_'))]; // Start with non-vehicle/plate images
+      const updatedImages = [...existingImages.filter((url: string) => !url.includes('vehicle_car_') && !url.includes('vehicle_plate_'))]; 
       if (newCarImageUrl) updatedImages.push(newCarImageUrl);
       if (newPlateImageUrl) updatedImages.push(newPlateImageUrl);
 
@@ -137,12 +142,12 @@ export default function CarrierConditionsPage() {
         isPartial: false,
       };
 
-      await updateDoc(userProfileRef, payload);
-      toast({ title: "تم الحفظ", description: "تم تحديث الإعدادات والصور بنجاح." });
+      await setDoc(userProfileRef, payload, { merge: true });
+      toast({ title: t('saveButton') || "تم الحفظ", description: t('saveSuccessDesc') || "تم تحديث الإعدادات بنجاح." });
       router.push("/carrier");
     } catch (err) {
       console.error(err);
-      toast({ title: "خطأ في الحفظ", variant: "destructive" });
+      toast({ title: t('errors.saveFailed') || "خطأ في الحفظ", variant: "destructive" });
     } finally {
       setIsSaving(false);
       setUploadingImages(false);
@@ -150,7 +155,7 @@ export default function CarrierConditionsPage() {
   };
 
   if (loading) {
-    return ( <div className="flex justify-center p-10"> <Loader2 className="animate-spin" /> </div> );
+    return <div className="flex justify-center p-10"><Loader2 className="animate-spin" /></div>;
   }
 
   return (
@@ -159,31 +164,30 @@ export default function CarrierConditionsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ListChecks className="h-6 w-6 text-primary" />
-            الإعدادات المهنية والتشغيلية
+            {t('title') || "الإعدادات المهنية والتشغيلية"}
           </CardTitle>
           <CardDescription>
-            هذا هو مركز التحكم الموحد لبيانات مركبتك، مسارك الدولي، وشروطك التشغيلية.
+            {t('description') || "هذا هو مركز التحكم الموحد لبيانات مركبتك، مسارك الدولي، وشروطك التشغيلية."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          
           <Card className="bg-muted/30 p-4 space-y-4">
-            <h4 className="font-semibold text-sm">فرع المركبة</h4>
+            <h4 className="font-semibold text-sm">{t('vehicleSection') || "فرع المركبة"}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>نوع المركبة <span className="text-red-500">*</span></Label>
+                <Label>{t('vehicleType') || "نوع المركبة"} <span className="text-red-500">*</span></Label>
                 <Input placeholder="مثال: Hyundai H1" value={formData.vehicleType} onChange={(e) => setFormData({ ...formData, vehicleType: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>سنة الصنع <span className="text-red-500">*</span></Label>
+                <Label>{t('vehicleYear') || "سنة الصنع"} <span className="text-red-500">*</span></Label>
                 <Input type="number" placeholder="2020" value={formData.vehicleYear} onChange={(e) => setFormData({ ...formData, vehicleYear: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>رقم اللوحة <span className="text-red-500">*</span></Label>
+                <Label>{t('plateNumber') || "رقم اللوحة"} <span className="text-red-500">*</span></Label>
                 <Input placeholder="50-XXXXX" value={formData.plateNumber} onChange={(e) => setFormData({ ...formData, plateNumber: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>سعة الركاب <span className="text-red-500">*</span></Label>
+                <Label>{t('vehicleCapacity') || "سعة الركاب"} <span className="text-red-500">*</span></Label>
                 {capacityError && <p className="text-sm text-red-600 font-medium">{capacityError}</p>}
                 <Input type="number" placeholder="عدد المقاعد" min={1} value={formData.vehicleCapacity} onChange={(e) => {
                     const value = Number(e.target.value);
@@ -199,13 +203,11 @@ export default function CarrierConditionsPage() {
           <Card className="bg-muted/30 p-4 space-y-4">
             <h4 className="font-semibold text-sm flex items-center gap-2">
               <ImagePlus className="h-4 w-4" />
-              صور المركبة
+              {t('imagesSection') || "صور المركبة"}
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>
-                  صورة السيارة <span className="text-red-500">*</span>
-                </Label>
+                <Label>{t('carImage') || "صورة السيارة"} <span className="text-red-500">*</span></Label>
                 <div className="relative">
                   <label className="cursor-pointer">
                     <div className="border-2 border-dashed rounded-xl h-40 flex items-center justify-center overflow-hidden bg-background hover:bg-muted/50 transition">
@@ -218,14 +220,12 @@ export default function CarrierConditionsPage() {
                         </span>
                       )}
                     </div>
-                    <Input type="file" accept="image/*" className="hidden" onChange={(e) => setCarImage(e.target.files?.[0] || null)} />
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => setCarImage(e.target.files?.[0] || null)} />
                   </label>
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>
-                  صورة لوحة السيارة <span className="text-red-500">*</span>
-                </Label>
+                <Label>{t('plateImage') || "صورة لوحة السيارة"} <span className="text-red-500">*</span></Label>
                 <div className="relative">
                   <label className="cursor-pointer">
                     <div className="border-2 border-dashed rounded-xl h-40 flex items-center justify-center overflow-hidden bg-background hover:bg-muted/50 transition">
@@ -238,7 +238,7 @@ export default function CarrierConditionsPage() {
                         </span>
                       )}
                     </div>
-                    <Input type="file" accept="image/*" className="hidden" onChange={(e) => setPlateImage(e.target.files?.[0] || null)} />
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => setPlateImage(e.target.files?.[0] || null)} />
                   </label>
                 </div>
               </div>
@@ -248,7 +248,7 @@ export default function CarrierConditionsPage() {
           
           <Card>
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2"> <Building2 className="h-5 w-5 text-blue-600" /> اللوحة التشغيلية والمكتب </CardTitle>
+              <CardTitle className="text-base flex items-center gap-2"> <Building2 className="h-5 w-5 text-blue-600" /> {t('officeSection') || "اللوحة التشغيلية والمكتب"} </CardTitle>
               <CardDescription> بيانات المكتب التابع له ورقم اللوحة الجانبية للمركبة. </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -270,7 +270,7 @@ export default function CarrierConditionsPage() {
           </Card>
 
           <Card className="bg-muted/30 p-4 space-y-4">
-            <h4 className="font-semibold text-sm"> فرع المسار (النطاق الدولي) </h4>
+            <h4 className="font-semibold text-sm"> {t('routeSection') || "فرع المسار (النطاق الدولي)"} </h4>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label> دولة الانطلاق (من) <span className="text-red-500">*</span> </Label>
@@ -290,18 +290,15 @@ export default function CarrierConditionsPage() {
           </Card>
 
           <Card className="bg-muted/30 p-4 space-y-4">
-            <h4 className="font-semibold text-sm">الشروط التشغيلية الدائمة</h4>
+            <h4 className="font-semibold text-sm">{t('termsSection') || "الشروط التشغيلية الدائمة"}</h4>
             <div className="space-y-2">
               <Label>بيانات استلام الدفع (محفظة / بنك)</Label>
               <Textarea placeholder="مثال: زين كاش 079XXXXXXX..." value={formData.paymentInformation} onChange={(e) => setFormData({ ...formData, paymentInformation: e.target.value })} rows={3} />
             </div>
-            
             <div className="space-y-2">
                 <Label className="flex items-center gap-2"> <Clock className="h-4 w-4 text-primary" /> متوسط مدة الرحلة المعتادة (بالساعات) </Label>
                 <Input type="number" placeholder="مثال: 10 ساعات" value={formData.usualDurationHours} onChange={(e) => setFormData({ ...formData, usualDurationHours: e.target.value })} min={1} max={48} />
-                <p className="text-[10px] text-muted-foreground"> سيتم استخدام هذا الرقم لتعبئة مدة الرحلة تلقائياً. </p>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>عدد الحقائب المسموح (لكل راكب)</Label>
@@ -322,7 +319,7 @@ export default function CarrierConditionsPage() {
 
           <Button className="w-full mt-6" onClick={handleSave} disabled={isSaving}>
             {isSaving ? ( <Loader2 className="animate-spin ml-2" /> ) : ( <Save className="ml-2 h-4 w-4" /> )}
-            حفظ الإعدادات المهنية والتشغيلية
+            {t('saveButton') || "حفظ الإعدادات المهنية والتشغيلية"}
           </Button>
         </CardContent>
       </Card>
