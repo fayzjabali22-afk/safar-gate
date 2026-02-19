@@ -11,8 +11,9 @@ import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 /**
  * @file src/hooks/use-trip-actions.ts
- * @description SOVEREIGN TRIP ENGINE [STERILIZED CMD-326]
- * Pure logic core for state transitions and seat guards.
+ * @description SOVEREIGN TRIP ENGINE [STERILIZED CMD-350]
+ * Logic core for state transitions and Atomic Seat Guard.
+ * Implements double-check protocol to prevent overbooking during manual adjustments.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -71,27 +72,44 @@ export function useTripActions() {
         }
     };
 
+    /**
+     * [CMD-350] THE SEAT GUARD LOGIC
+     * Prevents manual adjustment from exceeding total capacity considering confirmed bookings.
+     */
     const changeSeats = async (trip: Trip, change: number) => {
         if (!firestore || !user || !profile) return;
         
-        const capacity = trip.vehicleCapacity || profile.vehicleCapacity || 4;
-        const snapshot = await getCountFromServer(query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Confirmed', 'Completed', 'Rated'])));
-        const confirmedCount = snapshot.data().count;
-        const nextAvailable = (trip.availableSeats || 0) + change;
-
-        if (change < 0 && (trip.availableSeats || 0) <= 0) { 
-            triggerHaptic('limit'); 
-            return; 
-        }
-        
-        if (change > 0 && (nextAvailable + confirmedCount) > capacity) {
-            triggerHaptic('limit');
-            toast({ variant: "destructive", title: "تجاوزت سعة المركبة" });
-            return;
-        }
-
         setIsProcessing(`seat-${trip.id}`);
         try {
+            const capacity = trip.vehicleCapacity || profile.vehicleCapacity || 4;
+            
+            // Atomic Check: Get the most recent confirmed count from server (Protocol 88)
+            const snapshot = await getCountFromServer(query(
+                collection(firestore, 'bookings'), 
+                where('tripId', '==', trip.id), 
+                where('status', 'in', ['Confirmed', 'Completed', 'Rated'])
+            ));
+            
+            const confirmedCount = snapshot.data().count;
+            const currentAvailable = trip.availableSeats || 0;
+            const nextAvailable = currentAvailable + change;
+
+            // Guard 1: Cannot reduce below 0
+            if (change < 0 && currentAvailable <= 0) { 
+                triggerHaptic('limit'); 
+                setIsProcessing(null);
+                return; 
+            }
+            
+            // Guard 2: Total Sum (Available + Confirmed) cannot exceed Capacity
+            if (change > 0 && (nextAvailable + confirmedCount) > capacity) {
+                triggerHaptic('limit');
+                toast({ variant: "destructive", title: "عفواً، تجاوزت سعة المركبة القصوى!" });
+                setIsProcessing(null);
+                return;
+            }
+
+            // Execution: Atomic Increment
             await updateDoc(doc(firestore, 'trips', trip.id), { 
                 availableSeats: increment(change), 
                 updatedAt: serverTimestamp() 

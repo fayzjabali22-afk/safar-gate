@@ -2,8 +2,9 @@
 
 /**
  * @file src/components/trip/trip-card-base.tsx
- * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-337]
+ * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-350]
  * Final Sterilization: No Tooltip dependencies. Visual vehicle recognition active.
+ * Enhanced Seat Radar: Visualizes split between System Bookings, Manual Blocks, and Free Seats.
  */
 
 import { Card } from '@/components/ui/card';
@@ -25,6 +26,8 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
   const capacity = trip.vehicleCapacity || 4;
   const available = trip.availableSeats || 0;
   const systemBooked = trip.bookingIds?.length || 0;
+  
+  // Ghost Seats: Seats blocked manually by the carrier (e.g. for phone bookings)
   const ghostSeats = Math.max(0, capacity - available - systemBooked);
   
   const isFull = available === 0;
@@ -81,7 +84,7 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                     <p className="text-xs text-muted-foreground mt-0.5">{formatDate(trip.departureDate, "EEEE, dd MMM")}</p>
                 </div>
 
-                {/* Seat Radar (Sterilized Display) */}
+                {/* Seat Radar (Sovereign CMD-350 Display) */}
                 <div className="space-y-2">
                     <div className="flex justify-between items-end">
                         <div className="flex items-center gap-1">
@@ -89,14 +92,18 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                             <span className="text-[10px] font-bold text-muted-foreground uppercase">Seat Radar</span>
                         </div>
                         <div className="flex items-center gap-2 text-[10px] font-mono">
-                            <span className="text-blue-500 font-bold">SYS:{systemBooked}</span>
+                            <span className="text-blue-500 font-bold" title="Hajz System">SYS:{systemBooked}</span>
+                            <span className="text-slate-400 font-bold" title="Hajz Hatif">EXT:{ghostSeats}</span>
                             <span className={cn("font-bold", isFull ? "text-destructive" : "text-emerald-500")}>FREE:{available}</span>
                         </div>
                     </div>
                     
                     <div className="h-2.5 w-full bg-secondary/30 rounded-full overflow-hidden border border-border/50 flex">
+                        {/* System Bookings (Blue) */}
                         <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${(systemBooked / capacity) * 100}%` }} />
-                        <div className="h-full bg-slate-400/50 transition-all duration-500" style={{ width: `${(ghostSeats / capacity) * 100}%` }} />
+                        {/* Manual Blocks / Ghost Seats (Gray) */}
+                        <div className="h-full bg-slate-400/50 transition-all duration-500 border-x border-background/20" style={{ width: `${(ghostSeats / capacity) * 100}%` }} />
+                        {/* Free Seats (Empty Space) */}
                     </div>
                 </div>
 
