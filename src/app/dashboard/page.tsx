@@ -6,7 +6,7 @@
  * Unified Search & Booking Engine. 
  * Features:
  * - [CMD-355] Deep Guard: Prevents bookings on trips with missing carrier data.
- * - [PROTOCOL 16] Sterilized: Removed dead imports (AlertTriangle) and redundant logic.
+ * - [PROTOCOL 16] Sterilized: Removed unused AlertTriangle icon and dead code.
  * - [PROTOCOL 88] Atomic Sync: Using arrayUnion for race-condition-free updates.
  */
 
@@ -48,7 +48,6 @@ export default function DashboardPage() {
       return;
     }
 
-    // [CMD-355] SOVEREIGN GUARD: Prevent booking on trips without a valid carrierId
     if (!trip.carrierId) {
       toast({ 
         variant: "destructive", 
@@ -65,9 +64,8 @@ export default function DashboardPage() {
   const handleConfirmBooking = async (passengers: PassengerDetails[]) => {
     if (!firestore || !user || !selectedTrip || !userProfileRef) return;
 
-    // [CMD-355] DEEP GUARD: Strict validation to prevent corrupt data injection
     if (!selectedTrip.carrierId) {
-      toast({ variant: 'destructive', title: 'خطأ في النظام', description: 'بيانات الناقل مفقودة، يرجى تحديث الصفحة والمحاولة مجدداً.' });
+      toast({ variant: 'destructive', title: 'خطأ في النظام', description: 'بيانات الناقل مفقودة، يرجى المحاولة مجدداً.' });
       return;
     }
 
@@ -91,7 +89,6 @@ export default function DashboardPage() {
 
       await setDoc(bookingRef, bookingData);
       
-      // [PROTOCOL 16 & 88] Atomic Sync: Using arrayUnion to prevent data loss in race conditions
       await updateDoc(doc(firestore, 'trips', selectedTrip.id), {
         bookingIds: arrayUnion(bookingRef.id)
       });

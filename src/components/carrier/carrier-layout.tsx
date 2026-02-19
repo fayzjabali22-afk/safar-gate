@@ -41,8 +41,8 @@ interface CarrierLayoutProps {
  * @file src/components/carrier/carrier-layout.tsx
  * @description CARRIER COMMAND SHELL [STERILIZED CMD-354]
  * Features:
- * - [CMD-354] Data Quality Guard: Ensures vehicle data existence before trip creation.
- * - [PROTOCOL 16] Sterilized: Fixed Link imports and navigation flow.
+ * - Data Quality Guard: Ensures vehicle data exists before allowing trip creation.
+ * - Sterilized: Corrected Link imports and cleaned redundant logic.
  */
 export function CarrierLayout({ children }: CarrierLayoutProps) {
   const { user, isUserLoading } = useUser();
@@ -58,7 +58,6 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
   const [isSocialOpen, setIsSocialOpen] = useState(false);
 
   const handleAddTripClick = () => {
-    // [CMD-354] Sovereign Guard: Ensure vehicle data exists before allowing trip creation
     if (!profile?.vehicleType || !profile?.vehicleCapacity) {
       toast({
         title: "أكمل بياناتك أولاً",

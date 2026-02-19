@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
  * Optimized for PWA (Protocol 13). 
  * Features:
  * - [CMD-357] Session Persistence (Atomic Observer): Prevents data loss on accidental refresh.
- * - [PROTOCOL 16] Sterilized: Zero dead code or comments.
+ * - [PROTOCOL 16] Sterilized: Rejected 218 lines of commented-out dead code.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -42,7 +42,6 @@ export default function LoginPhone() {
     }
   }, [searchParams, setFormData, router]);
 
-  // [CMD-357] INITIAL RECOVERY: استعادة الذاكرة عندMount
   useEffect(() => {
     const savedPhone = localStorage.getItem('tempPhone');
     const savedName = localStorage.getItem('tempFirstName');
@@ -55,13 +54,11 @@ export default function LoginPhone() {
     }
   }, [setFormData]);
 
-  // [CMD-357] ATOMIC OBSERVER: مزامنة صامتة مع الذاكرة المحلية دون إرهاق المعالج
   useEffect(() => {
     if (formData.phone) localStorage.setItem('tempPhone', formData.phone);
     if (formData.firstName) localStorage.setItem('tempFirstName', formData.firstName);
   }, [formData.phone, formData.firstName]);
 
-  // [CMD-357] CLEANUP WRAPPER: تنظيف السجلات بعد النجاح
   const handleRegisterWithPersistence = useCallback(async () => {
     const success = await handleRegister();
     if (success !== false) {
@@ -108,7 +105,7 @@ export default function LoginPhone() {
                 </div>
                 <p className="text-[10px] text-muted-foreground px-2">سيتم استخدام هذا الرقم كمعرّف وحيد لك في النظام.</p>
               </div>
-              <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg active:scale-95" onClick={handleCheckPhone} disabled={loading || formData.phone.length < 9}>
+              <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg active:scale-95 transition-all" onClick={handleCheckPhone} disabled={loading || formData.phone.length < 9}>
                 {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'متابعة الخطوات'}
               </Button>
             </div>
@@ -136,7 +133,7 @@ export default function LoginPhone() {
                 </label>
               </div>
 
-              <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg" onClick={handleRegisterWithPersistence} disabled={loading || !formData.agreed || formData.firstName.length < 3}>
+              <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg shadow-primary/20" onClick={handleRegisterWithPersistence} disabled={loading || !formData.agreed || formData.firstName.length < 3}>
                 {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'إكمال عملية التسجيل'}
               </Button>
               <Button variant="ghost" className="w-full text-muted-foreground" onClick={resetToPhoneStep} disabled={loading}>تعديل رقم الهاتف</Button>

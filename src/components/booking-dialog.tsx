@@ -5,7 +5,7 @@
  * @description SOVEREIGN BOOKING DIALOG [STERILIZED CMD-358]
  * Unified Passenger Data Entry with i18n support and strict validation.
  * Protocol 14: Rejected UI-breaking RadioGroup, kept Select for CSS Freeze.
- * Protocol 16: Aligned translation keys with Hamza's dictionary.
+ * Protocol 16: Sterilized.
  */
 
 import {
