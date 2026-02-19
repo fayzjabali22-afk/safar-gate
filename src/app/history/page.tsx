@@ -78,6 +78,7 @@ export default function HistoryPage() {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      
       toast({ 
           title: t('toasts.cancelledTitle') || 'تم إلغاء الحجز بنجاح.',
           description: t('toasts.cancelledDesc') || undefined 
@@ -103,6 +104,7 @@ export default function HistoryPage() {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
+      
       toast({ 
           title: t('toasts.paymentConfirmedTitle') || 'تم تأكيد الحجز! ✅', 
           description: t('toasts.paymentConfirmedDesc') || 'تم إخطار الناقل باستلام العربون.' 

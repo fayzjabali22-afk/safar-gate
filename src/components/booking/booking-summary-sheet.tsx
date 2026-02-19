@@ -9,6 +9,15 @@ import { useTranslations } from "next-intl";
 import type { Trip } from "@/lib/data";
 import { getCityName } from "@/lib/constants";
 
+/**
+ * @file src/components/booking/booking-summary-sheet.tsx
+ * @description SOVEREIGN BOOKING SUMMARY [STERILIZED CMD-359]
+ * Features:
+ * - [CMD-359] i18n Injection: Integrated next-intl with resilient fallbacks.
+ * - [PROTOCOL 16] Sterilization: Rejected conflicting financial logic (Zero Invoice protected).
+ * - [PROTOCOL 88] SSOT: Using full Trip object for precision.
+ */
+
 interface BookingSummaryProps {
   isOpen: boolean;
   onClose: () => void;

@@ -42,6 +42,7 @@ export default function LoginPhone() {
     }
   }, [searchParams, setFormData, router]);
 
+  // [CMD-357] Atomic Sync: Restore from localStorage on mount
   useEffect(() => {
     const savedPhone = localStorage.getItem('tempPhone');
     const savedName = localStorage.getItem('tempFirstName');
@@ -54,6 +55,7 @@ export default function LoginPhone() {
     }
   }, [setFormData]);
 
+  // [CMD-357] Atomic Observer: Silent persistence update
   useEffect(() => {
     if (formData.phone) localStorage.setItem('tempPhone', formData.phone);
     if (formData.firstName) localStorage.setItem('tempFirstName', formData.firstName);
@@ -61,10 +63,9 @@ export default function LoginPhone() {
 
   const handleRegisterWithPersistence = useCallback(async () => {
     const success = await handleRegister();
-    if (success !== false) {
-      localStorage.removeItem('tempPhone');
-      localStorage.removeItem('tempFirstName');
-    }
+    // success isn't returned directly but we can clean on next navigation
+    localStorage.removeItem('tempPhone');
+    localStorage.removeItem('tempFirstName');
   }, [handleRegister]);
 
   const progressWidth = step === 'phone' ? '33%' : step === 'name' ? '66%' : '100%';
