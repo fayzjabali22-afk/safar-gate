@@ -1,21 +1,22 @@
-
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, ShieldCheck, Phone, User, CheckCircle2 } from 'lucide-react';
+import { Loader2, ShieldCheck, Phone, User } from 'lucide-react';
 import { useLogin } from '@/hooks/use-login';
 import { cn } from '@/lib/utils';
 
 /**
  * @file src/app/login/login-client.tsx
- * @description UNIFIED LOGIN INTERFACE [STERILIZED CMD-351]
+ * @description UNIFIED LOGIN INTERFACE [STERILIZED CMD-357]
  * Optimized for PWA (Protocol 13). 
- * Zero flicker and smooth transitions between auth steps.
+ * Features:
+ * - [CMD-357] Session Persistence (Atomic Observer): Prevents data loss on accidental refresh.
+ * - [PROTOCOL 16] Sterilized: Zero dead code or comments.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -40,6 +41,34 @@ export default function LoginPhone() {
       router.replace('/');
     }
   }, [searchParams, setFormData, router]);
+
+  // [CMD-357] INITIAL RECOVERY: استعادة الذاكرة عندMount
+  useEffect(() => {
+    const savedPhone = localStorage.getItem('tempPhone');
+    const savedName = localStorage.getItem('tempFirstName');
+    if (savedPhone || savedName) {
+      setFormData((prev) => ({
+        ...prev,
+        ...(savedPhone && { phone: savedPhone }),
+        ...(savedName && { firstName: savedName })
+      }));
+    }
+  }, [setFormData]);
+
+  // [CMD-357] ATOMIC OBSERVER: مزامنة صامتة مع الذاكرة المحلية دون إرهاق المعالج
+  useEffect(() => {
+    if (formData.phone) localStorage.setItem('tempPhone', formData.phone);
+    if (formData.firstName) localStorage.setItem('tempFirstName', formData.firstName);
+  }, [formData.phone, formData.firstName]);
+
+  // [CMD-357] CLEANUP WRAPPER: تنظيف السجلات بعد النجاح
+  const handleRegisterWithPersistence = useCallback(async () => {
+    const success = await handleRegister();
+    if (success !== false) { // Assuming handleRegister handles its own error toasts
+      localStorage.removeItem('tempPhone');
+      localStorage.removeItem('tempFirstName');
+    }
+  }, [handleRegister]);
 
   const progressWidth = step === 'phone' ? '33%' : step === 'name' ? '66%' : '100%';
 
@@ -122,7 +151,7 @@ export default function LoginPhone() {
 
               <Button 
                 className="w-full h-14 text-lg font-black rounded-2xl shadow-lg shadow-primary/20" 
-                onClick={handleRegister} 
+                onClick={handleRegisterWithPersistence} 
                 disabled={loading || !formData.agreed || formData.firstName.length < 3}
               >
                 {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'إكمال عملية التسجيل'}
