@@ -31,7 +31,7 @@
     "seatRadar": "رادار المقاعد",
     "capacity": "السعة",
     "status": {
-      "Planned": "مجدولة",
+      "planned": "مجدولة",
       "In-Transit": "قيد الرحلة",
       "Completed": "مكتملة",
       "Cancelled": "ملغاة"
@@ -90,9 +90,7 @@
     },
     "empty": {
       "active": "لا توجد حجوزات نشطة حالياً.",
-      "past": "سجل الرحلات السابقة فارغ.",
-      "noBookings": "لا توجد حجوزات نشطة حالياً.",
-      "goToDashboard": "اذهب للوحة التحكم"
+      "past": "سجل الرحلات السابقة فارغ."
     },
     "actions": {
       "payDeposit": "دفع العربون وتثبيت الحجز",
@@ -110,11 +108,9 @@
       "withdrawSuccessDesc": "لقد قمت بإلغاء طلبك من السوق."
     },
     "errors": {
-      "error": "خطأ",
       "cancelFailed": "فشل الإلغاء",
       "paymentFailed": "فشل التأكيد",
-      "acceptOfferFailed": "فشل قبول العرض.",
-      "withdrawFailed": "فشل سحب الطلب"
+      "acceptOfferFailed": "فشل قبول العرض."
     },
     "system": {
       "cancellationMessage": "⚠️ تم إلغاء الحجز من قبل المسافر. حالة العربون الموثقة: {refundStatus}.",

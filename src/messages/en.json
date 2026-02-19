@@ -31,7 +31,7 @@
     "seatRadar": "Seat Radar",
     "capacity": "Capacity",
     "status": {
-      "Planned": "Planned",
+      "planned": "Planned",
       "In-Transit": "In-Transit",
       "Completed": "Completed",
       "Cancelled": "Cancelled"
@@ -90,9 +90,7 @@
     },
     "empty": {
       "active": "No active bookings at the moment.",
-      "past": "Past trips history is empty.",
-      "noBookings": "No active bookings at the moment.",
-      "goToDashboard": "Go to Dashboard"
+      "past": "Past trips history is empty."
     },
     "actions": {
       "payDeposit": "Pay Deposit & Confirm",
@@ -113,8 +111,7 @@
       "error": "Error",
       "cancelFailed": "Cancellation failed",
       "paymentFailed": "Confirmation failed",
-      "acceptOfferFailed": "Failed to accept offer.",
-      "withdrawFailed": "Withdrawal failed"
+      "acceptOfferFailed": "Failed to accept offer."
     },
     "system": {
       "cancellationMessage": "⚠️ Booking cancelled by traveler. Refund status: {refundStatus}.",
