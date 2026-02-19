@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/navigation"; // Corrected import
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser, useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
@@ -39,8 +39,10 @@ interface CarrierLayoutProps {
 
 /**
  * @file src/components/carrier/carrier-layout.tsx
- * @description CARRIER COMMAND SHELL [STERILIZED CMD-329]
- * Purged of redundant navigation arrays. Uses useCarrierNavigation SSOT.
+ * @description CARRIER COMMAND SHELL [MERGED CMD-354]
+ * Features:
+ * - Added Data Quality Guard before opening Trip Dialog (Hamza's Logic).
+ * - Protocol 16: Sterilized.
  */
 export function CarrierLayout({ children }: CarrierLayoutProps) {
   const { user, isUserLoading } = useUser();
@@ -56,6 +58,16 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
   const [isSocialOpen, setIsSocialOpen] = useState(false);
 
   const handleAddTripClick = () => {
+    // [CMD-354] Sovereign Guard: Ensure vehicle data exists before allowing trip creation
+    if (!profile?.vehicleType || !profile?.vehicleCapacity) {
+      toast({
+        title: "أكمل بياناتك أولاً",
+        description: "يرجى إكمال بيانات مركبتك (النوع والسعة) قبل إضافة رحلة.",
+      });
+      router.push("/carrier/conditions");
+      return;
+    }
+
     if (profile?.currentActiveTripId) {
       toast({
         variant: "destructive",
@@ -133,19 +145,19 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
 
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
               {navLinks.filter((l) => !l.mobile).map((item) => (
-                <a
+                <Link
                   key={item.href}
                   href={item.href}
                   className={`transition-colors hover:text-primary ${pathname === item.href ? "text-primary font-bold" : "text-muted-foreground"}`}
                 >
                   {item.label}
-                </a>
+                </Link>
               ))}
             </nav>
 
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" asChild className="relative ml-1">
-                <a href="/carrier/chats">
+                <Link href="/carrier/chats">
                   <Bell className="h-5 w-5" />
                   {unreadChatsCount > 0 && (
                     <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full p-0 text-[10px] animate-in zoom-in">
@@ -153,7 +165,7 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
                     </Badge>
                   )}
                   <span className="sr-only">الرسائل</span>
-                </a>
+                </Link>
               </Button>
               <div className="hidden md:block">
                 <DropdownMenu>
@@ -174,7 +186,7 @@ export function CarrierLayout({ children }: CarrierLayoutProps) {
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild className="cursor-pointer">
-                      <a href="/carrier/profile" className="flex items-center"><User className="mr-2 h-4 w-4" /><span>ملف الناقل</span></a>
+                      <Link href="/carrier/profile" className="flex items-center"><User className="mr-2 h-4 w-4" /><span>ملف الناقل</span></Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive cursor-pointer">
