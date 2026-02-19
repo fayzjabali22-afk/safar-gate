@@ -1,9 +1,10 @@
+
 'use client';
 
 /**
  * @file src/firebase/client-provider.tsx
- * @description FIREBASE CONTEXT INJECTOR [STERILIZED CMD-336]
- * Fixed: Imports initializeFirebase directly from provider to avoid cycle with index.ts.
+ * @description FIREBASE CONTEXT INJECTOR [RESTORED CMD-341]
+ * Correctly imports from provider.tsx to ensure stable initialization.
  */
 
 import React, { useMemo, type ReactNode } from 'react';
@@ -14,6 +15,7 @@ interface FirebaseClientProviderProps {
 }
 
 export function FirebaseClientProvider({ children }: FirebaseClientProviderProps) {
+  // Initialize services once on the client
   const firebaseServices = useMemo(() => {
     return initializeFirebase();
   }, []);

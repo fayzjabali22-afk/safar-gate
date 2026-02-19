@@ -1,10 +1,10 @@
+
 'use client';
 
 /**
  * @file src/firebase/index.ts
- * @description SOVEREIGN FIREBASE BARREL [STERILIZED CMD-337]
- * Restored to a pure barrel configuration to resolve circular dependencies.
- * Exporting core SDKs and Hooks. No logic implementation.
+ * @description PURE EXPORT BARREL [STERILIZED CMD-341]
+ * Logic moved to provider.tsx to prevent circular dependency crashes.
  */
 
 export * from './provider';
@@ -17,10 +17,6 @@ export * from './error-emitter';
 
 import { initializeFirebase } from './provider';
 
-/**
- * Helper hook to get the Functions instance.
- * Reuses initializeFirebase logic from provider.
- */
 export function useFunctions() {
   const { functions } = initializeFirebase();
   return functions;
