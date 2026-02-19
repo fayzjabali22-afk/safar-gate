@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -33,9 +32,9 @@ import {
 } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
 import { Loader2, Send, PlaneTakeoff, PlaneLanding, ShieldCheck } from 'lucide-react';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
@@ -91,29 +90,45 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     if (!firestore || !user || !profile) return;
     setIsSubmitting(true);
     try {
-      await addDocumentNonBlocking(collection(firestore, 'trips'), {
+      const batch = writeBatch(firestore);
+      const tripsCollection = collection(firestore, 'trips');
+      const newTripRef = doc(tripsCollection);
+
+      batch.set(newTripRef, {
         ...data,
+        id: newTripRef.id,
         origin: data.origin.toLowerCase(),
         destination: data.destination.toLowerCase(),
         departureDate: combineDateAndTime(data.departureDate, data.departureTime).toISOString(),
         userId: user.uid,
         carrierId: user.uid,
-        carrierName: profile.firstName,
+        carrierName: profile.firstName || profile.fullName || 'ناقل',
+        vehicleType: profile.vehicleType || 'غير محدد',
         status: 'Planned',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      toast({ title: 'تم نشر الرحلة بنجاح' });
+
+      const userRef = doc(firestore, 'users', user.uid);
+      batch.update(userRef, {
+        currentActiveTripId: newTripRef.id,
+        updatedAt: serverTimestamp()
+      });
+
+      await batch.commit();
+
+      toast({ title: 'تم نشر الرحلة وقفل حسابك بنجاح' });
       onOpenChange(false);
       form.reset();
-    } catch {
+    } catch (error) {
+      console.error(error);
       toast({ variant: 'destructive', title: 'فشل النشر' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (loadingProfile) return null;
+  if (loadingProfile && !profile) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
