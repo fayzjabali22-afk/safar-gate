@@ -2,9 +2,10 @@
 
 /**
  * @file src/components/trip/trip-card-base.tsx
- * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-350]
- * Final Sterilization: No Tooltip dependencies. Visual vehicle recognition active.
- * Enhanced Seat Radar: Visualizes split between System Bookings, Manual Blocks, and Free Seats.
+ * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-361]
+ * Final Sterilization: i18n Integrated. Visual vehicle recognition active.
+ * Protocol 14: CSS Freeze (Seat Radar Intact). 
+ * Protocol 16: Zero Duplication (SSOT).
  */
 
 import { Card } from '@/components/ui/card';
@@ -14,6 +15,7 @@ import { getCityName } from '@/lib/constants';
 import { Trip } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { formatDate, formatTripId } from '@/lib/formatters';
+import { useTranslations } from 'next-intl';
 
 interface TripCardBaseProps {
   trip: Trip;
@@ -23,6 +25,7 @@ interface TripCardBaseProps {
 }
 
 export function TripCardBase({ trip, children, headerAction, vehicleAction }: TripCardBaseProps) {
+  const t = useTranslations('trip');
   const capacity = trip.vehicleCapacity || 4;
   const available = trip.availableSeats || 0;
   const systemBooked = trip.bookingIds?.length || 0;
@@ -55,12 +58,14 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                         {formatTripId(trip.id)}
                     </Badge>
                 </div>
-                <p className="text-blue-100 text-sm">من: {getCityName(trip.origin)}</p>
+                <p className="text-blue-100 text-sm">{t('from')}: {getCityName(trip.origin)}</p>
             </div>
             <div className="flex flex-col items-end gap-1">
                 {headerAction || (
                     <Badge variant="secondary" className="bg-white/20 text-white border-0 backdrop-blur-sm">
-                        {trip.status === 'Planned' ? 'مجدولة' : trip.status}
+                        {trip.status === 'Planned' 
+                            ? t('status.planned') 
+                            : t(`status.${trip.status}`) || trip.status}
                     </Badge>
                 )}
             </div>
@@ -79,7 +84,7 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
             <div className="flex-1 space-y-4">
                 {/* Departure Info */}
                 <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-widest opacity-70">Departure</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-widest opacity-70">{t('departureTime')}</p>
                     <p className="font-semibold text-lg font-mono">{formatDate(trip.departureDate, "hh:mm a")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{formatDate(trip.departureDate, "EEEE, dd MMM")}</p>
                 </div>
@@ -89,12 +94,12 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                     <div className="flex justify-between items-end">
                         <div className="flex items-center gap-1">
                             <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                            <span className="text-[10px] font-bold text-muted-foreground uppercase">Seat Radar</span>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase">{t('seatRadar')}</span>
                         </div>
                         <div className="flex items-center gap-2 text-[10px] font-mono">
-                            <span className="text-blue-500 font-bold" title="Hajz System">SYS:{systemBooked}</span>
-                            <span className="text-slate-400 font-bold" title="Hajz Hatif">EXT:{ghostSeats}</span>
-                            <span className={cn("font-bold", isFull ? "text-destructive" : "text-emerald-500")}>FREE:{available}</span>
+                            <span className="text-blue-500 font-bold">SYS:{systemBooked}</span>
+                            <span className="text-slate-400 font-bold">EXT:{ghostSeats}</span>
+                            <span className={cn("font-bold", isFull ? "text-destructive" : "text-emerald-500")}>{t('available').toUpperCase()}:{available}</span>
                         </div>
                     </div>
                     
@@ -112,12 +117,14 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                     <div className="flex items-center gap-3">
                         {vehicleAction || <VehicleIcon className="h-4 w-4 opacity-40"/>}
                         <div>
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">Vehicle</p>
-                            <p className="text-xs font-medium">{capacity > 7 ? 'حافلة' : 'سيارة صغيرة'}</p>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">{t('vehicle')}</p>
+                            <p className="text-xs font-medium">
+                                {trip.vehicleCategory === 'bus' ? t('bus') : t('car')}
+                            </p>
                         </div>
                     </div>
                     <div className="text-right">
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">Capacity</p>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">{t('capacity')}</p>
                         <p className="text-sm font-black font-mono">{capacity} PAX</p>
                     </div>
                 </div>
