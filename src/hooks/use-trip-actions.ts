@@ -13,7 +13,7 @@ import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
  * @file src/hooks/use-trip-actions.ts
  * @description SOVEREIGN TRIP ENGINE [STERILIZED CMD-401]
  * Logic core for state transitions and Atomic Seat Guard.
- * Implements confirmArrival for travelers.
+ * Implements confirmArrival for travelers with Haptic Feedback.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -100,7 +100,7 @@ export function useTripActions() {
             
             toast({
                 title: "حمد لله على السلامة! 🛬",
-                description: "تم تأكيد وصولك. يرجى تقييم الكابتن الآن.",
+                description: "تم تأكيد وصولك بنجاح. يرجى تقييم الكابتن الآن.",
             });
         } catch (error) {
             console.error("[SC-401] Arrival Error:", error);

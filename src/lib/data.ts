@@ -8,8 +8,8 @@ export interface RatingStats {
   average: number;
   count: number;
   tier: CarrierTier;
-  priceAdherence?: number; // ratio of adherence
-  vehicleMatch?: number;   // ratio of match
+  priceAdherence?: number; 
+  vehicleMatch?: number;   
 }
 
 export type PassengerDetails = {
@@ -146,7 +146,7 @@ export type Booking = {
   cancellationFee?: number;
   refundStatus?: 'Non-Refundable (Late)' | 'Refundable (Early)';
   cancellationPolicySnapshot?: string;
-  reviewStatus?: 'Pending' | 'Completed'; // For linking review to booking
+  reviewStatus?: 'Pending' | 'Completed'; 
 };
 
 export type Offer = {
@@ -184,7 +184,7 @@ export type Rating = {
   tripId: string;
   carrierId: string;
   userId: string;
-  bookingId: string; // Unique link to booking
+  bookingId: string; 
   ratingValue: number;
   details: {
     priceAdherence: boolean;
