@@ -1,0 +1,128 @@
+{
+  "scheduledTripCard": {
+    "new": "New",
+    "ratings": "Ratings",
+    "deposit": "Deposit",
+    "terms": "Terms",
+    "noSeats": "No seats available",
+    "bookSeat": "Book a seat",
+    "closure": "Trip closure actions",
+    "cancel": "Cancel Booking",
+    "messageCarrier": "Message Carrier"
+  },
+  "trip": {
+    "from": "From",
+    "departureTime": "Departure Time",
+    "vehicle": "Vehicle",
+    "bus": "Bus",
+    "car": "Car",
+    "type": "Type",
+    "available": "Available",
+    "price": "Price",
+    "carrier": "Carrier",
+    "duration": "Duration",
+    "hours": "hours",
+    "stops": "Stops",
+    "meetingPoint": "Meeting Point",
+    "bagsPerSeat": "Bags / Seat",
+    "deposit": "Deposit",
+    "notSpecified": "Not specified",
+    "status": {
+      "planned": "Planned",
+      "In-Transit": "In-Transit",
+      "Completed": "Completed"
+    }
+  },
+  "booking": {
+    "summaryTitle": "Booking Summary",
+    "summaryDescription": "Please review trip details before confirming.",
+    "routeLabel": "Route:",
+    "carrierLabel": "Carrier:",
+    "platformFeeLabel": "Platform Fee",
+    "promoDiscountLabel": "Promo Discount",
+    "totalPayableLabel": "Amount Due Now",
+    "assuranceMessage": "We are in the pilot launch period. Safar Gate management has covered all fees for you. Enjoy your trip!",
+    "confirmButton": "Confirm Free Booking ✅",
+    "pricingError": "Error loading pricing data"
+  },
+  "bookingDialog": {
+    "title": "Confirm Booking: Passenger Details",
+    "description": "You are about to book {seats} seat(s) for the trip {origin} - {destination}.",
+    "passenger": "Passenger",
+    "fullName": "Full Name (as in document)",
+    "fullNamePlaceholder": "Enter full name",
+    "nationality": "Nationality",
+    "nationalityPlaceholder": "e.g. Jordanian",
+    "documentNumber": "Passport/ID Number",
+    "documentPlaceholder": "Enter document number",
+    "passengerType": "Passenger Type",
+    "types": {
+      "adult": "Adult",
+      "minor": "Minor",
+      "infant": "Infant"
+    },
+    "conditionsTitle": "Carrier & Trip Conditions:",
+    "noConditions": "No additional conditions declared by the carrier.",
+    "agreement": "I acknowledge that I have read and agreed to the trip conditions above.",
+    "cancel": "Cancel",
+    "submit": "Submit Request to Carrier",
+    "sending": "Sending...",
+    "errors": {
+      "incompleteTitle": "Incomplete Data",
+      "incompleteDescription": "Please enter all required data for each passenger (Name, Nationality, Document Number)."
+    }
+  },
+  "history": {
+    "title": "My Trips History",
+    "subtitle": "Track your bookings, tickets, and communicate with carriers.",
+    "tabs": {
+      "active": "Active Trips",
+      "past": "Past History"
+    },
+    "empty": {
+      "active": "No active bookings at the moment.",
+      "past": "Past trips history is empty."
+    },
+    "actions": {
+      "payDeposit": "Pay Deposit & Confirm",
+      "viewTicket": "View Digital Ticket",
+      "rateCarrier": "Rate Carrier Now",
+      "rated": "Rated - Thank you"
+    },
+    "toasts": {
+      "cancelledTitle": "Booking cancelled successfully.",
+      "paymentConfirmedTitle": "Booking Confirmed! ✅",
+      "paymentConfirmedDesc": "Carrier has been notified of the deposit."
+    },
+    "errors": {
+      "cancelFailed": "Cancellation failed",
+      "paymentFailed": "Confirmation failed"
+    }
+  },
+  "statusCards": {
+    "loading": "Loading...",
+    "withCarrier": "With Carrier: {name}",
+    "pendingPayment": {
+      "badge": "Awaiting Deposit Payment",
+      "cta": "Carrier approved your request. Click here to complete payment and confirm your booking."
+    },
+    "pendingConfirmation": {
+      "badge": "Awaiting Carrier Approval",
+      "seats": "Seats:",
+      "totalPrice": "Total Price:"
+    },
+    "awaitingOffers": {
+      "badge": "Awaiting Offers",
+      "publishedInMarket": "Your request is now in the market",
+      "matchingTrips": "We found {count} scheduled trips matching your request! Click here to book now.",
+      "offersReceived": "{count} offers received. Click to view.",
+      "noOffers": "You will be notified once new offers arrive.",
+      "withdraw": "Withdraw from Market"
+    },
+    "stagnation": {
+      "title": "Request is slightly delayed",
+      "description": "One hour passed with no offers. The price might be low or no vehicles available.",
+      "searchScheduled": "Search Scheduled Trips"
+    }
+  }
+}
