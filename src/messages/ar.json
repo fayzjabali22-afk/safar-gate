@@ -45,7 +45,8 @@
     "totalPayableLabel": "المطلوب دفعه الآن",
     "assuranceMessage": "نحن في فترة الإطلاق التجريبي. لقد تحملت إدارة \"سفريات\" كافة الرسوم عنك. استمتع برحلتك!",
     "confirmButton": "تأكيد الحجز المجاني ✅",
-    "pricingError": "خطأ في تحميل بيانات التسعير"
+    "pricingError": "خطأ في تحميل بيانات التسعير",
+    "remainingAmount": "المبلغ المتبقي ({amount} {currency}) يُدفع للناقل عند الالتقاء"
   },
   "bookingDialog": {
     "title": "تأكيد الحجز: تفاصيل الركاب",
@@ -77,13 +78,19 @@
   "history": {
     "title": "سجل رحلاتي",
     "subtitle": "تتبع حجوزاتك، تذاكرك، وتواصل مع الناقلين.",
+    "nav": {
+      "home": "الرئيسية",
+      "chats": "الدردشات"
+    },
     "tabs": {
       "active": "رحلات قائمة",
       "past": "السجل السابق"
     },
     "empty": {
       "active": "لا توجد حجوزات نشطة حالياً.",
-      "past": "سجل الرحلات السابقة فارغ."
+      "past": "سجل الرحلات السابقة فارغ.",
+      "noBookings": "لا توجد حجوزات نشطة حالياً.",
+      "goToDashboard": "اذهب للوحة التحكم"
     },
     "actions": {
       "payDeposit": "دفع العربون وتثبيت الحجز",
@@ -94,11 +101,49 @@
     "toasts": {
       "cancelledTitle": "تم إلغاء الحجز بنجاح.",
       "paymentConfirmedTitle": "تم تأكيد الحجز! ✅",
-      "paymentConfirmedDesc": "تم إخطار الناقل باستلام العربون."
+      "paymentConfirmedDesc": "تم إخطار الناقل باستلام العربون.",
+      "offerAcceptedTitle": "تم قبول العرض!",
+      "offerAcceptedDesc": "بانتظار موافقة الناقل النهائية.",
+      "withdrawSuccessTitle": "تم سحب الطلب بنجاح",
+      "withdrawSuccessDesc": "لقد قمت بإلغاء طلبك من السوق."
     },
     "errors": {
+      "error": "خطأ",
       "cancelFailed": "فشل الإلغاء",
-      "paymentFailed": "فشل التأكيد"
+      "paymentFailed": "فشل التأكيد",
+      "acceptOfferFailed": "فشل قبول العرض.",
+      "withdrawFailed": "فشل سحب الطلب"
+    },
+    "system": {
+      "cancellationMessage": "⚠️ تم إلغاء الحجز من قبل المسافر. حالة العربون الموثقة: {refundStatus}.",
+      "late": "غير مسترد (إلغاء متأخر)",
+      "early": "قابل للاسترداد (إلغاء مبكر)"
+    }
+  },
+  "statusCards": {
+    "loading": "جاري التحميل...",
+    "withCarrier": "مع الناقل: {name}",
+    "pendingPayment": {
+      "badge": "بانتظار دفع العربون",
+      "cta": "وافق الناقل على طلبك. اضغط هنا لإتمام عملية الدفع وتأكيد حجزك."
+    },
+    "pendingConfirmation": {
+      "badge": "بانتظار موافقة الناقل",
+      "seats": "عدد المقاعد:",
+      "totalPrice": "السعر الإجمالي:"
+    },
+    "awaitingOffers": {
+      "badge": "بانتظار العروض",
+      "publishedInMarket": "طلبك منشور في السوق الآن",
+      "matchingTrips": "وجدنا {count} رحلة مجدولة تطابق طلبك! اضغط هنا للحجز فوراً.",
+      "offersReceived": "تم استلام {count} عرض. اضغط للاستعراض.",
+      "noOffers": "سيتم إعلامك فور وصول عروض جديدة.",
+      "withdraw": "سحب الطلب من السوق"
+    },
+    "stagnation": {
+      "title": "الطلب متأخر قليلاً",
+      "description": "مرت ساعة ولم تصلك عروض. قد يكون السعر منخفضاً أو لا توجد مركبات متاحة.",
+      "searchScheduled": "بحث في المجدول"
     }
   }
 }
