@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -13,6 +14,7 @@ import { useLogin } from '@/hooks/use-login';
  * @file src/app/login/login-client.tsx
  * @description UNIFIED LOGIN GATEWAY [STERILIZED CMD-339]
  * Fixed: 404 error by removing invalid '/login-client' redirect.
+ * Enforces SPA state-based rendering within the /login route.
  * Protocol 13: Full PWA responsive UI.
  */
 export default function LoginPhone() {
@@ -76,7 +78,7 @@ export default function LoginPhone() {
                   className="text-left ltr h-12 text-lg font-mono"
                   disabled={loading}
                 />
-                <p className="text-[10px] text-muted-foreground">أدخل رقم هاتفك المسجل أو ابدأ كمسخدم جديد.</p>
+                <p className="text-[10px] text-muted-foreground">أدخل رقم هاتفك المسجل أو ابدأ كمستخدم جديد.</p>
               </div>
 
               <div className="flex gap-2">

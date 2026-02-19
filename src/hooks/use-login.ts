@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import { signInAnonymously } from 'firebase/auth';
  * @hook useLogin
  * @description SOVEREIGN LOGIN ENGINE [STERILIZED CMD-339]
  * Manages the multi-step login flow: Phone -> Name/Register -> Authenticate.
+ * Enforces SPA-like behavior to prevent 404 errors from ghost redirects.
  */
 export function useLogin() {
   const router = useRouter();
@@ -19,6 +21,7 @@ export function useLogin() {
   const auth = useAuth();
   const db = useFirestore();
 
+  // Internal state engine instead of external routing
   const [step, setStep] = useState<'phone' | 'name' | 'authenticate'>('phone');
   const [loading, setLoading] = useState(false);
   const [returningUser, setReturningUser] = useState<Partial<UserProfile> | null>(null);
@@ -46,9 +49,9 @@ export function useLogin() {
           title: "أهلاً بعودتك", 
           description: `مرحباً ${checkResult.data.firstName || 'مستخدم'}`
         });
-        setStep('authenticate'); // Switch to returning user step
+        setStep('authenticate'); // Switch to returning user step locally
       } else {
-        setStep('name'); // Switch to registration step
+        setStep('name'); // Switch to registration step locally
       }
       return true;
     } catch (error) {
@@ -72,6 +75,7 @@ export function useLogin() {
       const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
       if (result.success) {
         toast({ title: "تم التسجيل بنجاح ✅", description: "جاري توجيهك للوحة التحكم..." });
+        // Redirect only to confirmed routes
         router.push(formData.role === 'carrier' ? '/carrier' : '/dashboard');
       } else {
         throw new Error("Registration failed");
@@ -94,6 +98,7 @@ export function useLogin() {
         title: "تم تسجيل الدخول", 
         description: `أهلاً بعودتك ${returningUser.firstName || 'مستخدم'}`
       });
+      // Redirect to confirmed paths only
       router.push(returningUser.role === 'carrier' ? '/carrier' : '/dashboard');
     } catch (e) {
       toast({ variant: "destructive", title: "فشل الدخول" });
