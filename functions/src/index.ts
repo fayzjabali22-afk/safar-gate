@@ -75,7 +75,7 @@ const db = admin.firestore();
 );
 
 
-// [SC-290 UNIFIED-V2] THE SOVEREIGN ATOMIC ENGINE
+// [SC-401 UNIFIED-V3] THE SOVEREIGN ATOMIC ENGINE
 // Merges: Trip Stats + Carrier Record + Rating Notifications
 // --------------------------------------------------------------------------
 export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event) => {
@@ -232,7 +232,7 @@ export const sendChatMessageNotification = onDocumentCreated(
 
 
 // ---------------------------------------------------------------------
-// 4. The Verdict Engine
+// 4. The Sovereign Verdict Engine [SC-401]
 // ---------------------------------------------------------------------
 export const onRatingCreated = onDocumentCreated(
   'ratings/{ratingId}',
@@ -241,23 +241,26 @@ export const onRatingCreated = onDocumentCreated(
     if (!snap) return;
 
     const rating = snap.data();
-    const carrierId = rating.carrierId;
-    const bookingId = rating.bookingId;
-    const details = rating.details || {};
+    const { carrierId, bookingId, details, processedAt } = rating;
+
+    // Idempotency Guard
+    if (processedAt) {
+        console.log(`[SC-401] Rating ${snap.id} already processed.`);
+        return;
+    }
 
     if (!carrierId) return;
 
     try {
       const carrierRef = db.collection('users').doc(carrierId);
+      
+      // Sovereign Verdict Math
       let calculatedScore = 0;
-
-      if (details.priceAdherence === true) calculatedScore += 2.5;
-      if (details.vehicleMatch === true) calculatedScore += 1.5;
-      const starScore = (details.serviceStars || 0) / 5;
+      if (details?.priceAdherence === true) calculatedScore += 2.5;
+      if (details?.vehicleMatch === true) calculatedScore += 1.5;
+      const starScore = (details?.serviceStars || 0) / 5;
       calculatedScore += starScore;
-
       const finalRatingValue = parseFloat(calculatedScore.toFixed(2));
-      let newTier = 'BRONZE';
 
       await db.runTransaction(async (t) => {
         const carrierDoc = await t.get(carrierRef);
@@ -270,10 +273,13 @@ export const onRatingCreated = onDocumentCreated(
         const oldTotal = currentStats.average * currentStats.count;
         const newAverage = (oldTotal + finalRatingValue) / newCount;
 
+        // Tier Engine Logic
+        let newTier = 'BRONZE';
         if (newAverage >= 4.8 && newCount > 50) newTier = 'PLATINUM';
         else if (newAverage >= 4.5 && newCount > 20) newTier = 'GOLD';
         else if (newAverage >= 4.0 && newCount > 10) newTier = 'SILVER';
 
+        // 1. Update Carrier Reputation
         t.update(carrierRef, {
           ratingStats: {
             average: parseFloat(newAverage.toFixed(2)),
@@ -282,18 +288,20 @@ export const onRatingCreated = onDocumentCreated(
           },
         });
 
+        // 2. Finalize Rating Document (Idempotency Lock)
         t.update(snap.ref, {
           finalCalculatedScore: finalRatingValue,
           processedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
+        // 3. Finalize Booking Review Cycle
         if (bookingId) {
           const bookingRef = db.collection('bookings').doc(bookingId);
-          t.update(bookingRef, { status: 'Rated' });
+          t.update(bookingRef, { status: 'Rated', reviewStatus: 'Completed' });
         }
       });
     } catch (error) {
-      console.error('Error in onRatingCreated:', error);
+      console.error('[SC-401] Judgment Engine Failed:', error);
     }
   }
 );

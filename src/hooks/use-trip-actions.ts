@@ -11,9 +11,9 @@ import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 /**
  * @file src/hooks/use-trip-actions.ts
- * @description SOVEREIGN TRIP ENGINE [STERILIZED CMD-350]
+ * @description SOVEREIGN TRIP ENGINE [STERILIZED CMD-401]
  * Logic core for state transitions and Atomic Seat Guard.
- * Implements double-check protocol to prevent overbooking during manual adjustments.
+ * Implements confirmArrival for travelers.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -23,9 +23,11 @@ export function useTripActions() {
     const { profile } = useUserProfile(user?.uid);
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    const triggerHaptic = (type: 'success' | 'limit') => {
+    const triggerHaptic = (type: 'success' | 'limit' | 'vibrate') => {
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate(type === 'limit' ? [50, 50, 50] : 15);
+        if (type === 'limit') navigator.vibrate([50, 50, 50]);
+        else if (type === 'vibrate') navigator.vibrate(50);
+        else navigator.vibrate(15);
       }
     };
 
@@ -72,18 +74,48 @@ export function useTripActions() {
         }
     };
 
-    /**
-     * [CMD-350] THE SEAT GUARD LOGIC
-     * Prevents manual adjustment from exceeding total capacity considering confirmed bookings.
-     */
+    const confirmArrival = async (bookingId: string, tripId: string, seatsToRelease: number) => {
+        if (!firestore || !user || !bookingId || !tripId) return;
+        setIsProcessing(`arrival-${bookingId}`);
+        try {
+            const batch = writeBatch(firestore);
+            
+            // 1. Lock traveler ticket (Status Lock)
+            const bookingRef = doc(firestore, 'bookings', bookingId);
+            batch.update(bookingRef, { 
+                status: 'Completed',
+                reviewStatus: 'Pending',
+                updatedAt: serverTimestamp() 
+            });
+
+            // 2. Release carrier seats (Resource Efficiency)
+            const tripRef = doc(firestore, 'trips', tripId);
+            batch.update(tripRef, {
+                availableSeats: increment(seatsToRelease),
+                updatedAt: serverTimestamp()
+            });
+
+            await batch.commit();
+            triggerHaptic('vibrate');
+            
+            toast({
+                title: "حمد لله على السلامة! 🛬",
+                description: "تم تأكيد وصولك. يرجى تقييم الكابتن الآن.",
+            });
+        } catch (error) {
+            console.error("[SC-401] Arrival Error:", error);
+            toast({ variant: "destructive", title: "فشل تأكيد الوصول" });
+        } finally {
+            setIsProcessing(null);
+        }
+    };
+
     const changeSeats = async (trip: Trip, change: number) => {
         if (!firestore || !user || !profile) return;
         
         setIsProcessing(`seat-${trip.id}`);
         try {
             const capacity = trip.vehicleCapacity || profile.vehicleCapacity || 4;
-            
-            // Atomic Check: Get the most recent confirmed count from server (Protocol 88)
             const snapshot = await getCountFromServer(query(
                 collection(firestore, 'bookings'), 
                 where('tripId', '==', trip.id), 
@@ -94,14 +126,12 @@ export function useTripActions() {
             const currentAvailable = trip.availableSeats || 0;
             const nextAvailable = currentAvailable + change;
 
-            // Guard 1: Cannot reduce below 0
             if (change < 0 && currentAvailable <= 0) { 
                 triggerHaptic('limit'); 
                 setIsProcessing(null);
                 return; 
             }
             
-            // Guard 2: Total Sum (Available + Confirmed) cannot exceed Capacity
             if (change > 0 && (nextAvailable + confirmedCount) > capacity) {
                 triggerHaptic('limit');
                 toast({ variant: "destructive", title: "عفواً، تجاوزت سعة المركبة القصوى!" });
@@ -109,7 +139,6 @@ export function useTripActions() {
                 return;
             }
 
-            // Execution: Atomic Increment
             await updateDoc(doc(firestore, 'trips', trip.id), { 
                 availableSeats: increment(change), 
                 updatedAt: serverTimestamp() 
@@ -165,5 +194,5 @@ export function useTripActions() {
         }
     };
 
-    return { isProcessing, startTrip, completeTrip, changeSeats, cancelTrip, editTrip };
+    return { isProcessing, startTrip, completeTrip, changeSeats, cancelTrip, editTrip, confirmArrival };
 }
