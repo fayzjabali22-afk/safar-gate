@@ -1,5 +1,12 @@
 'use client';
 
+/**
+ * @file src/components/booking-dialog.tsx
+ * @description SOVEREIGN BOOKING DIALOG [STERILIZED CMD-358]
+ * Unified Passenger Data Entry with i18n support and strict validation.
+ * Final Sterilization: Removed all commented-out dead code and redundant logic.
+ */
+
 import {
   Dialog,
   DialogContent,
@@ -34,11 +41,6 @@ interface BookingDialogProps {
   onConfirm: (passengers: PassengerDetails[]) => Promise<void>;
 }
 
-/**
- * @file src/components/booking-dialog.tsx
- * @description SOVEREIGN BOOKING DIALOG [STERILIZED CMD-358]
- * Unified Passenger Data Entry with i18n support and strict validation.
- */
 export function BookingDialog({ 
   isOpen, 
   onOpenChange, 
@@ -113,16 +115,34 @@ export function BookingDialog({
                             </span>
                             <div className="space-y-2">
                                 <Label className="text-[11px] font-bold text-muted-foreground">{t('form.fullName') || 'الاسم الكامل (كما في جواز السفر)'}</Label>
-                                <Input placeholder={t('form.fullNamePlaceholder') || 'الاسم الثلاثي أو الرباعي'} value={passenger.name} onChange={(e) => handlePassengerChange(index, 'name', e.target.value)} disabled={isSubmitting} className="bg-background border-primary/10" />
+                                <Input 
+                                    placeholder={t('form.fullNamePlaceholder') || 'الاسم الثلاثي أو الرباعي'} 
+                                    value={passenger.name} 
+                                    onChange={(e) => handlePassengerChange(index, 'name', e.target.value)} 
+                                    disabled={isSubmitting} 
+                                    className="bg-background border-primary/10" 
+                                />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1"><Globe className="h-3 w-3" /> {t('form.nationality') || 'الجنسية'}</Label>
-                                    <Input placeholder={t('form.nationalityPlaceholder') || 'مثال: أردني'} value={passenger.nationality} onChange={(e) => handlePassengerChange(index, 'nationality', e.target.value)} disabled={isSubmitting} className="bg-background border-primary/10" />
+                                    <Input 
+                                        placeholder={t('form.nationalityPlaceholder') || 'مثال: أردني'} 
+                                        value={passenger.nationality} 
+                                        onChange={(e) => handlePassengerChange(index, 'nationality', e.target.value)} 
+                                        disabled={isSubmitting} 
+                                        className="bg-background border-primary/10" 
+                                    />
                                 </div>
                                  <div className="space-y-2">
                                     <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1"><CreditCard className="h-3 w-3" /> {t('form.documentNumber') || 'رقم الجواز/الهوية'}</Label>
-                                    <Input placeholder={t('form.documentNumberPlaceholder') || 'أدخل رقم الوثيقة'} value={passenger.documentNumber} onChange={(e) => handlePassengerChange(index, 'documentNumber', e.target.value)} disabled={isSubmitting} className="bg-background border-primary/10 font-mono" />
+                                    <Input 
+                                        placeholder={t('form.documentNumberPlaceholder') || 'أدخل رقم الوثيقة'} 
+                                        value={passenger.documentNumber} 
+                                        onChange={(e) => handlePassengerChange(index, 'documentNumber', e.target.value)} 
+                                        disabled={isSubmitting} 
+                                        className="bg-background border-primary/10 font-mono" 
+                                    />
                                 </div>
                             </div>
                             <div className="space-y-2">
