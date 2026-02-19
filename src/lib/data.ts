@@ -71,6 +71,7 @@ export type UserProfile = {
   baseCity?: string;
   jurisdictionType?: string;
   hasUsedEmergencyCredit?: boolean;
+  isVerifiedCarrier?: boolean;
 };
 
 export type Trip = {
