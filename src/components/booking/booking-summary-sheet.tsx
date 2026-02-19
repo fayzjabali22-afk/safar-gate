@@ -6,20 +6,18 @@ import { Separator } from "@/components/ui/separator";
 import { Loader2, Receipt, ShieldCheck, Ticket } from "lucide-react";
 import { useCountryPricing } from "@/hooks/use-country-pricing";
 import { useTranslations } from "next-intl";
+import type { Trip } from "@/lib/data";
+import { getCityName } from "@/lib/constants";
 
 interface BookingSummaryProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
-  tripDetails: {
-    origin: string;
-    destination: string;
-    carrierName: string;
-  };
+  trip: Trip;
   countryCode?: string; // Default 'JO'
 }
 
-export function BookingSummarySheet({ isOpen, onClose, onConfirm, tripDetails, countryCode = 'JO' }: BookingSummaryProps) {
+export function BookingSummarySheet({ isOpen, onClose, onConfirm, trip, countryCode = 'JO' }: BookingSummaryProps) {
   const t = useTranslations('booking');
   
   const { rule } = useCountryPricing(countryCode);
@@ -54,11 +52,11 @@ export function BookingSummarySheet({ isOpen, onClose, onConfirm, tripDetails, c
             <div className="bg-muted/30 p-4 rounded-lg border border-primary/10 space-y-2">
                 <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{t('routeLabel') || 'الرحلة:'}</span>
-                    <span className="font-bold text-foreground">{tripDetails.origin} ⬅ {tripDetails.destination}</span>
+                    <span className="font-bold text-foreground">{getCityName(trip.origin)} ⬅ {getCityName(trip.destination)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{t('carrierLabel') || 'الناقل:'}</span>
-                    <span className="font-bold text-foreground">{tripDetails.carrierName}</span>
+                    <span className="font-bold text-foreground">{trip.carrierName || 'الناقل'}</span>
                 </div>
             </div>
 
