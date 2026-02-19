@@ -7,7 +7,7 @@ import { collection, query, where, orderBy, doc, writeBatch, serverTimestamp, in
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { History, Calendar, CheckCircle2, MessageCircle, Ticket, Wallet, Star } from 'lucide-react';
+import { History, Calendar, CheckCircle2, Ticket, Wallet, Star } from 'lucide-react';
 import type { Booking, Trip } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
@@ -20,6 +20,7 @@ import { RateTripDialog } from '@/components/booking/rate-trip-dialog';
  * @file src/app/history/page.tsx
  * @description SOVEREIGN HISTORY OPS [STERILIZED CMD-356]
  * Unified Trip History with i18n support and atomic batch processing.
+ * Cleaned of all dead imports and Hamza's code chatter.
  */
 export default function HistoryPage() {
   const { user } = useUser();

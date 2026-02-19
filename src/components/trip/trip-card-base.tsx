@@ -29,8 +29,6 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
   const capacity = trip.vehicleCapacity || 4;
   const available = trip.availableSeats || 0;
   const systemBooked = trip.bookingIds?.length || 0;
-  
-  // Ghost Seats: Seats blocked manually by the carrier (e.g. for phone bookings)
   const ghostSeats = Math.max(0, capacity - available - systemBooked);
   
   const isFull = available === 0;
@@ -44,7 +42,6 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
 
   return (
     <Card className="overflow-hidden border-0 shadow-md flex flex-col h-full bg-card">
-      {/* Header Banner */}
       <div className={cn("p-4 text-white relative bg-gradient-to-r", 
           trip.status === 'Planned' ? statusColors.Planned :
           trip.status === 'In-Transit' ? statusColors["In-Transit"] :
@@ -63,9 +60,7 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
             <div className="flex flex-col items-end gap-1">
                 {headerAction || (
                     <Badge variant="secondary" className="bg-white/20 text-white border-0 backdrop-blur-sm">
-                        {trip.status === 'Planned' 
-                            ? t('status.planned') 
-                            : t(`status.${trip.status}`) || trip.status}
+                        {t(`status.${trip.status}`) || trip.status}
                     </Badge>
                 )}
             </div>
@@ -74,7 +69,6 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
 
       <div className="p-5 flex-1 relative">
         <div className="flex gap-4 h-full">
-            {/* Timeline Visual Indicator */}
             <div className="flex flex-col items-center pt-1">
                 <div className="w-3 h-3 rounded-full bg-blue-500 ring-4 ring-blue-100 dark:ring-blue-900" />
                 <div className="w-0.5 flex-1 bg-gradient-to-b from-blue-500 to-green-500 my-1 border-dashed" />
@@ -82,14 +76,12 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
             </div>
 
             <div className="flex-1 space-y-4">
-                {/* Departure Info */}
                 <div>
                     <p className="text-[10px] text-muted-foreground uppercase tracking-widest opacity-70">{t('departureTime')}</p>
                     <p className="font-semibold text-lg font-mono">{formatDate(trip.departureDate, "hh:mm a")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{formatDate(trip.departureDate, "EEEE, dd MMM")}</p>
                 </div>
 
-                {/* Seat Radar (Sovereign CMD-350 Display) */}
                 <div className="space-y-2">
                     <div className="flex justify-between items-end">
                         <div className="flex items-center gap-1">
@@ -104,15 +96,11 @@ export function TripCardBase({ trip, children, headerAction, vehicleAction }: Tr
                     </div>
                     
                     <div className="h-2.5 w-full bg-secondary/30 rounded-full overflow-hidden border border-border/50 flex">
-                        {/* System Bookings (Blue) */}
                         <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${(systemBooked / capacity) * 100}%` }} />
-                        {/* Manual Blocks / Ghost Seats (Gray) */}
                         <div className="h-full bg-slate-400/50 transition-all duration-500 border-x border-background/20" style={{ width: `${(ghostSeats / capacity) * 100}%` }} />
-                        {/* Free Seats (Empty Space) */}
                     </div>
                 </div>
 
-                {/* Vehicle Specifications */}
                 <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border border-dashed border-muted-foreground/10">
                     <div className="flex items-center gap-3">
                         {vehicleAction || <VehicleIcon className="h-4 w-4 opacity-40"/>}

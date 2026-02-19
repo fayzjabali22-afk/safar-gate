@@ -8,7 +8,8 @@
     "bookSeat": "حجز مقعد",
     "closure": "إجراءات إغلاق الرحلة",
     "cancel": "إلغاء الحجز",
-    "messageCarrier": "مراسلة الناقل"
+    "messageCarrier": "مراسلة الناقل",
+    "completedAndRated": "تم التقييم - شكراً لمساهمتك"
   },
   "trip": {
     "from": "من",
@@ -30,9 +31,10 @@
     "seatRadar": "رادار المقاعد",
     "capacity": "السعة",
     "status": {
-      "planned": "مجدولة",
+      "Planned": "مجدولة",
       "In-Transit": "قيد الرحلة",
-      "Completed": "مكتملة"
+      "Completed": "مكتملة",
+      "Cancelled": "ملغاة"
     }
   },
   "booking": {

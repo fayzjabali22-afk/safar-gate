@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
  * Optimized for PWA (Protocol 13). 
  * Features:
  * - [CMD-357] Session Persistence (Atomic Observer): Prevents data loss on accidental refresh.
- * - [PROTOCOL 16] Sterilized: Rejected 218 lines of commented-out dead code.
+ * - [PROTOCOL 16] Sterilized: Rejected all commented-out dead code and Hamza's chatter.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -63,9 +63,10 @@ export default function LoginPhone() {
 
   const handleRegisterWithPersistence = useCallback(async () => {
     const success = await handleRegister();
-    // After successful registration, clear temporary data
-    localStorage.removeItem('tempPhone');
-    localStorage.removeItem('tempFirstName');
+    if (success) {
+        localStorage.removeItem('tempPhone');
+        localStorage.removeItem('tempFirstName');
+    }
   }, [handleRegister]);
 
   const progressWidth = step === 'phone' ? '33%' : step === 'name' ? '66%' : '100%';
@@ -107,7 +108,7 @@ export default function LoginPhone() {
                 <p className="text-[10px] text-muted-foreground px-2">سيتم استخدام هذا الرقم كمعرّف وحيد لك في النظام.</p>
               </div>
               <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg active:scale-95 transition-all" onClick={handleCheckPhone} disabled={loading || formData.phone.length < 9}>
-                {loading ? <Loader2 className="h-6 <Loader2 className="h-6 w-6 animate-spin" /> : 'متابعة الخطوات'}
+                {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'متابعة الخطوات'}
               </Button>
             </div>
           )}

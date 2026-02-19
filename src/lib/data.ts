@@ -31,7 +31,7 @@ export type UserProfile = {
   
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;
-  currentActiveRequestId?: string | null; // [SC-274] INJECTED
+  currentActiveRequestId?: string | null;
   
   vehicleType?: string;
   vehicleModel?: string;
@@ -48,7 +48,7 @@ export type UserProfile = {
   paymentInformation?: string; 
   bagsPerSeat?: number;
   numberOfStops?: number;
-  usualDurationHours?: number; // [SC-283] INJECTED
+  usualDurationHours?: number;
   
   createdAt?: any;
   updatedAt?: any;

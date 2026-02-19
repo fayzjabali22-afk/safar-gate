@@ -8,7 +8,8 @@
     "bookSeat": "Book a seat",
     "closure": "Trip closure actions",
     "cancel": "Cancel Booking",
-    "messageCarrier": "Message Carrier"
+    "messageCarrier": "Message Carrier",
+    "completedAndRated": "Rated - Thank you for your contribution"
   },
   "trip": {
     "from": "From",
@@ -27,10 +28,13 @@
     "bagsPerSeat": "Bags / Seat",
     "deposit": "Deposit",
     "notSpecified": "Not specified",
+    "seatRadar": "Seat Radar",
+    "capacity": "Capacity",
     "status": {
-      "planned": "Planned",
+      "Planned": "Planned",
       "In-Transit": "In-Transit",
-      "Completed": "Completed"
+      "Completed": "Completed",
+      "Cancelled": "Cancelled"
     }
   },
   "booking": {
@@ -43,7 +47,8 @@
     "totalPayableLabel": "Amount Due Now",
     "assuranceMessage": "We are in the pilot launch period. Safar Gate management has covered all fees for you. Enjoy your trip!",
     "confirmButton": "Confirm Free Booking ✅",
-    "pricingError": "Error loading pricing data"
+    "pricingError": "Error loading pricing data",
+    "remainingAmount": "Remaining amount ({amount} {currency}) to be paid to the carrier upon meeting"
   },
   "bookingDialog": {
     "title": "Confirm Booking: Passenger Details",
@@ -75,13 +80,19 @@
   "history": {
     "title": "My Trips History",
     "subtitle": "Track your bookings, tickets, and communicate with carriers.",
+    "nav": {
+      "home": "Home",
+      "chats": "Chats"
+    },
     "tabs": {
       "active": "Active Trips",
       "past": "Past History"
     },
     "empty": {
       "active": "No active bookings at the moment.",
-      "past": "Past trips history is empty."
+      "past": "Past trips history is empty.",
+      "noBookings": "No active bookings at the moment.",
+      "goToDashboard": "Go to Dashboard"
     },
     "actions": {
       "payDeposit": "Pay Deposit & Confirm",
@@ -92,11 +103,23 @@
     "toasts": {
       "cancelledTitle": "Booking cancelled successfully.",
       "paymentConfirmedTitle": "Booking Confirmed! ✅",
-      "paymentConfirmedDesc": "Carrier has been notified of the deposit."
+      "paymentConfirmedDesc": "Carrier has been notified of the deposit.",
+      "offerAcceptedTitle": "Offer Accepted!",
+      "offerAcceptedDesc": "Awaiting final carrier approval.",
+      "withdrawSuccessTitle": "Request Withdrawn",
+      "withdrawSuccessDesc": "You have successfully removed your request from the market."
     },
     "errors": {
+      "error": "Error",
       "cancelFailed": "Cancellation failed",
-      "paymentFailed": "Confirmation failed"
+      "paymentFailed": "Confirmation failed",
+      "acceptOfferFailed": "Failed to accept offer.",
+      "withdrawFailed": "Withdrawal failed"
+    },
+    "system": {
+      "cancellationMessage": "⚠️ Booking cancelled by traveler. Refund status: {refundStatus}.",
+      "late": "Non-Refundable (Late)",
+      "early": "Refundable (Early)"
     }
   },
   "statusCards": {

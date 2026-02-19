@@ -18,7 +18,6 @@ import { useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { CarrierTrustSheet } from './carrier/carrier-trust-sheet';
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
-import { getCityName } from '@/lib/constants';
 import { useTranslations } from 'next-intl';
 
 function CarrierInfo({ trip }: { trip: Trip }) {
@@ -31,22 +30,16 @@ function CarrierInfo({ trip }: { trip: Trip }) {
         return doc(firestore, 'users', trip.carrierId);
     }, [firestore, trip.carrierId]);
     
-    const { data: liveCarrier } = useDoc<UserProfile>(carrierProfileRef);
-    const carrier = liveCarrier; 
-
-    const handleOpenTrustSheet = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        setIsTrustSheetOpen(true);
-    };
+    const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
 
     return (
         <>
             <button 
-                onClick={handleOpenTrustSheet}
+                onClick={(e) => { e.stopPropagation(); setIsTrustSheetOpen(true); }}
                 className="flex items-center gap-3 w-full text-right hover:bg-muted/50 p-2 rounded-md transition-colors"
             >
                 <Avatar className="h-10 w-10 border-2 border-background">
-                    <AvatarImage src={carrier?.photoURL ?? '/avatar-placeholder.png'} alt={''} />
+                    <AvatarImage src={carrier?.photoURL ?? ''} alt={carrier?.firstName || ''} />
                     <AvatarFallback>{carrier?.firstName?.[0] || 'C'}</AvatarFallback>
                 </Avatar>
 
@@ -94,22 +87,11 @@ export function ScheduledTripCard({
   const t = useTranslations('scheduledTripCard');
   const [isBookingSheetOpen, setIsBookingSheetOpen] = useState(false);
 
-  const handleBookClick = () => {
-    setIsBookingSheetOpen(true);
-  };
-
-  const handleConfirmBooking = () => {
-    if (onBookNow) {
-        onBookNow(trip);
-    }
-    setIsBookingSheetOpen(false);
-  };
-  
   const isConfirmed = booking?.status === 'Confirmed';
   const isCompleted = booking?.status === 'Completed' || trip.status === 'Completed';
   const isMessageable = context === 'history' && isConfirmed && !isCompleted && onMessageCarrier;
   const isBookable = context === 'dashboard' && onBookNow;
-  const hasSeats = trip.availableSeats && trip.availableSeats > 0;
+  const hasSeats = trip.availableSeats !== undefined && trip.availableSeats > 0;
 
   return (
     <>
@@ -129,7 +111,7 @@ export function ScheduledTripCard({
                       {t('terms')}
                   </Button>
               </div>
-              <Button size="lg" className="w-full font-bold mt-2" onClick={handleBookClick} disabled={!hasSeats}>
+              <Button size="lg" className="w-full font-bold mt-2" onClick={() => setIsBookingSheetOpen(true)} disabled={!hasSeats}>
                   {!hasSeats ? t('noSeats') : (
                       <>
                           <Ticket className='ml-2 h-4 w-4' />
@@ -141,7 +123,7 @@ export function ScheduledTripCard({
         )}
 
         {context === 'history' && (
-            <>
+            <div className="space-y-2">
               {onClosureAction && (
                   <Button size="sm" variant="default" className="w-full bg-accent hover:bg-accent/90" onClick={() => onClosureAction(trip)}>
                       <Flag className="ml-2 h-4 w-4"/>
@@ -166,7 +148,7 @@ export function ScheduledTripCard({
                       {t('completedAndRated')}
                   </div>
               )}
-            </>
+            </div>
         )}
       </TripCardBase>
       
@@ -174,7 +156,7 @@ export function ScheduledTripCard({
         <BookingSummarySheet
             isOpen={isBookingSheetOpen}
             onClose={() => setIsBookingSheetOpen(false)}
-            onConfirm={handleConfirmBooking}
+            onConfirm={() => { setIsBookingSheetOpen(false); onBookNow?.(trip); }}
             trip={trip}
             countryCode="JO"
         />
