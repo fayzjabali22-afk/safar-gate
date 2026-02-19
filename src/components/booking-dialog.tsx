@@ -4,7 +4,8 @@
  * @file src/components/booking-dialog.tsx
  * @description SOVEREIGN BOOKING DIALOG [STERILIZED CMD-358]
  * Unified Passenger Data Entry with i18n support and strict validation.
- * Final Sterilization: Removed all commented-out dead code and redundant logic.
+ * Protocol 14: Rejected UI-breaking RadioGroup, kept Select for CSS Freeze.
+ * Protocol 16: Aligned translation keys with Hamza's dictionary.
  */
 
 import {
@@ -29,7 +30,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Trip, PassengerDetails } from '@/lib/data';
-import { Send, Loader2, UserCircle, Globe, CreditCard, ShieldCheck } from 'lucide-react';
+import { Send, Loader2, UserCircle, Globe, CreditCard } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -79,8 +80,8 @@ export function BookingDialog({
         if (!isValid) {
             toast({
                 variant: 'destructive',
-                title: t('errors.incompleteDataTitle') || 'بيانات غير مكتملة أو غير دقيقة',
-                description: t('errors.incompleteDataDesc') || 'يرجى كتابة الأسماء الكاملة (كما في الجواز) وأرقام الوثائق بشكل صحيح.',
+                title: t('errors.incompleteTitle') || 'بيانات غير مكتملة',
+                description: t('errors.incompleteDescription') || 'الرجاء إدخال كافة البيانات المطلوبة لكل راكب (الاسم، الجنسية، رقم الوثيقة).',
             });
             return;
         }
@@ -99,10 +100,10 @@ export function BookingDialog({
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-primary text-xl">
                         <UserCircle className="h-6 w-6" />
-                        <span>{t('title') || 'توثيق بيانات المسافرين'}</span>
+                        <span>{t('title') || 'تأكيد الحجز: تفاصيل الركاب'}</span>
                     </DialogTitle>
                     <DialogDescription className="text-muted-foreground">
-                        {t('description', { count: seatCount, origin: trip.origin, dest: trip.destination }) || `حجز ${seatCount} مقاعد لرحلة ${trip.origin} - ${trip.destination}.`}
+                        {t('description', { seats: seatCount, origin: trip.origin, destination: trip.destination }) || `أنت على وشك حجز ${seatCount} مقعد(مقاعد) لرحلة ${trip.origin} - ${trip.destination}.`}
                     </DialogDescription>
                 </DialogHeader>
                 
@@ -110,24 +111,30 @@ export function BookingDialog({
                     <div className="space-y-6 py-2">
                         {passengers.map((passenger, index) => (
                         <div key={index} className="p-4 border rounded-xl space-y-4 bg-secondary/30 border-primary/10">
-                            <span className="text-xs font-black uppercase text-primary tracking-widest bg-primary/10 px-2 py-1 rounded">
-                                {t('form.passengerLabel', { index: index + 1 }) || `راكب #${index + 1}`}
-                            </span>
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-black uppercase text-primary tracking-widest bg-primary/10 px-2 py-1 rounded">
+                                    {t('passenger') || 'الراكب'} {index + 1}
+                                </span>
+                            </div>
+                            
                             <div className="space-y-2">
-                                <Label className="text-[11px] font-bold text-muted-foreground">{t('form.fullName') || 'الاسم الكامل (كما في جواز السفر)'}</Label>
+                                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                                    {t('fullName') || 'الاسم الكامل (كما في الوثيقة)'}
+                                </Label>
                                 <Input 
-                                    placeholder={t('form.fullNamePlaceholder') || 'الاسم الثلاثي أو الرباعي'} 
+                                    placeholder={t('fullNamePlaceholder') || 'أدخل الاسم الكامل'} 
                                     value={passenger.name} 
                                     onChange={(e) => handlePassengerChange(index, 'name', e.target.value)} 
                                     disabled={isSubmitting} 
                                     className="bg-background border-primary/10" 
                                 />
                             </div>
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1"><Globe className="h-3 w-3" /> {t('form.nationality') || 'الجنسية'}</Label>
+                                    <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1"><Globe className="h-3 w-3" /> {t('nationality') || 'الجنسية'}</Label>
                                     <Input 
-                                        placeholder={t('form.nationalityPlaceholder') || 'مثال: أردني'} 
+                                        placeholder={t('nationalityPlaceholder') || 'مثال: أردني'} 
                                         value={passenger.nationality} 
                                         onChange={(e) => handlePassengerChange(index, 'nationality', e.target.value)} 
                                         disabled={isSubmitting} 
@@ -135,9 +142,9 @@ export function BookingDialog({
                                     />
                                 </div>
                                  <div className="space-y-2">
-                                    <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1"><CreditCard className="h-3 w-3" /> {t('form.documentNumber') || 'رقم الجواز/الهوية'}</Label>
+                                    <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1"><CreditCard className="h-3 w-3" /> {t('documentNumber') || 'رقم جواز السفر/الهوية'}</Label>
                                     <Input 
-                                        placeholder={t('form.documentNumberPlaceholder') || 'أدخل رقم الوثيقة'} 
+                                        placeholder={t('documentPlaceholder') || 'أدخل رقم الوثيقة'} 
                                         value={passenger.documentNumber} 
                                         onChange={(e) => handlePassengerChange(index, 'documentNumber', e.target.value)} 
                                         disabled={isSubmitting} 
@@ -145,14 +152,15 @@ export function BookingDialog({
                                     />
                                 </div>
                             </div>
+
                             <div className="space-y-2">
-                                <Label className="text-[11px] font-bold text-muted-foreground">{t('form.ageGroup') || 'الفئة العمرية'}</Label>
+                                <Label className="text-[11px] font-bold text-muted-foreground">{t('passengerType') || 'نوع الراكب'}</Label>
                                 <Select onValueChange={(val) => handlePassengerChange(index, 'type', val)} defaultValue={passenger.type} disabled={isSubmitting}>
-                                    <SelectTrigger className="bg-background border-primary/10"><SelectValue placeholder={t('form.ageGroupPlaceholder') || 'اختر الفئة'} /></SelectTrigger>
+                                    <SelectTrigger className="bg-background border-primary/10"><SelectValue placeholder="اختر الفئة" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="adult">{t('form.ageGroups.adult') || 'بالغ (أكبر من 12 سنة)'}</SelectItem>
-                                        <SelectItem value="minor">{t('form.ageGroups.minor') || 'قاصر (2 - 12 سنة)'}</SelectItem>
-                                        <SelectItem value="infant">{t('form.ageGroups.infant') || 'رضيع (أقل من سنتين)'}</SelectItem>
+                                        <SelectItem value="adult">{t('types.adult') || 'بالغ'}</SelectItem>
+                                        <SelectItem value="minor">{t('types.minor') || 'قاصر'}</SelectItem>
+                                        <SelectItem value="infant">{t('types.infant') || 'رضيع'}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -163,22 +171,22 @@ export function BookingDialog({
                  
                 <div className="p-3 bg-muted/40 rounded-lg border border-dashed border-primary/20 mt-4">
                    <p className="text-[10px] text-muted-foreground leading-relaxed">
-                      <span className="font-bold text-primary block mb-1">{t('form.carrierTerms') || 'شروط الناقل:'}</span>
-                      {trip.conditions || t('form.noTerms') || 'لا توجد شروط إضافية معلنة من الناقل لهذه الرحلة.'}
+                      <span className="font-bold text-primary block mb-1">{t('conditionsTitle') || 'شروط الناقل والرحلة:'}</span>
+                      {trip.conditions || t('noConditions') || "لا توجد شروط إضافية معلنة من الناقل."}
                    </p>
                 </div>
 
                 <div className="flex items-start gap-2 mt-4">
                    <Checkbox id="agreement" checked={isAgreed} onCheckedChange={(checked) => setIsAgreed(checked as boolean)} disabled={isSubmitting} className="mt-1" />
                    <label htmlFor="agreement" className="text-xs text-muted-foreground cursor-pointer select-none">
-                      {t('form.agreementText') || 'أقر بصحة البيانات المدخلة ومطابقتها للوثائق الرسمية، وأوافق على شروط الناقل والرحلة.'}
+                      {t('agreement') || 'أقر بأنني قرأت ووافقت على شروط الرحلة أعلاه.'}
                    </label>
                 </div>
                 
                 <DialogFooter className="gap-2 mt-6 pt-4 border-t border-primary/5">
-                    <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting} className="text-muted-foreground">{t('buttons.back') || 'تراجع'}</Button>
+                    <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting} className="text-muted-foreground">{t('cancel') || 'إلغاء'}</Button>
                     <Button onClick={handleSubmit} disabled={isSubmitting || !isAgreed} className="min-w-[160px] font-bold shadow-lg">
-                        {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> {t('buttons.submitting') || 'جاري التوثيق...'}</> : <><ShieldCheck className="ml-2 h-4 w-4" /> {t('buttons.confirm') || 'تأكيد وإرسال'}</>}
+                        {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> {t('sending') || 'جاري الإرسال...'}</> : <><Send className="ml-2 h-4 w-4" /> {t('submit') || 'إرسال الطلب للناقل'}</>}
                     </Button>
                 </DialogFooter>
             </DialogContent>
