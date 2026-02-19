@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl'; // [CMD-356] Injection
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, orderBy, doc, writeBatch, serverTimestamp, increment } from 'firebase/firestore';
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
@@ -19,6 +20,7 @@ export default function HistoryPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const t = useTranslations('history'); // [CMD-356] Translation Hook
 
   const [bookingToCancel, setBookingToCancel] = useState<{trip: Trip, booking: Booking} | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -78,9 +80,17 @@ export default function HistoryPage() {
       });
 
       await batch.commit();
-      toast({ title: 'تم إلغاء الحجز بنجاح.' });
+      // [CMD-356] i18n Translation Inject
+      toast({ 
+          title: t('toasts.cancelledTitle') || 'تم إلغاء الحجز بنجاح.',
+          description: t('toasts.cancelledDesc') || undefined 
+      });
     } catch (error) {
-      toast({ variant: 'destructive', title: 'فشل الإلغاء', description: 'حدث خطأ ما.' });
+      toast({ 
+          variant: 'destructive', 
+          title: t('errors.cancelFailed') || 'فشل الإلغاء', 
+          description: 'حدث خطأ ما.' 
+      });
     } finally {
       setIsCancelling(false);
       setBookingToCancel(null);
@@ -101,9 +111,17 @@ export default function HistoryPage() {
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
-      toast({ title: 'تم تأكيد الحجز! ✅', description: 'تم إخطار الناقل باستلام العربون.' });
+      // [CMD-356] i18n Translation Inject
+      toast({ 
+          title: t('toasts.paymentConfirmedTitle') || 'تم تأكيد الحجز! ✅', 
+          description: t('toasts.paymentConfirmedDesc') || 'تم إخطار الناقل باستلام العربون.' 
+      });
     } catch (error) {
-      toast({ variant: 'destructive', title: 'فشل التأكيد', description: 'حدث خطأ في النظام.' });
+      toast({ 
+          variant: 'destructive', 
+          title: t('errors.paymentFailed') || 'فشل التأكيد', 
+          description: 'حدث خطأ في النظام.' 
+      });
     } finally {
       setIsProcessingPayment(false);
       setPaymentBooking(null);
