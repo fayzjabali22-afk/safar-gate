@@ -34,6 +34,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser } from '@/firebase';
 import { useUserProfile } from '@/hooks/use-user-profile';
+// إضافة writeBatch و doc لدعم فكرة حمزة بطريقة آمنة
 import { collection, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
 import { Loader2, Send, PlaneTakeoff, PlaneLanding, ShieldCheck } from 'lucide-react';
 import { format } from "date-fns";
@@ -90,10 +91,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     if (!firestore || !user || !profile) return;
     setIsSubmitting(true);
     try {
+      // 🛡️ الدمج الذكي: استخدام صندوق الحزمة (Batch) لضمان نجاح التحديثات التشغيلية بدون أخطاء
       const batch = writeBatch(firestore);
+      
+      // تجهيز مكان الرحلة الجديدة
       const tripsCollection = collection(firestore, 'trips');
       const newTripRef = doc(tripsCollection);
 
+      // 1. إضافة بيانات الرحلة (مع الحفاظ على معلومات السيارة والناقل لسرعة العرض)
       batch.set(newTripRef, {
         ...data,
         id: newTripRef.id,
@@ -109,12 +114,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
         updatedAt: serverTimestamp(),
       });
 
+      // 2. تحديث ملف الناقل وقفله برقم الرحلة النشطة (Atomic Sync)
       const userRef = doc(firestore, 'users', user.uid);
       batch.update(userRef, {
         currentActiveTripId: newTripRef.id,
         updatedAt: serverTimestamp()
       });
 
+      // إرسال الصندوق المغلق للسيرفر (العمليتين معاً ككتلة واحدة)
       await batch.commit();
 
       toast({ title: 'تم نشر الرحلة وقفل حسابك بنجاح' });
@@ -128,6 +135,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     }
   };
 
+  // حماية الواجهة والـ Offline
   if (loadingProfile && !profile) return null;
 
   return (
