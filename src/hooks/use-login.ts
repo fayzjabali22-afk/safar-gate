@@ -9,6 +9,11 @@ import { useAuth, useFirestore } from '@/firebase';
 import type { UserProfile } from '@/lib/data';
 import { signInAnonymously } from 'firebase/auth';
 
+/**
+ * @hook useLogin
+ * @description SOVEREIGN LOGIN ENGINE [STERILIZED CMD-342]
+ * Pure Logic Brain for multi-step authentication.
+ */
 export function useLogin() {
   const router = useRouter();
   const { toast } = useToast();
@@ -22,7 +27,7 @@ export function useLogin() {
   const [formData, setFormData] = useState({
     phone: '',
     firstName: '',
-    role: 'carrier' as 'carrier' | 'traveler',
+    role: 'traveler' as 'carrier' | 'traveler',
     agreed: false,
   });
 
@@ -39,14 +44,14 @@ export function useLogin() {
         setStep('name');
       }
     } catch (error) {
-      toast({ variant: "destructive", title: "فشل التحقق من الهاتف" });
+      toast({ variant: "destructive", title: "فشل التحقق من الهوية" });
     } finally {
       setLoading(false);
     }
   };
 
   const handleRegister = async () => {
-    if (!db || !auth || !formData.agreed) return;
+    if (!db || !auth || !formData.agreed || formData.firstName.length < 3) return;
     setLoading(true);
     try {
       const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
@@ -81,6 +86,6 @@ export function useLogin() {
     handleCheckPhone,
     handleRegister,
     handleReturningUserLogin,
-    resetToPhoneStep: () => setStep('phone'),
+    resetToPhoneStep: () => { setStep('phone'); setReturningUser(null); },
   };
 }
