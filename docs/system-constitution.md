@@ -48,22 +48,17 @@ ________________________________________
 🔴 المادة (7): المنطقة الحمراء (Red Zone)
 الملفات التالية محصنة ويُمنع لمسها أو تعديلها إلا بأمر سيادي خاص (SC) ومراجعة دقيقة. أي تعديل غير مصرح به في هذه المنطقة يعتبر "خيانة عظمى" للنظام.
 
-*   **ملفات الإعدادات الجذرية:** `next.config.ts`, `package.json`, `tailwind.config.ts`, `tsconfig.json`
-*   **الدستور البياني:** `src/lib/data.ts`
-*   **العقل السحابي:** `functions/src/index.ts`
-*   **محرك الهوية:** `src/lib/simple-auth.ts`
-*   **محركات التحكم الإداري:**
-    *   `src/hooks/use-admin-users.ts` (دماغ التحكم بالمستخدمين)
-    *   `src/hooks/use-country-pricing.ts` (المجس المالي الدولي)
-    *   `src/app/admin/login/page.tsx` (بوابة القلعة)
-*   **محركات عمليات الناقل الأساسية:**
-    *   `src/app/carrier/conditions/page.tsx` (الإعدادات المهنية والتشغيلية)
-    *   `src/app/carrier/add-trip-dialog.tsx` (محرك تأسيس الرحلات)
-    *   `src/components/carrier/offer-dialog.tsx` (محرك تقديم العروض)
-*   **الذاكرة والدساتير:**
-    *   `docs/SOVEREIGN_CODE_ARCHIVE.md` (الذاكرة الصلبة)
-    *   `docs/DEVELOPER_PROTOCOL.md` (دستور المطور)
-    *   `docs/system-constitution.md` (هذا الدستور)
+*   **src/lib/data.ts** (الدستور البياني - Schema Constitution).
+*   **functions/src/index.ts** (العقل السحابي - Cloud Brain).
+*   **src/lib/simple-auth.ts** (محرك الهوية - Identity Engine).
+*   **src/hooks/use-admin-users.ts** (دماغ القيادة والتحكم - Command Brain).
+*   **src/app/carrier/conditions/page.tsx** (الأساس التشغيلي - Operations Core).
+*   **src/ai/flows/*.ts** (جسور الذكاء الاصطناعي المؤمنة).
+*   **src/hooks/use-country-pricing.ts** (المجس المالي الدولي).
+*   **src/app/carrier/add-trip-dialog.tsx** (محرك تأسيس الرحلات).
+*   **SOVEREIGN_CODE_ARCHIVE.md** (الذاكرة الصلبة - The Hard Memory).
+*   **docs/system-constitution.md** (هذا الدستور).
+
 ________________________________________
 ⚙️ الباب الرابع: قوانين التنفيذ والتعديل (Execution Laws)
 المادة (8): بروتوكول 14 (الجراحة الموضعية)
