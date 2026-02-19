@@ -1,14 +1,5 @@
 'use client';
 
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Loader2, Receipt, ShieldCheck, Ticket } from "lucide-react";
-import { useCountryPricing } from "@/hooks/use-country-pricing";
-import { useTranslations } from "next-intl";
-import type { Trip } from "@/lib/data";
-import { getCityName } from "@/lib/constants";
-
 /**
  * @file src/components/booking/booking-summary-sheet.tsx
  * @description SOVEREIGN BOOKING SUMMARY [STERILIZED CMD-359]
@@ -17,6 +8,15 @@ import { getCityName } from "@/lib/constants";
  * - [PROTOCOL 16] Sterilization: Rejected conflicting financial logic (Zero Invoice protected).
  * - [PROTOCOL 88] SSOT: Using full Trip object for precision.
  */
+
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Loader2, Receipt, ShieldCheck, Ticket } from "lucide-react";
+import { useCountryPricing } from "@/hooks/use-country-pricing";
+import { useTranslations } from "next-intl";
+import type { Trip } from "@/lib/data";
+import { getCityName } from "@/lib/constants";
 
 interface BookingSummaryProps {
   isOpen: boolean;
@@ -29,10 +29,12 @@ interface BookingSummaryProps {
 export function BookingSummarySheet({ isOpen, onClose, onConfirm, trip, countryCode = 'JO' }: BookingSummaryProps) {
   const t = useTranslations('booking');
   
+  // استخدام المجس الذكي لجلب الأسعار الحية
   const { rule } = useCountryPricing(countryCode);
 
   const calculateTotal = () => {
     if (!rule) return 0;
+    // السيادة للمنطق الصفري الحالي - منع لغم حمزة المالي
     const total = rule.travelerBookingFee - rule.travelerDiscount;
     return total > 0 ? total : 0;
   };
@@ -58,6 +60,7 @@ export function BookingSummarySheet({ isOpen, onClose, onConfirm, trip, countryC
           </div>
         ) : rule ? (
           <div className="space-y-6">
+            {/* تفاصيل الرحلة - SSOT Integration */}
             <div className="bg-muted/30 p-4 rounded-lg border border-primary/10 space-y-2">
                 <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{t('routeLabel') || 'الرحلة:'}</span>
@@ -69,6 +72,7 @@ export function BookingSummarySheet({ isOpen, onClose, onConfirm, trip, countryC
                 </div>
             </div>
 
+            {/* الفاتورة الصفرية - The Zero Invoice Logic */}
             <div className="space-y-3">
                 <div className="flex justify-between items-center text-muted-foreground">
                     <span>{t('platformFeeLabel') || 'رسوم خدمة المنصة'}</span>
@@ -94,6 +98,7 @@ export function BookingSummarySheet({ isOpen, onClose, onConfirm, trip, countryC
                 </div>
             </div>
 
+            {/* رسالة الطمأنة السيادية */}
             <div className="flex items-start gap-2 bg-primary/10 p-3 rounded-md text-xs text-primary">
                 <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
                 <p className="leading-relaxed">

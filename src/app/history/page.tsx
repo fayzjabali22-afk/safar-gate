@@ -139,7 +139,7 @@ export default function HistoryPage() {
         <div className="mt-3 grid grid-cols-2 gap-2 px-1">
             {isPendingPayment && (
                 <button onClick={() => setPaymentBooking({ trip, booking })} className="col-span-2 flex items-center justify-center gap-2 bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-bold shadow-lg active:scale-95 transition-transform">
-                    <Wallet className="h-4 w-4" /> دفع العربون وتثبيت الحجز
+                    <Wallet className="h-4 w-4" /> {t('actions.payDeposit') || 'دفع العربون وتثبيت الحجز'}
                 </button>
             )}
             
@@ -150,19 +150,19 @@ export default function HistoryPage() {
                     origin: trip.origin, destination: trip.destination, departureDate: trip.departureDate,
                     carrierName: trip.carrierName || 'الكابتن', vehicleType: trip.vehicleType || 'مركبة سياحية'
                 })} className="col-span-2 flex items-center justify-center gap-2 bg-primary text-secondary py-2.5 rounded-lg text-sm font-black shadow-lg active:scale-95 transition-transform">
-                    <Ticket className="h-4 w-4" /> عرض تذكرة العبور الرقمية
+                    <Ticket className="h-4 w-4" /> {t('actions.viewTicket') || 'عرض تذكرة العبور الرقمية'}
                 </button>
             )}
 
             {isCompleted && !isRated && (
                 <button onClick={() => setRatingTarget({ trip, booking })} className="col-span-2 flex items-center justify-center gap-2 bg-yellow-500 text-black py-2.5 rounded-lg text-sm font-black shadow-lg active:scale-95 transition-transform animate-pulse">
-                    <Star className="h-4 w-4 fill-black" /> تقييم الكابتن الآن
+                    <Star className="h-4 w-4 fill-black" /> {t('actions.rateCarrier') || 'تقييم الكابتن الآن'}
                 </button>
             )}
 
             {isRated && (
                 <div className="col-span-2 flex items-center justify-center gap-2 bg-green-500/10 text-green-600 py-2 rounded-lg text-[10px] font-bold border border-green-500/20">
-                    <CheckCircle2 className="h-3 w-3" /> تم التقييم - شكراً لمساهمتك
+                    <CheckCircle2 className="h-3 w-3" /> {t('actions.rated') || 'تم التقييم - شكراً لمساهمتك'}
                 </div>
             )}
         </div>
@@ -183,18 +183,18 @@ export default function HistoryPage() {
       <div className="p-6">
         <header className="mb-8">
           <h1 className="text-3xl font-black text-foreground flex items-center gap-3">
-            <History className="h-8 w-8 text-primary" /> سجل رحلاتي
+            <History className="h-8 w-8 text-primary" /> {t('title') || 'سجل رحلاتي'}
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">تتبع حجوزاتك، تذاكرك، وتواصل مع الناقلين.</p>
+          <p className="text-muted-foreground text-sm mt-1">{t('subtitle') || 'تتبع حجوزاتك، تذاكرك، وتواصل مع الناقلين.'}</p>
         </header>
 
         <Tabs defaultValue="active" className="w-full">
           <TabsList className="grid w-full grid-cols-2 h-12 bg-muted/50 p-1 rounded-xl mb-6">
             <TabsTrigger value="active" className="rounded-lg data-[state=active]:bg-background">
-              <Calendar className="h-4 w-4 ml-2" /> رحلات قائمة
+              <Calendar className="h-4 w-4 ml-2" /> {t('tabs.active') || 'رحلات قائمة'}
             </TabsTrigger>
             <TabsTrigger value="past" className="rounded-lg data-[state=active]:bg-background">
-              <CheckCircle2 className="h-4 w-4 ml-2" /> السجل السابق
+              <CheckCircle2 className="h-4 w-4 ml-2" /> {t('tabs.past') || 'السجل السابق'}
             </TabsTrigger>
           </TabsList>
 
@@ -202,7 +202,7 @@ export default function HistoryPage() {
             {bookings?.filter(b => ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'].includes(b.status) && tripsMap.get(b.tripId)?.status !== 'Completed').length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-center bg-card/30 rounded-2xl border-2 border-dashed">
                 <Ticket className="h-10 w-10 text-muted-foreground/50 mb-4" />
-                <h3 className="font-bold text-lg">لا توجد حجوزات نشطة حالياً.</h3>
+                <h3 className="font-bold text-lg">{t('empty.active') || 'لا توجد حجوزات نشطة حالياً.'}</h3>
               </div>
             ) : (
               bookings?.filter(b => ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'].includes(b.status) && tripsMap.get(b.tripId)?.status !== 'Completed').map(renderBookingCard)
@@ -213,7 +213,7 @@ export default function HistoryPage() {
             {bookings?.filter(b => ['Completed', 'Cancelled', 'Rated'].includes(b.status) || tripsMap.get(b.tripId)?.status === 'Completed').length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-center bg-card/30 rounded-2xl border-2 border-dashed">
                 <History className="h-10 w-10 text-muted-foreground/50 mb-4" />
-                <h3 className="font-bold text-lg">سجل الرحلات السابقة فارغ.</h3>
+                <h3 className="font-bold text-lg">{t('empty.past') || 'سجل الرحلات السابقة فارغ.'}</h3>
               </div>
             ) : (
               bookings?.filter(b => ['Completed', 'Cancelled', 'Rated'].includes(b.status) || tripsMap.get(b.tripId)?.status === 'Completed').map(renderBookingCard)

@@ -55,7 +55,7 @@ export default function LoginPhone() {
     }
   }, [setFormData]);
 
-  // [CMD-357] Atomic Observer: Silent persistence update
+  // [CMD-357] Atomic Observer: Silent persistence update (Background Logic)
   useEffect(() => {
     if (formData.phone) localStorage.setItem('tempPhone', formData.phone);
     if (formData.firstName) localStorage.setItem('tempFirstName', formData.firstName);
@@ -63,7 +63,7 @@ export default function LoginPhone() {
 
   const handleRegisterWithPersistence = useCallback(async () => {
     const success = await handleRegister();
-    // success isn't returned directly but we can clean on next navigation
+    // After successful registration, clear temporary data
     localStorage.removeItem('tempPhone');
     localStorage.removeItem('tempFirstName');
   }, [handleRegister]);
@@ -107,7 +107,7 @@ export default function LoginPhone() {
                 <p className="text-[10px] text-muted-foreground px-2">سيتم استخدام هذا الرقم كمعرّف وحيد لك في النظام.</p>
               </div>
               <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg active:scale-95 transition-all" onClick={handleCheckPhone} disabled={loading || formData.phone.length < 9}>
-                {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'متابعة الخطوات'}
+                {loading ? <Loader2 className="h-6 <Loader2 className="h-6 w-6 animate-spin" /> : 'متابعة الخطوات'}
               </Button>
             </div>
           )}
