@@ -5,7 +5,6 @@
  * @description SOVEREIGN TRIP CARD CORE [STERILIZED CMD-361]
  * Final Sterilization: i18n Integrated. Visual vehicle recognition active.
  * Protocol 14: CSS Freeze (Seat Radar Intact). 
- * Protocol 16: Zero Duplication (SSOT).
  */
 
 import { Card } from '@/components/ui/card';

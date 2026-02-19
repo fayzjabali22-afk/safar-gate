@@ -4,9 +4,8 @@
  * @file src/components/booking/booking-summary-sheet.tsx
  * @description SOVEREIGN BOOKING SUMMARY [STERILIZED CMD-359]
  * Features:
- * - [CMD-359] i18n Injection: Integrated next-intl with resilient fallbacks.
- * - [PROTOCOL 16] Sterilization: Rejected conflicting financial logic (Zero Invoice protected).
- * - [PROTOCOL 88] SSOT: Using full Trip object for precision.
+ * - next-intl Integrated.
+ * - Zero Invoice Protected: Enforces promotional period free fees.
  */
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
@@ -23,7 +22,7 @@ interface BookingSummaryProps {
   onClose: () => void;
   onConfirm: () => void;
   trip: Trip;
-  countryCode?: string; // Default 'JO'
+  countryCode?: string;
 }
 
 export function BookingSummarySheet({ isOpen, onClose, onConfirm, trip, countryCode = 'JO' }: BookingSummaryProps) {

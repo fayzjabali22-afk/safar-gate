@@ -29,9 +29,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 /**
  * @file src/components/booking-dialog.tsx
  * @description SOVEREIGN BOOKING DIALOG [STERILIZED CMD-358]
- * Unified Passenger Data Entry with i18n support and strict validation.
- * Protocol 14: Rejected UI-breaking RadioGroup, kept Select for CSS Freeze.
- * Protocol 16: Aligned translation keys with system dictionary.
+ * Unified Passenger Data Entry with i18n support.
  */
 interface BookingDialogProps {
   isOpen: boolean;
@@ -79,8 +77,8 @@ export function BookingDialog({
         if (!isValid) {
             toast({
                 variant: 'destructive',
-                title: t('errors.incompleteTitle') || 'بيانات غير مكتملة',
-                description: t('errors.incompleteDescription') || 'الرجاء إدخال كافة البيانات المطلوبة لكل راكب.',
+                title: t('errors.incompleteTitle'),
+                description: t('errors.incompleteDescription'),
             });
             return;
         }
@@ -110,22 +108,17 @@ export function BookingDialog({
                     <div className="space-y-6 py-2">
                         {passengers.map((passenger, index) => (
                         <div key={index} className="p-4 border rounded-xl space-y-4 bg-secondary/30 border-primary/10">
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-black uppercase text-primary tracking-widest bg-primary/10 px-2 py-1 rounded">
-                                    {t('passenger')} {index + 1}
-                                </span>
-                            </div>
+                            <span className="text-xs font-black uppercase text-primary tracking-widest bg-primary/10 px-2 py-1 rounded">
+                                {t('passenger')} {index + 1}
+                            </span>
                             
                             <div className="space-y-2">
-                                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
-                                    {t('fullName')}
-                                </Label>
+                                <Label className="text-[11px] font-bold text-muted-foreground">{t('fullName')}</Label>
                                 <Input 
                                     placeholder={t('fullNamePlaceholder')} 
                                     value={passenger.name} 
                                     onChange={(e) => handlePassengerChange(index, 'name', e.target.value)} 
                                     disabled={isSubmitting} 
-                                    className="bg-background border-primary/10" 
                                 />
                             </div>
 
@@ -137,7 +130,6 @@ export function BookingDialog({
                                         value={passenger.nationality} 
                                         onChange={(e) => handlePassengerChange(index, 'nationality', e.target.value)} 
                                         disabled={isSubmitting} 
-                                        className="bg-background border-primary/10" 
                                     />
                                 </div>
                                  <div className="space-y-2">
@@ -147,7 +139,7 @@ export function BookingDialog({
                                         value={passenger.documentNumber} 
                                         onChange={(e) => handlePassengerChange(index, 'documentNumber', e.target.value)} 
                                         disabled={isSubmitting} 
-                                        className="bg-background border-primary/10 font-mono" 
+                                        className="font-mono" 
                                     />
                                 </div>
                             </div>

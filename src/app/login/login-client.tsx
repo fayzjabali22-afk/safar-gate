@@ -15,8 +15,7 @@ import { cn } from '@/lib/utils';
  * @description UNIFIED LOGIN INTERFACE [STERILIZED CMD-357]
  * Optimized for PWA (Protocol 13). 
  * Features:
- * - [CMD-357] Session Persistence (Atomic Observer): Prevents data loss on accidental refresh.
- * - [PROTOCOL 16] Sterilized: Rejected all commented-out dead code and Hamza's chatter.
+ * - Session Persistence (Atomic Observer): Prevents data loss on accidental refresh.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -42,7 +41,6 @@ export default function LoginPhone() {
     }
   }, [searchParams, setFormData, router]);
 
-  // [CMD-357] Atomic Sync: Restore from localStorage on mount
   useEffect(() => {
     const savedPhone = localStorage.getItem('tempPhone');
     const savedName = localStorage.getItem('tempFirstName');
@@ -55,7 +53,6 @@ export default function LoginPhone() {
     }
   }, [setFormData]);
 
-  // [CMD-357] Atomic Observer: Silent persistence update (Background Logic)
   useEffect(() => {
     if (formData.phone) localStorage.setItem('tempPhone', formData.phone);
     if (formData.firstName) localStorage.setItem('tempFirstName', formData.firstName);
@@ -105,7 +102,6 @@ export default function LoginPhone() {
                     />
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-primary/40 uppercase tracking-widest">Mobile</div>
                 </div>
-                <p className="text-[10px] text-muted-foreground px-2">سيتم استخدام هذا الرقم كمعرّف وحيد لك في النظام.</p>
               </div>
               <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg active:scale-95 transition-all" onClick={handleCheckPhone} disabled={loading || formData.phone.length < 9}>
                 {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'متابعة الخطوات'}
@@ -120,7 +116,7 @@ export default function LoginPhone() {
                     <User className="h-4 w-4" /> تعريف الشخصية
                 </Label>
                 <Input
-                  placeholder="الاسم كما يظهر في الوثائق الرسمية"
+                  placeholder="الاسم الكامل"
                   value={formData.firstName}
                   onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                   className="h-14 text-lg rounded-2xl bg-secondary/50 border-primary/10"
@@ -162,7 +158,7 @@ export default function LoginPhone() {
             </div>
           )}
         </div>
-        <p className="text-center text-[10px] text-muted-foreground opacity-50 font-mono tracking-widest uppercase">SafarGate Secure Identity Engine v2.0</p>
+        <p className="text-center text-[10px] text-muted-foreground opacity-50 font-mono tracking-widest uppercase">SafarGate Secure Identity Engine</p>
       </div>
     </div>
   );

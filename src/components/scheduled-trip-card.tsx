@@ -4,7 +4,6 @@
  * @file src/components/scheduled-trip-card.tsx
  * @description SOVEREIGN TRIP CARD [STERILIZED CMD-360]
  * Unified Trip Display with i18n support. 
- * Protocol 16: Zero dead code. Protocol 14: CSS Freeze maintained.
  * Protocol 88: Passing full trip object to summary for SSOT.
  */
 
