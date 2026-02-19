@@ -5,13 +5,14 @@
  * @description SOVEREIGN TRAVELER COMMAND CENTER [STERILIZED CMD-355]
  * Unified Search & Booking Engine. 
  * Features:
- * - [CMD-355] Booking Guard: Prevents interaction with orphaned trips (missing carrierId).
- * Protocol 16: Zero Duplication. Protocol 13: Mobile-First UX.
+ * - [CMD-355] Deep Guard: Prevents bookings on trips with missing carrier data.
+ * - [PROTOCOL 16] Sterilized: Removed dead imports and redundant logic.
+ * - [PROTOCOL 88] Atomic Sync: Using arrayUnion for race-condition-free updates.
  */
 
 import { useState } from 'react';
 import { useUser, useFirestore } from '@/firebase';
-import { doc, setDoc, collection, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, serverTimestamp, updateDoc, arrayUnion } from 'firebase/firestore';
 import { SearchSection } from '@/components/traveler/dashboard/search-section';
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
 import { BookingDialog } from '@/components/booking-dialog';
@@ -20,7 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Trip, PassengerDetails } from '@/lib/data';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { Ghost, MapPinned, Info, AlertTriangle } from 'lucide-react';
+import { Ghost, MapPinned, Info } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function DashboardPage() {
@@ -66,6 +67,12 @@ export default function DashboardPage() {
   const handleConfirmBooking = async (passengers: PassengerDetails[]) => {
     if (!firestore || !user || !selectedTrip || !userProfileRef) return;
 
+    // [CMD-355] DEEP GUARD: Strict validation to prevent corrupt data injection
+    if (!selectedTrip.carrierId) {
+      toast({ variant: 'destructive', title: 'خطأ في النظام', description: 'بيانات الناقل مفقودة، يرجى تحديث الصفحة والمحاولة مجدداً.' });
+      return;
+    }
+
     try {
       const bookingRef = doc(collection(firestore, 'bookings'));
       const totalPrice = (selectedTrip.price || 0) * passengers.length;
@@ -86,9 +93,9 @@ export default function DashboardPage() {
 
       await setDoc(bookingRef, bookingData);
       
-      // Update Trip reference list
+      // [PROTOCOL 16 & 88] Atomic Sync: Using arrayUnion to prevent data loss in race conditions
       await updateDoc(doc(firestore, 'trips', selectedTrip.id), {
-        bookingIds: [...(selectedTrip.bookingIds || []), bookingRef.id]
+        bookingIds: arrayUnion(bookingRef.id)
       });
 
       toast({ title: "تم إرسال طلب الحجز بنجاح ✅", description: "بانتظار موافقة الناقل الآن." });
