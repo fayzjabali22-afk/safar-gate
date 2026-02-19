@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
 import {
   Dialog,
   DialogContent,
@@ -92,7 +91,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
       const tripsCollection = collection(firestore, 'trips');
       const newTripRef = doc(tripsCollection);
 
-      // 1. Trip Document Construction (SSOT Compliant)
       batch.set(newTripRef, {
         ...data,
         id: newTripRef.id,
@@ -108,7 +106,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
         updatedAt: serverTimestamp(),
       });
 
-      // 2. Atomic Carrier Account Lock (Protocol 1)
       const userRef = doc(firestore, 'users', user.uid);
       batch.update(userRef, {
         currentActiveTripId: newTripRef.id,
@@ -209,7 +206,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>إلغاء</Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? <Loader2 className="animate-spin ml-2 h-4 w-4" /> : <Send className="ml-2 h-4 w-4" />}
+                {isSubmitting ? <Loader2 className="animate-spin ml-2" /> : <Send className="ml-2 h-4 w-4" />}
                 نشر الرحلة والالتزام
               </Button>
             </DialogFooter>
