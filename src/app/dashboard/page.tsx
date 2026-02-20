@@ -2,11 +2,10 @@
 
 /**
  * @file src/app/dashboard/page.tsx
- * @description SOVEREIGN TRAVELER COMMAND CENTER [STERILIZED CMD-355]
+ * @description SOVEREIGN TRAVELER COMMAND CENTER [UPGRADED SC-418]
  * Unified Search & Booking Engine. 
  * Features:
- * - [CMD-355] Deep Guard: Prevents bookings on trips with missing carrier data.
- * - [PROTOCOL 16] Sterilized: Removed unused AlertTriangle icon and dead code.
+ * - [SC-418] Architectural Purity: Consumes ScheduledTripsList instead of direct mapping.
  * - [PROTOCOL 88] Atomic Sync: Using arrayUnion for race-condition-free updates.
  */
 
@@ -14,14 +13,14 @@ import { useState } from 'react';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, collection, serverTimestamp, updateDoc, arrayUnion } from 'firebase/firestore';
 import { SearchSection } from '@/components/traveler/dashboard/search-section';
-import { ScheduledTripCard } from '@/components/scheduled-trip-card';
+import { ScheduledTripsList } from '@/components/trips/scheduled-trips-list';
 import { BookingDialog } from '@/components/booking-dialog';
 import { RequestDialog } from '@/components/requests/request-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Trip, PassengerDetails } from '@/lib/data';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { Ghost, MapPinned, Info } from 'lucide-react';
+import { MapPinned, Info } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function DashboardPage() {
@@ -31,7 +30,6 @@ export default function DashboardPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   
@@ -113,7 +111,7 @@ export default function DashboardPage() {
 
       <div className="container mx-auto max-w-2xl px-4 -mt-20 relative z-20 space-y-6">
         <SearchSection 
-          setTrips={setTrips} 
+          setTrips={() => {}} // Controlled by ScheduledTripsList now for sovereign search
           setLoading={setLoading} 
           setHasSearched={setHasSearched} 
           loading={loading}
@@ -121,31 +119,11 @@ export default function DashboardPage() {
         />
 
         <div className="space-y-4">
-          {hasSearched && trips.length === 0 && !loading && (
-            <div className="flex flex-col items-center justify-center py-16 text-center bg-card/30 rounded-3xl border-2 border-dashed">
-              <Ghost className="h-12 w-12 text-muted-foreground opacity-20 mb-4" />
-              <h3 className="font-bold text-lg">لا توجد رحلات مجدولة حالياً</h3>
-              <p className="text-sm text-muted-foreground mb-6">هل ترغب في نشر طلبك للسوق العام؟</p>
-              <button 
-                onClick={() => setIsRequestOpen(true)}
-                className="bg-accent text-accent-foreground px-6 py-2 rounded-full font-bold shadow-lg active:scale-95 transition-transform"
-              >
-                انشر طلبي الآن 🚀
-              </button>
-            </div>
-          )}
-
-          {trips.map((trip) => (
-              <ScheduledTripCard 
-                key={trip.id} 
-                trip={trip} 
-                onBookNow={handleBookNow} 
-                context="dashboard" 
-              />
-          ))}
+          {/* [SC-418] Field Commander takes control of the results area */}
+          <ScheduledTripsList />
         </div>
 
-        {hasSearched && trips.length > 0 && !loading && (
+        {hasSearched && !loading && (
             <Alert className="bg-muted/50 border-primary/10">
                 <Info className="h-4 w-4" />
                 <AlertTitle className="text-xs font-bold">لم تجد الموعد المناسب؟</AlertTitle>
