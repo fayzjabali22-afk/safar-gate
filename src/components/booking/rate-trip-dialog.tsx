@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, setDoc, collection, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, collection, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Star, CheckCircle2, Loader2, Car, Coins } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -30,7 +30,8 @@ interface RateTripDialogProps {
 /**
  * @file src/components/booking/rate-trip-dialog.tsx
  * @description RATING CONSOLE [STERILIZED SC-408]
- * Integrated with Sovereign Document Lock for persistent pulse management.
+ * Corrected: Uses writeBatch for atomic Document Lock and Rating creation.
+ * Protocol 88: Network Efficiency & Data Integrity.
  */
 export function RateTripDialog({ 
   isOpen, 
@@ -55,15 +56,17 @@ export function RateTripDialog({
 
     setIsSubmitting(true);
     try {
+      // --- [SC-408] Sovereign Document Lock (Atomic Batch) ---
+      const batch = writeBatch(firestore);
+      
       const bookingRef = doc(firestore, 'bookings', bookingId);
-      
-      // --- [SC-408] Sovereign Document Lock ---
-      // We set the lock in Firestore to ensure pulse persists across sessions/devices.
-      await updateDoc(bookingRef, { reviewStatus: 'Processing' });
-
       const ratingRef = doc(collection(firestore, 'ratings'));
+
+      // 1. زرع القفل الوثائقي في الحجز
+      batch.update(bookingRef, { reviewStatus: 'Processing' });
       
-      await setDoc(ratingRef, {
+      // 2. تسجيل التقييم في الوثيقة الجديدة
+      batch.set(ratingRef, {
         userId: user.uid,
         tripId,
         bookingId,
@@ -79,6 +82,10 @@ export function RateTripDialog({
         createdAt: serverTimestamp(),
       });
 
+      // إرسال الحزمة كعملية واحدة غير قابلة للتجزئة
+      await batch.commit();
+      // -------------------------------------------------------
+
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
         navigator.vibrate([30, 50, 30]);
       }
@@ -86,6 +93,7 @@ export function RateTripDialog({
       toast({ title: "تم توثيق تقييمك بنجاح ✅" });
       onOpenChange(false);
     } catch (error) {
+      console.error("[SC-408] Rating Batch Failed:", error);
       toast({ variant: 'destructive', title: "فشل إرسال التقييم" });
     } finally {
       setIsSubmitting(false);
