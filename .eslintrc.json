@@ -1,0 +1,25 @@
+{
+  "extends": "next/core-web-vitals",
+  "overrides": [
+    {
+      "files": ["src/components/**/*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "firebase/firestore",
+                "message": "⚠️ خرق معماري! المكونات البصرية يجب أن تكون غبية (Dumb UI). انقل هذا المنطق إلى مجلد src/hooks."
+              },
+              {
+                "name": "@/firebase",
+                "message": "⚠️ خرق لبروتوكول 16! استدعاء قاعدة البيانات محظور في الواجهة. استخدم الهوكس السيادية."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -11,12 +11,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { useFirestore, useUser } from '@/firebase';
-import { doc, collection, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Star, CheckCircle2, Loader2, Car, Coins } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { useSubmitRating } from '@/hooks/use-submit-rating';
 
 interface RateTripDialogProps {
   isOpen: boolean;
@@ -29,10 +27,11 @@ interface RateTripDialogProps {
 
 /**
  * @file src/components/booking/rate-trip-dialog.tsx
- * @description RATING CONSOLE [STERILIZED SC-409]
+ * @description RATING CONSOLE [STERILIZED SC-410]
  * Features:
- * - [SC-409] Sovereign Document Lock (Atomic Batch): Ensures locking and rating happen in a single sync pulse.
- * - [PROTOCOL 16] Sterilized: Removed all volatile memory references (sessionStorage).
+ * - [SC-410] Dumb UI Conversion: Removed all Firebase dependencies.
+ * - Architectural Purity: Logic delegated to useSubmitRating hook.
+ * - CSS Freeze: Visual styles remain identical to previous versions.
  */
 export function RateTripDialog({ 
   isOpen, 
@@ -42,63 +41,24 @@ export function RateTripDialog({
   carrierId, 
   carrierName 
 }: RateTripDialogProps) {
-  const { user } = useUser();
-  const firestore = useFirestore();
-  const { toast } = useToast();
-  
   const [stars, setStars] = useState(5);
   const [priceAdherence, setPriceAdherence] = useState(true);
   const [vehicleMatch, setVehicleMatch] = useState(true);
   const [comment, setComment] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // استدعاء العقل المنفصل (The Sovereign Engine)
+  const { submitRating, isSubmitting } = useSubmitRating();
 
-  const handleSubmit = async () => {
-    if (!firestore || !user || isSubmitting) return;
-
-    setIsSubmitting(true);
-    try {
-      // --- [SC-409] Sovereign Document Lock (Atomic Batch) ---
-      const batch = writeBatch(firestore);
-      
-      const bookingRef = doc(firestore, 'bookings', bookingId);
-      const ratingRef = doc(collection(firestore, 'ratings'));
-
-      // 1. زرع القفل الوثائقي في الحجز (لتفعيل الوميض الماسي سحابياً)
-      batch.update(bookingRef, { reviewStatus: 'Processing' });
-      
-      // 2. إدراج التقييم في الوثيقة الجديدة
-      batch.set(ratingRef, {
-        userId: user.uid,
-        tripId,
-        bookingId,
-        carrierId,
-        ratingValue: stars,
-        details: {
-          priceAdherence,
-          vehicleMatch,
-          serviceStars: stars,
-          drivingQuality: stars, 
-          comment: comment.trim(),
-        },
-        createdAt: serverTimestamp(),
-      });
-
-      // 3. إطلاق النبضة الشبكية ككتلة واحدة غير قابلة للتجزئة
-      await batch.commit();
-      // -------------------------------------------------------
-
-      if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate([30, 50, 30]);
-      }
-
-      toast({ title: "تم توثيق تقييمك بنجاح ✅" });
-      onOpenChange(false);
-    } catch (error) {
-      console.error("[SC-409] Rating Batch Failed:", error);
-      toast({ variant: 'destructive', title: "فشل إرسال التقييم" });
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleSubmit = () => {
+    submitRating({
+      bookingId,
+      tripId,
+      carrierId,
+      stars,
+      priceAdherence,
+      vehicleMatch,
+      comment: comment.trim()
+    }, () => onOpenChange(false)); // إغلاق الديالوج عند النجاح السيادي
   };
 
   return (
