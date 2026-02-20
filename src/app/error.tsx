@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect } from 'react';
@@ -9,9 +8,9 @@ import { shouldAuditError } from '@/lib/sovereign-filter';
 
 /**
  * @file src/app/error.tsx
- * @description THE SOVEREIGN WALL [SC-411]
+ * @description THE SOVEREIGN WALL [SC-411 / Refined SC-412]
  * Protocol 20: Prevents the "White Screen of Death".
- * Updated in [SC-412] to integrate with the Sovereign Sentry Filter.
+ * Integrated with the Sovereign Silencer to prevent Network Chattiness.
  */
 export default function GlobalError({
   error,
@@ -21,12 +20,15 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // 1. Internal Logging (Always)
+    // 1. Internal Logging (Always for local diagnostics)
     console.error("🚨 إشارة استغاثة سيادية:", error);
 
-    // 2. Sovereign Audit Check (Protocol 88)
+    // 2. Sovereign Audit Filter (Protocol 88 Compliance)
     if (shouldAuditError(error)) {
+      // Only report if it's a genuine system crisis
       Sentry.captureException(error);
+    } else {
+      console.warn("🛡️ [SC-412] الحارس الصامت: تم حجب تقرير خطأ طفيلي.");
     }
   }, [error]);
 
@@ -48,7 +50,7 @@ export default function GlobalError({
         </Button>
       </div>
       <p className="fixed bottom-8 text-[10px] text-muted-foreground font-mono opacity-30">
-        ERROR_DIGEST: {error.digest || 'INTERNAL_CRISIS'}
+        SOVEREIGN_ERROR_DIGEST: {error.digest || 'INTERNAL_CRISIS'}
       </p>
     </div>
   );
