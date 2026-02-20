@@ -29,9 +29,9 @@ interface RateTripDialogProps {
 
 /**
  * @file src/components/booking/rate-trip-dialog.tsx
- * @description RATING CONSOLE [STERILIZED SC-408]
+ * @description RATING CONSOLE [STERILIZED SC-409]
  * Features:
- * - [SC-408] Atomic Lock: Uses writeBatch to set reviewStatus and create rating.
+ * - [SC-409] Sovereign Document Lock (Atomic Batch): Ensures locking and rating happen in a single sync pulse.
  */
 export function RateTripDialog({ 
   isOpen, 
@@ -56,19 +56,16 @@ export function RateTripDialog({
 
     setIsSubmitting(true);
     try {
-      // --- [SC-408] Sovereign Document Lock (Atomic Batch) ---
+      // --- [SC-409] Sovereign Document Lock (Atomic Batch) ---
       const batch = writeBatch(firestore);
       
       const bookingRef = doc(firestore, 'bookings', bookingId);
       const ratingRef = doc(collection(firestore, 'ratings'));
 
-      // 1. زرع القفل الوثائقي (Document Lock)
-      batch.update(bookingRef, { 
-        reviewStatus: 'Processing',
-        updatedAt: serverTimestamp()
-      });
+      // 1. زرع القفل الوثائقي في الحجز (لتفعيل الوميض الماسي سحابياً)
+      batch.update(bookingRef, { reviewStatus: 'Processing' });
       
-      // 2. تسجيل التقييم
+      // 2. إدراج التقييم في الوثيقة الجديدة
       batch.set(ratingRef, {
         userId: user.uid,
         tripId,
@@ -85,7 +82,7 @@ export function RateTripDialog({
         createdAt: serverTimestamp(),
       });
 
-      // إرسال النبضة كحزمة واحدة غير قابلة للتجزئة (Atomic)
+      // 3. إطلاق النبضة الشبكية ككتلة واحدة غير قابلة للتجزئة
       await batch.commit();
       // -------------------------------------------------------
 
@@ -96,7 +93,7 @@ export function RateTripDialog({
       toast({ title: "تم توثيق تقييمك بنجاح ✅" });
       onOpenChange(false);
     } catch (error) {
-      console.error("[SC-408] Rating Batch Failed:", error);
+      console.error("[SC-409] Rating Batch Failed:", error);
       toast({ variant: 'destructive', title: "فشل إرسال التقييم" });
     } finally {
       setIsSubmitting(false);
