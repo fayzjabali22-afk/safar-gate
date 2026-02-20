@@ -6,7 +6,8 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 /**
  * [SC-406] Fast-Boot Engine (Lazy Initialization)
  * Minimizes memory footprint and Cold Start latency by initializing 
- * services only when a trigger occurs.
+ * services only when a trigger occurs. 
+ * Protocol 16: Sterilized - No global DB instances.
  */
 const getDb = () => {
   if (!admin.apps.length) {
@@ -107,6 +108,10 @@ export const onRatingCreated = onDocumentCreated(
   }
 );
 
+/**
+ * [TAB-FIREBASE] New Offer Dispatcher
+ * Optimized with [SC-406] Lazy loading.
+ */
 export const onNewOffer = onDocumentCreated('trips/{tripId}/offers/{offerId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -129,6 +134,10 @@ export const onNewOffer = onDocumentCreated('trips/{tripId}/offers/{offerId}', a
     } catch (e) { console.error(e); }
 });
 
+/**
+ * [TAB-FIREBASE] Atomic Booking Confirmation
+ * Secured by [SC-406] Fast-Boot logic.
+ */
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
     const { bookingId } = request.data;
