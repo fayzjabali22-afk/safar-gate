@@ -32,6 +32,7 @@ interface RateTripDialogProps {
  * @description RATING CONSOLE [STERILIZED SC-409]
  * Features:
  * - [SC-409] Sovereign Document Lock (Atomic Batch): Ensures locking and rating happen in a single sync pulse.
+ * - [PROTOCOL 16] Sterilized: Removed all volatile memory references (sessionStorage).
  */
 export function RateTripDialog({ 
   isOpen, 
