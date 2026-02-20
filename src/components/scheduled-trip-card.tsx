@@ -2,8 +2,8 @@
 
 /**
  * @file src/components/scheduled-trip-card.tsx
- * @description TRIP CARD [STERILIZED SC-407]
- * Abstracted Pulse Monitoring & CSS Freeze.
+ * @description TRIP CARD [STERILIZED SC-408]
+ * Integrated with Sovereign Document Lock for persistent pulse.
  */
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
@@ -20,7 +20,7 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { useMeritPulse } from '@/hooks/use-merit-pulse';
 
-function CarrierInfo({ trip }: { trip: Trip }) {
+function CarrierInfo({ trip, reviewStatus }: { trip: Trip, reviewStatus?: string }) {
     const t = useTranslations('scheduledTripCard');
     const firestore = useFirestore();
     const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
@@ -32,8 +32,8 @@ function CarrierInfo({ trip }: { trip: Trip }) {
     
     const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
 
-    // SC-407: Abstracted Sovereign Bridge Pulse
-    const isCalculatingTier = useMeritPulse(trip.carrierId, carrier?.ratingStats?.count);
+    // [SC-408] Document-based Pulse Monitoring
+    const isCalculatingTier = useMeritPulse(reviewStatus);
 
     return (
         <>
@@ -108,7 +108,7 @@ export function ScheduledTripCard({
     <>
       <TripCardBase 
           trip={trip} 
-          headerAction={ isBookable || context === 'history' ? <CarrierInfo trip={trip} /> : undefined }
+          headerAction={ isBookable || context === 'history' ? <CarrierInfo trip={trip} reviewStatus={booking?.reviewStatus} /> : undefined }
       >
         {isBookable && (
           <div className="space-y-2">

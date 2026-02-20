@@ -12,12 +12,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, setDoc, collection, serverTimestamp, getDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Star, CheckCircle2, Loader2, Car, Coins } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { triggerMeritPulse } from '@/hooks/use-merit-pulse';
 
 interface RateTripDialogProps {
   isOpen: boolean;
@@ -30,8 +29,8 @@ interface RateTripDialogProps {
 
 /**
  * @file src/components/booking/rate-trip-dialog.tsx
- * @description RATING CONSOLE [STERILIZED SC-407]
- * Integrated with Sovereign Bridge Engine for abstracted pulse management.
+ * @description RATING CONSOLE [STERILIZED SC-408]
+ * Integrated with Sovereign Document Lock for persistent pulse management.
  */
 export function RateTripDialog({ 
   isOpen, 
@@ -56,9 +55,11 @@ export function RateTripDialog({
 
     setIsSubmitting(true);
     try {
-      const carrierRef = doc(firestore, 'users', carrierId);
-      const carrierSnap = await getDoc(carrierRef);
-      const currentCount = carrierSnap.data()?.ratingStats?.count || 0;
+      const bookingRef = doc(firestore, 'bookings', bookingId);
+      
+      // --- [SC-408] Sovereign Document Lock ---
+      // We set the lock in Firestore to ensure pulse persists across sessions/devices.
+      await updateDoc(bookingRef, { reviewStatus: 'Processing' });
 
       const ratingRef = doc(collection(firestore, 'ratings'));
       
@@ -77,9 +78,6 @@ export function RateTripDialog({
         },
         createdAt: serverTimestamp(),
       });
-
-      // --- [SC-407] Sovereign Bridge Pulse ---
-      triggerMeritPulse(carrierId, currentCount);
 
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
         navigator.vibrate([30, 50, 30]);

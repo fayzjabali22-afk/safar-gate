@@ -2,8 +2,9 @@
 
 /**
  * @file src/lib/data.ts
- * @description DATA CONSTITUTION [STERILIZED SC-405]
+ * @description DATA CONSTITUTION [STERILIZED SC-408]
  * Enforces SSOT for all system entities. Red Zone Protected.
+ * [SC-408] Added reviewStatus to Booking entity for Document-based Sync.
  */
 
 export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
@@ -104,6 +105,7 @@ export type Booking = {
   seats: number;
   passengersDetails: PassengerDetails[];
   status: 'Confirmed' | 'Pending-Payment' | 'Cancelled' | 'Completed' | 'Pending-Carrier-Confirmation' | 'Rated';
+  reviewStatus?: 'Pending' | 'Processing' | 'Completed'; // [SC-408] Sovereign Document Lock Field
   totalPrice: number;
   currency?: 'JOD' | 'SAR' | 'USD';
   createdAt?: any;
