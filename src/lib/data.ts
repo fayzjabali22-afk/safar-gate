@@ -1,3 +1,4 @@
+
 'use client';
 
 export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
@@ -203,9 +204,9 @@ export interface Rating {
   ratingValue: number;
   details: {
     priceAdherence: boolean;
-    drivingQuality: number;
     vehicleMatch: boolean;
     serviceStars: number;
+    drivingQuality?: number;
     comment?: string;
   };
   finalCalculatedScore?: number;
