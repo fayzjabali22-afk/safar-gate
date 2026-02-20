@@ -6,7 +6,7 @@ import type { RatingStats } from '@/lib/data';
 
 /**
  * @file src/hooks/use-carrier-metrics.ts
- * @description THE METRICS ORACLE [SC-412-STERILE]
+ * @description THE METRICS ORACLE [SC-414-STERILE]
  * Protocol 18: Sovereign Data Provider for Dumb UI.
  * Provides clean, computed data to the frontend without exposing Firebase internals.
  */
@@ -35,7 +35,7 @@ export function useCarrierMetrics() {
     metrics,
     isLoading: loading,
     tierLabel: `رتبة: ${metrics.tier}`,
-    // Logic encapsulated away from Hamza (The UI implementer)
+    // Logic encapsulated away from the UI implementer (SSOT)
     statusColor: metrics.tier === 'GOLD' || metrics.tier === 'PLATINUM' ? 'text-yellow-500' : 'text-primary'
   };
 }
