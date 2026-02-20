@@ -1,14 +1,17 @@
+
 'use client';
 
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, RefreshCcw } from 'lucide-react';
+import * as Sentry from "@sentry/nextjs";
+import { shouldAuditError } from '@/lib/sovereign-filter';
 
 /**
  * @file src/app/error.tsx
  * @description THE SOVEREIGN WALL [SC-411]
  * Protocol 20: Prevents the "White Screen of Death".
- * Handles all runtime crashes gracefully.
+ * Updated in [SC-412] to integrate with the Sovereign Sentry Filter.
  */
 export default function GlobalError({
   error,
@@ -18,8 +21,13 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // توثيق الخطأ في السجلات الجنائية للنظام
+    // 1. Internal Logging (Always)
     console.error("🚨 إشارة استغاثة سيادية:", error);
+
+    // 2. Sovereign Audit Check (Protocol 88)
+    if (shouldAuditError(error)) {
+      Sentry.captureException(error);
+    }
   }, [error]);
 
   return (
