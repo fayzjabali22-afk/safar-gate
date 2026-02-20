@@ -1,10 +1,11 @@
+
 'use client';
 
 /**
  * @file src/lib/data.ts
- * @description DATA CONSTITUTION [STERILIZED SC-415]
+ * @description DATA CONSTITUTION [STERILIZED SC-416]
  * Enforces SSOT for all system entities. Zero 'any' policy.
- * Red Zone Protected. Protocol 16 & 18.
+ * Red Zone Protected. Protocol 16, 18 & 416 (Contracts).
  */
 
 import { type Timestamp } from 'firebase/firestore';
@@ -198,4 +199,43 @@ export interface TopupRequest {
   proofImageUrl: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   createdAt: Timestamp;
+}
+
+/**
+ * --- SOVEREIGN DATA CONTRACTS [SC-416] ---
+ * Unified source of truth for UI-ready data payloads.
+ */
+
+export interface SovereignUser {
+  uid: string;
+  displayName: string;
+  phoneNumber: string;
+  role: 'traveler' | 'carrier' | 'admin' | 'owner';
+  isVerified: boolean;
+  createdAt: string; 
+}
+
+export interface CarrierMetrics {
+  carrierId: string;
+  averageRating: number;
+  tier: CarrierTier;
+  totalTrips: number;
+  scores: {
+    price: number;
+    driving: number;
+    vehicle: number;
+    service: number;
+  };
+}
+
+export interface TripContract {
+  tripId: string;
+  status: Trip['status'];
+  origin: string;
+  destination: string;
+  fare: {
+    raw: number;
+    display: string; 
+  };
+  scheduledTime: string; 
 }
