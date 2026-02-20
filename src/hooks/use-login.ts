@@ -59,9 +59,12 @@ export function useLogin() {
       const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
       if (result.success) {
         toast({ title: "أهلاً بك في سفريات", description: "تم إنشاء حسابك بنجاح." });
+        return true;
       }
+      return false;
     } catch (e) {
       toast({ variant: "destructive", title: "فشل التسجيل" });
+      return false;
     } finally {
       setLoading(false);
     }
@@ -118,7 +121,7 @@ export function useSovereignRoleGuard() {
         sessionStorage.setItem(storageKey, profile.role);
       }
 
-      // Sovereign Route Map
+      // Sovereign Route Map (Protocol 16: Centralized Logic)
       const ROUTES: Record<string, string> = {
         'carrier': '/carrier',
         'traveler': '/dashboard',

@@ -1,3 +1,4 @@
+
 # 📜 الأرشيف السيادي الموحد (The Unified Sovereign Archive)
 **الحالة:** مُرمّم ومحصن بالكامل | **آخر تحديث:** 2026-02-20
 **التصنيف:** ذاكرة صلبة (Protocol 55)
@@ -5,6 +6,18 @@
 ---
 
 ## 🏛️ سجل العمليات السيادية (Sovereign Operations Log)
+
+### [SC-402] :: 2026-02-20 :: درع حماية الأدوار السيادي (Sovereign Role Guard) - معقم
+* **الحالة:** 🔴 **مُكتمل ومُحصن ومُعقم (LOCKED - RED ZONE)**
+* **الهدف:** منع "تسريب المسارات" (Routing Leakage) وفرض توجيه إلزامي صارم عبر (Middleware-like Hook) يعتمد على "مصدر الحقيقة الواحد" (SSOT).
+* **الإجراءات:**
+    - عزل منطق التحقق في `useSovereignRoleGuard`.
+    - تفعيل `Cache-First` عبر `sessionStorage` لمنع استنزاف Firebase (بروتوكول 88).
+    - استخدام `ROUTES Map` واستئصال "الكود السباغيتي" (بروتوكول 16).
+    - استخدام `router.replace` لمنع تلوث سجل المتصفح (بروتوكول 13).
+* **الملفات التي تم تحصينها:**
+    1. `src/hooks/use-login.ts`
+    2. `src/app/login/login-client.tsx`
 
 ### [SC-401] :: 2026-02-20 :: محرك الجدارة والسيادة التشاركية (The Sovereign Merit Engine)
 - **الحالة:** ✅ **مُكتمل ومُحصن (LOCKED - RED ZONE)**

@@ -21,7 +21,7 @@ export default function LoginClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
-  // Activate the Sovereign Role Guard (SC-402)
+  // Activate the Sovereign Role Guard (SC-402) - Protocol 16: Silent Traffic Control
   useSovereignRoleGuard();
 
   const {
@@ -64,8 +64,8 @@ export default function LoginClient() {
   }, [formData.phone, formData.firstName]);
 
   const handleRegisterWithCleanup = useCallback(async () => {
-    const success = await handleRegister() as any;
-    if (success !== false) {
+    const success = await handleRegister();
+    if (success) {
         localStorage.removeItem('tempPhone');
         localStorage.removeItem('tempFirstName');
     }
