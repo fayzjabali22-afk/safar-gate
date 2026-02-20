@@ -1,0 +1,45 @@
+name: 🛡️ Sovereign Guardian [SC-423]
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  investigate:
+    name: 🕵️ Forensic Investigation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 🟢 Setup Sovereign Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 📦 Install Assets
+        run: npm ci
+
+      - name: ⚖️ Check Type Integrity (The Spinal Cord)
+        # Enforces that UI changes don't break the core data contracts
+        run: npx tsc --noEmit
+
+      - name: 🔪 Lint Execution (Protocol 18 & 20)
+        # Detects forbidden Firebase imports in Components and Empty Catches
+        run: npm run lint
+
+      - name: 🚀 Measure Sovereign Performance (CWV)
+        # Validates PWA assets and build stability
+        run: npm run build
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+
+  preview:
+    name: 🛡️ The Preview Shield
+    needs: investigate
+    runs-on: ubuntu-latest
+    steps:
+      - name: ✅ Deployment Authorized
+        run: echo "The Guardian Robot has authorized the code deployment."
