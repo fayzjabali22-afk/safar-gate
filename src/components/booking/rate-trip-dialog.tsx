@@ -69,6 +69,25 @@ export function RateTripDialog({
         createdAt: serverTimestamp(),
       });
 
+      // --- [SC-404] Sovereign Pulse Trigger ---
+      // 1. زرع قفل في الذاكرة المحلية (Protocol 88)
+      sessionStorage.setItem(`is_calculating_tier_${carrierId}`, 'true');
+      
+      // 2. إطلاق حدث محلي لتحديث الواجهات المفتوحة فوراً (بدون استدعاء السيرفر)
+      window.dispatchEvent(new Event('tier_calculation_started'));
+
+      // 3. تنظيف تلقائي (Auto-Cleanup) بعد 5 ثوانٍ كحد أقصى لحماية الحالة
+      setTimeout(() => {
+        sessionStorage.removeItem(`is_calculating_tier_${carrierId}`);
+        window.dispatchEvent(new Event('tier_calculation_ended'));
+      }, 5000);
+      
+      // 4. استجابة لمسية (Protocol 13)
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate([30, 50, 30]); // اهتزاز النجاح
+      }
+      // ----------------------------------------
+
       toast({ 
         title: "تم توثيق تقييمك بنجاح ✅", 
         description: `شكراً لك! تقييمك يساهم في بناء مجتمع سفريات آمن.` 

@@ -10,7 +10,7 @@
 import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Flag, Ban, MessageSquare, ShieldCheck, Wallet, Star, Ticket, CheckCircle2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useDoc, useFirestore } from '@/firebase';
@@ -18,11 +18,34 @@ import { doc } from 'firebase/firestore';
 import { CarrierTrustSheet } from './carrier/carrier-trust-sheet';
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
 
 function CarrierInfo({ trip }: { trip: Trip }) {
     const t = useTranslations('scheduledTripCard');
     const firestore = useFirestore();
     const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
+    
+    // --- [SC-404] Sovereign Pulse Monitor ---
+    const [isCalculatingTier, setIsCalculatingTier] = useState(false);
+
+    useEffect(() => {
+      if (!trip.carrierId) return;
+      
+      const checkCalculationState = () => {
+        const isCalculating = sessionStorage.getItem(`is_calculating_tier_${trip.carrierId}`) === 'true';
+        setIsCalculatingTier(isCalculating);
+      };
+
+      checkCalculationState();
+      window.addEventListener('tier_calculation_started', checkCalculationState);
+      window.addEventListener('tier_calculation_ended', checkCalculationState);
+
+      return () => {
+        window.removeEventListener('tier_calculation_started', checkCalculationState);
+        window.removeEventListener('tier_calculation_ended', checkCalculationState);
+      };
+    }, [trip.carrierId]);
+    // ----------------------------------------
 
     const carrierProfileRef = useMemo(() => {
         if (!firestore || !trip.carrierId) return null;
@@ -43,7 +66,18 @@ function CarrierInfo({ trip }: { trip: Trip }) {
                 </Avatar>
 
                 <div className="flex-1">
-                    <p className="text-sm font-bold">{carrier?.firstName || trip.carrierName}</p>
+                    <div className="flex items-center justify-between">
+                        <p className="text-sm font-bold">{carrier?.firstName || trip.carrierName}</p>
+                        
+                        {/* --- [SC-404] Sovereign Pulse UI --- */}
+                        {isCalculatingTier ? (
+                            <div className="h-4 w-12 bg-yellow-500/40 animate-pulse rounded-full border border-yellow-500/20 shadow-[0_0_8px_rgba(234,179,8,0.15)]" />
+                        ) : carrier?.ratingStats?.tier && (
+                            <Badge variant="outline" className="text-[8px] h-4 px-1.5 border-primary/30 text-primary font-mono font-black tracking-tighter">
+                                {carrier.ratingStats.tier}
+                            </Badge>
+                        )}
+                    </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1 text-amber-500">
                             <Star className="h-3 w-3 fill-current" />
@@ -96,7 +130,7 @@ export function ScheduledTripCard({
     <>
       <TripCardBase 
           trip={trip} 
-          headerAction={ isBookable ? <CarrierInfo trip={trip} /> : undefined }
+          headerAction={ isBookable || context === 'history' ? <CarrierInfo trip={trip} /> : undefined }
       >
         {isBookable && (
           <>
