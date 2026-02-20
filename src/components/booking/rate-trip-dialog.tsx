@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label';
 
 interface RateTripDialogProps {
   isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
+  onOpenChange: (open: boolean) => void;
   bookingId: string;
   tripId: string;
   carrierId: string;
@@ -73,14 +73,19 @@ export function RateTripDialog({
       });
 
       // --- [SC-404] SOVEREIGN PULSE ACTIVATION ---
+      // 1. زرع قفل في الذاكرة المحلية (Protocol 88)
       sessionStorage.setItem(`is_calculating_tier_${carrierId}`, 'true');
+      
+      // 2. إطلاق حدث محلي لتحديث الواجهات المفتوحة فوراً
       window.dispatchEvent(new Event('tier_calculation_started'));
 
+      // 3. تنظيف تلقائي (Auto-Cleanup) بعد 5 ثوانٍ كحد أقصى
       setTimeout(() => {
         sessionStorage.removeItem(`is_calculating_tier_${carrierId}`);
         window.dispatchEvent(new Event('tier_calculation_ended'));
       }, 5000);
       
+      // 4. استجابة لمسية (Protocol 13)
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
         navigator.vibrate([30, 50, 30]);
       }
@@ -147,7 +152,7 @@ export function RateTripDialog({
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground mr-1">ملاحظات إضافية (اختياري)</Label>
+            <Label className="text-xs text-muted-foreground mr-1">ملاحظات إباتية (اختياري)</Label>
             <Textarea 
               placeholder="شاركنا تفاصيل مريحة أو ملاحظات للتحسين..."
               value={comment}
