@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useCallback } from 'react';
@@ -7,19 +8,23 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, ShieldCheck, Phone, User } from 'lucide-react';
-import { useLogin } from '@/hooks/use-login';
+import { useLogin, useSovereignRoleGuard } from '@/hooks/use-login';
 import { cn } from '@/lib/utils';
 
 /**
  * @file src/app/login/login-client.tsx
- * @description UNIFIED LOGIN INTERFACE [STERILIZED CMD-357]
+ * @description UNIFIED LOGIN INTERFACE [STERILIZED CMD-357 / UPGRADED SC-402]
  * Optimized for PWA (Protocol 13). 
  * Features:
- * - Session Persistence (Atomic Observer): Prevents data loss on accidental refresh.
+ * - [SC-402] Sovereign Role Guard: Automated redirection based on verified role.
  */
 export default function LoginPhone() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  
+  // Activate the Sovereign Role Guard (SC-402)
+  useSovereignRoleGuard();
+
   const {
     step,
     loading,
