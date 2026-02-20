@@ -4,7 +4,6 @@ export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
 
 export type CarrierTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
 
-// [SC-403] Sovereign Identity Types
 export type TrendDirection = 'up' | 'down' | 'stable';
 
 export interface RatingStats {
@@ -195,7 +194,7 @@ export type Notification = {
   link?: string;
 };
 
-export type Rating = {
+export interface Rating {
   id: string;
   tripId: string;
   carrierId: string;
@@ -204,7 +203,7 @@ export type Rating = {
   ratingValue: number;
   details: {
     priceAdherence: boolean;
-    drivingQuality: number;  // [SC-403] New metric
+    drivingQuality: number;
     vehicleMatch: boolean;
     serviceStars: number;
     comment?: string;
@@ -212,7 +211,7 @@ export type Rating = {
   finalCalculatedScore?: number;
   processedAt?: any;
   createdAt: string;
-};
+}
 
 export type Chat = {
   id: string;

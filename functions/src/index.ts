@@ -3,19 +3,13 @@ import * as admin from 'firebase-admin';
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 
-
-// Initialize Admin SDK
 if (!admin.apps.length) {
   admin.initializeApp();
 }
 
 const db = admin.firestore();
 
-// ---------------------------------------------------------------------
-// 1. New Offer Notification
-// ---------------------------------------------------------------------
-
- export const onNewOffer = onDocumentCreated(
+export const onNewOffer = onDocumentCreated(
   'trips/{tripId}/offers/{offerId}',
   async (event) => {
     const snap = event.data;
@@ -38,7 +32,6 @@ const db = admin.firestore();
       const carrier = carrierSnap.data();
       const carrierName = carrier?.firstName || 'ناقل';
 
-      // A. Create Internal Notification
       await db
         .collection('users')
         .doc(trip.userId)
@@ -54,7 +47,6 @@ const db = admin.firestore();
           relatedId: offerId,
         });
 
-      // B. Send Push Notification if tokens exist
       if (tokens.length > 0) {
        await admin.messaging().sendEachForMulticast({
           tokens,
@@ -74,22 +66,17 @@ const db = admin.firestore();
   }
 );
 
-
-// [SC-401 UNIFIED-V3] THE SOVEREIGN ATOMIC ENGINE
-// Merges: Trip Stats + Carrier Record + Rating Notifications
-// --------------------------------------------------------------------------
 export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event) => {
     const beforeData = event.data?.before.data();
     const afterData = event.data?.after.data();
     if (beforeData?.status === 'COMPLETED' || afterData?.status !== 'COMPLETED') {
-        return null; // Protocol 88: Exit immediately
+        return null;
     }
 
     const carrierId = afterData?.carrierId;
     const tripId = event.params.tripId;
     const batch = db.batch();
 
-    // ANALYTICS
     const globalStatsRef = db.doc('system_stats/global');
     batch.set(globalStatsRef, { totalCompletedTrips: admin.firestore.FieldValue.increment(1) }, { merge: true });
 
@@ -98,7 +85,6 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
         batch.set(carrierRef, { completedTripsCount: admin.firestore.FieldValue.increment(1) }, { merge: true });
     }
 
-    // NOTIFICATIONS
     try {
         const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', 'in', ['Confirmed', 'Pending-Payment']).get();
 
@@ -137,19 +123,10 @@ export const onTripCompleted = onDocumentUpdated("trips/{tripId}", async (event)
         console.error(`[SC-290] Notification logic error:`, error);
     }
 
-    try {
-        await batch.commit();
-    } catch (commitError) {
-        console.error(`[SC-290] SOVEREIGN BATCH COMMIT FAILED:`, commitError);
-    }
-    
+    await batch.commit();
     return null;
 });
 
-
-// ---------------------------------------------------------------------
-// 3. Chat Notifications
-// ---------------------------------------------------------------------
 export const sendChatMessageNotification = onDocumentCreated(
   'chats/{chatId}/messages/{messageId}',
   async (event) => {
@@ -159,7 +136,6 @@ export const sendChatMessageNotification = onDocumentCreated(
     const message = snap.data();
     const chatId = event.params.chatId;
 
-    // Filter System Messages to prevent notification spam
     if (message.type === 'system') return;
 
     try {
@@ -230,10 +206,6 @@ export const sendChatMessageNotification = onDocumentCreated(
   }
 );
 
-
-// ---------------------------------------------------------------------
-// 4. The Sovereign Verdict Engine [SC-403 UPGRADED]
-// ---------------------------------------------------------------------
 export const onRatingCreated = onDocumentCreated(
   'ratings/{ratingId}',
   async (event) => {
@@ -243,20 +215,12 @@ export const onRatingCreated = onDocumentCreated(
     const rating = snap.data();
     const { carrierId, bookingId, details, processedAt } = rating;
 
-    // Idempotency Guard
-    if (processedAt) {
-        console.log(`[SC-403] Rating ${snap.id} already processed.`);
-        return;
-    }
-
+    if (processedAt) return;
     if (!carrierId) return;
 
     try {
       const carrierRef = db.collection('users').doc(carrierId);
       
-      // --- [SC-403] Sovereign Trust Shield Math ---
-      
-      // 1. Deconstruct and Normalize Inputs (0-100 scale)
       const newPriceVal = details?.priceAdherence ? 100 : 0;
       const newVehicleVal = details?.vehicleMatch ? 100 : 0;
       const newDrivingVal = ((details?.drivingQuality || 5) / 5) * 100;
@@ -274,13 +238,11 @@ export const onRatingCreated = onDocumentCreated(
 
         const newCount = oldStats.count + 1;
 
-        // 2. Atomic Weighted Average calculation for each indicator
         const priceScore = ((oldStats.priceScore * oldStats.count) + newPriceVal) / newCount;
         const drivingScore = ((oldStats.drivingScore * oldStats.count) + newDrivingVal) / newCount;
         const vehicleScore = ((oldStats.vehicleScore * oldStats.count) + newVehicleVal) / newCount;
         const serviceScore = ((oldStats.serviceScore * oldStats.count) + newServiceVal) / newCount;
 
-        // 3. Trend Recognition Engine
         const getTrend = (newVal: number, oldVal: number): 'up' | 'down' | 'stable' => {
             if (newVal > oldVal + 0.5) return 'up';
             if (newVal < oldVal - 0.5) return 'down';
@@ -294,20 +256,14 @@ export const onRatingCreated = onDocumentCreated(
           service: getTrend(serviceScore, oldStats.serviceScore),
         };
 
-        // 4. Apply Sovereign Weights (Final Score out of 100)
-        // Weights: Price(35%) + Driving(25%) + Vehicle(20%) + Service(20%)
         const totalScore100 = (priceScore * 0.35) + (drivingScore * 0.25) + (vehicleScore * 0.20) + (serviceScore * 0.20);
-        
-        // Convert to 0-5 Scale for Legacy Compatibility
         const finalRatingValue = parseFloat(((totalScore100 / 100) * 5).toFixed(2));
 
-        // 5. Tier Promotion Logic
         let newTier = 'BRONZE';
         if (finalRatingValue >= 4.8 && newCount > 50) newTier = 'PLATINUM';
         else if (finalRatingValue >= 4.5 && newCount > 20) newTier = 'GOLD';
         else if (finalRatingValue >= 4.0 && newCount > 10) newTier = 'SILVER';
 
-        // 6. Execute Multi-Document Sovereign Sync (SSOT)
         t.update(carrierRef, {
           ratingStats: {
             average: finalRatingValue,
@@ -321,13 +277,11 @@ export const onRatingCreated = onDocumentCreated(
           },
         });
 
-        // 7. Finalize and Seal the Verdict
         t.update(snap.ref, {
           finalCalculatedScore: finalRatingValue,
           processedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
-        // 8. Close the Booking Review Cycle
         if (bookingId) {
           const bookingRef = db.collection('bookings').doc(bookingId);
           t.update(bookingRef, { status: 'Rated', reviewStatus: 'Completed' });
@@ -338,7 +292,6 @@ export const onRatingCreated = onDocumentCreated(
     }
   }
 );
-
 
 export const onBookingStatusChange = onDocumentUpdated(
   'bookings/{bookingId}',
@@ -398,10 +351,9 @@ export const onBookingStatusChange = onDocumentUpdated(
   }
 );
 
-
 export const createSovereignAdmin = onCall(async (request) => {
   if (request.auth?.token.role !== 'owner') {
-    throw new HttpsError('permission-denied', 'Access Restricted to Supreme Commander.');
+    throw new HttpsError('permission-denied', 'Access Restricted.');
   }
 
   const { email, password, firstName, lastName, permissions } = request.data;
@@ -430,7 +382,6 @@ export const createSovereignAdmin = onCall(async (request) => {
     throw new HttpsError('internal', error.message);
   }
 });
-
 
 export const runFinancialAudit = onCall(async (request) => {
     if (request.auth?.token.role !== 'owner' && request.auth?.token.role !== 'admin') {
