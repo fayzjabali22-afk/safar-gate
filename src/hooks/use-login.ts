@@ -12,13 +12,11 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @hook useLogin
- * @description SOVEREIGN LOGIN ENGINE [STERILIZED CMD-351]
+ * @description IDENTITY ENGINE [STERILIZED CMD-402]
  * Pure Logic Brain for multi-step authentication. 
- * Separates Identity Logic from UI State.
  * Protocol 88: Anti-Click stacking enforced.
  */
 export function useLogin() {
-  const router = useRouter();
   const { toast } = useToast();
   const auth = useAuth();
   const db = useFirestore();
@@ -61,7 +59,6 @@ export function useLogin() {
       const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
       if (result.success) {
         toast({ title: "أهلاً بك في سفريات", description: "تم إنشاء حسابك بنجاح." });
-        // Redirection will be handled by the Role Guard
       }
     } catch (e) {
       toast({ variant: "destructive", title: "فشل التسجيل" });
@@ -76,7 +73,6 @@ export function useLogin() {
     setLoading(true);
     try {
       if (!auth.currentUser) await signInAnonymously(auth);
-      // Redirection will be handled by the Role Guard
     } catch (e) {
       toast({ variant: "destructive", title: "فشل الدخول" });
       setLoading(false);
@@ -98,9 +94,9 @@ export function useLogin() {
 
 /**
  * @hook useSovereignRoleGuard
- * @description [SC-402] SOVEREIGN ROLE GUARD
- * Enforces role-based navigation using Cache-First strategy.
- * Protocol 88: Resource protection. Protocol 13: Anti-CLS.
+ * @description [SC-402-STERILE] SOVEREIGN ROLE GUARD
+ * Enforces role-based navigation using Atomic Cache-First strategy.
+ * Protocol 13: Silent Redirect. Protocol 88: Resource Protection.
  */
 export function useSovereignRoleGuard() {
   const { user } = useUser();
@@ -108,31 +104,32 @@ export function useSovereignRoleGuard() {
   const router = useRouter();
 
   useEffect(() => {
-    if (loading || !user) return;
+    if (!user) return;
 
-    const enforceRoleGuard = async () => {
-      // 1. Cache-First Check (Protocol 88)
-      const storageKey = `safar_role_${user.uid}`;
-      const cachedRole = sessionStorage.getItem(storageKey);
-      const role = cachedRole || profile?.role;
+    const storageKey = `safar_role_${user.uid}`;
+    const cachedRole = sessionStorage.getItem(storageKey);
+    
+    // Logic: Cache-First. If cached, use it immediately. Otherwise wait for Firestore.
+    const role = cachedRole || (loading ? null : profile?.role);
 
-      if (role) {
-        // Update cache if new data arrived from Firestore
-        if (!cachedRole && profile?.role) {
-          sessionStorage.setItem(storageKey, profile.role);
-        }
-
-        // 2. Sovereign Redirection (Protocol 13 - replace ensures no history pollution)
-        if (role === 'carrier') {
-          router.replace('/carrier');
-        } else if (role === 'traveler') {
-          router.replace('/dashboard');
-        } else if (role === 'admin' || role === 'owner') {
-          router.replace('/admin');
-        }
+    if (role) {
+      // Sync cache if new data arrived
+      if (!cachedRole && profile?.role) {
+        sessionStorage.setItem(storageKey, profile.role);
       }
-    };
 
-    enforceRoleGuard();
+      // Sovereign Route Map
+      const ROUTES: Record<string, string> = {
+        'carrier': '/carrier',
+        'traveler': '/dashboard',
+        'admin': '/admin',
+        'owner': '/admin'
+      };
+
+      const target = ROUTES[role as string];
+      if (target) {
+        router.replace(target);
+      }
+    }
   }, [user, profile, loading, router]);
 }
