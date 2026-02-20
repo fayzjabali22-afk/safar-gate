@@ -1,17 +1,31 @@
 'use client';
+
 import { useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useFunctions } from '@/firebase';
 import { collection, query, where, orderBy, doc, updateDoc, serverTimestamp, arrayUnion, writeBatch, getDocs } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
 import type { Booking, Trip, TransferRequest } from '@/lib/data';
+import { formatDate, formatBookingId } from '@/lib/formatters';
+import { getCityName } from '@/lib/constants';
 
 /**
  * @file src/hooks/use-carrier-inbox.ts
- * @description CARRIER INBOX ENGINE [STERILIZED CMD-330]
- * Sovereign Guard: Ensures original carrier release during transfers.
- * Unified Logic for Transfers, Bookings, and Requests.
+ * @description CARRIER INBOX ENGINE [STERILIZED SC-415]
+ * Protocol 18: Zero formatting logic in UI. Everything is pre-calculated here.
+ * Zero 'any' policy.
  */
+
+export interface SterileInboxItem<T> {
+    raw: T;
+    id: string;
+    displayTitle: string;
+    displaySubtitle: string;
+    displayDate: string;
+    displayPrice: string;
+    paxLabel: string;
+}
+
 export function useCarrierInbox() {
   const { user } = useUser();
   const firestore = useFirestore();
@@ -27,9 +41,49 @@ export function useCarrierInbox() {
     };
   }, [user, firestore]);
 
-  const { data: bookings, isLoading: loadBookings } = useCollection<Booking>(queryConstraints?.bookings);
-  const { data: directTrips, isLoading: loadDirect } = useCollection<Trip>(queryConstraints?.direct);
-  const { data: transfers, isLoading: loadTransfers } = useCollection<TransferRequest>(queryConstraints?.transfers);
+  const { data: rawBookings, isLoading: loadBookings } = useCollection<Booking>(queryConstraints?.bookings);
+  const { data: rawDirectTrips, isLoading: loadDirect } = useCollection<Trip>(queryConstraints?.direct);
+  const { data: rawTransfers, isLoading: loadTransfers } = useCollection<TransferRequest>(queryConstraints?.transfers);
+
+  // [SC-415] Computational Monopoly: Pre-formatting for Hamza (the UI)
+  const bookings = useMemo((): SterileInboxItem<Booking>[] => {
+    if (!rawBookings) return [];
+    return rawBookings.map(b => ({
+        raw: b,
+        id: b.id,
+        displayTitle: `طلب حجز: ${b.passengersDetails?.[0]?.name || 'مسافر'}`,
+        displaySubtitle: formatBookingId(b.id),
+        displayDate: b.createdAt ? formatDate(b.createdAt.toDate(), 'p - d MMMM') : 'الآن',
+        displayPrice: `${b.totalPrice.toFixed(2)} ${b.currency || 'JOD'}`,
+        paxLabel: `${b.seats} مقعد`,
+    }));
+  }, [rawBookings]);
+
+  const directTrips = useMemo((): SterileInboxItem<Trip>[] => {
+    if (!rawDirectTrips) return [];
+    return rawDirectTrips.map(t => ({
+        raw: t,
+        id: t.id,
+        displayTitle: `${getCityName(t.origin)} ⬅ ${getCityName(t.destination)}`,
+        displaySubtitle: 'طلب خاص موجه لك',
+        displayDate: formatDate(t.departureDate, 'EEEE, d MMMM'),
+        displayPrice: t.targetPrice ? `${t.targetPrice} ${t.currency || 'JOD'}` : 'بانتظار عرضك',
+        paxLabel: `${t.passengers || 1} ركاب`,
+    }));
+  }, [rawDirectTrips]);
+
+  const transfers = useMemo((): SterileInboxItem<TransferRequest>[] => {
+    if (!rawTransfers) return [];
+    return rawTransfers.map(tr => ({
+        raw: tr,
+        id: tr.id,
+        displayTitle: `نقل رحلة من زميل`,
+        displaySubtitle: `${getCityName(tr.tripDetails.origin)} ➝ ${getCityName(tr.tripDetails.destination)}`,
+        displayDate: formatDate(tr.tripDetails.departureDate, 'd MMMM yyyy'),
+        displayPrice: 'أمانة ركاب',
+        paxLabel: `${tr.tripDetails.passengerCount} ركاب`,
+    }));
+  }, [rawTransfers]);
 
   const loading = loadBookings || loadDirect || loadTransfers;
 
@@ -38,14 +92,19 @@ export function useCarrierInbox() {
       
       if (action === 'reject') {
           try {
-              await updateDoc(doc(firestore, 'bookings', bookingId), { status: 'Cancelled', cancelledBy: 'carrier', cancellationReason: 'Rejected', updatedAt: serverTimestamp() });
+              await updateDoc(doc(firestore, 'bookings', bookingId), { 
+                  status: 'Cancelled', 
+                  cancelledBy: 'carrier', 
+                  cancellationReason: 'Rejected', 
+                  updatedAt: serverTimestamp() 
+              });
               toast({ title: 'تم رفض الحجز ❌' });
               return true;
           } catch { return false; }
       }
       
       if (action === 'accept') {
-          const acceptFn = httpsCallable(functions, 'acceptBookingSafe');
+          const acceptFn = httpsCallable<{ bookingId: string }, { success: boolean }>(functions, 'acceptBookingSafe');
           try {
             await acceptFn({ bookingId });
             toast({ title: 'تم قبول الرحلة بنجاح ✅' });
@@ -64,9 +123,7 @@ export function useCarrierInbox() {
           const bookingsSnap = await getDocs(query(collection(firestore, 'bookings'), where('tripId', '==', request.originalTripId), where('status', 'in', ['Confirmed', 'Pending-Payment'])));
           const batch = writeBatch(firestore);
 
-          // [SOVEREIGN GUARD CMD-330]: Release the original carrier to allow them to take new jobs.
           batch.update(doc(firestore, 'users', request.fromCarrierId), { currentActiveTripId: null, updatedAt: serverTimestamp() });
-          
           batch.update(doc(firestore, 'trips', request.originalTripId), { carrierId: user.uid, transferStatus: 'Transferred', originalCarrierId: request.fromCarrierId, updatedAt: serverTimestamp() });
           batch.update(doc(firestore, 'transferRequests', request.id), { status: 'accepted', updatedAt: serverTimestamp() });
           batch.update(doc(firestore, 'chats', request.originalTripId), { participants: arrayUnion(user.uid) });
