@@ -2,9 +2,8 @@
 
 /**
  * @file src/components/scheduled-trip-card.tsx
- * @description SOVEREIGN TRIP CARD [STERILIZED CMD-360]
- * Unified Trip Display with i18n support. 
- * Protocol 88: Passing full trip object to summary for SSOT.
+ * @description TRIP CARD [STERILIZED SC-408]
+ * Integrated with Sovereign Document Lock for persistent pulse.
  */
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
@@ -18,8 +17,10 @@ import { doc } from 'firebase/firestore';
 import { CarrierTrustSheet } from './carrier/carrier-trust-sheet';
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
+import { useMeritPulse } from '@/hooks/use-merit-pulse';
 
-function CarrierInfo({ trip }: { trip: Trip }) {
+function CarrierInfo({ trip, reviewStatus }: { trip: Trip, reviewStatus?: string }) {
     const t = useTranslations('scheduledTripCard');
     const firestore = useFirestore();
     const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
@@ -30,6 +31,9 @@ function CarrierInfo({ trip }: { trip: Trip }) {
     }, [firestore, trip.carrierId]);
     
     const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
+
+    // [SC-408] Document-based Pulse Monitoring
+    const isCalculatingTier = useMeritPulse(reviewStatus);
 
     return (
         <>
@@ -43,7 +47,16 @@ function CarrierInfo({ trip }: { trip: Trip }) {
                 </Avatar>
 
                 <div className="flex-1">
-                    <p className="text-sm font-bold">{carrier?.firstName || trip.carrierName}</p>
+                    <div className="flex items-center justify-between">
+                        <p className="text-sm font-bold">{carrier?.firstName || trip.carrierName}</p>
+                        {isCalculatingTier ? (
+                            <div className="h-4 w-12 bg-yellow-500/40 animate-pulse rounded-full border border-yellow-500/20" />
+                        ) : carrier?.ratingStats?.tier && (
+                            <Badge variant="outline" className="text-[8px] h-4 px-1.5 border-primary/30 text-primary font-mono font-black tracking-tighter">
+                                {carrier.ratingStats.tier}
+                            </Badge>
+                        )}
+                    </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1 text-amber-500">
                             <Star className="h-3 w-3 fill-current" />
@@ -88,7 +101,6 @@ export function ScheduledTripCard({
 
   const isConfirmed = booking?.status === 'Confirmed';
   const isCompleted = booking?.status === 'Completed' || trip.status === 'Completed';
-  const isMessageable = context === 'history' && isConfirmed && !isCompleted && onMessageCarrier;
   const isBookable = context === 'dashboard' && onBookNow;
   const hasSeats = trip.availableSeats !== undefined && trip.availableSeats > 0;
 
@@ -96,10 +108,10 @@ export function ScheduledTripCard({
     <>
       <TripCardBase 
           trip={trip} 
-          headerAction={ isBookable ? <CarrierInfo trip={trip} /> : undefined }
+          headerAction={ isBookable || context === 'history' ? <CarrierInfo trip={trip} reviewStatus={booking?.reviewStatus} /> : undefined }
       >
         {isBookable && (
-          <>
+          <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2 text-xs">
                   <Button size="sm" variant="outline" className="w-full h-auto py-2 flex-col gap-1">
                       <Wallet className="h-4 w-4" />
@@ -110,43 +122,18 @@ export function ScheduledTripCard({
                       {t('terms')}
                   </Button>
               </div>
-              <Button size="lg" className="w-full font-bold mt-2" onClick={() => setIsBookingSheetOpen(true)} disabled={!hasSeats}>
-                  {!hasSeats ? t('noSeats') : (
-                      <>
-                          <Ticket className='ml-2 h-4 w-4' />
-                          {t('bookSeat')} ({trip.price} {trip.currency})
-                      </>
-                  )}
+              <Button size="lg" className="w-full font-bold" onClick={() => setIsBookingSheetOpen(true)} disabled={!hasSeats}>
+                  {!hasSeats ? t('noSeats') : <><Ticket className='ml-2 h-4 w-4' /> {t('bookSeat')} ({trip.price} {trip.currency})</>}
               </Button>
-          </>
+          </div>
         )}
 
         {context === 'history' && (
             <div className="space-y-2">
-              {onClosureAction && (
-                  <Button size="sm" variant="default" className="w-full bg-accent hover:bg-accent/90" onClick={() => onClosureAction(trip)}>
-                      <Flag className="ml-2 h-4 w-4"/>
-                      {t('closure')}
-                  </Button>
-              )}
-              {onCancelBooking && booking && !isCompleted && booking.status !== 'Cancelled' && (
-                  <Button size="sm" variant="destructive" className="w-full" onClick={() => onCancelBooking(trip, booking)}>
-                      <Ban className="ml-2 h-4 w-4" />
-                      {t('cancel')}
-                  </Button>
-              )}
-              {isMessageable && (
-                  <Button size="sm" variant="outline" className="w-full" onClick={() => onMessageCarrier(booking!, trip)}>
-                      <MessageSquare className="ml-2 h-4 w-4" />
-                      {t('messageCarrier')}
-                  </Button>
-              )}
-              {isCompleted && booking?.status === 'Rated' && (
-                  <div className="flex items-center justify-center gap-2 p-2 bg-green-500/10 text-green-600 rounded-lg text-xs font-bold border border-green-500/20">
-                      <CheckCircle2 className="h-4 w-4" />
-                      {t('completedAndRated')}
-                  </div>
-              )}
+              {onClosureAction && <Button size="sm" className="w-full bg-accent hover:bg-accent/90" onClick={() => onClosureAction(trip)}><Flag className="ml-2 h-4 w-4"/> {t('closure')}</Button>}
+              {onCancelBooking && booking && !isCompleted && booking.status !== 'Cancelled' && <Button size="sm" variant="destructive" className="w-full" onClick={() => onCancelBooking(trip, booking)}><Ban className="ml-2 h-4 w-4" /> {t('cancel')}</Button>}
+              {context === 'history' && isConfirmed && !isCompleted && onMessageCarrier && <Button size="sm" variant="outline" className="w-full" onClick={() => onMessageCarrier(booking!, trip)}><MessageSquare className="ml-2 h-4 w-4" /> {t('messageCarrier')}</Button>}
+              {isCompleted && booking?.status === 'Rated' && <div className="flex items-center justify-center gap-2 p-2 bg-green-500/10 text-green-600 rounded-lg text-xs font-bold border border-green-500/20"><CheckCircle2 className="h-4 w-4" /> {t('completedAndRated')}</div>}
             </div>
         )}
       </TripCardBase>

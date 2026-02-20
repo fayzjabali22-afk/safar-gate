@@ -7,7 +7,7 @@ import { collection, query, where, orderBy, doc, writeBatch, serverTimestamp, in
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { History, Calendar, CheckCircle2, Ticket, Wallet, Star } from 'lucide-react';
+import { History, Calendar, CheckCircle2, Ticket, Wallet, Star, Loader2, CheckCircle } from 'lucide-react';
 import type { Booking, Trip } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
@@ -15,17 +15,20 @@ import { BookingPaymentDialog } from '@/components/booking/booking-payment-dialo
 import { ChatDialog } from '@/components/chat/chat-dialog';
 import { QRDialog } from '@/components/history/qr-dialog';
 import { RateTripDialog } from '@/components/booking/rate-trip-dialog';
+import { useTripActions } from '@/hooks/use-trip-actions';
+import { Button } from '@/components/ui/button';
 
 /**
  * @file src/app/history/page.tsx
- * @description SOVEREIGN HISTORY OPS [STERILIZED CMD-356]
- * Unified Trip History with i18n support and atomic batch processing.
+ * @description SOVEREIGN HISTORY OPS [STERILIZED CMD-401]
+ * Unified Trip History with i18n support and Traveler Arrival Confirmation.
  */
 export default function HistoryPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
   const t = useTranslations('history');
+  const { confirmArrival, isProcessing } = useTripActions();
 
   const [bookingToCancel, setBookingToCancel] = useState<{trip: Trip, booking: Booking} | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -125,6 +128,7 @@ export default function HistoryPage() {
     const isConfirmed = booking.status === 'Confirmed';
     const isCompleted = booking.status === 'Completed' || trip.status === 'Completed';
     const isRated = booking.status === 'Rated';
+    const isArrivalLoading = isProcessing === `arrival-${booking.id}`;
 
     return (
       <div key={booking.id} className="relative group">
@@ -137,6 +141,22 @@ export default function HistoryPage() {
         />
         
         <div className="mt-3 grid grid-cols-2 gap-2 px-1">
+            {/* Arrival Guard: Only for In-Transit trips & Confirmed bookings */}
+            {trip.status === 'In-Transit' && booking.status === 'Confirmed' && (
+                <Button 
+                    onClick={() => confirmArrival(booking.id, trip.id, booking.seats)}
+                    disabled={isArrivalLoading}
+                    className="col-span-2 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-white shadow-lg border-0 h-12 text-sm font-black"
+                >
+                    {isArrivalLoading ? (
+                        <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                    ) : (
+                        <CheckCircle className="w-5 h-5 mr-2" />
+                    )}
+                    تأكيد الوصول (حمد لله على السلامة)
+                </Button>
+            )}
+
             {isPendingPayment && (
                 <button onClick={() => setPaymentBooking({ trip, booking })} className="col-span-2 flex items-center justify-center gap-2 bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-bold shadow-lg active:scale-95 transition-transform">
                     <Wallet className="h-4 w-4" /> {t('actions.payDeposit')}

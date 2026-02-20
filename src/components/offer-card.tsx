@@ -1,6 +1,6 @@
 /**
  * @file src/components/offer-card.tsx
- * @description NEUTRALIZED [CMD-343-PHASE-4]
- * Reason: Orphaned Component. Only used by the neutralized OfferDecisionRoom.
+ * @description NEUTRALIZED [CMD-400]
+ * Reason: Shadow Duplicate. Merged into the unified operational flow.
  */
 export {};

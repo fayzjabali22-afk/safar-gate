@@ -1,25 +1,29 @@
+
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, ShieldCheck, Phone, User } from 'lucide-react';
-import { useLogin } from '@/hooks/use-login';
+import { useLogin, useSovereignRoleGuard } from '@/hooks/use-login';
 import { cn } from '@/lib/utils';
 
 /**
  * @file src/app/login/login-client.tsx
- * @description UNIFIED LOGIN INTERFACE [STERILIZED CMD-357]
+ * @description UNIFIED LOGIN INTERFACE [STERILIZED CMD-402]
  * Optimized for PWA (Protocol 13). 
- * Features:
- * - Session Persistence (Atomic Observer): Prevents data loss on accidental refresh.
+ * Sovereign Role Guard: Automated redirection based on verified role.
  */
-export default function LoginPhone() {
+export default function LoginClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  
+  // Activate the Sovereign Role Guard (SC-402) - Protocol 16: Silent Traffic Control
+  useSovereignRoleGuard();
+
   const {
     step,
     loading,
@@ -41,6 +45,7 @@ export default function LoginPhone() {
     }
   }, [searchParams, setFormData, router]);
 
+  // Persistent Fields Persistence (Protocol 13)
   useEffect(() => {
     const savedPhone = localStorage.getItem('tempPhone');
     const savedName = localStorage.getItem('tempFirstName');
@@ -58,7 +63,7 @@ export default function LoginPhone() {
     if (formData.firstName) localStorage.setItem('tempFirstName', formData.firstName);
   }, [formData.phone, formData.firstName]);
 
-  const handleRegisterWithPersistence = useCallback(async () => {
+  const handleRegisterWithCleanup = useCallback(async () => {
     const success = await handleRegister();
     if (success) {
         localStorage.removeItem('tempPhone');
@@ -66,7 +71,10 @@ export default function LoginPhone() {
     }
   }, [handleRegister]);
 
-  const progressWidth = step === 'phone' ? '33%' : step === 'name' ? '66%' : '100%';
+  const progressWidth = useMemo(() => {
+    const steps = { phone: '33%', name: '66%', authenticate: '100%' };
+    return steps[step];
+  }, [step]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background" dir="rtl">
@@ -131,7 +139,7 @@ export default function LoginPhone() {
                 </label>
               </div>
 
-              <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg shadow-primary/20" onClick={handleRegisterWithPersistence} disabled={loading || !formData.agreed || formData.firstName.length < 3}>
+              <Button className="w-full h-14 text-lg font-black rounded-2xl shadow-lg shadow-primary/20" onClick={handleRegisterWithCleanup} disabled={loading || !formData.agreed || formData.firstName.length < 3}>
                 {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'إكمال عملية التسجيل'}
               </Button>
               <Button variant="ghost" className="w-full text-muted-foreground" onClick={resetToPhoneStep} disabled={loading}>تعديل رقم الهاتف</Button>

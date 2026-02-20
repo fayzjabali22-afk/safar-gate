@@ -1,6 +1,6 @@
 /**
  * @file src/components/carrier/transfer-request-card.tsx
- * @description NEUTRALIZED [CMD-343-PHASE-1]
- * Reason: Logic unified in carrier inbox management.
+ * @description NEUTRALIZED [CMD-400]
+ * Reason: Redundant Logic. Absorbed into the Carrier Inbox engine.
  */
 export {};

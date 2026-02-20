@@ -12,21 +12,27 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, setDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { Star, CheckCircle2, Loader2, ShieldCheck, Car, Coins } from 'lucide-react';
+import { doc, collection, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { Star, CheckCircle2, Loader2, Car, Coins } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
 interface RateTripDialogProps {
   isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
+  onOpenChange: (open: boolean) => void;
   bookingId: string;
   tripId: string;
   carrierId: string;
   carrierName: string;
 }
 
+/**
+ * @file src/components/booking/rate-trip-dialog.tsx
+ * @description RATING CONSOLE [STERILIZED SC-408]
+ * Corrected: Uses writeBatch for atomic Document Lock and Rating creation.
+ * Protocol 88: Network Efficiency & Data Integrity.
+ */
 export function RateTripDialog({ 
   isOpen, 
   onOpenChange, 
@@ -50,32 +56,44 @@ export function RateTripDialog({
 
     setIsSubmitting(true);
     try {
-      const ratingRef = doc(collection(firestore, 'ratings'));
+      // --- [SC-408] Sovereign Document Lock (Atomic Batch) ---
+      const batch = writeBatch(firestore);
       
-      // Atomic Calculation is handled by Cloud Function [onRatingCreated]
-      // We push raw data to trigger the Verdict Engine.
-      await setDoc(ratingRef, {
+      const bookingRef = doc(firestore, 'bookings', bookingId);
+      const ratingRef = doc(collection(firestore, 'ratings'));
+
+      // 1. زرع القفل الوثائقي في الحجز
+      batch.update(bookingRef, { reviewStatus: 'Processing' });
+      
+      // 2. تسجيل التقييم في الوثيقة الجديدة
+      batch.set(ratingRef, {
         userId: user.uid,
         tripId,
         bookingId,
         carrierId,
-        ratingValue: stars, // Initial raw value, Cloud will weight it.
+        ratingValue: stars,
         details: {
           priceAdherence,
           vehicleMatch,
           serviceStars: stars,
+          drivingQuality: stars, 
           comment: comment.trim(),
         },
         createdAt: serverTimestamp(),
       });
 
-      toast({ 
-        title: "تم توثيق تقييمك بنجاح ✅", 
-        description: `شكراً لك! تقييمك يساهم في بناء مجتمع سفريات آمن.` 
-      });
-      
+      // إرسال الحزمة كعملية واحدة غير قابلة للتجزئة
+      await batch.commit();
+      // -------------------------------------------------------
+
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate([30, 50, 30]);
+      }
+
+      toast({ title: "تم توثيق تقييمك بنجاح ✅" });
       onOpenChange(false);
     } catch (error) {
+      console.error("[SC-408] Rating Batch Failed:", error);
       toast({ variant: 'destructive', title: "فشل إرسال التقييم" });
     } finally {
       setIsSubmitting(false);
@@ -90,71 +108,50 @@ export function RateTripDialog({
             <Star className="h-6 w-6 text-yellow-500 fill-yellow-500" />
             كيف كانت رحلتك مع {carrierName}؟
           </DialogTitle>
-          <DialogDescription className="text-xs">
-            رأيك هو "صمام الأمان" للمسافرين الآخرين. كن دقيقاً ومنصفاً.
+          <DialogDescription className="text-xs opacity-70">
+            رأيك يساهم في بناء مجتمع سفريات آمن وموثوق.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* Star Rating Unit */}
           <div className="flex justify-center gap-2">
             {[1, 2, 3, 4, 5].map((s) => (
-              <button
-                key={s}
-                onClick={() => setStars(s)}
-                disabled={isSubmitting}
-                className="transition-transform active:scale-90"
-              >
-                <Star 
-                  className={`h-10 w-10 ${s <= stars ? 'fill-yellow-500 text-yellow-500' : 'text-muted opacity-30'}`} 
-                />
+              <button key={s} onClick={() => setStars(s)} disabled={isSubmitting} className="transition-transform active:scale-90">
+                <Star className={`h-10 w-10 ${s <= stars ? 'fill-yellow-400 text-yellow-400' : 'text-muted opacity-30'}`} />
               </button>
             ))}
           </div>
 
-          {/* Validation Checklist */}
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-primary/5">
               <div className="flex items-center gap-2">
                 <Coins className="h-4 w-4 text-primary" />
-                <Label className="text-sm font-bold">هل التزم الناقل بالسعر المتفق عليه؟</Label>
+                <Label className="text-sm font-bold">الالتزام بالسعر المتفق عليه</Label>
               </div>
               <Checkbox checked={priceAdherence} onCheckedChange={(c) => setPriceAdherence(c as boolean)} />
             </div>
-
             <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-primary/5">
               <div className="flex items-center gap-2">
                 <Car className="h-4 w-4 text-primary" />
-                <Label className="text-sm font-bold">هل كانت المركبة مطابقة للوصف؟</Label>
+                <Label className="text-sm font-bold">مطابقة المركبة للوصف</Label>
               </div>
               <Checkbox checked={vehicleMatch} onCheckedChange={(c) => setVehicleMatch(c as boolean)} />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground mr-1">ملاحظات إضافية (اختياري)</Label>
-            <Textarea 
-              placeholder="شاركنا تفاصيل مريحة أو ملاحظات للتحسين..."
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              disabled={isSubmitting}
-              className="resize-none h-24 rounded-xl"
-              maxLength={200}
-            />
-          </div>
+          <Textarea 
+            placeholder="ملاحظات إضافية (اختياري)..."
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            disabled={isSubmitting}
+            className="resize-none h-24 rounded-xl"
+            maxLength={200}
+          />
         </div>
 
-        <DialogFooter className="pt-2">
-          <Button 
-            onClick={handleSubmit} 
-            disabled={isSubmitting} 
-            className="w-full h-12 text-lg font-black shadow-lg"
-          >
-            {isSubmitting ? (
-              <><Loader2 className="ml-2 h-5 w-5 animate-spin" /> جاري التوثيق...</>
-            ) : (
-              <><CheckCircle2 className="ml-2 h-5 w-5" /> إرسال التقييم النهائي</>
-            )}
+        <DialogFooter>
+          <Button onClick={handleSubmit} disabled={isSubmitting} className="w-full h-12 text-lg font-black shadow-lg">
+            {isSubmitting ? <><Loader2 className="ml-2 h-5 w-5 animate-spin" /> جاري التوثيق...</> : <><CheckCircle2 className="ml-2 h-5 w-5" /> إرسال التقييم النهائي</>}
           </Button>
         </DialogFooter>
       </DialogContent>

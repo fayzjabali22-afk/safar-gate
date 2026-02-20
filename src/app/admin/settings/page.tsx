@@ -1,6 +1,6 @@
 /**
  * @file src/app/admin/settings/page.tsx
- * @description NEUTRALIZED [CMD-343-PHASE-3]
- * Reason: Orphaned route. Not linked in the sovereign admin layout.
+ * @description NEUTRALIZED [CMD-400]
+ * Reason: Orphaned Route. Purged to maintain administrative sovereignty.
  */
 export {};

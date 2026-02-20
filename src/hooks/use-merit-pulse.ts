@@ -1,0 +1,18 @@
+'use client';
+
+/**
+ * @file src/hooks/use-merit-pulse.ts
+ * @description SOVEREIGN BRIDGE ENGINE [SC-408-STERILE]
+ * Document-Lock Synchronization (Zero-Storage, Zero-Listener).
+ * Protocol 16: Sterilized. No redundant checks.
+ */
+
+/**
+ * Hook to monitor the merit calculation pulse based on document status.
+ * @param reviewStatus The status of the review from the booking document.
+ */
+export function useMeritPulse(reviewStatus?: string) {
+  // --- [SC-408] Sovereign Document Lock Logic ---
+  // Pure functional mapping: Only 'Processing' triggers the visual pulse.
+  return reviewStatus === 'Processing';
+}

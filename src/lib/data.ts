@@ -1,13 +1,30 @@
 'use client';
 
-export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
+/**
+ * @file src/lib/data.ts
+ * @description DATA CONSTITUTION [STERILIZED SC-408]
+ * Enforces SSOT for all system entities. Red Zone Protected.
+ * [SC-408] Added reviewStatus to Booking entity for Document-based Sync.
+ */
 
+export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
 export type CarrierTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
+export type TrendDirection = 'up' | 'down' | 'stable';
 
 export interface RatingStats {
-  average: number;
-  count: number;
-  tier: CarrierTier;
+  average: number;       
+  count: number;         
+  tier: CarrierTier;     
+  priceScore: number;    
+  drivingScore: number;  
+  vehicleScore: number;  
+  serviceScore: number;  
+  trends: {
+    price: TrendDirection;
+    driving: TrendDirection;
+    vehicle: TrendDirection;
+    service: TrendDirection;
+  };
 }
 
 export type PassengerDetails = {
@@ -18,38 +35,33 @@ export type PassengerDetails = {
 };
 
 export type UserProfile = {
-  fullName: string;
-  displayName?: string;
   id: string;
   firstName: string;
   lastName: string;
+  fullName?: string;
   email: string;
   phoneNumber?: string;
   photoURL?: string;
   role?: 'traveler' | 'carrier' | 'admin' | 'owner';
   isDeactivated?: boolean;
-  
+  isVerifiedCarrier?: boolean;
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;
   currentActiveRequestId?: string | null;
-  
   vehicleType?: string;
-  vehicleModel?: string;
   vehicleYear?: string;
   plateNumber?: string;
   vehicleCapacity?: number;
   vehicleImageUrls?: string[];
-  
+  vehicleCategory?: 'small' | 'bus';
   jurisdiction?: {
-    origin: string;      
-    destination: string; 
+    origin: string;
+    destination: string;
   };
-  
-  paymentInformation?: string; 
+  paymentInformation?: string;
   bagsPerSeat?: number;
   numberOfStops?: number;
   usualDurationHours?: number;
-  
   createdAt?: any;
   updatedAt?: any;
   fcmTokens?: string[];
@@ -59,16 +71,9 @@ export type UserProfile = {
   officeName?: string;
   officePhone?: string;
   sidePanelNumber?: string;
-  
-  vehicleClass?: VehicleClass;
-  subscriptionStatus?: 'active' | 'frozen' | 'expired';
-  subscriptionExpiresAt?: any;
   walletBalance?: number;
+  subscriptionStatus?: 'active' | 'frozen' | 'expired';
   isFinancialFrozen?: boolean;
-  operatingCountry?: string;
-  baseCity?: string;
-  jurisdictionType?: string;
-  hasUsedEmergencyCredit?: boolean;
 };
 
 export type Trip = {
@@ -79,50 +84,17 @@ export type Trip = {
   origin: string;
   destination: string;
   departureDate: string;
-  arrivalDate?: string;
-  estimatedDurationHours?: number;
   status: 'Planned' | 'In-Transit' | 'Completed' | 'Cancelled' | 'Awaiting-Offers' | 'Pending-Carrier-Confirmation' | 'Pending-Payment';
-  
-  cargoDetails?: string;
   passengers?: number;
-  passengersDetails?: PassengerDetails[];
-  
   price?: number;
   currency?: string;
-  depositPercentage?: number;
   availableSeats?: number;
-  
-  acceptedOfferId?: string | null;
   bookingIds?: string[];
-  
   vehicleType?: string;
-  vehiclePlateNumber?: string;
-  vehicleImageUrls?: string[];
   vehicleCategory?: 'small' | 'bus';
-  vehicleCapacity?: number;
-  
-  conditions?: string;
   meetingPoint?: string;
-  meetingPointLink?: string;
-  bagsPerSeat?: number;
-  numberOfStops?: number;
-  notes?: string;
-
-  requestType?: 'General' | 'Direct';
-  targetCarrierId?: string;
-  preferredVehicle?: 'any' | 'small' | 'bus';
-  isShared?: boolean;
-  targetPrice?: number;
-
   createdAt?: any;
   updatedAt?: any;
-  cancellationReason?: string;
-  
-  originalCarrierId?: string;
-  transferStatus?: 'Transferred';
-  
-  actualDepartureTime?: any;
-  isStartedConfirmed?: boolean;
 };
 
 export type Booking = {
@@ -133,72 +105,37 @@ export type Booking = {
   seats: number;
   passengersDetails: PassengerDetails[];
   status: 'Confirmed' | 'Pending-Payment' | 'Cancelled' | 'Completed' | 'Pending-Carrier-Confirmation' | 'Rated';
+  reviewStatus?: 'Pending' | 'Processing' | 'Completed'; 
   totalPrice: number;
   currency?: 'JOD' | 'SAR' | 'USD';
   createdAt?: any;
   updatedAt?: any;
-  cancelledBy?: 'carrier' | 'traveler';
-  cancellationReason?: string;
-  consentTimestamp?: any;
-  cancelledAt?: any;
-  cancellationFee?: number;
-  refundStatus?: 'Non-Refundable (Late)' | 'Refundable (Early)';
-  cancellationPolicySnapshot?: string;
 };
 
-export type Offer = {
-  id: string;
-  tripId: string;
-  carrierId: string;
-  price: number;
-  currency?: string;
-  notes?: string;
-  status: 'Pending' | 'Accepted' | 'Rejected';
-  createdAt: string;
-  vehicleType?: string;
-  vehicleCategory?: 'small' | 'bus';
-  vehicleModelYear?: number;
-  availableSeats?: number;
-  depositPercentage?: number;
-  conditions?: string;
-  estimatedDurationHours?: number;
-  vehicleImageUrls?: string[];
-};
-
-export type Notification = {
-  id: string;
-  userId: string;
-  title: string;
-  message: string;
-  type: 'new_offer' | 'booking_confirmed' | 'trip_update' | 'payment_reminder' | 'new_booking_request' | 'rating_request' | 'group_chat_message';
-  isRead: boolean;
-  createdAt: string;
-  link?: string;
-};
-
-export type Rating = {
+export interface Rating {
   id: string;
   tripId: string;
   carrierId: string;
   userId: string;
+  bookingId: string;
   ratingValue: number;
   details: {
     priceAdherence: boolean;
     vehicleMatch: boolean;
     serviceStars: number;
+    drivingQuality: number;
     comment?: string;
   };
+  finalCalculatedScore?: number;
+  processedAt?: any;
   createdAt: string;
-};
+}
 
 export type Chat = {
   id: string;
-  tripId: string;
   isGroupChat: boolean;
-  type?: 'private' | 'trip_group';
   participants: string[];
   lastMessage?: string;
-  lastMessageSenderId?: string;
   lastMessageTimestamp?: any;
   unreadCounts?: { [userId: string]: number };
   isClosed?: boolean;
@@ -210,7 +147,6 @@ export type Message = {
   senderName: string;
   content: string;
   timestamp: any;
-  type?: 'system' | 'user';
 };
 
 export type TransferRequest = {
@@ -220,7 +156,6 @@ export type TransferRequest = {
   toCarrierId: string;
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: any;
-  updatedAt: any;
   tripDetails: {
       origin: string;
       destination: string;
@@ -228,20 +163,6 @@ export type TransferRequest = {
       passengerCount: number;
   };
 };
-
-export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL' | 'TRIP_COMMISSION' | 'SUBSCRIPTION_FEE' | 'PENALTY';
-
-export interface WalletTransaction {
-  id: string;
-  userId: string;
-  amount: number;
-  currency: string;
-  type: TransactionType;
-  description: string;
-  relatedTripId?: string;
-  createdAt: any;
-  balanceAfter: number;
-}
 
 export interface PricingRule {
   id: string;
@@ -252,11 +173,7 @@ export interface PricingRule {
   carrierSeatPrice: number;
   carrierMonthlySub: number;
   isActive: boolean;
-  updatedAt?: any;
 }
-
-export type TopupRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
-export type PaymentMethod = 'CLIQ' | 'BANK_TRANSFER' | 'CASH_OFFICE';
 
 export interface TopupRequest {
   id: string;
@@ -264,12 +181,8 @@ export interface TopupRequest {
   carrierName: string;
   amount: number;
   currency: string;
-  method: PaymentMethod;
+  method: 'CLIQ' | 'BANK_TRANSFER' | 'CASH_OFFICE';
   proofImageUrl: string;
-  status: TopupRequestStatus;
-  
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
   createdAt: any;
-  processedAt?: any;
-  processedBy?: string;
-  rejectionReason?: string;
 }
