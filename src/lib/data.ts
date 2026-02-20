@@ -4,12 +4,27 @@ export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
 
 export type CarrierTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
 
+// [SC-403] Sovereign Identity Types
+export type TrendDirection = 'up' | 'down' | 'stable';
+
 export interface RatingStats {
-  average: number;
-  count: number;
-  tier: CarrierTier;
-  priceAdherence?: number; 
-  vehicleMatch?: number;   
+  average: number;       // المعدل التراكمي النهائي (من 5)
+  count: number;         // عدد التقييمات
+  tier: CarrierTier;     // الرتبة السيادية
+  
+  // المؤشرات الأربعة الجاهزة (من 100%) - SC-403
+  priceScore: number;    // مصداقية الأسعار (35%)
+  drivingScore: number;  // جودة القيادة (25%)
+  vehicleScore: number;  // مواصفات المركبة (20%)
+  serviceScore: number;  // خدمة الناقل (20%)
+
+  // مؤشرات التراجع والنمو اللحظية - SC-403
+  trends: {
+    price: TrendDirection;
+    driving: TrendDirection;
+    vehicle: TrendDirection;
+    service: TrendDirection;
+  };
 }
 
 export type PassengerDetails = {
@@ -189,6 +204,7 @@ export type Rating = {
   ratingValue: number;
   details: {
     priceAdherence: boolean;
+    drivingQuality: number;  // [SC-403] New metric
     vehicleMatch: boolean;
     serviceStars: number;
     comment?: string;

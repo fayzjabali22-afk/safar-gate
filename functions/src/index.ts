@@ -232,7 +232,7 @@ export const sendChatMessageNotification = onDocumentCreated(
 
 
 // ---------------------------------------------------------------------
-// 4. The Sovereign Verdict Engine [SC-401]
+// 4. The Sovereign Verdict Engine [SC-403 UPGRADED]
 // ---------------------------------------------------------------------
 export const onRatingCreated = onDocumentCreated(
   'ratings/{ratingId}',
@@ -245,7 +245,7 @@ export const onRatingCreated = onDocumentCreated(
 
     // Idempotency Guard
     if (processedAt) {
-        console.log(`[SC-401] Rating ${snap.id} already processed.`);
+        console.log(`[SC-403] Rating ${snap.id} already processed.`);
         return;
     }
 
@@ -254,54 +254,87 @@ export const onRatingCreated = onDocumentCreated(
     try {
       const carrierRef = db.collection('users').doc(carrierId);
       
-      // Sovereign Verdict Math
-      let calculatedScore = 0;
-      if (details?.priceAdherence === true) calculatedScore += 2.5;
-      if (details?.vehicleMatch === true) calculatedScore += 1.5;
-      const starScore = (details?.serviceStars || 0) / 5;
-      calculatedScore += starScore;
-      const finalRatingValue = parseFloat(calculatedScore.toFixed(2));
+      // --- [SC-403] Sovereign Trust Shield Math ---
+      
+      // 1. Deconstruct and Normalize Inputs (0-100 scale)
+      const newPriceVal = details?.priceAdherence ? 100 : 0;
+      const newVehicleVal = details?.vehicleMatch ? 100 : 0;
+      const newDrivingVal = ((details?.drivingQuality || 5) / 5) * 100;
+      const newServiceVal = ((details?.serviceStars || 5) / 5) * 100;
 
       await db.runTransaction(async (t) => {
         const carrierDoc = await t.get(carrierRef);
         if (!carrierDoc.exists) return;
 
         const carrierData = carrierDoc.data();
-        const currentStats = carrierData?.ratingStats || { average: 0, count: 0 };
+        const oldStats = carrierData?.ratingStats || { 
+          average: 0, count: 0, 
+          priceScore: 100, drivingScore: 100, vehicleScore: 100, serviceScore: 100 
+        };
 
-        const newCount = currentStats.count + 1;
-        const oldTotal = currentStats.average * currentStats.count;
-        const newAverage = (oldTotal + finalRatingValue) / newCount;
+        const newCount = oldStats.count + 1;
 
-        // Tier Engine Logic
+        // 2. Atomic Weighted Average calculation for each indicator
+        const priceScore = ((oldStats.priceScore * oldStats.count) + newPriceVal) / newCount;
+        const drivingScore = ((oldStats.drivingScore * oldStats.count) + newDrivingVal) / newCount;
+        const vehicleScore = ((oldStats.vehicleScore * oldStats.count) + newVehicleVal) / newCount;
+        const serviceScore = ((oldStats.serviceScore * oldStats.count) + newServiceVal) / newCount;
+
+        // 3. Trend Recognition Engine
+        const getTrend = (newVal: number, oldVal: number): 'up' | 'down' | 'stable' => {
+            if (newVal > oldVal + 0.5) return 'up';
+            if (newVal < oldVal - 0.5) return 'down';
+            return 'stable';
+        };
+
+        const trends = {
+          price: getTrend(priceScore, oldStats.priceScore),
+          driving: getTrend(drivingScore, oldStats.drivingScore),
+          vehicle: getTrend(vehicleScore, oldStats.vehicleScore),
+          service: getTrend(serviceScore, oldStats.serviceScore),
+        };
+
+        // 4. Apply Sovereign Weights (Final Score out of 100)
+        // Weights: Price(35%) + Driving(25%) + Vehicle(20%) + Service(20%)
+        const totalScore100 = (priceScore * 0.35) + (drivingScore * 0.25) + (vehicleScore * 0.20) + (serviceScore * 0.20);
+        
+        // Convert to 0-5 Scale for Legacy Compatibility
+        const finalRatingValue = parseFloat(((totalScore100 / 100) * 5).toFixed(2));
+
+        // 5. Tier Promotion Logic
         let newTier = 'BRONZE';
-        if (newAverage >= 4.8 && newCount > 50) newTier = 'PLATINUM';
-        else if (newAverage >= 4.5 && newCount > 20) newTier = 'GOLD';
-        else if (newAverage >= 4.0 && newCount > 10) newTier = 'SILVER';
+        if (finalRatingValue >= 4.8 && newCount > 50) newTier = 'PLATINUM';
+        else if (finalRatingValue >= 4.5 && newCount > 20) newTier = 'GOLD';
+        else if (finalRatingValue >= 4.0 && newCount > 10) newTier = 'SILVER';
 
-        // 1. Update Carrier Reputation
+        // 6. Execute Multi-Document Sovereign Sync (SSOT)
         t.update(carrierRef, {
           ratingStats: {
-            average: parseFloat(newAverage.toFixed(2)),
+            average: finalRatingValue,
             count: newCount,
             tier: newTier,
+            priceScore: parseFloat(priceScore.toFixed(1)),
+            drivingScore: parseFloat(drivingScore.toFixed(1)),
+            vehicleScore: parseFloat(vehicleScore.toFixed(1)),
+            serviceScore: parseFloat(serviceScore.toFixed(1)),
+            trends: trends
           },
         });
 
-        // 2. Finalize Rating Document (Idempotency Lock)
+        // 7. Finalize and Seal the Verdict
         t.update(snap.ref, {
           finalCalculatedScore: finalRatingValue,
           processedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
-        // 3. Finalize Booking Review Cycle
+        // 8. Close the Booking Review Cycle
         if (bookingId) {
           const bookingRef = db.collection('bookings').doc(bookingId);
           t.update(bookingRef, { status: 'Rated', reviewStatus: 'Completed' });
         }
       });
     } catch (error) {
-      console.error('[SC-401] Judgment Engine Failed:', error);
+      console.error('[SC-403] Sovereign Judgment Failed:', error);
     }
   }
 );
