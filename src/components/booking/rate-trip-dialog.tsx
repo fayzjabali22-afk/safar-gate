@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore, useUser } from '@/firebase';
 import { doc, setDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { Star, CheckCircle2, Loader2, ShieldCheck, Car, Coins } from 'lucide-react';
+import { Star, CheckCircle2, Loader2, Car, Coins } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -27,6 +27,11 @@ interface RateTripDialogProps {
   carrierName: string;
 }
 
+/**
+ * @file src/components/booking/rate-trip-dialog.tsx
+ * @description SOVEREIGN RATING INTERFACE [STERILIZED SC-404]
+ * Features: Optimistic Sovereign Pulse, Haptic Feedback, and Atomic Idempotency Lock.
+ */
 export function RateTripDialog({ 
   isOpen, 
   onOpenChange, 
@@ -52,14 +57,12 @@ export function RateTripDialog({
     try {
       const ratingRef = doc(collection(firestore, 'ratings'));
       
-      // Atomic Calculation is handled by Cloud Function [onRatingCreated]
-      // We push raw data to trigger the Verdict Engine.
       await setDoc(ratingRef, {
         userId: user.uid,
         tripId,
         bookingId,
         carrierId,
-        ratingValue: stars, // Initial raw value, Cloud will weight it.
+        ratingValue: stars,
         details: {
           priceAdherence,
           vehicleMatch,
@@ -69,24 +72,19 @@ export function RateTripDialog({
         createdAt: serverTimestamp(),
       });
 
-      // --- [SC-404] Sovereign Pulse Trigger ---
-      // 1. زرع قفل في الذاكرة المحلية (Protocol 88)
+      // --- [SC-404] SOVEREIGN PULSE ACTIVATION ---
       sessionStorage.setItem(`is_calculating_tier_${carrierId}`, 'true');
-      
-      // 2. إطلاق حدث محلي لتحديث الواجهات المفتوحة فوراً (بدون استدعاء السيرفر)
       window.dispatchEvent(new Event('tier_calculation_started'));
 
-      // 3. تنظيف تلقائي (Auto-Cleanup) بعد 5 ثوانٍ كحد أقصى لحماية الحالة
       setTimeout(() => {
         sessionStorage.removeItem(`is_calculating_tier_${carrierId}`);
         window.dispatchEvent(new Event('tier_calculation_ended'));
       }, 5000);
       
-      // 4. استجابة لمسية (Protocol 13)
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate([30, 50, 30]); // اهتزاز النجاح
+        navigator.vibrate([30, 50, 30]);
       }
-      // ----------------------------------------
+      // -------------------------------------------
 
       toast({ 
         title: "تم توثيق تقييمك بنجاح ✅", 
@@ -115,7 +113,6 @@ export function RateTripDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* Star Rating Unit */}
           <div className="flex justify-center gap-2">
             {[1, 2, 3, 4, 5].map((s) => (
               <button
@@ -131,7 +128,6 @@ export function RateTripDialog({
             ))}
           </div>
 
-          {/* Validation Checklist */}
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-primary/5">
               <div className="flex items-center gap-2">

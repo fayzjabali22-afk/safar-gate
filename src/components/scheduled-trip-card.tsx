@@ -2,9 +2,8 @@
 
 /**
  * @file src/components/scheduled-trip-card.tsx
- * @description SOVEREIGN TRIP CARD [STERILIZED CMD-360]
- * Unified Trip Display with i18n support. 
- * Protocol 88: Passing full trip object to summary for SSOT.
+ * @description SOVEREIGN TRIP CARD [STERILIZED SC-404]
+ * Features: Unified i18n, Optimistic Pulse Monitor, and Zero CLS.
  */
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
@@ -24,28 +23,24 @@ function CarrierInfo({ trip }: { trip: Trip }) {
     const t = useTranslations('scheduledTripCard');
     const firestore = useFirestore();
     const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
-    
-    // --- [SC-404] Sovereign Pulse Monitor ---
     const [isCalculatingTier, setIsCalculatingTier] = useState(false);
 
     useEffect(() => {
       if (!trip.carrierId) return;
       
-      const checkCalculationState = () => {
-        const isCalculating = sessionStorage.getItem(`is_calculating_tier_${trip.carrierId}`) === 'true';
-        setIsCalculatingTier(isCalculating);
+      const checkState = () => {
+        setIsCalculatingTier(sessionStorage.getItem(`is_calculating_tier_${trip.carrierId}`) === 'true');
       };
 
-      checkCalculationState();
-      window.addEventListener('tier_calculation_started', checkCalculationState);
-      window.addEventListener('tier_calculation_ended', checkCalculationState);
+      checkState();
+      window.addEventListener('tier_calculation_started', checkState);
+      window.addEventListener('tier_calculation_ended', checkState);
 
       return () => {
-        window.removeEventListener('tier_calculation_started', checkCalculationState);
-        window.removeEventListener('tier_calculation_ended', checkCalculationState);
+        window.removeEventListener('tier_calculation_started', checkState);
+        window.removeEventListener('tier_calculation_ended', checkState);
       };
     }, [trip.carrierId]);
-    // ----------------------------------------
 
     const carrierProfileRef = useMemo(() => {
         if (!firestore || !trip.carrierId) return null;
@@ -69,7 +64,6 @@ function CarrierInfo({ trip }: { trip: Trip }) {
                     <div className="flex items-center justify-between">
                         <p className="text-sm font-bold">{carrier?.firstName || trip.carrierName}</p>
                         
-                        {/* --- [SC-404] Sovereign Pulse UI --- */}
                         {isCalculatingTier ? (
                             <div className="h-4 w-12 bg-yellow-500/40 animate-pulse rounded-full border border-yellow-500/20 shadow-[0_0_8px_rgba(234,179,8,0.15)]" />
                         ) : carrier?.ratingStats?.tier && (
