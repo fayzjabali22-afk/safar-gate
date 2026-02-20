@@ -17,9 +17,9 @@ interface SubmitRatingParams {
 
 /**
  * @file src/hooks/use-submit-rating.ts
- * @description SOVEREIGN RATING ENGINE [SC-410]
+ * @description SOVEREIGN RATING ENGINE [SC-410 / STERILIZED SC-412]
  * Handles atomic document locks and rating submission.
- * Separates logic from UI to maintain architectural purity.
+ * Protocol 16: Removed 'any' types, enforced strict schema compliance.
  */
 export function useSubmitRating() {
   const { user } = useUser();
@@ -36,10 +36,10 @@ export function useSubmitRating() {
       const bookingRef = doc(firestore, 'bookings', params.bookingId);
       const ratingRef = doc(collection(firestore, 'ratings'));
 
-      // 1. القفل الوثائقي الذري (Sovereign Document Lock)
+      // 1. القفل الوثائقي السحابي (Atomic Lock)
       batch.update(bookingRef, { reviewStatus: 'Processing' });
       
-      // 2. تسجيل البيانات (Audit-Ready Record)
+      // 2. توثيق السجل الجنائي للتقييم (SSOT)
       batch.set(ratingRef, {
         userId: user.uid,
         tripId: params.tripId,
@@ -56,7 +56,6 @@ export function useSubmitRating() {
         createdAt: serverTimestamp(),
       });
 
-      // إطلاق النبضة الذرية ككتلة واحدة
       await batch.commit();
 
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -66,7 +65,7 @@ export function useSubmitRating() {
       toast({ title: "تم توثيق تقييمك بنجاح ✅" });
       onSuccess();
     } catch (error) {
-      console.error("[SC-410] Rating Batch Failed:", error);
+      console.error("[SC-412] Sovereign Execution Failed:", error);
       toast({ variant: 'destructive', title: "فشل إرسال التقييم" });
     } finally {
       setIsSubmitting(false);
