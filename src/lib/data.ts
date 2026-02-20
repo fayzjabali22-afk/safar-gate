@@ -105,7 +105,7 @@ export type Booking = {
   seats: number;
   passengersDetails: PassengerDetails[];
   status: 'Confirmed' | 'Pending-Payment' | 'Cancelled' | 'Completed' | 'Pending-Carrier-Confirmation' | 'Rated';
-  reviewStatus?: 'Pending' | 'Processing' | 'Completed'; // [SC-408] Sovereign Document Lock Field
+  reviewStatus?: 'Pending' | 'Processing' | 'Completed'; 
   totalPrice: number;
   currency?: 'JOD' | 'SAR' | 'USD';
   createdAt?: any;

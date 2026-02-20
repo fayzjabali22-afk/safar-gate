@@ -2,9 +2,9 @@
 
 /**
  * @file src/hooks/use-merit-pulse.ts
- * @description SOVEREIGN BRIDGE ENGINE [SC-408]
+ * @description SOVEREIGN BRIDGE ENGINE [SC-408-STERILE]
  * Document-Lock Synchronization (Zero-Storage, Zero-Listener).
- * Protocol 16: Sterilized - No legacy sessionStorage logic.
+ * Protocol 16: Sterilized. No redundant checks.
  */
 
 /**
@@ -13,6 +13,6 @@
  */
 export function useMeritPulse(reviewStatus?: string) {
   // --- [SC-408] Sovereign Document Lock Logic ---
-  // The pulse is active only when the document is explicitly marked as 'Processing'
+  // Pure functional mapping: Only 'Processing' triggers the visual pulse.
   return reviewStatus === 'Processing';
 }
