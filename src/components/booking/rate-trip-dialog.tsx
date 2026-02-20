@@ -32,8 +32,6 @@ interface RateTripDialogProps {
  * @description RATING CONSOLE [STERILIZED SC-408]
  * Features:
  * - [SC-408] Atomic Lock: Uses writeBatch to set reviewStatus and create rating.
- * - Protocol 88: Resource Protection through atomic transaction.
- * - CSS Freeze: Designs are locked.
  */
 export function RateTripDialog({ 
   isOpen, 
@@ -64,10 +62,13 @@ export function RateTripDialog({
       const bookingRef = doc(firestore, 'bookings', bookingId);
       const ratingRef = doc(collection(firestore, 'ratings'));
 
-      // 1. Plant the Document Lock in the booking
-      batch.update(bookingRef, { reviewStatus: 'Processing' });
+      // 1. زرع القفل الوثائقي (Document Lock)
+      batch.update(bookingRef, { 
+        reviewStatus: 'Processing',
+        updatedAt: serverTimestamp()
+      });
       
-      // 2. Record the Rating in the new document
+      // 2. تسجيل التقييم
       batch.set(ratingRef, {
         userId: user.uid,
         tripId,
@@ -84,7 +85,7 @@ export function RateTripDialog({
         createdAt: serverTimestamp(),
       });
 
-      // Commit as one unbreakable unit
+      // إرسال النبضة كحزمة واحدة غير قابلة للتجزئة (Atomic)
       await batch.commit();
       // -------------------------------------------------------
 

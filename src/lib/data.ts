@@ -4,7 +4,6 @@
  * @file src/lib/data.ts
  * @description DATA CONSTITUTION [STERILIZED SC-408]
  * Enforces SSOT for all system entities. Red Zone Protected.
- * [SC-408] Added reviewStatus to Booking entity for Document-based Sync.
  */
 
 export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
