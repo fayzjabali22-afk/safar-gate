@@ -2,7 +2,7 @@
 
 /**
  * @file src/hooks/use-merit-pulse.ts
- * @description SOVEREIGN BRIDGE ENGINE [SC-408-STERILE]
+ * @description SOVEREIGN BRIDGE ENGINE [STERILIZED SC-408]
  * Document-Lock Synchronization (Zero-Storage, Zero-Listener).
  * Protocol 16: Sterilized. No redundant checks.
  */
