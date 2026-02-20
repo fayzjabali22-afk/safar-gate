@@ -27,9 +27,9 @@ interface RateTripDialogProps {
 
 /**
  * @file src/components/booking/rate-trip-dialog.tsx
- * @description RATING CONSOLE [STERILIZED SC-412]
- * Protocol 18: DUMB UI Doctrine - Zero Firebase logic allowed here.
- * CSS Freeze: 100% Visual preservation.
+ * @description RATING CONSOLE [STERILIZED SC-424]
+ * Protocol 18: Dumb UI Doctrine. Pure visual Shell.
+ * CSS Freeze: Zero visual mutation.
  */
 export function RateTripDialog({ 
   isOpen, 
@@ -44,7 +44,7 @@ export function RateTripDialog({
   const [vehicleMatch, setVehicleMatch] = useState(true);
   const [comment, setComment] = useState('');
   
-  // Logic Detachment (Sovereign Detachment)
+  // Logical Detachment (Sovereign Detachment)
   const { submitRating, isSubmitting } = useSubmitRating();
 
   const handleSubmit = () => {
@@ -55,7 +55,7 @@ export function RateTripDialog({
       stars,
       priceAdherence,
       vehicleMatch,
-      comment: comment.trim()
+      comment
     }, () => onOpenChange(false)); 
   };
 

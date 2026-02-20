@@ -6,15 +6,15 @@ import type { RatingStats } from '@/lib/data';
 
 /**
  * @file src/hooks/use-carrier-metrics.ts
- * @description THE METRICS ORACLE [SC-414-STERILE]
- * Protocol 18: Sovereign Data Provider for Dumb UI.
- * Provides clean, computed data to the frontend without exposing Firebase internals.
+ * @description THE METRICS ORACLE [STERILIZED SC-424]
+ * Protocol 18: Dumb UI Provider.
+ * Protocol 16: Zero Duplication & Context Awareness.
  */
 export function useCarrierMetrics() {
   const { user } = useUser();
   const { profile, loading } = useUserProfile(user?.uid);
 
-  // Sterile Data Contract (SSOT)
+  // Sterile Contract Mapping (SSOT)
   const metrics: RatingStats = profile?.ratingStats || {
     average: 0,
     count: 0,
@@ -35,7 +35,7 @@ export function useCarrierMetrics() {
     metrics,
     isLoading: loading,
     tierLabel: `رتبة: ${metrics.tier}`,
-    // Logic encapsulated away from the UI implementer (SSOT)
+    // Isolated Logic Bridge
     statusColor: metrics.tier === 'GOLD' || metrics.tier === 'PLATINUM' ? 'text-yellow-500' : 'text-primary'
   };
 }

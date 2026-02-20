@@ -17,9 +17,9 @@ interface SubmitRatingParams {
 
 /**
  * @file src/hooks/use-submit-rating.ts
- * @description SOVEREIGN RATING ENGINE [SC-410 / STERILIZED SC-412]
- * Protocol 14: Surgical Logic Injection.
- * Protocol 88: Resource Protection via Atomic writeBatch.
+ * @description SOVEREIGN RATING ENGINE [STERILIZED SC-424]
+ * Protocol 16: Eradicated Technical Debt & Context Loss.
+ * Protocol 88: Resource Protection via Atomic Synchronization.
  */
 export function useSubmitRating() {
   const { user } = useUser();
@@ -37,7 +37,10 @@ export function useSubmitRating() {
       const ratingRef = doc(collection(firestore, 'ratings'));
 
       // 1. Cloud Document Lock (Atomic Pulse)
-      batch.update(bookingRef, { reviewStatus: 'Processing' });
+      batch.update(bookingRef, { 
+        reviewStatus: 'Processing',
+        updatedAt: serverTimestamp() 
+      });
       
       // 2. Sovereign Audit Log (SSOT)
       batch.set(ratingRef, {
@@ -51,7 +54,7 @@ export function useSubmitRating() {
           vehicleMatch: params.vehicleMatch,
           serviceStars: params.stars,
           drivingQuality: params.stars, 
-          comment: params.comment,
+          comment: params.comment.trim(),
         },
         createdAt: serverTimestamp(),
       });
@@ -59,13 +62,13 @@ export function useSubmitRating() {
       await batch.commit();
 
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate([30, 50, 30]);
+        navigator.vibrate(15);
       }
 
       toast({ title: "تم توثيق تقييمك بنجاح ✅" });
       onSuccess();
     } catch (error) {
-      console.error("[SC-412] Sovereign Execution Crisis:", error);
+      console.error("[SC-424] Sovereign Execution Crisis:", error);
       toast({ variant: 'destructive', title: "فشل إرسال التقييم" });
     } finally {
       setIsSubmitting(false);
