@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, setDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, collection, serverTimestamp, getDoc } from 'firebase/firestore';
 import { Star, CheckCircle2, Loader2, Car, Coins } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -29,8 +29,8 @@ interface RateTripDialogProps {
 
 /**
  * @file src/components/booking/rate-trip-dialog.tsx
- * @description SOVEREIGN RATING INTERFACE [STERILIZED SC-404]
- * Features: Optimistic Sovereign Pulse, Haptic Feedback, and Atomic Idempotency Lock.
+ * @description SOVEREIGN RATING INTERFACE [STERILIZED SC-405]
+ * Features: Intelligent Reactive Pulse, Haptic Feedback, and Atomic Idempotency Lock.
  */
 export function RateTripDialog({ 
   isOpen, 
@@ -55,6 +55,11 @@ export function RateTripDialog({
 
     setIsSubmitting(true);
     try {
+      // --- [SC-405] Intelligent Pulse Trigger Preparation ---
+      const carrierRef = doc(firestore, 'users', carrierId);
+      const carrierSnap = await getDoc(carrierRef);
+      const currentCount = carrierSnap.data()?.ratingStats?.count || 0;
+
       const ratingRef = doc(collection(firestore, 'ratings'));
       
       await setDoc(ratingRef, {
@@ -72,24 +77,24 @@ export function RateTripDialog({
         createdAt: serverTimestamp(),
       });
 
-      // --- [SC-404] SOVEREIGN PULSE ACTIVATION ---
-      // 1. زرع قفل في الذاكرة المحلية (Protocol 88)
-      sessionStorage.setItem(`is_calculating_tier_${carrierId}`, 'true');
+      // --- [SC-405] Sovereign Intelligent Pulse Activation ---
+      // تخزين عدد التقييمات الحالي كمرجع للنبضة الذكية لمنع الارتداد البصري
+      sessionStorage.setItem(`is_calculating_tier_${carrierId}`, String(currentCount));
       
-      // 2. إطلاق حدث محلي لتحديث الواجهات المفتوحة فوراً
+      // إطلاق حدث محلي لتحديث الواجهات المفتوحة فوراً
       window.dispatchEvent(new Event('tier_calculation_started'));
 
-      // 3. تنظيف تلقائي (Auto-Cleanup) بعد 5 ثوانٍ كحد أقصى
+      // تنظيف تلقائي (Auto-Cleanup) كصمام أمان بعد 10 ثوانٍ
       setTimeout(() => {
         sessionStorage.removeItem(`is_calculating_tier_${carrierId}`);
         window.dispatchEvent(new Event('tier_calculation_ended'));
-      }, 5000);
+      }, 10000);
       
-      // 4. استجابة لمسية (Protocol 13)
+      // استجابة لمسية (Protocol 13)
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
         navigator.vibrate([30, 50, 30]);
       }
-      // -------------------------------------------
+      // -------------------------------------------------------
 
       toast({ 
         title: "تم توثيق تقييمك بنجاح ✅", 

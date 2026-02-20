@@ -1,10 +1,9 @@
-
 'use client';
 
 /**
  * @file src/components/scheduled-trip-card.tsx
- * @description SOVEREIGN TRIP CARD [STERILIZED SC-404]
- * Features: Unified i18n, Optimistic Pulse Monitor, and Zero CLS.
+ * @description SOVEREIGN TRIP CARD [STERILIZED SC-405]
+ * Features: Unified i18n, Reactive Pulse Monitor (Closed-Loop), and Zero CLS.
  */
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
@@ -26,29 +25,45 @@ function CarrierInfo({ trip }: { trip: Trip }) {
     const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
     const [isCalculatingTier, setIsCalculatingTier] = useState(false);
 
-    useEffect(() => {
-      if (!trip.carrierId) return;
-      
-      const checkState = () => {
-        setIsCalculatingTier(sessionStorage.getItem(`is_calculating_tier_${trip.carrierId}`) === 'true');
-      };
-
-      checkState();
-      window.addEventListener('tier_calculation_started', checkState);
-      window.addEventListener('tier_calculation_ended', checkState);
-
-      return () => {
-        window.removeEventListener('tier_calculation_started', checkState);
-        window.removeEventListener('tier_calculation_ended', checkState);
-      };
-    }, [trip.carrierId]);
-
     const carrierProfileRef = useMemo(() => {
         if (!firestore || !trip.carrierId) return null;
         return doc(firestore, 'users', trip.carrierId);
     }, [firestore, trip.carrierId]);
     
     const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
+
+    useEffect(() => {
+      if (!trip.carrierId) return;
+      
+      const checkCalculationState = () => {
+        const initialCountStr = sessionStorage.getItem(`is_calculating_tier_${trip.carrierId}`);
+        if (!initialCountStr) {
+          setIsCalculatingTier(false);
+          return;
+        }
+
+        const initialCount = parseInt(initialCountStr, 10);
+        const currentCount = carrier?.ratingStats?.count || 0;
+
+        // --- [SC-405] Reactive Pulse Monitor ---
+        // إذا زاد العداد الحقيقي القادم من السحاب، ننهي الوميض فوراً ونعود للحقيقة
+        if (currentCount > initialCount) {
+          sessionStorage.removeItem(`is_calculating_tier_${trip.carrierId}`);
+          setIsCalculatingTier(false);
+        } else {
+          setIsCalculatingTier(true);
+        }
+      };
+
+      checkCalculationState();
+      window.addEventListener('tier_calculation_started', checkCalculationState);
+      window.addEventListener('tier_calculation_ended', checkCalculationState);
+
+      return () => {
+        window.removeEventListener('tier_calculation_started', checkCalculationState);
+        window.removeEventListener('tier_calculation_ended', checkCalculationState);
+      };
+    }, [trip.carrierId, carrier?.ratingStats?.count]);
 
     return (
         <>
