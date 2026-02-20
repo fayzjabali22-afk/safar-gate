@@ -7,7 +7,6 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
  * [SC-406] Fast-Boot Engine (Lazy Initialization)
  * Minimizes memory footprint and Cold Start latency by initializing 
  * services only when a trigger occurs. 
- * Protocol 16: Sterilized - No global DB instances.
  */
 const getDb = () => {
   if (!admin.apps.length) {
@@ -19,7 +18,7 @@ const getDb = () => {
 /**
  * [SC-403] Sovereign Trust Shield Math
  * Atomic transaction to calculate multi-dimensional ratings and trends.
- * Optimized with [SC-406] Lazy Loading.
+ * [SC-408] Document Lock Release: Updates reviewStatus to 'Completed' at the end.
  */
 export const onRatingCreated = onDocumentCreated(
   'ratings/{ratingId}',
@@ -97,9 +96,14 @@ export const onRatingCreated = onDocumentCreated(
           processedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
+        // [SC-408] Sovereign Unlock: Finalize both statuses
         if (bookingId) {
           const bookingRef = db.collection('bookings').doc(bookingId);
-          t.update(bookingRef, { status: 'Rated', reviewStatus: 'Completed' });
+          t.update(bookingRef, { 
+            status: 'Rated', 
+            reviewStatus: 'Completed',
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
         }
       });
     } catch (error) {
@@ -110,7 +114,6 @@ export const onRatingCreated = onDocumentCreated(
 
 /**
  * [TAB-FIREBASE] New Offer Dispatcher
- * Optimized with [SC-406] Lazy loading.
  */
 export const onNewOffer = onDocumentCreated('trips/{tripId}/offers/{offerId}', async (event) => {
     const snap = event.data;
@@ -136,7 +139,6 @@ export const onNewOffer = onDocumentCreated('trips/{tripId}/offers/{offerId}', a
 
 /**
  * [TAB-FIREBASE] Atomic Booking Confirmation
- * Secured by [SC-406] Fast-Boot logic.
  */
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
