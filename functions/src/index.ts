@@ -2,6 +2,7 @@
 import * as admin from 'firebase-admin';
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * [SC-406] Fast-Boot Engine (Lazy Initialization)
@@ -14,6 +15,56 @@ const getDb = () => {
   }
   return admin.firestore();
 };
+
+/**
+ * [SC-422] The Sovereign Daily Sweeper
+ * Automated purge of dead records (Trips & Notifications) older than 72h.
+ * Protocol 3/3: Resource Protection through Batching and Limits.
+ * Schedule: Every day at 03:00 AM.
+ */
+export const sovereignDailySweeper = onSchedule("0 3 * * *", async (event) => {
+  const db = getDb();
+  const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+  const thresholdDate = admin.firestore.Timestamp.fromMillis(Date.now() - THREE_DAYS_MS);
+
+  const batch = db.batch();
+  let count = 0;
+
+  try {
+    // 1. Purge Expired/Cancelled Trips updated > 3 days ago
+    const expiredTrips = await db.collection("trips")
+      .where("status", "in", ["Completed", "Cancelled"])
+      .where("updatedAt", "<", thresholdDate)
+      .limit(200)
+      .get();
+
+    expiredTrips.forEach((doc) => {
+      batch.delete(doc.ref);
+      count++;
+    });
+
+    // 2. Purge Read Notifications created > 3 days ago (across all users)
+    const readNotifications = await db.collectionGroup("notifications")
+      .where("isRead", "==", true)
+      .where("createdAt", "<", thresholdDate)
+      .limit(200)
+      .get();
+
+    readNotifications.forEach((doc) => {
+      batch.delete(doc.ref);
+      count++;
+    });
+
+    if (count > 0) {
+      await batch.commit();
+      console.log(`[SC-422] Sovereign Sweeper: Successfully eradicated ${count} dead records.`);
+    } else {
+      console.log("[SC-422] Sovereign Sweeper: No dead records found today.");
+    }
+  } catch (error) {
+    console.error("[SC-422] Sovereign Sweeper Crisis:", error);
+  }
+});
 
 /**
  * [SC-403] Sovereign Trust Shield Math
