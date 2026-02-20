@@ -3,9 +3,9 @@ import { shouldAuditError } from "@/lib/sovereign-filter";
 
 /**
  * @file sentry.client.config.ts
- * @description SOVEREIGN SENTRY ENGINE [SC-412]
- * Protocol 88: Enforcing the "Silencer" - Negative Silence.
- * Captures ONLY fatal sovereign crises to protect resources.
+ * @description SOVEREIGN SENTRY ENGINE [STERILIZED SC-420]
+ * Protocol 88 & 13: Enforcing Network Silence and Resource Protection.
+ * Silences minor network flickers to focus on fatal sovereign crises.
  */
 
 const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN || "";
@@ -13,32 +13,32 @@ const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN || "";
 Sentry.init({
   dsn: SENTRY_DSN,
   
-  // 1. Extreme Sampling Rate (Protocol 88 / Anti-Chattiness)
-  tracesSampleRate: 0.05, // Only 5% of performance traces (Logistics Efficiency)
-  replaysSessionSampleRate: 0.01, // Minimal visual recording
-  replaysOnErrorSampleRate: 1.0, // Full capture only during fatal crashes
+  // 1. Adaptive Sampling (Protocol 13: Battery & Data Saver)
+  tracesSampleRate: 0.05, 
+  replaysSessionSampleRate: 0.01,
+  replaysOnErrorSampleRate: 1.0,
   
-  // 2. The Forensic Filter (The Silencer)
+  // 2. [بروتوكول 88] المصفاة السيادية (The Sovereign Silencer)
   beforeSend(event, hint) {
     const error = hint.originalException;
     
-    // Check if the error passes the Sovereign Forensic Test
+    // إعدام التقارير التافهة أو الناتجة عن انقطاع الإنترنت اللحظي
     if (!shouldAuditError(error)) {
-      // Internal Log only, zero network overhead
-      return null; // Absolute Network Silence
+      return null; // صمت مطلق
     }
     
-    // [SC-412] Trace Stamp: Tagging the event as Sovereign
-    event.tags = { ...event.tags, sovereignty: "Diamond" };
+    // وصم التقرير بختم السيادة
+    event.tags = { ...event.tags, sovereignty: "Diamond", status: "Audited" };
     
     return event; 
   },
   
-  // Anti-Spam protection for browser noise
   ignoreErrors: [
     "ResizeObserver loop limit exceeded",
     "Non-Error promise rejection",
     "OriginalError: aborted",
     "Network Error",
+    "Failed to fetch",
+    "timeout",
   ],
 });
