@@ -12,8 +12,8 @@ import { getCityName } from '@/lib/constants';
 /**
  * @file src/hooks/use-carrier-inbox.ts
  * @description CARRIER INBOX ENGINE [STERILIZED SC-415]
- * Protocol 18: Zero formatting logic in UI. Everything is pre-calculated here.
- * Zero 'any' policy.
+ * Protocol 18: Dumb UI Monopoly. Pre-formatted payloads for visual rendering.
+ * Zero Technical Debt: Strict typing, zero 'any'.
  */
 
 export interface SterileInboxItem<T> {
@@ -45,7 +45,7 @@ export function useCarrierInbox() {
   const { data: rawDirectTrips, isLoading: loadDirect } = useCollection<Trip>(queryConstraints?.direct);
   const { data: rawTransfers, isLoading: loadTransfers } = useCollection<TransferRequest>(queryConstraints?.transfers);
 
-  // [SC-415] Computational Monopoly: Pre-formatting for Hamza (the UI)
+  // Computational Monopoly: Pre-formatting for the UI (SSOT)
   const bookings = useMemo((): SterileInboxItem<Booking>[] => {
     if (!rawBookings) return [];
     return rawBookings.map(b => ({
@@ -92,12 +92,14 @@ export function useCarrierInbox() {
       
       if (action === 'reject') {
           try {
-              await updateDoc(doc(firestore, 'bookings', bookingId), { 
+              const batch = writeBatch(firestore);
+              batch.update(doc(firestore, 'bookings', bookingId), { 
                   status: 'Cancelled', 
                   cancelledBy: 'carrier', 
                   cancellationReason: 'Rejected', 
                   updatedAt: serverTimestamp() 
               });
+              await batch.commit();
               toast({ title: 'تم رفض الحجز ❌' });
               return true;
           } catch { return false; }

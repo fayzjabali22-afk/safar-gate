@@ -4,7 +4,7 @@
  * @file src/lib/data.ts
  * @description DATA CONSTITUTION [STERILIZED SC-415]
  * Enforces SSOT for all system entities. Zero 'any' policy.
- * Red Zone Protected.
+ * Red Zone Protected. Protocol 16 & 18.
  */
 
 import { type Timestamp } from 'firebase/firestore';
@@ -98,6 +98,11 @@ export interface Trip {
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
   actualDepartureTime?: Timestamp;
+  targetPrice?: number;
+  notes?: string;
+  preferredVehicle?: 'any' | 'small' | 'bus';
+  requestType?: 'General' | 'Direct';
+  targetCarrierId?: string | null;
 }
 
 export interface Booking {
@@ -114,6 +119,8 @@ export interface Booking {
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
   consentTimestamp?: Timestamp;
+  cancelledBy?: 'traveler' | 'carrier' | 'admin';
+  cancellationReason?: string;
 }
 
 export interface Rating {
@@ -140,6 +147,7 @@ export interface Chat {
   isGroupChat: boolean;
   participants: string[];
   lastMessage?: string;
+  lastMessageSenderId?: string;
   lastMessageTimestamp?: Timestamp;
   unreadCounts?: { [userId: string]: number };
   isClosed?: boolean;
