@@ -17,6 +17,7 @@ import { Star, CheckCircle2, Loader2, Car, Coins } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { triggerMeritPulse } from '@/hooks/use-merit-pulse';
 
 interface RateTripDialogProps {
   isOpen: boolean;
@@ -29,8 +30,8 @@ interface RateTripDialogProps {
 
 /**
  * @file src/components/booking/rate-trip-dialog.tsx
- * @description RATING CONSOLE [STERILIZED SC-405]
- * Features: Intelligent Reactive Pulse & Haptic Feedback.
+ * @description RATING CONSOLE [STERILIZED SC-407]
+ * Integrated with Sovereign Bridge Engine for abstracted pulse management.
  */
 export function RateTripDialog({ 
   isOpen, 
@@ -55,7 +56,6 @@ export function RateTripDialog({
 
     setIsSubmitting(true);
     try {
-      // --- [SC-405] Intelligent Pulse Preparation ---
       const carrierRef = doc(firestore, 'users', carrierId);
       const carrierSnap = await getDoc(carrierRef);
       const currentCount = carrierSnap.data()?.ratingStats?.count || 0;
@@ -78,9 +78,8 @@ export function RateTripDialog({
         createdAt: serverTimestamp(),
       });
 
-      // --- [SC-405] Pulse Activation ---
-      sessionStorage.setItem(`is_calculating_tier_${carrierId}`, String(currentCount));
-      window.dispatchEvent(new Event('tier_calculation_started'));
+      // --- [SC-407] Sovereign Bridge Pulse ---
+      triggerMeritPulse(carrierId, currentCount);
 
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
         navigator.vibrate([30, 50, 30]);
@@ -112,7 +111,7 @@ export function RateTripDialog({
           <div className="flex justify-center gap-2">
             {[1, 2, 3, 4, 5].map((s) => (
               <button key={s} onClick={() => setStars(s)} disabled={isSubmitting} className="transition-transform active:scale-90">
-                <Star className={`h-10 w-10 ${s <= stars ? 'fill-yellow-500 text-yellow-500' : 'text-muted opacity-30'}`} />
+                <Star className={`h-10 w-10 ${s <= stars ? 'fill-yellow-400 text-yellow-400' : 'text-muted opacity-30'}`} />
               </button>
             ))}
           </div>

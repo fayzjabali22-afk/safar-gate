@@ -2,14 +2,14 @@
 
 /**
  * @file src/components/scheduled-trip-card.tsx
- * @description TRIP CARD [STERILIZED SC-405]
- * Optimized Reactive Pulse Monitor & Zero CLS Execution.
+ * @description TRIP CARD [STERILIZED SC-407]
+ * Abstracted Pulse Monitoring & CSS Freeze.
  */
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Flag, Ban, MessageSquare, ShieldCheck, Wallet, Star, Ticket, CheckCircle2 } from 'lucide-react';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useDoc, useFirestore } from '@/firebase';
@@ -18,12 +18,12 @@ import { CarrierTrustSheet } from './carrier/carrier-trust-sheet';
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
+import { useMeritPulse } from '@/hooks/use-merit-pulse';
 
 function CarrierInfo({ trip }: { trip: Trip }) {
     const t = useTranslations('scheduledTripCard');
     const firestore = useFirestore();
     const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
-    const [isCalculatingTier, setIsCalculatingTier] = useState(false);
 
     const carrierProfileRef = useMemo(() => {
         if (!firestore || !trip.carrierId) return null;
@@ -32,37 +32,8 @@ function CarrierInfo({ trip }: { trip: Trip }) {
     
     const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
 
-    useEffect(() => {
-      if (!trip.carrierId) return;
-      
-      const checkCalculationState = () => {
-        const initialCountStr = sessionStorage.getItem(`is_calculating_tier_${trip.carrierId}`);
-        if (!initialCountStr) {
-          setIsCalculatingTier(false);
-          return;
-        }
-
-        const initialCount = parseInt(initialCountStr, 10);
-        const currentCount = carrier?.ratingStats?.count || 0;
-
-        // --- [SC-405] Reactive Pulse Engine ---
-        if (currentCount > initialCount) {
-          sessionStorage.removeItem(`is_calculating_tier_${trip.carrierId}`);
-          setIsCalculatingTier(false);
-        } else {
-          setIsCalculatingTier(true);
-        }
-      };
-
-      checkCalculationState();
-      window.addEventListener('tier_calculation_started', checkCalculationState);
-      window.addEventListener('tier_calculation_ended', checkCalculationState);
-
-      return () => {
-        window.removeEventListener('tier_calculation_started', checkCalculationState);
-        window.removeEventListener('tier_calculation_ended', checkCalculationState);
-      };
-    }, [trip.carrierId, carrier?.ratingStats?.count]);
+    // SC-407: Abstracted Sovereign Bridge Pulse
+    const isCalculatingTier = useMeritPulse(trip.carrierId, carrier?.ratingStats?.count);
 
     return (
         <>
