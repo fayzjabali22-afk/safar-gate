@@ -2,7 +2,7 @@
 
 /**
  * @file src/lib/error-dictionary.ts
- * @description THE SSOT ERROR DICTIONARY [SC-411]
+ * @description THE SSOT ERROR DICTIONARY [SC-411 / Updated SC-414]
  * Red Zone Protected. Protocol 20.
  * Centralized mapping for all system and business errors.
  */
@@ -13,6 +13,7 @@ export const SOVEREIGN_ERRORS: Record<string, string> = {
   "INSUFFICIENT_BALANCE": "رصيد المحفظة لا يكفي لإتمام هذه العملية الجراحية.",
   "RESOURCE_EXHAUSTED": "تم تجاوز حدود الطلبات المسموحة (بروتوكول 88).",
   "NETWORK_DISRUPTION": "انقطاع في رادار الاتصال، يرجى التحقق من الشبكة.",
+  "CATALOG_VIOLATION": "محاولة وصول غير مصرح بها خارج حدود كتلوج البيانات السيادي.",
   "UNKNOWN_CRISIS": "حدث خطأ غير معروف، أجهزة الرادار ترصده الآن."
 };
 
