@@ -1,17 +1,24 @@
 'use server';
 import * as admin from 'firebase-admin';
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 
-if (!admin.apps.length) {
-  admin.initializeApp();
-}
-
-const db = admin.firestore();
+/**
+ * [SC-406] Fast-Boot Engine (Lazy Initialization)
+ * Minimizes memory footprint and Cold Start latency by initializing 
+ * services only when a trigger occurs.
+ */
+const getDb = () => {
+  if (!admin.apps.length) {
+    admin.initializeApp();
+  }
+  return admin.firestore();
+};
 
 /**
  * [SC-403] Sovereign Trust Shield Math
  * Atomic transaction to calculate multi-dimensional ratings and trends.
+ * Optimized with [SC-406] Lazy Loading.
  */
 export const onRatingCreated = onDocumentCreated(
   'ratings/{ratingId}',
@@ -19,6 +26,7 @@ export const onRatingCreated = onDocumentCreated(
     const snap = event.data;
     if (!snap) return;
 
+    const db = getDb();
     const rating = snap.data();
     const { carrierId, bookingId, details, processedAt } = rating;
 
@@ -99,10 +107,10 @@ export const onRatingCreated = onDocumentCreated(
   }
 );
 
-// Existing functions sterilized for redundancy
 export const onNewOffer = onDocumentCreated('trips/{tripId}/offers/{offerId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
+    const db = getDb();
     const offer = snap.data();
     const { tripId } = event.params;
     try {
@@ -124,7 +132,7 @@ export const onNewOffer = onDocumentCreated('trips/{tripId}/offers/{offerId}', a
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
     const { bookingId } = request.data;
-    const carrierId = request.auth.uid;
+    const db = getDb();
     try {
         await db.runTransaction(async (t) => {
             const bookingRef = db.collection('bookings').doc(bookingId);
