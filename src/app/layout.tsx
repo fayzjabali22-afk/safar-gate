@@ -8,6 +8,12 @@ import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '@/messages/ar.json';
 
+/**
+ * @file src/app/layout.tsx
+ * @description THE SOVEREIGN ROOT [STERILIZED SC-426]
+ * Protocol 20: Immune System Activated.
+ * Injects NextIntlClientProvider to ensure all Dumb UI components have access to the dictionary.
+ */
 export default function RootLayout({
   children,
 }: Readonly<{
