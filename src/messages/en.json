@@ -1,16 +1,429 @@
 {
-  "scheduledTripCard": {
-    "new": "New",
-    "ratings": "Ratings",
-    "deposit": "Deposit",
-    "terms": "Terms",
-    "noSeats": "No seats available",
-    "bookSeat": "Book a seat",
-    "closure": "Trip closure actions",
-    "cancel": "Cancel Booking",
-    "messageCarrier": "Message Carrier",
-    "completedAndRated": "Rated - Thank you for your contribution"
+  "common": {
+    "appName": "Your gateway to overland travel",
+    "welcome": "The first intermediary to connect travelers with the best transportation companies and professional drivers with complete safety and reliability.",
+    "search": "Search",
+    "book": "Book Now",
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "success": "Operation successful",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit",
+    "close": "Close",
+    "viewDetails": "View Details",
+    "noData": "No data available"
   },
+  "nav": {
+    "home": "Home",
+    "trips": "Trips",
+    "dashboard": "Dashboard",
+    "profile": "Profile",
+    "history": "History",
+    "chats": "Chats",
+    "about": "About",
+    "contact": "Contact",
+    "login": "Login",
+    "signup": "Sign Up",
+    "logout": "Logout",
+    "settings": "Settings"
+  },
+  "auth": {
+    "login": "Login",
+    "signup": "Create New Account",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "forgotPassword": "Forgot Password?",
+    "rememberMe": "Remember Me",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "signupNow": "Sign Up Now",
+    "loginNow": "Login Now",
+    "name": "Name",
+    "phone": "Phone Number"
+  },
+  "carrier": {
+    "title": "Transporter/Driver",
+    "dashboard": "Carrier Dashboard",
+    "opportunityHub": "Opportunity Hub",
+    "dynamicOffers": "Dynamic Offers",
+    "scheduledTrips": "Scheduled Trips",
+    "myTrips":"My Trips",
+    "myTrip":"My Trip",
+    "addTrip": "I own a vehicle and am looking for passengers",
+    "bookings": "Bookings",
+    "editTrip": "Edit Trip",
+    "tripDetails": "Trip Details",
+    "from": "From",
+    "to": "To",
+    "date": "Date",
+    "time": "Time",
+    "price": "Price",
+    "seats": "Seats",
+    "availableSeats": "Available Seats",
+    "description": "Description",
+    "conditions": "Conditions",
+    "archive": "Archive",
+    "opportunities": "Opportunities",
+    "profile": "Profile",
+    "carrierLogin": "Carrier Login",
+    "carrierSignup": "Carrier Sign Up",
+    "record": "Record",
+    "urgentTransfer": "Urgent Call: Passenger Transfer Request",
+    "urgentTransferDesc": "A colleague needs help transferring passengers. Click to respond immediately.",
+    "directRequest": "Special Direct Request",
+    "directRequestDesc": "You have received a special request from a traveler. You have priority to respond.",
+    "pendingRequests": "Requests Awaiting Your Decision",
+    "viewAll": "View All",
+    "noPending": "No Pending Requests",
+    "noPendingDesc": "Inbox is clear. Go to the Opportunities Market to find passengers.",
+    "nextTrip": "Next Trip",
+    "bookingRejected": "Booking Rejected ❌",
+    "operationFailed": "Operation Failed",
+    "tripUpdated": "Trip Updated",
+    "tripUpdatedDesc": "Changes to your trip have been saved."
+  },
+  "traveler": {
+    "title": "traveler",
+    "dashboard": "Traveler Dashboard",
+    "smartSearch": "Smart Search",
+    "clearDecision": "Clear Decision Making",
+    "secureBooking": "Secure Booking",
+    "myBookings": "My Bookings",
+    "searchTrips": "I'm looking for a safe and comfortable trip to my destination",
+    "bookNow": "Book Now",
+    "viewTrip": "View Trip"
+  },
+  "admin": {
+    "title": "Admin Panel",
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "trips": "Trips",
+    "finance": "Finance",
+    "settings": "Settings",
+    "auditLogs": "Audit Logs",
+    "login": "Admin Login"
+  },
+  "trip": {
+    "searchResults": "Search Results",
+    "noTripsFound": "No trips found",
+    "tripFrom": "From",
+    "tripTo": "To",
+    "departureDate": "Departure Date",
+    "departureTime": "Departure Time",
+    "arrivalTime": "Arrival Time",
+    "duration": "Duration",
+    "price": "Price",
+    "availableSeats": "Available Seats",
+    "bookSeats": "Book Seats",
+    "carrier": "Carrier",
+    "tripDetails": "Trip Details"
+  },
+  "booking": {
+    "title": "Booking",
+    "bookingConfirmation": "Booking Confirmation",
+    "passengerInfo": "Passenger Information",
+    "numberOfSeats": "Number of Seats",
+    "totalPrice": "Total Price",
+    "confirmBooking": "Confirm Booking",
+    "bookingSuccess": "Booking Successful",
+    "bookingFailed": "Booking Failed",
+    "myBookings": "My Bookings",
+    "bookingDetails": "Booking Details",
+    "cancelBooking": "Cancel Booking"
+  },
+  "profile": {
+    "title": "Profile",
+    "editProfile": "Edit Profile",
+    "personalInfo": "Personal Information",
+    "changePassword": "Change Password",
+    "notifications": "Notifications",
+    "language": "Language",
+    "theme": "Theme"
+  },
+  "chat": {
+    "title": "Messages",
+    "newMessage": "New Message",
+    "sendMessage": "Send",
+    "noMessages": "No messages",
+    "typeMessage": "Type a message..."
+  },
+  "errors": {
+    "required": "This field is required",
+    "invalidEmail": "Invalid email address",
+    "invalidPhone": "Invalid phone number",
+    "passwordMismatch": "Passwords do not match",
+    "weakPassword": "Weak password",
+    "loginFailed": "Login failed",
+    "signupFailed": "Sign up failed",
+    "networkError": "Network error",
+    "serverError": "Server error",
+    "unauthorized": "Unauthorized",
+    "notFound": "Not found"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "searchFilter": "Search Filter",
+    "allCarriers": "All Carriers",
+    "specificCarrier": "Specific Carrier",
+    "searchCarrier": "Search for carrier...",
+    "noCarrierFound": "No carrier found.",
+    "loading": "Loading...",
+    "fromCountry": "From Country",
+    "toCountry": "To Country",
+    "selectOriginCountry": "Select origin country...",
+    "selectDestCountry": "Select destination country...",
+    "selectOriginFirst": "Select origin first",
+    "searchCountry": "Search country...",
+    "noCountryFound": "No country found.",
+    "noDestAvailable": "No destinations available.",
+    "fromCity": "From (City)",
+    "toCity": "To (City)",
+    "travelDate": "Travel Date",
+    "seatCount": "Number of Seats",
+    "vehicleType": "Vehicle Type",
+    "all": "All",
+    "car": "Car",
+    "bus": "Bus",
+    "noTripsExact": "No exact matches found",
+    "noTripsExpanded": "No results even with expanded search",
+    "tryFlexible": "We couldn't find an exact match. Try flexible search or create a request.",
+    "createRequest": "High demand. Best option is to create an official request.",
+    "searchWholeCountry": "Search entire country (same day)",
+    "searchNext3Days": "Search next 3 days (same city)",
+    "createSpecialRequest": "Create Special Request",
+    "sendOriginalRequest": "Send Request with Original Specs",
+    "backToExact": "Back to Exact Search",
+    "marketWaiting": "Market is Waiting",
+    "noScheduledTrips": "No scheduled trips currently. Be the first to request your trip.",
+    "createFirstRequest": "Create First Request",
+    "securingPath": "Securing path...",
+    "activeBookingExists": "Sorry, you have an active trip",
+    "activeBookingDesc": "Platform policy doesn't allow multiple active bookings.",
+    "bookingSent": "Booking request sent successfully!",
+    "bookingSentDesc": "Redirecting to your bookings...",
+    "bookingFailed": "Booking failed",
+    "requestIncomplete": "Request data incomplete",
+    "requestPublished": "Your request has been published!",
+    "requestPublishedDesc": "Please follow your request status in 'My Bookings'.",
+    "followRequest": "Follow Request"
+  },
+
+  "carrierLayout": {
+    "menu": "Menu",
+    "command": "Command",
+    "market": "Market",
+    "requests": "Requests",
+    "messages": "Messages",
+    "myTrips": "My Trips",
+    "archive": "Archive",
+    "permanentConditions": "Permanent Conditions",
+    "carrierProfile": "Carrier Profile",
+    "logout": "Logout",
+    "followSocial": "Follow us on social media",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "activeTrip": "You already have an active trip",
+    "activeTripDesc": "Platform policy does not allow more than one active trip at the same time."
+  },
+   "subscriptionCard": {
+    "active": {
+      "title": "Free Trial Active",
+      "message": "You are enjoying your free launch period. Move forward with confidence!",
+      "badge": "Free Trial"
+    },
+    "warning": {
+      "title": "Warning: Renewal Approaching",
+      "message": "Dear partner, your package expires in two days. Renew to continue accepting trips.",
+      "badge": "Expiring Soon"
+    },
+    "expired": {
+      "title": "Subscription Expired",
+      "message": "Your account is still active for archive access, but to accept new trips and increase income, please renew.",
+      "badge": "Renewal Required"
+    },
+    "trialValidity": "Trial validity",
+    "daysRemaining": "{days} days remaining",
+    "totalDays": "Out of {total} days",
+    "renewNow": "Renew Subscription Now"
+  },
+   "carrierTripsPage": {
+    "title": "Manage Your Active Trip",
+    "description": "Manage your currently active trip, edit its details, and monitor confirmed passengers."
+  },
+  "myTripsList": {
+    "loading": "Loading your trips...",
+    "emptyTitle": "No scheduled trips at the moment.",
+    "emptyDesc": "Click \"Create New Trip\" to start receiving bookings.",
+    "occupied": "Booked",
+    "capacity": "Capacity",
+    "seats": "Seats",
+    "startTrip": "Start Trip",
+    "pauseTrip": "Pause",
+    "completeTrip": "Arrive & Complete Trip",
+    "manifest": "Passenger List",
+    "cancelTrip": "Cancel Trip",
+    "confirmCancelTitle": "Confirm Cancellation",
+    "confirmCancelDesc": "The system will check for passengers and guide you accordingly.",
+    "cancel": "Back",
+    "continue": "Continue"
+  },
+   "carrierArchive": {
+    "title": "Archive & Records",
+    "myCompleted": "My Completed Trips",
+    "myTransferred": "Trips I Transferred",
+    "empty": "No records in this section.",
+    "ref": "REF",
+    "transferred": "Transferred",
+    "loadMore": "Load More",
+    "loading": "Loading..."
+  },
+  "carrierConditions": {
+    "title": "Professional & Operational Settings",
+    "description": "This is the centralized control for your vehicle data, international route, and operational terms.",
+    "vehicleSection": "Vehicle Details",
+    "vehicleType": "Vehicle Type",
+    "vehicleYear": "Manufacture Year",
+    "plateNumber": "Plate Number",
+    "vehicleCapacity": "Passenger Capacity",
+    "officeSection": "Operational Office",
+    "officeName": "Office / Company Name",
+    "officePhone": "Office Phone",
+    "sidePanelNumber": "Side Panel Number",
+    "internationalRoute": "International Route",
+    "origin": "Origin Country",
+    "destination": "Destination Country",
+    "permanentConditions": "Permanent Operational Terms",
+    "paymentInfo": "Payment Receiving Information",
+    "bagsPerSeat": "Number of Bags per Passenger",
+    "numberOfStops": "Number of Stops",
+    "saveButton": "Save Professional & Operational Settings",
+    "saving": "Saving...",
+    "placeholders": {
+      "vehicleType": "Example: Hyundai H1",
+      "vehicleYear": "2020",
+      "plateNumber": "50-XXXXX",
+      "vehicleCapacity": "Number of seats",
+      "officeName": "Example: Al Noor Transport Office",
+      "officePhone": "07xxxxxxxx",
+      "sidePanelNumber": "Enter the approved side panel number",
+      "paymentInfo": "Example: Zain Cash 079XXXXXXX or IBAN. Only shown to passenger after booking confirmation.","vehicleAndPlateImages": "Vehicle & Plate Images",
+  "vehicleImage": "Vehicle Image",
+  "vehicleImagePlaceholder": "Click or drag to upload vehicle image",
+  "vehicleImagePreviewAlt": "Vehicle image preview",
+  "plateImage": "Plate Image",
+  "plateImagePlaceholder": "Click or drag to upload plate image",
+  "plateImagePreviewAlt": "Plate image preview"
+    }
+  },
+  "opportunities": {
+    "incompleteProfileTitle": "Incomplete Profile",
+    "incompleteProfileDescription": "Please complete your vehicle and personal data to see available requests.",
+    "completeProfileButton": "Complete Profile",
+    "activeTripModeTitle": "Return Trip Mode",
+    "activeTripModeDescription": "Since you are on an active trip to <city/>, the system is now searching only for requests returning from there.",
+    "noReturnRequests": "No return requests available currently from <city/>.",
+    "opportunitiesMarketTitle": "Opportunities Market",
+    "opportunitiesMarketSubtitle": "Available passenger requests within your range ({origin} - {destination})",
+    "noOpportunitiesTitle": "No Opportunities Available",
+    "noOpportunitiesDescription": "You will be notified as soon as new requests matching your route and vehicle capacity arrive.",
+    "generalMarketTitle": "General Requests Market",
+    "generalMarketDescription": "Browse all available opportunities from the general market and submit your competitive offers."
+  },
+   "bookingRequests": {
+    "inboxCleanTitle": "Inbox is clean",
+    "inboxCleanDesc": "No pending requests at the moment. Enjoy your time or check the market for passengers.",
+    "emergencyTransfers": "Emergency Transfer Requests",
+    "acceptAndReceive": "Accept & Receive",
+    "directRequests": "Direct Requests",
+    "waitingOffer": "Waiting for Offer",
+    "specialRequestForYou": "Special Request for You",
+    "pendingBookings": "Pending Booking Requests",
+    "unknownCarrier": "Unknown Carrier",
+    "fellowCarrier": "Fellow Carrier",
+    "tripLabel": "Trip",
+    "passengersLabel": "Passengers",
+    "dateLabel": "Date",
+    "title": "Task Inbox",
+    "description": "Manage all new requests in one place: booking requests, direct requests, and passenger transfer requests."
+  },
+  "chatsPage": {
+    "headerTitle": "Communication Center",
+    "headerDescription": "All your chats with carriers and groups in one place.",
+    "groupChat": "Group chat for the trip",
+    "privateChat": "Private chat",
+    "noMessages": "No messages yet...",
+    "noChatsTitle": "You have no chats.",
+    "noChatsDescription": "When you start a conversation with a carrier or join a trip, it will appear here.",
+    "carrier": "Carrier"
+  },
+  "carrierProfile": {
+    "profileTitle": "Profile",
+    "profileDescription": "Edit your account information",
+    "fullName": "Full Name",
+    "phoneNumber": "Phone Number",
+    "email": "Email",
+    "saveButton": "Save",
+    "saveSuccess": "Saved successfully ✅",
+    "saveErrorTitle": "Error",
+    "saveErrorDescription": "Failed to save data"
+  },
+   "Profile": {
+    "identitySettings": "Identity Settings",
+    "identitySettingsDesc": "Manage your basic account information.",
+    "firstName": "First Name",
+    "firstNamePlaceholder": "Your first name",
+    "lastName": "Last Name",
+    "lastNamePlaceholder": "Your last name",
+    "email": "Email",
+    "emailPlaceholder": "Your email",
+    "phoneNumber": "Phone Number",
+    "phoneNumberPlaceholder": "Your phone number",
+    "saveChanges": "Save Changes",
+    "changePhoto": "Change Photo",
+    "comingSoon": { "title": "Coming soon", "desc": "Profile image upload will be available soon." },
+    "profileUpdated": { "title": "Profile updated", "description": "Your changes have been saved successfully." },
+    "dangerZone": "Danger Zone",
+    "dangerZoneDesc": "These actions are permanent and cannot be undone. Please proceed with caution.",
+    "dangerZoneWarning": "Once you delete your account, all personal data and booking history will be permanently lost.",
+    "deleteAccount": "Delete Account Permanently",
+    "deleteSuccess": { "title": "Account deleted", "description": "Hope to see you again soon." },
+    "deleteError": { "title": "Error", "description": "User or Firebase services not found." },
+    "deleteRequiresRecentLogin": { "title": "Auth deletion failed", "description": "This operation requires recent login. Your data was deleted; please logout and login again to complete deletion." },
+    "deleteFailed": { "title": "Account deletion failed", "description": "An error occurred while trying to delete your account." },
+    "confirmDeleteTitle": "Are you sure you want to delete your account?",
+    "confirmDeleteDesc": "This action will permanently delete your account. It cannot be undone. All your personal data, bookings, and trip history will be deleted.",
+    "cancel": "Cancel",
+    "confirmDeleteAction": "Yes, delete my account"
+  },
+  "askAi": {
+  "openSrOnly": "Ask AI Assistant",
+  "title": "Safar AI Assistant",
+  "welcome": "👋 Welcome!",
+  "carrierHelp": "I'm here to help you manage your trips.",
+  "travelerHelp": "I'm here to help you book your trips.",
+  "hint": "Ask me about rules, pricing, or how to use the platform.",
+  "error": "Sorry, a connection error occurred.",
+  "thinking": "Thinking...",
+  "placeholder": "Type your question here..."
+},
+"scheduledTripCard": {
+  "new": "New",
+  "ratings": "ratings",
+  "deposit": "Deposit",
+  "terms": "Terms",
+  "noSeats": "No seats available",
+  "bookSeat": "Book Seat",
+  "closure": "Trip Closure Actions",
+  "cancel": "Cancel Booking",
+  "messageCarrier": "Message Carrier"
+},
   "trip": {
     "from": "From",
     "departureTime": "Departure Time",
@@ -22,42 +435,45 @@
     "price": "Price",
     "carrier": "Carrier",
     "duration": "Duration",
-    "hours": "hours",
+    "hours": "Hours",
     "stops": "Stops",
     "meetingPoint": "Meeting Point",
     "bagsPerSeat": "Bags / Seat",
     "deposit": "Deposit",
     "notSpecified": "Not specified",
-    "seatRadar": "Seat Radar",
-    "capacity": "Capacity",
     "status": {
       "planned": "Planned",
-      "In-Transit": "In-Transit",
-      "Completed": "Completed",
-      "Cancelled": "Cancelled"
+      "In-Transit": "In Transit",
+      "Completed": "Completed"
     }
   },
   "booking": {
-    "summaryTitle": "Booking Summary",
-    "summaryDescription": "Please review trip details before confirming.",
-    "routeLabel": "Route:",
-    "carrierLabel": "Carrier:",
-    "platformFeeLabel": "Platform Fee",
-    "promoDiscountLabel": "Promo Discount",
-    "totalPayableLabel": "Amount Due Now",
-    "assuranceMessage": "We are in the pilot launch period. Safar Gate management has covered all fees for you. Enjoy your trip!",
-    "confirmButton": "Confirm Free Booking ✅",
-    "pricingError": "Error loading pricing data",
-    "remainingAmount": "Remaining amount ({amount} {currency}) to be paid to the carrier upon meeting"
+    "title": "Trip Summary",
+    "description": "Review trip details before confirming.",
+    "route": "Route:",
+    "carrier": "Carrier:",
+    "ticketPrice": "Ticket Price",
+    "duration": "Trip Duration",
+    "hours": "Hours",
+    "stops": "Stops",
+    "meetingPoint": "Meeting Point",
+    "availableSeats": "Available Seats",
+    "deposit": "Deposit",
+    "platformFee": "Platform Fee",
+    "totalDue": "Total Due Now",
+    "confirm": "Confirm Booking",
+    "pricingError": "Error loading pricing",
+    "notSpecified": "Not specified",
+    "remainingAmount": "Remaining amount ({amount} {currency}) is paid to the carrier at meeting"
   },
   "bookingDialog": {
-    "title": "Confirm Booking: Passenger Details",
-    "description": "You are about to book {seats} seat(s) for the trip {origin} - {destination}.",
+    "title": "Booking Confirmation: Passenger Details",
+    "description": "You are about to book {seats} seat(s) for trip {origin} - {destination}.",
     "passenger": "Passenger",
     "fullName": "Full Name (as in document)",
     "fullNamePlaceholder": "Enter full name",
     "nationality": "Nationality",
-    "nationalityPlaceholder": "e.g. Jordanian",
+    "nationalityPlaceholder": "Example: Jordanian",
     "documentNumber": "Passport/ID Number",
     "documentPlaceholder": "Enter document number",
     "passengerType": "Passenger Type",
@@ -68,81 +484,83 @@
     },
     "conditionsTitle": "Carrier & Trip Conditions:",
     "noConditions": "No additional conditions declared by the carrier.",
-    "agreement": "I acknowledge that I have read and agreed to the trip conditions above.",
+    "agreement": "I confirm that I have read and agreed to the trip conditions above.",
     "cancel": "Cancel",
-    "submit": "Submit Request to Carrier",
+    "submit": "Send Request to Carrier",
     "sending": "Sending...",
     "errors": {
       "incompleteTitle": "Incomplete Data",
-      "incompleteDescription": "Please enter all required data for each passenger (Name, Nationality, Document Number)."
+      "incompleteDescription": "Please enter all required passenger details (name, nationality, document number)."
     }
   },
   "history": {
-    "title": "My Trips History",
-    "subtitle": "Track your bookings, tickets, and communicate with carriers.",
+    "title": "Booking Operations Room",
+    "description": "Track all your requests and active bookings.",
     "nav": {
       "home": "Home",
       "chats": "Chats"
     },
-    "tabs": {
-      "active": "Active Trips",
-      "past": "Past History"
-    },
     "empty": {
-      "active": "No active bookings at the moment.",
-      "past": "Past trips history is empty."
-    },
-    "actions": {
-      "payDeposit": "Pay Deposit & Confirm",
-      "viewTicket": "View Digital Ticket",
-      "rateCarrier": "Rate Carrier Now",
-      "rated": "Rated - Thank you"
+      "noBookings": "There are no active bookings.",
+      "goToDashboard": "Go to Dashboard"
     },
     "toasts": {
-      "cancelledTitle": "Booking cancelled successfully.",
-      "paymentConfirmedTitle": "Booking Confirmed! ✅",
-      "paymentConfirmedDesc": "Carrier has been notified of the deposit.",
       "offerAcceptedTitle": "Offer Accepted!",
-      "offerAcceptedDesc": "Awaiting final carrier approval.",
+      "offerAcceptedDesc": "Waiting for final carrier confirmation.",
+      "paymentConfirmedTitle": "Booking Confirmed!",
+      "paymentConfirmedDesc": "Your seat has been secured. Have a safe trip.",
       "withdrawSuccessTitle": "Request Withdrawn",
-      "withdrawSuccessDesc": "You have successfully removed your request from the market."
+      "withdrawSuccessDesc": "Your request has been removed from the marketplace.",
+      "cancelledTitle": "Cancellation Documented",
+      "cancelledDesc": "The booking has been cancelled and financially documented."
     },
     "errors": {
       "error": "Error",
-      "cancelFailed": "Cancellation failed",
-      "paymentFailed": "Confirmation failed",
-      "acceptOfferFailed": "Failed to accept offer."
+      "acceptOfferFailed": "Failed to accept offer.",
+      "paymentFailed": "Payment confirmation failed",
+      "withdrawFailed": "Failed to withdraw request",
+      "cancelFailed": "Cancellation failed"
     },
     "system": {
-      "cancellationMessage": "⚠️ Booking cancelled by traveler. Refund status: {refundStatus}.",
-      "late": "Non-Refundable (Late)",
-      "early": "Refundable (Early)"
+      "cancellationMessage": "⚠️ Booking cancelled by traveler. Deposit status: {refundStatus}.",
+      "late": "Non-refundable (Late cancellation)",
+      "early": "Refundable (Early cancellation)"
     }
   },
   "statusCards": {
-    "loading": "Loading...",
-    "withCarrier": "With Carrier: {name}",
-    "pendingPayment": {
-      "badge": "Awaiting Deposit Payment",
-      "cta": "Carrier approved your request. Click here to complete payment and confirm your booking."
-    },
-    "pendingConfirmation": {
-      "badge": "Awaiting Carrier Approval",
-      "seats": "Seats:",
-      "totalPrice": "Total Price:"
-    },
-    "awaitingOffers": {
-      "badge": "Awaiting Offers",
-      "publishedInMarket": "Your request is now in the market",
-      "matchingTrips": "We found {count} scheduled trips matching your request! Click here to book now.",
-      "offersReceived": "{count} offers received. Click to view.",
-      "noOffers": "You will be notified once new offers arrive.",
-      "withdraw": "Withdraw from Market"
-    },
-    "stagnation": {
-      "title": "Request is slightly delayed",
-      "description": "One hour passed with no offers. The price might be low or no vehicles available.",
-      "searchScheduled": "Search Scheduled Trips"
-    }
+  "loading": "Loading...",
+  "withCarrier": "With carrier: {name}",
+
+  "pendingPayment": {
+    "badge": "Awaiting Deposit Payment",
+    "cta": "The carrier approved your request. Click here to complete payment and confirm your booking."
+  },
+
+  "pendingConfirmation": {
+    "badge": "Awaiting Carrier Confirmation",
+    "seats": "Number of Seats:",
+    "totalPrice": "Total Price:"
+  },
+
+  "awaitingOffers": {
+    "badge": "Awaiting Offers",
+    "publishedInMarket": "Your request is now published in the market",
+    "matchingTrips": "We found {count} scheduled trip(s) matching your request! Click here to book now.",
+    "offersReceived": "{count} offer(s) received. Click to review.",
+    "noOffers": "You will be notified as soon as new offers arrive.",
+    "withdraw": "Withdraw Request from Market"
+  },
+
+  "stagnation": {
+    "title": "Request Is Taking Longer Than Usual",
+    "description": "An hour has passed with no offers. The price may be too low or no vehicles are available.",
+    "searchScheduled": "Search Scheduled Trips"
   }
+}
+
+
+
+
+
+
 }

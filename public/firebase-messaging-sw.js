@@ -1,55 +1,35 @@
-// DO NOT EDIT. This is a generated file.
-// This file is a service worker that receives push notifications for your app.
-// For more information, see https://firebase.google.com/docs/cloud-messaging/js/receive
+/**
+ * @file public/firebase-messaging-sw.js
+ * @description BACKGROUND NOTIFICATION WORKER [SC-427]
+ * Required for receiving FCM push notifications when the app is in background or closed.
+ */
 
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js');
 
-const firebaseConfig = {
-  "projectId": "studio-9145223887-757dc",
-  "appId": "1:154400695338:web:04e371c9f1946cac490f53",
-  "apiKey": "AIzaSyDPonZuJ2vcfl4jsrtwkpnb6mJWq0b5DFg",
-  "authDomain": "studio-9145223887-757dc.firebaseapp.com",
-  "storageBucket": "studio-9145223887-757dc.appspot.com",
-  "messagingSenderId": "154400695338"
-};
-
-firebase.initializeApp(firebaseConfig);
+// Config must match the one in src/firebase/config.ts
+firebase.initializeApp({
+  apiKey: "AIzaSyDPonZuJ2vcfl4jsrtwkpnb6mJWq0b5DFg",
+  authDomain: "studio-9145223887-757dc.firebaseapp.com",
+  projectId: "studio-9145223887-757dc",
+  storageBucket: "studio-9145223887-757dc.appspot.com",
+  messagingSenderId: "154400695338",
+  appId: "1:154400695338:web:04e371c9f1946cac490f53"
+});
 
 const messaging = firebase.messaging();
 
-messaging.onBackgroundMessage(function(payload) {
-  console.log('[firebase-messaging-sw.js] Received background message ', payload);
+// Handle background messages
+messaging.onBackgroundMessage((payload) => {
+  console.log('[SW] Background Message Received:', payload);
   
   const notificationTitle = payload.notification.title;
   const notificationOptions = {
     body: payload.notification.body,
-    icon: '/icons/icon-192x192.png',
-    data: {
-      url: payload.fcmOptions.link
-    }
+    icon: 'https://i.postimg.cc/13q2m8G2/safar-logo.png',
+    badge: 'https://i.postimg.cc/13q2m8G2/safar-logo.png',
+    data: payload.data
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);
-});
-
-self.addEventListener('notificationclick', function(event) {
-  console.log('[Service Worker] Notification click Received.');
-  event.notification.close();
-
-  const link = event.notification.data.url || '/';
-  
-  event.waitUntil(
-    clients.matchAll({type: 'window'}).then(windowClients => {
-        for (var i = 0; i < windowClients.length; i++) {
-            var client = windowClients[i];
-            if (client.url === link && 'focus' in client) {
-                return client.focus();
-            }
-        }
-        if (clients.openWindow) {
-            return clients.openWindow(link);
-        }
-    })
-  );
 });

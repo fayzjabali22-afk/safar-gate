@@ -7,12 +7,13 @@ import InstallPrompt from '@/components/install-prompt';
 import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '@/messages/ar.json';
+import { NotificationSetup } from '@/components/notification-setup';
 
 /**
  * @file src/app/layout.tsx
- * @description THE SOVEREIGN ROOT [STERILIZED SC-426]
+ * @description THE SOVEREIGN ROOT [STERILIZED SC-427]
  * Protocol 20: Immune System Activated.
- * Injects NextIntlClientProvider to ensure all Dumb UI components have access to the dictionary.
+ * Injected NotificationSetup to activate the system's nervous system.
  */
 export default function RootLayout({
   children,
@@ -45,6 +46,7 @@ export default function RootLayout({
         <NextIntlClientProvider locale="ar" messages={messages}>
           <FirebaseClientProvider>
             {children}
+            <NotificationSetup />
             <InstallPrompt />
             <AskAiTrigger />
             <Toaster />
