@@ -5,6 +5,8 @@ import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import InstallPrompt from '@/components/install-prompt';
 import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
+import { NextIntlClientProvider } from 'next-intl';
+import messages from '@/messages/ar.json';
 
 export default function RootLayout({
   children,
@@ -34,12 +36,14 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <FirebaseClientProvider>
-          {children}
-          <InstallPrompt />
-          <AskAiTrigger />
-          <Toaster />
-        </FirebaseClientProvider>
+        <NextIntlClientProvider locale="ar" messages={messages}>
+          <FirebaseClientProvider>
+            {children}
+            <InstallPrompt />
+            <AskAiTrigger />
+            <Toaster />
+          </FirebaseClientProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
