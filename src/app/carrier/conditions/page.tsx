@@ -31,10 +31,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @file src/app/carrier/conditions/page.tsx
- * @description CARRIER CONDITIONS CONSOLE [STERILIZED CMD-353]
- * Robust Identity Engine: Uses setDoc with merge to ensure safe profile creation/updates.
- * Sovereign i18n: Integrated next-intl for global expansion.
- * Protocol 16: Sterilized. Protocol 13: Responsive UX.
+ * @description CARRIER CONDITIONS CONSOLE [STERILIZED SC-428]
+ * Updated to reference the legal Sovereign User Agreement.
  */
 export default function CarrierConditionsPage() {
   const t = useTranslations('carrierConditions');
@@ -170,6 +168,12 @@ export default function CarrierConditionsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          <div className="p-3 bg-primary/5 border border-primary/20 rounded-xl mb-4">
+            <p className="text-[10px] text-muted-foreground leading-relaxed">
+              ⚠️ بموجب <span className="font-bold text-primary">دستور مستخدمي سفريات (المادة 4)</span>، أنت ملزم بتقديم بيانات صادقة ومطابقة للواقع لمركبتك ومكتبك التشغيلي.
+            </p>
+          </div>
+
           <Card className="bg-muted/30 p-4 space-y-4">
             <h4 className="font-semibold text-sm">{t('vehicleSection') || "فرع المركبة"}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
