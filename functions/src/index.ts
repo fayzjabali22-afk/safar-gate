@@ -26,7 +26,7 @@ const getAuth = () => {
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
     await getAuth().setCustomUserClaims(userId, { role });
-    logger.info(`[${context}] Seal Applied: User ${userId} is now [${role}]`);
+    logger.info(`[${context}] Seal Applied: User ${userId} is now officially [${role}]`);
   } catch (error) {
     // [SC-433] جهاز المناعة 20: تسجيل الأخطاء الحرجة ومنع الصمت الإجرامي
     logger.error(`[${context}] Critical: Failed to seal user ${userId}`, error);
@@ -134,6 +134,7 @@ export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (ev
  * [TAB-FIREBASE] Atomic Booking Confirmation
  */
 export const acceptBookingSafe = onCall(async (request) => {
+    // [SC-431] Protocol 30: Dictionary Check using Claims (0 DB reads)
     if (request.auth?.token.role !== 'carrier') {
         throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
     }
