@@ -51,7 +51,8 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 
 /**
  * [SC-440] Law 081: acceptOfferSafe (The Atomic Handshake)
- * Cross-Linked with Law 081 to prevent double booking.
+ * [SC-443-HARDENED] Enforcing 'One Active Trip Rule' at the transaction level.
+ * Prevents a carrier from being assigned to multiple active trips.
  */
 export const acceptOfferSafe = onCall(async (request) => {
   const { tripId, offerId } = request.data;
@@ -73,14 +74,23 @@ export const acceptOfferSafe = onCall(async (request) => {
 
       const tripData = tripDoc.data();
       const offerData = offerDoc.data();
+      const carrierId = offerData?.carrierId;
 
       if (tripData?.userId !== uid) throw new Error('UNAUTHORIZED_ACTION');
       if (tripData?.status !== 'Awaiting-Offers') throw new Error('TRIP_ALREADY_CLOSED');
       if (offerData?.status !== 'Pending') throw new Error('OFFER_NOT_PENDING');
 
+      // [SC-443] Sovereign Busy Check: Verifying the carrier is not already active
+      const carrierRef = db.collection('users').doc(carrierId);
+      const carrierDoc = await t.get(carrierRef);
+      if (carrierDoc.data()?.currentActiveTripId) {
+        throw new Error('SOV_ERR_ONE_TRIP_RULE');
+      }
+
+      // [SC-443] Atomic Handshake: assign carrier and lock their profile simultaneously
       t.update(tripRef, {
         status: 'Pending-Carrier-Confirmation',
-        carrierId: offerData?.carrierId,
+        carrierId: carrierId,
         carrierName: offerData?.carrierName || 'ناقل سفريات',
         acceptedOfferId: offerId,
         price: offerData?.price,
@@ -93,13 +103,18 @@ export const acceptOfferSafe = onCall(async (request) => {
         updatedAt: admin.firestore.FieldValue.serverTimestamp() 
       });
 
+      t.update(carrierRef, {
+        currentActiveTripId: tripId,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
       const logRef = db.collection("admin_logs").doc();
       t.set(logRef, {
         action: "ATOMIC_HANDSHAKE_EXECUTED",
         tripId,
         offerId,
         travelerId: uid,
-        carrierId: offerData?.carrierId,
+        carrierId: carrierId,
         timestamp: admin.firestore.FieldValue.serverTimestamp()
       });
 
@@ -107,7 +122,7 @@ export const acceptOfferSafe = onCall(async (request) => {
     });
   } catch (error: any) {
     logger.error(`[LAW_081_CRISIS] Atomic Handshake Failed for trip ${tripId}`, error);
-    throw new HttpsError('internal', 'SOV_ERR_INTERNAL_CRISIS');
+    throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS');
   }
 });
 
