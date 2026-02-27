@@ -6,7 +6,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 
 /**
- * [SC-460-STERILE] THE SOVEREIGN ENGINE CORE
+ * [SC-464-STERILE] THE SOVEREIGN ENGINE CORE
  * Protocol 16: Master Sterilization. Protocol 88: High-Efficiency Resource Guard.
  * SSOT Policy: Single Core Logic for Locks, Seals, and Cleanups.
  */
@@ -95,7 +95,6 @@ export const sovereignDigitalBurial = onSchedule("0 3 * * *", async () => {
     const batch = db.batch();
     for (const tDoc of dead.docs) {
       batch.delete(tDoc.ref);
-      // Protocol 88: Sub-collection cleanup is handled via TTL or recursive batch if needed
     }
     await batch.commit();
     logger.info(`[BURIAL_CLEANUP] Buried ${dead.size} ancient trips.`);

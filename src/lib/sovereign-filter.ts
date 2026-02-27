@@ -1,9 +1,8 @@
-
 'use client';
 
 /**
  * @file src/lib/sovereign-filter.ts
- * @description THE FORENSIC ERROR FILTER [STERILIZED SC-463]
+ * @description THE FORENSIC ERROR FILTER [STERILIZED SC-464]
  * Implementation of Protocol 88: Silencing minor noise.
  * Protocol 20: Ensures only FATAL system crises reach the Black Box.
  */
@@ -20,7 +19,7 @@ export const isMinorError = (error: any): boolean => {
     "aborted",
     "timeout",
     "loading chunk",
-    "permission-denied", // Protocol 20: Permission errors are handled via UI, not crashes
+    "permission-denied",
     "quota exceeded"
   ];
   return minorPatterns.some(pattern => msg.includes(pattern));
@@ -28,12 +27,8 @@ export const isMinorError = (error: any): boolean => {
 
 export const isThirdPartyExtension = (error: any): boolean => {
   const stack = error?.stack || "";
-  return (
-    stack.includes('extensions/') || 
-    stack.includes('chrome-extension://') || 
-    stack.includes('moz-extension://') ||
-    stack.includes('safari-extension://')
-  );
+  const patterns = ['extensions/', 'chrome-extension://', 'moz-extension://', 'safari-extension://'];
+  return patterns.some(p => stack.includes(p));
 };
 
 /**
@@ -42,13 +37,7 @@ export const isThirdPartyExtension = (error: any): boolean => {
  */
 export const shouldAuditError = (error: any): boolean => {
   if (!error) return false;
-  
-  // Rule 1: Ignore known minor patterns
   if (isMinorError(error)) return false;
-  
-  // Rule 2: Ignore browser extension noise
   if (isThirdPartyExtension(error)) return false;
-  
-  // Rule 3: Fatal errors (TypeErrors, ReferenceErrors, Internal Failures)
   return true; 
 };

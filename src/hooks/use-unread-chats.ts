@@ -6,9 +6,8 @@ import { collection, query, where, limit, orderBy } from 'firebase/firestore';
 
 /**
  * @file src/hooks/use-unread-chats.ts
- * @description SOVEREIGN UNREAD COUNTER [STERILIZED SC-460]
- * Protocol 88 Hardening: Strictly limited metadata scans to prevent resource leakage.
- * Protocol 16: Eradicated spaghetti processing.
+ * @description SOVEREIGN UNREAD COUNTER [STERILIZED SC-464]
+ * Protocol 88 Hardening: Strictly limited metadata scans.
  */
 export function useUnreadChats() {
   const { user } = useUser();
@@ -20,7 +19,7 @@ export function useUnreadChats() {
       collection(firestore, 'chats'),
       where('participants', 'array-contains', user.uid),
       orderBy('lastMessageTimestamp', 'desc'),
-      limit(20) // Protocol 88: Optimized limit for badge accuracy without overhead.
+      limit(20)
     );
   }, [firestore, user]);
 

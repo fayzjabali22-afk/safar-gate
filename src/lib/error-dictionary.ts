@@ -1,9 +1,8 @@
-
 'use client';
 
 /**
  * @file src/lib/error-dictionary.ts
- * @description THE SSOT ERROR DICTIONARY [STERILIZED SC-463]
+ * @description THE SSOT ERROR DICTIONARY [STERILIZED SC-464]
  * Protocol 20: Unified mapping for all sovereign error codes.
  * Prevents UI-level text invention.
  */
@@ -30,6 +29,7 @@ export const SOVEREIGN_ERRORS: Record<string, string> = {
   "SOV_ERR_NETWORK_DISRUPTION": "انقطاع في رادار الاتصال، يرجى التحقق من الشبكة.",
   "SOV_ERR_INTERNAL_CRISIS": "حدث اضطراب تقني سحابي، أجهزة الرصد تتعامل معه الآن.",
   "SOV_ERR_DATA_CORRUPTION": "رصدنا تلاعباً في هيكل البيانات، تم إيقاف العملية فوراً.",
+  "SOV_ERR_GHOST_DETECTED": "تم رصد رحلة شبحية؛ تم إغلاق المهمة لحماية الموارد.",
   
   // --- FALLBACKS ---
   "UNKNOWN_CRISIS": "خطأ مجهول الهوية، جاري إرسال فريق التحقيق الجنائي."

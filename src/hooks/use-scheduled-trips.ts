@@ -1,17 +1,16 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { useFirestore, useMemoFirebase } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 
 /**
  * @file src/hooks/use-scheduled-trips.ts
- * @description THE TRIPS ORACLE [STERILIZED SC-462]
+ * @description THE TRIPS ORACLE [STERILIZED SC-464]
  * Protocol 88: Resource Protection. 
  * Updated to use getDocs for search results to comply with Trinity Standards.
- * Prevents continuous server listeners for non-active room queries.
  */
 export function useScheduledTrips() {
   const firestore = useFirestore();
@@ -21,7 +20,6 @@ export function useScheduledTrips() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  // [SC-462] Firebase Standards: getDocs-based fetching for Search Radar
   const fetchTrips = useCallback(async () => {
     if (!firestore) return;
     
@@ -39,13 +37,12 @@ export function useScheduledTrips() {
       const snapshot = await getDocs(q);
       const fetchedTrips = snapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data(),
-        carrierData: (doc.data() as any).carrierData || null
+        ...doc.data()
       } as Trip));
       
       setTrips(fetchedTrips);
     } catch (err: any) {
-      console.error("[SC-462] Radar Scan Failure:", err);
+      console.error("[SC-464] Radar Scan Failure:", err);
       setError(err);
       toast({ variant: 'destructive', title: 'فشل مسح الرادار' });
     } finally {
@@ -57,19 +54,10 @@ export function useScheduledTrips() {
     fetchTrips();
   }, [fetchTrips]);
 
-  const bookTrip = async (tripId: string) => {
-    toast({ 
-      title: "جاري معالجة طلب الحجز...", 
-      description: "يتم الاتصال بمحرك الحجوزات السيادي." 
-    });
-    console.log(`[Sovereign Action] Booking initiated: ${tripId}`);
-  };
-
   return {
     trips,
     isLoading,
     error,
-    bookTrip,
     refreshRadar: fetchTrips
   };
 }
