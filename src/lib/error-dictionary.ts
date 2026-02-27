@@ -5,7 +5,7 @@
  * @description THE SSOT ERROR DICTIONARY [SC-432-STERILE]
  * Unified mapping for all sovereign error codes coming from the Cloud.
  * Protocol 30: Secure Error Translation.
- * [SC-434] Sterilized: Cleaned formatting and finalized codes.
+ * [SC-439] Sterilized: Finalized for production stability.
  */
 
 export const SOVEREIGN_ERRORS: Record<string, string> = {

@@ -7,6 +7,7 @@ import { logger } from "firebase-functions";
 
 /**
  * [SC-406] Fast-Boot Engine (Lazy Initialization)
+ * Ensures the app is initialized only once and services are returned as singletons.
  */
 const getDb = () => {
   if (!admin.apps.length) admin.initializeApp();
@@ -20,6 +21,7 @@ const getAuth = () => {
 
 /**
  * [SC-434-STERILE] applySovereignClaim
+ * Atomic SSOT for Custom Claims delivery.
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
@@ -31,7 +33,7 @@ const applySovereignClaim = async (userId: string, role: string, context: string
 };
 
 /**
- * [SC-430] Sovereign Claims Sync
+ * [SC-430] Sovereign Claims Sync Triggers
  */
 export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (event) => {
     const newData = event.data?.after.data();
@@ -48,26 +50,22 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 
 /**
  * [SC-438-TRIGGER] Checkpoint Timer Arming
- * يراقب المصافحة الرقمية ويذخر "ساعة الصفر الجنائية".
+ * Detects confirmed bookings and calculates the 'Hour Zero' for interrogation.
  */
 export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', async (event) => {
   const newData = event.data?.after.data();
   const oldData = event.data?.before.data();
   const db = getDb();
 
-  // زناد التفجير: عند تحول الحجز إلى حالة مؤكدة (أو بدأت فعلياً)
   if (newData?.status === 'Confirmed' && oldData?.status !== 'Confirmed') {
     try {
       const tripDoc = await db.collection('trips').doc(newData.tripId).get();
       const tripData = tripDoc.data();
-      
       if (!tripData) return;
 
       const durationHours = tripData.estimatedDurationHours || 4;
       const bufferMinutes = 45;
       const totalDelayMs = (durationHours * 60 + bufferMinutes) * 60 * 1000;
-      
-      // حساب ساعة الصفر
       const checkpointDeadline = admin.firestore.Timestamp.fromMillis(Date.now() + totalDelayMs);
 
       await event.data?.after.ref.update({
@@ -76,16 +74,16 @@ export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', 
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      logger.info(`[CHECKPOINT_ARMED] Booking ${event.params.bookingId} scheduled to explode at ${checkpointDeadline.toDate()}`);
+      logger.info(`[CHECKPOINT_ARMED] Booking ${event.params.bookingId} explodes at ${checkpointDeadline.toDate()}`);
     } catch (error) {
-      logger.error(`[CHECKPOINT_FAILURE] Failed to arm booking ${event.params.bookingId}`, error);
+      logger.error(`[CHECKPOINT_FAILURE] Booking ${event.params.bookingId}`, error);
     }
   }
 });
 
 /**
  * [SC-438-EXPLOSION] Checkpoint Explosion Watchdog
- * ينفجر في وجه المسافر لاستجوابه عن حقيقة الرحلة.
+ * Optimized with Atomic Batch processing to minimize network chatter.
  */
 export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async (event) => {
   const db = getDb();
@@ -95,47 +93,51 @@ export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async (ev
     const armedCheckpoints = await db.collection("bookings")
       .where("checkpointStatus", "==", "ARMED")
       .where("checkpointDeadline", "<=", now)
-      .where("status", "==", "Confirmed") // لم تنتهِ بعد
+      .where("status", "==", "Confirmed")
       .limit(100)
       .get();
 
     if (armedCheckpoints.empty) return;
 
+    const batch = db.batch();
+    const messagingPromises: Promise<any>[] = [];
+
     for (const bookingDoc of armedCheckpoints.docs) {
       const bookingData = bookingDoc.data();
       const travelerId = bookingData.userId;
 
-      // 1. وسم الحجز بالحصار الاستجوابي
-      await bookingDoc.ref.update({
+      batch.update(bookingDoc.ref, {
         checkpointStatus: 'AWAITING_RESPONSE',
         awaiting_checkpoint_response: true,
         stagnationStartTime: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      // 2. إطلاق صاروخ الإشعار (FCM)
+      // FCM Delivery (Resource Protection: Only fetch tokens if device exists)
       const userDoc = await db.collection('users').doc(travelerId).get();
       const tokens = userDoc.data()?.fcmTokens || [];
 
       if (tokens.length > 0) {
-        const message = {
-          notification: {
-            title: "إشعار سيادي: نقطة تفتيش ⏱️",
-            body: "انقضى وقت الرحلة المقدر. هل بدأت الرحلة فعلاً أم أن هناك مشكلة؟ يرجى الرد فوراً."
+        messagingPromises.push(admin.messaging().sendEachForMulticast({
+          notification: { 
+            title: "إشعار سيادي: نقطة تفتيش ⏱️", 
+            body: "انقضى وقت الرحلة المقدر. هل بدأت الرحلة فعلاً؟ يرجى الرد فوراً." 
           },
           tokens: tokens,
-        };
-        await admin.messaging().sendEachForMulticast(message);
-        logger.warn(`[CHECKPOINT_EXPLODED] Interrogation sent to Traveler ${travelerId}`);
+        }));
       }
     }
+
+    await batch.commit();
+    await Promise.all(messagingPromises);
+    logger.info(`[CHECKPOINT_EXPLODED] Interrogated ${armedCheckpoints.size} records.`);
   } catch (error) {
-    logger.error("[CHECKPOINT_CRISIS] Watchdog failed to explode:", error);
+    logger.error("[CHECKPOINT_CRISIS] Watchdog failed:", error);
   }
 });
 
 /**
  * [SC-438-ESCALATE] Investigation Escalator
- * يحول الرحلات الصامتة إلى لجنة التحقيق ويجمد الأرصدة.
+ * Pure Batch Processing for high-volume fraud detection.
  */
 export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async (event) => {
   const db = getDb();
@@ -151,38 +153,36 @@ export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async (
 
     if (silentBookings.empty) return;
 
-    await db.runTransaction(async (transaction) => {
-      for (const bookingDoc of silentBookings.docs) {
-        const bData = bookingDoc.data();
-        
-        // 1. تحويل الحجز للتحقيق
-        transaction.update(bookingDoc.ref, {
-          status: 'Cancelled',
-          cancellationReason: 'SOV_ERR_INVESTIGATION_REQUIRED',
-          checkpointStatus: 'ESCALATED_TO_ADMIN'
-        });
+    const batch = db.batch();
 
-        // 2. تجميد الناقل احترازياً
-        if (bData.carrierId) {
-          transaction.update(db.collection('users').doc(bData.carrierId), {
-            isFinancialFrozen: true,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-          });
-        }
+    for (const bookingDoc of silentBookings.docs) {
+      const bData = bookingDoc.data();
+      
+      batch.update(bookingDoc.ref, {
+        status: 'Cancelled',
+        cancellationReason: 'SOV_ERR_INVESTIGATION_REQUIRED',
+        checkpointStatus: 'ESCALATED_TO_ADMIN'
+      });
 
-        // 3. توثيق الجريمة في سجل الرقابة
-        const logRef = db.collection("admin_logs").doc();
-        transaction.set(logRef, {
-          action: "FRAUD_INVESTIGATION_INITIATED",
-          targetBookingId: bookingDoc.id,
-          targetCarrierId: bData.carrierId,
-          reason: "Traveler failed to respond to checkpoint interrogation within 12h.",
-          timestamp: admin.firestore.FieldValue.serverTimestamp()
+      if (bData.carrierId) {
+        batch.update(db.collection('users').doc(bData.carrierId), {
+          isFinancialFrozen: true,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
       }
-    });
 
-    logger.error(`[FRAUD_DETECTOR] Escalated ${silentBookings.size} silent bookings to investigation.`);
+      const logRef = db.collection("admin_logs").doc();
+      batch.set(logRef, {
+        action: "FRAUD_INVESTIGATION_INITIATED",
+        targetBookingId: bookingDoc.id,
+        targetCarrierId: bData.carrierId || null,
+        reason: "Traveler failed to respond within 12h.",
+        timestamp: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    await batch.commit();
+    logger.warn(`[FRAUD_DETECTOR] Escalated ${silentBookings.size} silent bookings.`);
   } catch (error) {
     logger.error("[INVESTIGATION_CRISIS] Escalator failed:", error);
   }
@@ -190,7 +190,7 @@ export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async (
 
 /**
  * [SC-438-API] submitCheckpointResponse
- * بوابة الرد على الاستجواب للمسافر.
+ * Atomic Gateway for traveler interrogation replies.
  */
 export const submitCheckpointResponse = onCall(async (request) => {
   const { bookingId, didBoard } = request.data;
@@ -208,21 +208,18 @@ export const submitCheckpointResponse = onCall(async (request) => {
       if (bDoc.data()?.userId !== uid) throw new Error('UNAUTHORIZED');
 
       if (didBoard) {
-        // فك الحصار: المسافر أكد الركوب
         transaction.update(bookingRef, {
           checkpointStatus: 'VERIFIED_BY_USER',
           awaiting_checkpoint_response: false,
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
       } else {
-        // إثبات الجريمة: المسافر ينكر الركوب
         transaction.update(bookingRef, {
           checkpointStatus: 'FRAUD_REPORTED',
           status: 'Cancelled',
           cancellationReason: 'USER_REPORTED_NO_BOARDING'
         });
         
-        // تجميد فوري للناقل
         const carrierId = bDoc.data()?.carrierId;
         if (carrierId) {
           transaction.update(db.collection('users').doc(carrierId), {
@@ -241,6 +238,7 @@ export const submitCheckpointResponse = onCall(async (request) => {
 
 /**
  * [SC-436-GHOST] Sovereign Ghost Watchdog
+ * Monitors heartbeats of In-Transit carriers using optimized Batches.
  */
 export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) => {
   const db = getDb();
@@ -256,34 +254,35 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) =>
 
     if (ghostTrips.empty) return;
 
-    await db.runTransaction(async (transaction) => {
-      for (const tripDoc of ghostTrips.docs) {
-        const tripData = tripDoc.data();
-        const carrierId = tripData.carrierId;
+    const batch = db.batch();
 
-        transaction.update(tripDoc.ref, {
-          status: "Cancelled",
-          cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED",
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+    for (const tripDoc of ghostTrips.docs) {
+      const tripData = tripDoc.data();
+      const carrierId = tripData.carrierId;
 
-        if (carrierId) {
-          transaction.update(db.collection("users").doc(carrierId), {
-            currentActiveTripId: null,
-            lastGhostViolation: admin.firestore.FieldValue.serverTimestamp()
-          });
-        }
+      batch.update(tripDoc.ref, {
+        status: "Cancelled",
+        cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED",
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
 
-        const logRef = db.collection("admin_logs").doc();
-        transaction.set(logRef, {
-          action: "GHOST_ENFORCEMENT",
-          targetUserId: carrierId,
-          targetTripId: tripDoc.id,
-          reason: "Carrier failed to provide heartbeats while In-Transit.",
-          timestamp: admin.firestore.FieldValue.serverTimestamp()
+      if (carrierId) {
+        batch.update(db.collection("users").doc(carrierId), {
+          currentActiveTripId: null,
+          lastGhostViolation: admin.firestore.FieldValue.serverTimestamp()
         });
       }
-    });
+
+      const logRef = db.collection("admin_logs").doc();
+      batch.set(logRef, {
+        action: "GHOST_ENFORCEMENT",
+        targetUserId: carrierId || null,
+        targetTripId: tripDoc.id,
+        reason: "No heartbeats while In-Transit.",
+        timestamp: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    await batch.commit();
   } catch (error) {
     logger.error("[GHOST_CRISIS] Watchdog engine failed:", error);
   }
@@ -291,6 +290,7 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) =>
 
 /**
  * [SC-435-STERILE] Sovereign Digital Burial
+ * Daily cleanup of archive records.
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
   const db = getDb();
@@ -307,14 +307,13 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
       .get();
 
     deadTrips.forEach((doc) => {
-      logger.info(`[ARCHIVE_EXTRACTION] ID: ${doc.id}, Data: ${JSON.stringify(doc.data())}`);
       batch.delete(doc.ref);
       count++;
     });
 
     if (count > 0) {
       await batch.commit();
-      logger.info(`[SOVEREIGN_BURIAL] Success: Archived and purged ${count} records.`);
+      logger.info(`[SOVEREIGN_BURIAL] Success: Purged ${count} records.`);
     }
   } catch (error) {
     logger.error("[SOVEREIGN_BURIAL_CRISIS] Fatal failure:", error);
