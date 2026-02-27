@@ -348,6 +348,7 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) =>
 /**
  * [SC-435-STERILE] Sovereign Digital Burial
  * Unified midnight sweeper for resources.
+ * [SC-442-FIX] Now cleans up orphaned offers sub-collections.
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
   const db = getDb();
@@ -363,14 +364,18 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
       .limit(500)
       .get();
 
-    deadTrips.forEach((doc) => {
-      batch.delete(doc.ref);
+    for (const tripDoc of deadTrips.docs) {
+      // Clean up sub-collection 'offers' before burying the trip
+      const offers = await tripDoc.ref.collection('offers').get();
+      offers.forEach(o => batch.delete(o.ref));
+      
+      batch.delete(tripDoc.ref);
       count++;
-    });
+    }
 
     if (count > 0) {
       await batch.commit();
-      logger.info(`[SOVEREIGN_BURIAL] Success: Purged ${count} dead records.`);
+      logger.info(`[SOVEREIGN_BURIAL] Success: Purged ${count} dead records and their descendants.`);
     }
   } catch (error) {
     logger.error("[SOVEREIGN_BURIAL_CRISIS] Fatal failure:", error);
@@ -426,6 +431,7 @@ export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (ev
 
 /**
  * [TAB-FIREBASE] Atomic Booking Confirmation
+ * [SC-442-FIX] Hardened seat deduction logic to prevent overselling.
  */
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') {
@@ -437,12 +443,32 @@ export const acceptBookingSafe = onCall(async (request) => {
         await db.runTransaction(async (t) => {
             const bookingRef = db.collection('bookings').doc(bookingId);
             const bookingDoc = await t.get(bookingRef);
-            if (!bookingDoc.exists) throw new HttpsError('not-found', 'SOV_ERR_BOOKING_NOT_FOUND');
+            if (!bookingDoc.exists) throw new Error('BOOKING_NOT_FOUND');
+            
+            const bookingData = bookingDoc.data();
+            const tripId = bookingData?.tripId;
+            const requestedSeats = bookingData?.seats || 0;
+
+            const tripRef = db.collection('trips').doc(tripId);
+            const tripDoc = await t.get(tripRef);
+            
+            if (!tripDoc.exists) throw new Error('TRIP_NOT_FOUND');
+            const tripData = tripDoc.data();
+            
+            // Critical Seat Guard
+            if ((tripData?.availableSeats || 0) < requestedSeats) {
+                throw new Error('INSUFFICIENT_SEATS');
+            }
+
             t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+            t.update(tripRef, { 
+                availableSeats: admin.firestore.FieldValue.increment(-requestedSeats),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
         });
         return { success: true };
     } catch (error: any) { 
-        logger.error(`[SC-433] acceptBookingSafe Failed for ${bookingId}`, error);
+        logger.error(`[SC-442] acceptBookingSafe Hardened Failure: ${bookingId}`, error);
         throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); 
     }
 });
