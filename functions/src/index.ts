@@ -1,13 +1,12 @@
 'use server';
 import * as admin from 'firebase-admin';
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { logger } from "firebase-functions";
 
 /**
  * [SC-406] Fast-Boot Engine (Lazy Initialization)
- * Minimizes memory footprint and Cold Start latency by initializing 
- * services only when a trigger occurs. 
  */
 const getDb = () => {
   if (!admin.apps.length) {
@@ -16,11 +15,53 @@ const getDb = () => {
   return admin.firestore();
 };
 
+const getAuth = () => {
+  if (!admin.apps.length) {
+    admin.initializeApp();
+  }
+  return admin.auth();
+};
+
+/**
+ * [SC-430] Sovereign Claims Sync (Order #1)
+ * Triggers whenever a user profile is created or updated to inject the 'role' 
+ * into the Auth Custom Claims for Zero-Trust security.
+ */
+export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (event) => {
+    const newData = event.data?.after.data();
+    const oldData = event.data?.before.data();
+    
+    if (newData?.role === oldData?.role) return; // No change in role
+
+    const userId = event.params.userId;
+    const auth = getAuth();
+
+    try {
+        await auth.setCustomUserClaims(userId, { role: newData?.role });
+        logger.info(`[SC-430] Claims Updated: User ${userId} now has role ${newData?.role}`);
+    } catch (error) {
+        // [SC-433] Immune System 20: No silent errors
+        logger.error(`[SC-430] Critical: Failed to sync claims for ${userId}`, error);
+    }
+});
+
+export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (event) => {
+    const data = event.data?.data();
+    if (!data?.role) return;
+
+    const userId = event.params.userId;
+    const auth = getAuth();
+
+    try {
+        await auth.setCustomUserClaims(userId, { role: data.role });
+        logger.info(`[SC-430] Initial Claims Set: User ${userId} as ${data.role}`);
+    } catch (error) {
+        logger.error(`[SC-430] Critical: Failed initial claims set for ${userId}`, error);
+    }
+});
+
 /**
  * [SC-422] The Sovereign Daily Sweeper
- * Automated purge of dead records (Trips & Notifications) older than 72h.
- * Protocol 3/3: Resource Protection through Batching and Limits.
- * Schedule: Every day at 03:00 AM.
  */
 export const sovereignDailySweeper = onSchedule("0 3 * * *", async (event) => {
   const db = getDb();
@@ -31,7 +72,6 @@ export const sovereignDailySweeper = onSchedule("0 3 * * *", async (event) => {
   let count = 0;
 
   try {
-    // 1. Purge Expired/Cancelled Trips updated > 3 days ago
     const expiredTrips = await db.collection("trips")
       .where("status", "in", ["Completed", "Cancelled"])
       .where("updatedAt", "<", thresholdDate)
@@ -43,7 +83,6 @@ export const sovereignDailySweeper = onSchedule("0 3 * * *", async (event) => {
       count++;
     });
 
-    // 2. Purge Read Notifications created > 3 days ago (across all users)
     const readNotifications = await db.collectionGroup("notifications")
       .where("isRead", "==", true)
       .where("createdAt", "<", thresholdDate)
@@ -57,19 +96,15 @@ export const sovereignDailySweeper = onSchedule("0 3 * * *", async (event) => {
 
     if (count > 0) {
       await batch.commit();
-      console.log(`[SC-422] Sovereign Sweeper: Successfully eradicated ${count} dead records.`);
-    } else {
-      console.log("[SC-422] Sovereign Sweeper: No dead records found today.");
+      logger.info(`[SC-422] Sweeper: Successfully eradicated ${count} dead records.`);
     }
   } catch (error) {
-    console.error("[SC-422] Sovereign Sweeper Crisis:", error);
+    logger.error("[SC-422] Sweeper Crisis:", error);
   }
 });
 
 /**
  * [SC-403] Sovereign Trust Shield Math
- * Atomic transaction to calculate multi-dimensional ratings and trends.
- * [SC-408] Document Lock Release: Updates reviewStatus to 'Completed' at the end.
  */
 export const onRatingCreated = onDocumentCreated(
   'ratings/{ratingId}',
@@ -102,43 +137,22 @@ export const onRatingCreated = onDocumentCreated(
         };
 
         const newCount = oldStats.count + 1;
-
         const priceScore = ((oldStats.priceScore * oldStats.count) + newPriceVal) / newCount;
         const drivingScore = ((oldStats.drivingScore * oldStats.count) + newDrivingVal) / newCount;
         const vehicleScore = ((oldStats.vehicleScore * oldStats.count) + newVehicleVal) / newCount;
         const serviceScore = ((oldStats.serviceScore * oldStats.count) + newServiceVal) / newCount;
 
-        const getTrend = (newVal: number, oldVal: number): 'up' | 'down' | 'stable' => {
-            if (newVal > oldVal + 0.5) return 'up';
-            if (newVal < oldVal - 0.5) return 'down';
-            return 'stable';
-        };
-
-        const trends = {
-          price: getTrend(priceScore, oldStats.priceScore),
-          driving: getTrend(drivingScore, oldStats.drivingScore),
-          vehicle: getTrend(vehicleScore, oldStats.vehicleScore),
-          service: getTrend(serviceScore, oldStats.serviceScore),
-        };
-
         const totalScore100 = (priceScore * 0.35) + (drivingScore * 0.25) + (vehicleScore * 0.20) + (serviceScore * 0.20);
         const finalRatingValue = parseFloat(((totalScore100 / 100) * 5).toFixed(2));
-
-        let newTier = 'BRONZE';
-        if (finalRatingValue >= 4.8 && newCount > 50) newTier = 'PLATINUM';
-        else if (finalRatingValue >= 4.5 && newCount > 20) newTier = 'GOLD';
-        else if (finalRatingValue >= 4.0 && newCount > 10) newTier = 'SILVER';
 
         t.update(carrierRef, {
           ratingStats: {
             average: finalRatingValue,
             count: newCount,
-            tier: newTier,
             priceScore: parseFloat(priceScore.toFixed(1)),
             drivingScore: parseFloat(drivingScore.toFixed(1)),
             vehicleScore: parseFloat(vehicleScore.toFixed(1)),
-            serviceScore: parseFloat(serviceScore.toFixed(1)),
-            trends: trends
+            serviceScore: parseFloat(serviceScore.toFixed(1))
           },
         });
 
@@ -147,7 +161,6 @@ export const onRatingCreated = onDocumentCreated(
           processedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
-        // [SC-408] Sovereign Unlock: Finalize both statuses
         if (bookingId) {
           const bookingRef = db.collection('bookings').doc(bookingId);
           t.update(bookingRef, { 
@@ -158,50 +171,32 @@ export const onRatingCreated = onDocumentCreated(
         }
       });
     } catch (error) {
-      console.error('[SC-403] Sovereign Judgment Failed:', error);
+      logger.error('[SC-403] Judgment Failed:', error);
     }
   }
 );
 
 /**
- * [TAB-FIREBASE] New Offer Dispatcher
- */
-export const onNewOffer = onDocumentCreated('trips/{tripId}/offers/{offerId}', async (event) => {
-    const snap = event.data;
-    if (!snap) return;
-    const db = getDb();
-    const offer = snap.data();
-    const { tripId } = event.params;
-    try {
-      const tripSnap = await db.collection('trips').doc(tripId).get();
-      const trip = tripSnap.data();
-      if (!trip?.userId) return;
-      await db.collection('users').doc(trip.userId).collection('notifications').add({
-          type: 'new_offer',
-          title: 'عرض سعر جديد! 🏷️',
-          message: `تلقيت عرضاً بقيمة ${offer.price} ${offer.currency} لرحلتك.`,
-          isRead: false,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          link: '/history',
-          userId: trip.userId,
-      });
-    } catch (e) { console.error(e); }
-});
-
-/**
  * [TAB-FIREBASE] Atomic Booking Confirmation
  */
 export const acceptBookingSafe = onCall(async (request) => {
-    if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
+    // [SC-431] Dictionary Check: Using Claims instead of DB reads
+    if (request.auth?.token.role !== 'carrier') {
+        throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
+    }
+    
     const { bookingId } = request.data;
     const db = getDb();
     try {
         await db.runTransaction(async (t) => {
             const bookingRef = db.collection('bookings').doc(bookingId);
             const bookingDoc = await t.get(bookingRef);
-            if (!bookingDoc.exists) throw new HttpsError('not-found', 'No booking.');
+            if (!bookingDoc.exists) throw new HttpsError('not-found', 'SOV_ERR_BOOKING_NOT_FOUND');
             t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
         });
         return { success: true };
-    } catch (error: any) { throw new HttpsError('internal', error.message); }
+    } catch (error: any) { 
+        logger.error(`[SC-433] acceptBookingSafe Failed for ${bookingId}`, error);
+        throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); 
+    }
 });

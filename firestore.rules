@@ -2,11 +2,61 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // This rule allows any authenticated user to read and write to any document in the database.
-    // It is written to correctly handle both document `get` and collection `list` operations.
-    
+    // [SC-431] Protocol 30: Zero-Trust Sovereign Rules
+    // Default Deny Strategy
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
+    }
+
+    // Helper functions for dictated security
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function hasRole(role) {
+      // Sovereign Rule: Read from Encrypted Token Claim (0 DB Reads)
+      return request.auth.token.role == role;
+    }
+
+    // --- User Profiles ---
+    match /users/{userId} {
+      allow get: if isAuthenticated();
+      allow write: if isOwner(userId);
+      allow list: if hasRole('admin') || hasRole('owner');
+    }
+
+    // --- Trips ---
+    match /trips/{tripId} {
+      allow read: if isAuthenticated();
+      allow create: if hasRole('carrier') || hasRole('traveler');
+      allow update, delete: if isAuthenticated() && (request.auth.uid == resource.data.userId || hasRole('admin'));
+    }
+
+    // --- Bookings ---
+    match /bookings/{bookingId} {
+      allow get: if isAuthenticated() && (isOwner(resource.data.userId) || isOwner(resource.data.carrierId) || hasRole('admin'));
+      allow create: if hasRole('traveler');
+      allow update: if isAuthenticated() && (isOwner(resource.data.userId) || isOwner(resource.data.carrierId));
+      allow list: if isAuthenticated();
+    }
+
+    // --- Chats & Messages ---
+    match /chats/{chatId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      allow write: if isAuthenticated() && (request.auth.uid in resource.data.participants || hasRole('admin'));
+      
+      match /messages/{msgId} {
+        allow read, write: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      }
+    }
+
+    // --- Admin Logs ---
+    match /admin_logs/{logId} {
+      allow read, write: if hasRole('admin') || hasRole('owner');
     }
   }
 }
