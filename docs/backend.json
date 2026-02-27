@@ -45,8 +45,7 @@
         "destination": { "type": "string" },
         "departureDate": { "type": "string", "format": "date-time" },
         "availableSeats": { "type": "number" },
-        "bookingIds": { "type": "array", "items": { "type": "string" } },
-        "cancellationReason": { "type": "string" }
+        "bookingIds": { "type": "array", "items": { "type": "string" } }
       }
     },
     "Booking": {
@@ -60,8 +59,7 @@
         "status": { "type": "string", "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed", "Rated"] },
         "checkpointStatus": { "type": "string", "enum": ["ARMED", "AWAITING_RESPONSE", "VERIFIED_BY_USER", "FRAUD_REPORTED", "ESCALATED_TO_ADMIN"] },
         "checkpointDeadline": { "type": "string", "format": "date-time" },
-        "totalPrice": { "type": "number" },
-        "cancelledBy": { "type": "string", "enum": ["traveler", "carrier", "admin", "system"] }
+        "totalPrice": { "type": "number" }
       }
     },
     "Offer": {
@@ -74,40 +72,6 @@
         "price": { "type": "number" },
         "status": { "type": "string", "enum": ["Pending", "Accepted", "Rejected"] }
       }
-    },
-    "AdminLog": {
-      "title": "AdminLog",
-      "description": "Forensic evidence of administrative actions.",
-      "type": "object",
-      "properties": {
-        "action": { "type": "string" },
-        "targetUserId": { "type": "string" },
-        "reason": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" }
-      }
-    },
-    "TransferRequest": {
-      "title": "TransferRequest",
-      "description": "Emergency trip handover request.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "originalTripId": { "type": "string" },
-        "fromCarrierId": { "type": "string" },
-        "toCarrierId": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] }
-      }
-    },
-    "TopupRequest": {
-      "title": "TopupRequest",
-      "description": "Financial top-up request from carrier.",
-      "type": "object",
-      "properties": {
-        "carrierId": { "type": "string" },
-        "amount": { "type": "number" },
-        "method": { "type": "string" },
-        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] }
-      }
     }
   },
   "auth": { "providers": ["password", "anonymous", "google.com"] },
@@ -116,10 +80,6 @@
     "/trips/{tripId}": { "schema": "#/backend/entities/Trip", "description": "Trip missions." },
     "/trips/{tripId}/offers/{offerId}": { "schema": "#/backend/entities/Offer", "description": "Commercial bids." },
     "/bookings/{bookingId}": { "schema": "#/backend/entities/Booking", "description": "Passenger contracts." },
-    "/admin_logs/{logId}": { "schema": "#/backend/entities/AdminLog", "description": "Forensic logs." },
-    "/pricing_rules/{countryCode}": { "schema": "object", "description": "Geo-financial rules." },
-    "/topup_requests/{requestId}": { "schema": "#/backend/entities/TopupRequest", "description": "Financial treasury queue." },
-    "/transferRequests/{requestId}": { "schema": "#/backend/entities/TransferRequest", "description": "Trip handover requests." },
     "/chats/{chatId}": { "schema": "object", "description": "Communication channels." }
   }
 }

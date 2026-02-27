@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // [SC-431] Protocol 30: Zero-Trust Sovereign Rules
+    // [SC-451] Protocol 30: Zero-Trust Sovereign Rules
     match /{document=**} {
       allow read, write: if false;
     }
@@ -31,7 +31,8 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       allow create: if hasRole('carrier') || hasRole('traveler');
       allow update: if isAuthenticated() && (
-        request.auth.uid == resource.data.userId || 
+        request.auth.uid == resource.data.carrierId || 
+        request.auth.uid == resource.data.userId ||
         hasRole('admin')
       );
       
@@ -48,25 +49,6 @@ service cloud.firestore {
       allow create: if hasRole('traveler');
       allow update: if isAuthenticated() && (isOwner(resource.data.userId) || isOwner(resource.data.carrierId) || hasRole('admin'));
       allow list: if isAuthenticated();
-    }
-
-    // --- Financial & Admin ---
-    match /pricing_rules/{countryCode} {
-      allow read: if isAuthenticated();
-      allow write: if hasRole('owner');
-    }
-
-    match /topup_requests/{requestId} {
-      allow create: if hasRole('carrier');
-      allow read, write: if hasRole('admin') || hasRole('owner');
-    }
-
-    match /admin_logs/{logId} {
-      allow read, write: if hasRole('admin') || hasRole('owner');
-    }
-
-    match /transferRequests/{requestId} {
-      allow read, write: if isAuthenticated();
     }
 
     // --- Chats ---

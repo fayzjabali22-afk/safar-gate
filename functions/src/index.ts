@@ -6,7 +6,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 
 /**
- * [SC-406] Fast-Boot Engine (Lazy Initialization)
+ * [SC-451] Fast-Boot Sovereign Engine (Lazy Initialization)
  */
 const getDb = () => {
   if (!admin.apps.length) admin.initializeApp();
@@ -19,7 +19,7 @@ const getAuth = () => {
 };
 
 /**
- * --- SOVEREIGN POLICY ENFORCERS (Internal helpers for Decoupling) ---
+ * --- SOVEREIGN POLICY ENFORCERS (Internal Policy Logic - SSOT) ---
  */
 
 const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => {
@@ -41,20 +41,17 @@ const releaseUserLock = (transaction: admin.firestore.Transaction, userRef: admi
 };
 
 /**
- * [SC-434-STERILE] applySovereignClaim
+ * [SC-434] applySovereignClaim - Cryptographic Sealing
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
     await getAuth().setCustomUserClaims(userId, { role });
-    logger.info(`[${context}] Seal Applied: User ${userId} is now officially [${role}]`);
+    logger.info(`[${context}] Seal Applied: User ${userId} is now [${role}]`);
   } catch (error) {
-    logger.error(`[${context}] Critical: Failed to seal user ${userId}`, error);
+    logger.error(`[${context}] Critical Seal Failure: ${userId}`, error);
   }
 };
 
-/**
- * [SC-430] Sovereign Claims Sync
- */
 export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (event) => {
     const newData = event.data?.after.data();
     const oldData = event.data?.before.data();
@@ -69,7 +66,7 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 });
 
 /**
- * [SC-440] Law 081: acceptOfferSafe (Context Aware)
+ * [SC-440] Law 081: acceptOfferSafe (Atomic Handshake & Mutual Locking)
  */
 export const acceptOfferSafe = onCall(async (request) => {
   const { tripId, offerId } = request.data;
@@ -95,7 +92,7 @@ export const acceptOfferSafe = onCall(async (request) => {
       const carrierRef = db.collection('users').doc(carrierId);
       const carrierDoc = await t.get(carrierRef);
 
-      // Context Check: One Trip Rule
+      // Law 081: One Trip Rule Enforcement
       if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE');
       if (isUserBusy(carrierDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE_CARRIER');
 
@@ -113,20 +110,20 @@ export const acceptOfferSafe = onCall(async (request) => {
 
       t.update(offerRef, { status: 'Accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
       
-      // Atomic Context Locking
+      // Atomic Mutual Sealing
       applyUserLock(t, carrierRef, tripId);
       applyUserLock(t, travelerRef, tripId);
 
       return { success: true };
     });
   } catch (error: any) {
-    logger.error(`[LAW_081_CRISIS] Handshake Failed: ${tripId}`, error);
+    logger.error(`[HANDSHAKE_CRISIS] ${tripId}`, error);
     throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS');
   }
 });
 
 /**
- * [SC-442] Atomic Booking Confirmation (Context Aware & Seat Guard)
+ * [SC-442] acceptBookingSafe (Atomic Seat Guard & Traveler Lock)
  */
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
@@ -144,7 +141,7 @@ export const acceptBookingSafe = onCall(async (request) => {
             const travelerRef = db.collection('users').doc(travelerId);
             const travelerDoc = await t.get(travelerRef);
 
-            // Context Enforcer: Traveler Busy Check
+            // Busy Guard: Traveler cannot book if already on a trip
             if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_TRAVELER_BUSY');
 
             const tripRef = db.collection('trips').doc(bData?.tripId);
@@ -160,18 +157,18 @@ export const acceptBookingSafe = onCall(async (request) => {
               updatedAt: admin.firestore.FieldValue.serverTimestamp() 
             });
             
-            // Atomic Context Locking
+            // Atomic Sealing for Traveler
             applyUserLock(t, travelerRef, bData?.tripId);
         });
         return { success: true };
     } catch (error: any) { 
-        logger.error(`[SC-442] acceptBookingSafe Failure: ${bookingId}`, error);
+        logger.error(`[BOOKING_CRISIS] ${bookingId}`, error);
         throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); 
     }
 });
 
 /**
- * [SC-438] Checkpoint Engine (Trigger)
+ * [SC-438] Checkpoint Engine - Triggering & Explosion
  */
 export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', async (event) => {
   const newData = event.data?.after.data();
@@ -191,13 +188,10 @@ export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', 
         checkpointStatus: 'ARMED',
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
-    } catch (e) { logger.error(`[CHECKPOINT_FAILURE] ${event.params.bookingId}`, e); }
+    } catch (e) { logger.error(`[CHECKPOINT_TRIGGER_FAILURE] ${event.params.bookingId}`, e); }
   }
 });
 
-/**
- * [SC-438] Checkpoint Explosion Watchdog (Sterilized Batch)
- */
 export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async () => {
   const db = getDb();
   const now = admin.firestore.Timestamp.now();
@@ -218,11 +212,11 @@ export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async () 
       });
     }
     await batch.commit();
-  } catch (e) { logger.error("[CHECKPOINT_CRISIS]", e); }
+  } catch (e) { logger.error("[CHECKPOINT_EXPLOSION_CRISIS]", e); }
 });
 
 /**
- * [SC-438] Investigation Escalator (Contextual Punishment)
+ * [SC-438] Investigation Escalator - Automated Penalty
  */
 export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async () => {
   const db = getDb();
@@ -251,11 +245,11 @@ export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async (
       }
     }
     await batch.commit();
-  } catch (e) { logger.error("[INVESTIGATION_CRISIS]", e); }
+  } catch (e) { logger.error("[INVESTIGATION_ESCALATOR_CRISIS]", e); }
 });
 
 /**
- * [SC-436] Ghost Watchdog (Sterilized Batch)
+ * [SC-436] Ghost Watchdog - Heartbeat Compliance
  */
 export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
   const db = getDb();
@@ -284,11 +278,11 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
       }
     }
     await batch.commit();
-  } catch (e) { logger.error("[GHOST_CRISIS]", e); }
+  } catch (e) { logger.error("[GHOST_WATCHDOG_CRISIS]", e); }
 });
 
 /**
- * [SC-435] Digital Burial (Sterilized Cleaning)
+ * [SC-435] Digital Burial - Daily Cleaning
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
   const db = getDb();
@@ -302,11 +296,10 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
     if (dead.empty) return;
     const batch = db.batch();
     for (const tDoc of dead.docs) {
-      // Logic for sub-collection cleanup should be carefully handled in chunks if massive
       batch.delete(tDoc.ref);
     }
     await batch.commit();
-  } catch (e) { logger.error("[SOVEREIGN_BURIAL_CRISIS]", e); }
+  } catch (e) { logger.error("[DIGITAL_BURIAL_CRISIS]", e); }
 });
 
 /**
@@ -355,5 +348,5 @@ export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (ev
           }
         }
       });
-    } catch (e) { logger.error('[SC-403] Judgment Failed', e); }
+    } catch (e) { logger.error('[RATING_TRANS_FAILURE]', e); }
 });
