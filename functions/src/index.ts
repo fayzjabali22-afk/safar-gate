@@ -21,12 +21,14 @@ const getAuth = () => {
 /**
  * [SC-434-STERILE] applySovereignClaim
  * دالة مركزية مطهرة لسك الأختام المشفرة (SSOT).
+ * تمنع التكرار وتضمن وحدة منطق الصلاحيات.
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
     await getAuth().setCustomUserClaims(userId, { role });
     logger.info(`[${context}] Seal Applied: User ${userId} is now officially [${role}]`);
   } catch (error) {
+    // [SC-433] جهاز المناعة 20: منع الصمت الإجرامي
     logger.error(`[${context}] Critical: Failed to seal user ${userId}`, error);
   }
 };
@@ -48,9 +50,9 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 });
 
 /**
- * [SC-435] Sovereign Digital Burial (حفار القبور السحابي)
- * قانون الدفن الرقمي: أرشفة وتطهير الرحلات الميتة (أقدم من 30 يوماً).
- * الميدان: السحابة حصراً | الجدولة: يومياً منتصف الليل.
+ * [SC-435-STERILE] Sovereign Digital Burial (حفار القبور السحابي الموحد)
+ * تم دمج المهام المجدولة وإبادة التكرار (استئصال DailySweeper).
+ * الميدان: السحابة حصراً | الجدولة: منتصف الليل يومياً.
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
   const db = getDb();
@@ -67,60 +69,31 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
       .limit(500)
       .get();
 
-    if (deadTrips.empty) {
-      logger.info("[SOVEREIGN_BURIAL] Zero-Waste: No dead trips found for burial.");
-      return;
-    }
-
-    // 2. الاستخراج الرقمي (Proof of Extraction) والإعدام الذري
     deadTrips.forEach((doc) => {
-      // توثيق البيانات قبل الحذف (أرشفة أولية عبر اللوجر)
+      // توثيق الاستخراج الرقمي قبل الإعدام (Archive Log)
       logger.info(`[ARCHIVE_EXTRACTION] ID: ${doc.id}, Data: ${JSON.stringify(doc.data())}`);
       batch.delete(doc.ref);
       count++;
     });
 
-    // 3. التنفيذ النهائي
-    await batch.commit();
-    logger.info(`[SOVEREIGN_BURIAL] Success: Archived and purged ${count} dead trips from active records.`);
-  } catch (error) {
-    // [SC-433] جهاز المناعة 20: منع الصمت
-    logger.error("[SOVEREIGN_BURIAL_CRISIS] Fatal failure in burial engine:", error);
-  }
-});
-
-/**
- * [SC-422] The Sovereign Daily Sweeper
- * تنظيف الإشعارات المقروءة والرحلات القديمة جداً (3 أيام) لضمان رشاقة الواجهة.
- */
-export const sovereignDailySweeper = onSchedule("0 3 * * *", async (event) => {
-  const db = getDb();
-  const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
-  const thresholdDate = admin.firestore.Timestamp.fromMillis(Date.now() - THREE_DAYS_MS);
-  const batch = db.batch();
-  let count = 0;
-
-  try {
-    const expiredTrips = await db.collection("trips")
-      .where("status", "in", ["Completed", "Cancelled"])
-      .where("updatedAt", "<", thresholdDate)
-      .limit(200).get();
-
-    expiredTrips.forEach((doc) => { batch.delete(doc.ref); count++; });
-
-    const readNotifications = await db.collectionGroup("notifications")
+    // 2. تنظيف الإشعارات المقروءة والقديمة (دمج المهام لتقليل الهدر)
+    const oldNotifications = await db.collectionGroup("notifications")
       .where("isRead", "==", true)
       .where("createdAt", "<", thresholdDate)
-      .limit(200).get();
+      .limit(200)
+      .get();
 
-    readNotifications.forEach((doc) => { batch.delete(doc.ref); count++; });
+    oldNotifications.forEach((doc) => {
+      batch.delete(doc.ref);
+      count++;
+    });
 
     if (count > 0) {
       await batch.commit();
-      logger.info(`[SC-422] Sweeper: Eradicated ${count} dead records.`);
+      logger.info(`[SOVEREIGN_BURIAL] Success: Archived and purged ${count} records.`);
     }
   } catch (error) {
-    logger.error("[SC-422] Sweeper Crisis:", error);
+    logger.error("[SOVEREIGN_BURIAL_CRISIS] Fatal failure in burial engine:", error);
   }
 });
 
