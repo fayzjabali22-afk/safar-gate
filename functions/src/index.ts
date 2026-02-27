@@ -6,8 +6,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 
 /**
- * [SC-456-STERILE] THE SOVEREIGN ENGINE CORE
- * Protocol 16 & 30 Implementation: Single Core Logic.
+ * [SC-459-HARDENED] THE SOVEREIGN ENGINE CORE
+ * Protocol 88: Advanced Resource Protection & Anti-Stacking.
  * Zero-Trust UI and $0 Reads Policy Verification.
  */
 const getDb = () => {
@@ -53,12 +53,13 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
     await applySovereignSeal(event.params.userId, data.role, 'SC-CREATE');
 });
 
-// --- AUTOMATED CLEANUP (The Sovereign Vacuum) ---
-export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
+// --- AUTOMATED CLEANUP (The Sovereign Vacuum - Protocol 88 Optimized) ---
+export const sovereignGhostWatchdog = onSchedule("*/10 * * * *", async () => {
   const db = getDb();
-  const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (15 * 60 * 1000));
+  // Protocol 88: Slightly increased interval to reduce trigger frequency.
+  const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (30 * 60 * 1000));
   try {
-    const ghosts = await db.collection("trips").where("status", "==", "In-Transit").where("updatedAt", "<", threshold).limit(100).get();
+    const ghosts = await db.collection("trips").where("status", "==", "In-Transit").where("updatedAt", "<", threshold).limit(50).get();
     if (ghosts.empty) return;
     const batch = db.batch();
     for (const tDoc of ghosts.docs) {
@@ -67,14 +68,16 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
       if (cId) batch.update(db.collection("users").doc(cId), { currentActiveTripId: null });
     }
     await batch.commit();
+    logger.info(`[GHOST_CLEANUP] Exterminated ${ghosts.size} ghosts.`);
   } catch (e) { logger.error("[GHOST_CRISIS]", e); }
 });
 
-export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
+export const sovereignDigitalBurial = onSchedule("0 3 * * *", async () => {
   const db = getDb();
+  // Protocol 88: Scheduled during low-traffic hours (3 AM).
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (30 * 24 * 60 * 60 * 1000));
   try {
-    const dead = await db.collection("trips").where("status", "in", ["Completed", "Cancelled"]).where("updatedAt", "<", threshold).limit(500).get();
+    const dead = await db.collection("trips").where("status", "in", ["Completed", "Cancelled"]).where("updatedAt", "<", threshold).limit(200).get();
     if (dead.empty) return;
     const batch = db.batch();
     for (const tDoc of dead.docs) {
@@ -83,6 +86,7 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
       offers.forEach(o => batch.delete(o.ref));
     }
     await batch.commit();
+    logger.info(`[BURIAL_CLEANUP] Buried ${dead.size} ancient trips.`);
   } catch (e) { logger.error("[BURIAL_CRISIS]", e); }
 });
 

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useFunctions, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, doc, serverTimestamp, arrayUnion, writeBatch, getDocs } from 'firebase/firestore';
+import { collection, query, where, orderBy, doc, serverTimestamp, arrayUnion, writeBatch, getDocs, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
 import type { Booking, Trip, TransferRequest } from '@/lib/data';
@@ -11,8 +11,8 @@ import { getCityName } from '@/lib/constants';
 
 /**
  * @file src/hooks/use-carrier-inbox.ts
- * @description CARRIER INBOX ENGINE [STABILIZED SC-454]
- * Protocol 88: Stable query generation to prevent network chatter.
+ * @description CARRIER INBOX ENGINE [STABILIZED SC-459]
+ * Protocol 88: Enforced limit(10) on all live listeners to prevent resource stacking.
  * Protocol 16: Zero context loss.
  */
 
@@ -32,20 +32,39 @@ export function useCarrierInbox() {
   const functions = useFunctions();
   const { toast } = useToast();
 
-  // [SC-454] Stabilization: Wrap all 3 dynamic queries to prevent render loops.
+  // [SC-459] Protocol 88 Hardening: Adding strict limits to prevent background resource leaks.
   const bQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
-    return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), orderBy('createdAt', 'desc'));
+    return query(
+      collection(firestore, 'bookings'), 
+      where('carrierId', '==', user.uid), 
+      where('status', '==', 'Pending-Carrier-Confirmation'), 
+      orderBy('createdAt', 'desc'),
+      limit(10) // Protocol 88: Resource Cap
+    );
   }, [user?.uid, firestore]);
 
   const dQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
-    return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'), orderBy('createdAt', 'desc'));
+    return query(
+      collection(firestore, 'trips'), 
+      where('targetCarrierId', '==', user.uid), 
+      where('requestType', '==', 'Direct'), 
+      where('status', '==', 'Awaiting-Offers'), 
+      orderBy('createdAt', 'desc'),
+      limit(10) // Protocol 88: Resource Cap
+    );
   }, [user?.uid, firestore]);
 
   const tQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
-    return query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'), orderBy('createdAt', 'desc'));
+    return query(
+      collection(firestore, 'transferRequests'), 
+      where('toCarrierId', '==', user.uid), 
+      where('status', '==', 'pending'), 
+      orderBy('createdAt', 'desc'),
+      limit(10) // Protocol 88: Resource Cap
+    );
   }, [user?.uid, firestore]);
 
   const { data: rawBookings, isLoading: loadBookings } = useCollection<Booking>(bQuery);
