@@ -7,7 +7,6 @@ import { logger } from "firebase-functions";
 
 /**
  * [SC-406] Fast-Boot Engine (Lazy Initialization)
- * Ensures the app is initialized only once and services are returned as singletons.
  */
 const getDb = () => {
   if (!admin.apps.length) admin.initializeApp();
@@ -21,7 +20,6 @@ const getAuth = () => {
 
 /**
  * [SC-434-STERILE] applySovereignClaim
- * Atomic SSOT for Custom Claims delivery.
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
@@ -33,7 +31,7 @@ const applySovereignClaim = async (userId: string, role: string, context: string
 };
 
 /**
- * [SC-430] Sovereign Claims Sync Triggers
+ * [SC-430] Sovereign Claims Sync
  */
 export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (event) => {
     const newData = event.data?.after.data();
@@ -49,8 +47,73 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 });
 
 /**
+ * [SC-440] Law 081: acceptOfferSafe (The Atomic Handshake)
+ * Ensures a single winner for trip requests and prevents double booking.
+ */
+export const acceptOfferSafe = onCall(async (request) => {
+  const { tripId, offerId } = request.data;
+  const uid = request.auth?.uid;
+
+  if (!uid) throw new HttpsError('unauthenticated', 'SOV_ERR_AUTH_EXPIRED');
+
+  const db = getDb();
+  const tripRef = db.collection('trips').doc(tripId);
+  const offerRef = tripRef.collection('offers').doc(offerId);
+
+  try {
+    const result = await db.runTransaction(async (t) => {
+      const tripDoc = await t.get(tripRef);
+      const offerDoc = await t.get(offerRef);
+
+      if (!tripDoc.exists) throw new Error('TRIP_NOT_FOUND');
+      if (!offerDoc.exists) throw new Error('OFFER_NOT_FOUND');
+
+      const tripData = tripDoc.data();
+      const offerData = offerDoc.data();
+
+      // 1. Validation (Zero-Trust)
+      if (tripData?.userId !== uid) throw new Error('UNAUTHORIZED_ACTION');
+      if (tripData?.status !== 'Awaiting-Offers') throw new Error('TRIP_ALREADY_CLOSED');
+      if (offerData?.status !== 'Pending') throw new Error('OFFER_NOT_PENDING');
+
+      // 2. Atomic Transition
+      t.update(tripRef, {
+        status: 'Pending-Carrier-Confirmation',
+        carrierId: offerData?.carrierId,
+        carrierName: offerData?.carrierName || 'ناقل سفريات',
+        acceptedOfferId: offerId,
+        price: offerData?.price,
+        currency: offerData?.currency || 'JOD',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      t.update(offerRef, { 
+        status: 'Accepted',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+      });
+
+      // 3. System Notification Log
+      const logRef = db.collection("admin_logs").doc();
+      t.set(logRef, {
+        action: "ATOMIC_HANDSHAKE_EXECUTED",
+        tripId,
+        offerId,
+        travelerId: uid,
+        carrierId: offerData?.carrierId,
+        timestamp: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      return { success: true };
+    });
+    return result;
+  } catch (error: any) {
+    logger.error(`[LAW_081_CRISIS] Atomic Handshake Failed for trip ${tripId}`, error);
+    throw new HttpsError('internal', 'SOV_ERR_INTERNAL_CRISIS');
+  }
+});
+
+/**
  * [SC-438-TRIGGER] Checkpoint Timer Arming
- * Detects confirmed bookings and calculates the 'Hour Zero' for interrogation.
  */
 export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', async (event) => {
   const newData = event.data?.after.data();
@@ -83,7 +146,6 @@ export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', 
 
 /**
  * [SC-438-EXPLOSION] Checkpoint Explosion Watchdog
- * Optimized with Atomic Batch processing to minimize network chatter.
  */
 export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async (event) => {
   const db = getDb();
@@ -112,16 +174,12 @@ export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async (ev
         stagnationStartTime: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      // FCM Delivery (Resource Protection: Only fetch tokens if device exists)
       const userDoc = await db.collection('users').doc(travelerId).get();
       const tokens = userDoc.data()?.fcmTokens || [];
 
       if (tokens.length > 0) {
         messagingPromises.push(admin.messaging().sendEachForMulticast({
-          notification: { 
-            title: "إشعار سيادي: نقطة تفتيش ⏱️", 
-            body: "انقضى وقت الرحلة المقدر. هل بدأت الرحلة فعلاً؟ يرجى الرد فوراً." 
-          },
+          notification: { title: "إشعار سيادي: نقطة تفتيش ⏱️", body: "انقضى وقت الرحلة المقدر. هل بدأت الرحلة فعلاً؟ يرجى الرد فوراً." },
           tokens: tokens,
         }));
       }
@@ -129,7 +187,7 @@ export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async (ev
 
     await batch.commit();
     await Promise.all(messagingPromises);
-    logger.info(`[CHECKPOINT_EXPLODED] Interrogated ${armedCheckpoints.size} records.`);
+    logger.info(`[CHECKPOINT_EXPLODED] Interrogated ${armedCheckpoints.size} travelers.`);
   } catch (error) {
     logger.error("[CHECKPOINT_CRISIS] Watchdog failed:", error);
   }
@@ -137,7 +195,6 @@ export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async (ev
 
 /**
  * [SC-438-ESCALATE] Investigation Escalator
- * Pure Batch Processing for high-volume fraud detection.
  */
 export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async (event) => {
   const db = getDb();
@@ -190,7 +247,6 @@ export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async (
 
 /**
  * [SC-438-API] submitCheckpointResponse
- * Atomic Gateway for traveler interrogation replies.
  */
 export const submitCheckpointResponse = onCall(async (request) => {
   const { bookingId, didBoard } = request.data;
@@ -238,7 +294,6 @@ export const submitCheckpointResponse = onCall(async (request) => {
 
 /**
  * [SC-436-GHOST] Sovereign Ghost Watchdog
- * Monitors heartbeats of In-Transit carriers using optimized Batches.
  */
 export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) => {
   const db = getDb();
@@ -290,7 +345,6 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) =>
 
 /**
  * [SC-435-STERILE] Sovereign Digital Burial
- * Daily cleanup of archive records.
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
   const db = getDb();
