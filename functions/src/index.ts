@@ -7,7 +7,6 @@ import { logger } from "firebase-functions";
 
 /**
  * [SC-406] Fast-Boot Engine (Lazy Initialization)
- * Ensuring maximum performance and SSOT.
  */
 const getDb = () => {
   if (!admin.apps.length) admin.initializeApp();
@@ -21,7 +20,6 @@ const getAuth = () => {
 
 /**
  * [SC-434-STERILE] applySovereignClaim
- * Centralized logic for sealing user roles.
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
@@ -34,7 +32,6 @@ const applySovereignClaim = async (userId: string, role: string, context: string
 
 /**
  * [SC-430] Sovereign Claims Sync
- * Reactive triggers to enforce Backend Dictatorship.
  */
 export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (event) => {
     const newData = event.data?.after.data();
@@ -51,8 +48,7 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 
 /**
  * [SC-440] Law 081: acceptOfferSafe (The Atomic Handshake)
- * [SC-443-HARDENED] Enforcing 'One Active Trip Rule' at the transaction level.
- * Prevents a carrier from being assigned to multiple active trips.
+ * [SC-443-HARDENED] Enforcing 'One Active Trip Rule' for both Carrier and Traveler.
  */
 export const acceptOfferSafe = onCall(async (request) => {
   const { tripId, offerId } = request.data;
@@ -68,6 +64,8 @@ export const acceptOfferSafe = onCall(async (request) => {
     return await db.runTransaction(async (t) => {
       const tripDoc = await t.get(tripRef);
       const offerDoc = await t.get(offerRef);
+      const travelerRef = db.collection('users').doc(uid);
+      const travelerDoc = await t.get(travelerRef);
 
       if (!tripDoc.exists) throw new Error('TRIP_NOT_FOUND');
       if (!offerDoc.exists) throw new Error('OFFER_NOT_FOUND');
@@ -80,14 +78,19 @@ export const acceptOfferSafe = onCall(async (request) => {
       if (tripData?.status !== 'Awaiting-Offers') throw new Error('TRIP_ALREADY_CLOSED');
       if (offerData?.status !== 'Pending') throw new Error('OFFER_NOT_PENDING');
 
-      // [SC-443] Sovereign Busy Check: Verifying the carrier is not already active
-      const carrierRef = db.collection('users').doc(carrierId);
-      const carrierDoc = await t.get(carrierRef);
-      if (carrierDoc.data()?.currentActiveTripId) {
+      // [SC-444] Traveler Busy Check: Ensure the person accepting the offer isn't already active
+      if (travelerDoc.data()?.currentActiveTripId) {
         throw new Error('SOV_ERR_ONE_TRIP_RULE');
       }
 
-      // [SC-443] Atomic Handshake: assign carrier and lock their profile simultaneously
+      // [SC-443] Carrier Busy Check
+      const carrierRef = db.collection('users').doc(carrierId);
+      const carrierDoc = await t.get(carrierRef);
+      if (carrierDoc.data()?.currentActiveTripId) {
+        throw new Error('SOV_ERR_ONE_TRIP_RULE_CARRIER');
+      }
+
+      // Atomic Handshake: assign carrier and lock BOTH profiles
       t.update(tripRef, {
         status: 'Pending-Carrier-Confirmation',
         carrierId: carrierId,
@@ -103,7 +106,14 @@ export const acceptOfferSafe = onCall(async (request) => {
         updatedAt: admin.firestore.FieldValue.serverTimestamp() 
       });
 
+      // Lock Carrier
       t.update(carrierRef, {
+        currentActiveTripId: tripId,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      // [SC-444] Lock Traveler
+      t.update(travelerRef, {
         currentActiveTripId: tripId,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
@@ -121,14 +131,68 @@ export const acceptOfferSafe = onCall(async (request) => {
       return { success: true };
     });
   } catch (error: any) {
-    logger.error(`[LAW_081_CRISIS] Atomic Handshake Failed for trip ${tripId}`, error);
+    logger.error(`[LAW_081_CRISIS] Handshake Failed for trip ${tripId}`, error);
     throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS');
   }
 });
 
 /**
+ * [TAB-FIREBASE] Atomic Booking Confirmation
+ * [SC-444] Hardened to prevent traveler from having multiple confirmed bookings.
+ */
+export const acceptBookingSafe = onCall(async (request) => {
+    if (request.auth?.token.role !== 'carrier') {
+        throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
+    }
+    const { bookingId } = request.data;
+    const db = getDb();
+    try {
+        await db.runTransaction(async (t) => {
+            const bookingRef = db.collection('bookings').doc(bookingId);
+            const bookingDoc = await t.get(bookingRef);
+            if (!bookingDoc.exists) throw new Error('BOOKING_NOT_FOUND');
+            
+            const bData = bookingDoc.data();
+            const travelerId = bData?.userId;
+            const travelerRef = db.collection('users').doc(travelerId);
+            const travelerDoc = await t.get(travelerRef);
+
+            // [SC-444] Traveler Sovereign Check: Prevent confirmation if traveler is already committed
+            if (travelerDoc.data()?.currentActiveTripId) {
+                throw new Error('SOV_ERR_TRAVELER_BUSY');
+            }
+
+            const tripId = bData?.tripId;
+            const requestedSeats = bData?.seats || 0;
+            const tripRef = db.collection('trips').doc(tripId);
+            const tripDoc = await t.get(tripRef);
+            
+            if (!tripDoc.exists) throw new Error('TRIP_NOT_FOUND');
+            if ((tripDoc.data()?.availableSeats || 0) < requestedSeats) {
+                throw new Error('INSUFFICIENT_SEATS');
+            }
+
+            t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+            t.update(tripRef, { 
+                availableSeats: admin.firestore.FieldValue.increment(-requestedSeats),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            // [SC-444] Seal traveler to this trip
+            t.update(travelerRef, {
+                currentActiveTripId: tripId,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+        });
+        return { success: true };
+    } catch (error: any) { 
+        logger.error(`[SC-442] acceptBookingSafe Failure: ${bookingId}`, error);
+        throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); 
+    }
+});
+
+/**
  * [SC-438-TRIGGER] Checkpoint Timer Arming
- * Linked to Booking status change to Confirmed.
  */
 export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', async (event) => {
   const newData = event.data?.after.data();
@@ -160,8 +224,7 @@ export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', 
 });
 
 /**
- * [SC-438-EXPLOSION] Checkpoint Explosion Watchdog
- * Meticulously Batch-Sterilized SC-439.
+ * [SC-438-EXPLOSION] Checkpoint Watchdog
  */
 export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async (event) => {
   const db = getDb();
@@ -310,7 +373,6 @@ export const submitCheckpointResponse = onCall(async (request) => {
 
 /**
  * [SC-436-GHOST] Sovereign Ghost Watchdog
- * Cross-Linked with Heartbeat updates in firestore.rules.
  */
 export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) => {
   const db = getDb();
@@ -362,8 +424,6 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) =>
 
 /**
  * [SC-435-STERILE] Sovereign Digital Burial
- * Unified midnight sweeper for resources.
- * [SC-442-FIX] Now cleans up orphaned offers sub-collections.
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
   const db = getDb();
@@ -380,20 +440,18 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
       .get();
 
     for (const tripDoc of deadTrips.docs) {
-      // Clean up sub-collection 'offers' before burying the trip
       const offers = await tripDoc.ref.collection('offers').get();
       offers.forEach(o => batch.delete(o.ref));
-      
       batch.delete(tripDoc.ref);
       count++;
     }
 
     if (count > 0) {
       await batch.commit();
-      logger.info(`[SOVEREIGN_BURIAL] Success: Purged ${count} dead records and their descendants.`);
+      logger.info(`[SOVEREIGN_BURIAL] Purged ${count} records.`);
     }
   } catch (error) {
-    logger.error("[SOVEREIGN_BURIAL_CRISIS] Fatal failure:", error);
+    logger.error("[SOVEREIGN_BURIAL_CRISIS] failure:", error);
   }
 });
 
@@ -441,49 +499,5 @@ export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (ev
       });
     } catch (error) {
       logger.error('[SC-403] Judgment Failed:', error);
-    }
-});
-
-/**
- * [TAB-FIREBASE] Atomic Booking Confirmation
- * [SC-442-FIX] Hardened seat deduction logic to prevent overselling.
- */
-export const acceptBookingSafe = onCall(async (request) => {
-    if (request.auth?.token.role !== 'carrier') {
-        throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
-    }
-    const { bookingId } = request.data;
-    const db = getDb();
-    try {
-        await db.runTransaction(async (t) => {
-            const bookingRef = db.collection('bookings').doc(bookingId);
-            const bookingDoc = await t.get(bookingRef);
-            if (!bookingDoc.exists) throw new Error('BOOKING_NOT_FOUND');
-            
-            const bookingData = bookingDoc.data();
-            const tripId = bookingData?.tripId;
-            const requestedSeats = bookingData?.seats || 0;
-
-            const tripRef = db.collection('trips').doc(tripId);
-            const tripDoc = await t.get(tripRef);
-            
-            if (!tripDoc.exists) throw new Error('TRIP_NOT_FOUND');
-            const tripData = tripDoc.data();
-            
-            // Critical Seat Guard
-            if ((tripData?.availableSeats || 0) < requestedSeats) {
-                throw new Error('INSUFFICIENT_SEATS');
-            }
-
-            t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-            t.update(tripRef, { 
-                availableSeats: admin.firestore.FieldValue.increment(-requestedSeats),
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-        });
-        return { success: true };
-    } catch (error: any) { 
-        logger.error(`[SC-442] acceptBookingSafe Hardened Failure: ${bookingId}`, error);
-        throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); 
     }
 });
