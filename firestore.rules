@@ -26,30 +26,50 @@ service cloud.firestore {
       allow list: if hasRole('admin') || hasRole('owner');
     }
 
-    // --- Trips ---
+    // --- Trips & Offers ---
     match /trips/{tripId} {
       allow read: if isAuthenticated();
       allow create: if hasRole('carrier') || hasRole('traveler');
       allow update: if isAuthenticated() && (
         request.auth.uid == resource.data.userId || 
         hasRole('admin')
-      ) && (
-        // [SC-436-ENFORCEMENT] Force heartbeat updates for In-Transit tracking
-        // This ensures the sovereignGhostWatchdog can detect movement.
-        request.resource.data.updatedAt > resource.data.updatedAt
       );
-      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.userId || hasRole('admin'));
+      
+      match /offers/{offerId} {
+        allow read: if isAuthenticated();
+        allow create: if hasRole('carrier');
+        allow update: if hasRole('admin') || isOwner(resource.data.carrierId);
+      }
     }
 
     // --- Bookings ---
     match /bookings/{bookingId} {
       allow get: if isAuthenticated() && (isOwner(resource.data.userId) || isOwner(resource.data.carrierId) || hasRole('admin'));
       allow create: if hasRole('traveler');
-      allow update: if isAuthenticated() && (isOwner(resource.data.userId) || isOwner(resource.data.carrierId));
+      allow update: if isAuthenticated() && (isOwner(resource.data.userId) || isOwner(resource.data.carrierId) || hasRole('admin'));
       allow list: if isAuthenticated();
     }
 
-    // --- Chats & Messages ---
+    // --- Financial & Admin ---
+    match /pricing_rules/{countryCode} {
+      allow read: if isAuthenticated();
+      allow write: if hasRole('owner');
+    }
+
+    match /topup_requests/{requestId} {
+      allow create: if hasRole('carrier');
+      allow read, write: if hasRole('admin') || hasRole('owner');
+    }
+
+    match /admin_logs/{logId} {
+      allow read, write: if hasRole('admin') || hasRole('owner');
+    }
+
+    match /transferRequests/{requestId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // --- Chats ---
     match /chats/{chatId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.participants;
       allow write: if isAuthenticated() && (request.auth.uid in resource.data.participants || hasRole('admin'));
@@ -57,11 +77,6 @@ service cloud.firestore {
       match /messages/{msgId} {
         allow read, write: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
       }
-    }
-
-    // --- Admin Logs ---
-    match /admin_logs/{logId} {
-      allow read, write: if hasRole('admin') || hasRole('owner');
     }
   }
 }

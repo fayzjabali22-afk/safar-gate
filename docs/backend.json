@@ -1,60 +1,100 @@
 {
   "entities": {
     "UserProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
+      "description": "The Sovereign Identity of a user.",
       "type": "object",
-      "description": "Represents a user profile in the system.",
       "properties": {
         "id": { "type": "string" },
         "firstName": { "type": "string" },
         "lastName": { "type": "string" },
         "email": { "type": "string", "format": "email" },
         "role": { "type": "string", "enum": ["traveler", "carrier", "admin", "owner"] },
+        "currentActiveTripId": { "type": "string", "nullable": true, "description": "Sovereign Lock: Prevents dual-trip violations." },
         "isDeactivated": { "type": "boolean" },
-        "currentActiveTripId": { "type": "string", "nullable": true, "description": "Sovereign Lock: The ID of the trip currently being performed." },
-        "lastGhostViolation": { "type": "string", "format": "date-time", "description": "Timestamp of the last anti-ghosting violation." },
         "isFinancialFrozen": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "walletBalance": { "type": "number" },
+        "fcmTokens": { "type": "array", "items": { "type": "string" } },
+        "jurisdiction": {
+          "type": "object",
+          "properties": {
+            "origin": { "type": "string" },
+            "destination": { "type": "string" }
+          }
+        },
+        "ratingStats": {
+          "type": "object",
+          "properties": {
+            "average": { "type": "number" },
+            "count": { "type": "number" },
+            "tier": { "type": "string", "enum": ["BRONZE", "SILVER", "GOLD", "PLATINUM"] }
+          }
+        }
       },
-      "required": ["id", "firstName", "lastName", "email", "createdAt", "updatedAt"]
+      "required": ["id", "firstName", "email", "role"]
     },
     "Trip": {
       "title": "Trip",
+      "description": "An operational trip mission.",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "carrierId": { "type": "string" },
-        "status": { "type": "string", "enum": ["Planned", "In-Transit", "Completed", "Cancelled", "Awaiting-Offers", "Pending-Carrier-Confirmation"] },
+        "status": { "type": "string", "enum": ["Planned", "In-Transit", "Completed", "Cancelled", "Awaiting-Offers"] },
+        "origin": { "type": "string" },
+        "destination": { "type": "string" },
+        "departureDate": { "type": "string", "format": "date-time" },
         "availableSeats": { "type": "number" },
-        "actualDepartureTime": { "type": "string", "format": "date-time" },
-        "estimatedDurationHours": { "type": "number" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "bookingIds": { "type": "array", "items": { "type": "string" } },
+        "cancellationReason": { "type": "string" }
       }
     },
     "Booking": {
       "title": "Booking",
+      "description": "A financial and operational passenger contract.",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "tripId": { "type": "string" },
         "userId": { "type": "string" },
-        "status": { "type": "string", "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed", "Pending-Carrier-Confirmation", "Rated"] },
-        "checkpointDeadline": { "type": "string", "format": "date-time", "description": "The calculated zero-hour for interrogation." },
+        "status": { "type": "string", "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed", "Rated"] },
         "checkpointStatus": { "type": "string", "enum": ["ARMED", "AWAITING_RESPONSE", "VERIFIED_BY_USER", "FRAUD_REPORTED", "ESCALATED_TO_ADMIN"] },
-        "awaiting_checkpoint_response": { "type": "boolean" },
-        "stagnationStartTime": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "checkpointDeadline": { "type": "string", "format": "date-time" },
+        "totalPrice": { "type": "number" },
+        "cancelledBy": { "type": "string", "enum": ["traveler", "carrier", "admin", "system"] }
+      }
+    },
+    "Offer": {
+      "title": "Offer",
+      "description": "A commercial bid from a carrier.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "carrierId": { "type": "string" },
+        "price": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Accepted", "Rejected"] }
+      }
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Forensic evidence of administrative actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "targetUserId": { "type": "string" },
+        "reason": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
       }
     }
   },
   "auth": { "providers": ["password", "anonymous", "google.com"] },
   "firestore": {
-    "structure": [
-      { "path": "/users/{userId}", "definition": { "entityName": "UserProfile", "description": "Stores user profiles." } },
-      { "path": "/trips/{tripId}", "definition": { "entityName": "Trip", "description": "Stores trip details." } },
-      { "path": "/bookings/{bookingId}", "definition": { "entityName": "Booking", "description": "Stores booking details." } }
-    ]
+    "/users/{userId}": { "schema": "#/backend/entities/UserProfile", "description": "User identities." },
+    "/trips/{tripId}": { "schema": "#/backend/entities/Trip", "description": "Trip missions." },
+    "/trips/{tripId}/offers/{offerId}": { "schema": "#/backend/entities/Offer", "description": "Commercial bids." },
+    "/bookings/{bookingId}": { "schema": "#/backend/entities/Booking", "description": "Passenger contracts." },
+    "/admin_logs/{logId}": { "schema": "#/backend/entities/AdminLog", "description": "Forensic logs." },
+    "/pricing_rules/{countryCode}": { "schema": "object", "description": "Geo-financial rules." },
+    "/topup_requests/{requestId}": { "schema": "object", "description": "Financial treasury queue." }
   }
 }

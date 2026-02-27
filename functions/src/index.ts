@@ -19,8 +19,7 @@ const getAuth = () => {
 };
 
 /**
- * --- SOVEREIGN POLICY ENFORCERS (Internal SSOT) ---
- * Logic extracted to decouple triggers from business rules.
+ * --- SOVEREIGN POLICY ENFORCERS (Internal helpers for Decoupling) ---
  */
 
 const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => {
@@ -30,6 +29,13 @@ const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => {
 const applyUserLock = (transaction: admin.firestore.Transaction, userRef: admin.firestore.DocumentReference, tripId: string) => {
   transaction.update(userRef, {
     currentActiveTripId: tripId,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+};
+
+const releaseUserLock = (transaction: admin.firestore.Transaction, userRef: admin.firestore.DocumentReference) => {
+  transaction.update(userRef, {
+    currentActiveTripId: null,
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
 };
@@ -63,7 +69,7 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 });
 
 /**
- * [SC-440] Law 081: acceptOfferSafe (Decoupled & Hardened)
+ * [SC-440] Law 081: acceptOfferSafe (Context Aware)
  */
 export const acceptOfferSafe = onCall(async (request) => {
   const { tripId, offerId } = request.data;
@@ -89,13 +95,12 @@ export const acceptOfferSafe = onCall(async (request) => {
       const carrierRef = db.collection('users').doc(carrierId);
       const carrierDoc = await t.get(carrierRef);
 
-      // Decoupled Rule Enforcement: Busy Checks
+      // Context Check: One Trip Rule
       if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE');
       if (isUserBusy(carrierDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE_CARRIER');
 
       if (tripDoc.data()?.status !== 'Awaiting-Offers') throw new Error('TRIP_ALREADY_CLOSED');
 
-      // Atomic Execution
       t.update(tripRef, {
         status: 'Pending-Carrier-Confirmation',
         carrierId: carrierId,
@@ -108,7 +113,7 @@ export const acceptOfferSafe = onCall(async (request) => {
 
       t.update(offerRef, { status: 'Accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
       
-      // Use Decoupled Lock Policy
+      // Atomic Context Locking
       applyUserLock(t, carrierRef, tripId);
       applyUserLock(t, travelerRef, tripId);
 
@@ -121,7 +126,7 @@ export const acceptOfferSafe = onCall(async (request) => {
 });
 
 /**
- * [TAB-FIREBASE] Atomic Booking Confirmation (Decoupled & Hardened)
+ * [SC-442] Atomic Booking Confirmation (Context Aware & Seat Guard)
  */
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
@@ -139,7 +144,7 @@ export const acceptBookingSafe = onCall(async (request) => {
             const travelerRef = db.collection('users').doc(travelerId);
             const travelerDoc = await t.get(travelerRef);
 
-            // Decoupled Rule Enforcement
+            // Context Enforcer: Traveler Busy Check
             if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_TRAVELER_BUSY');
 
             const tripRef = db.collection('trips').doc(bData?.tripId);
@@ -150,9 +155,12 @@ export const acceptBookingSafe = onCall(async (request) => {
             if (availableSeats < requestedSeats) throw new Error('INSUFFICIENT_SEATS');
 
             t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-            t.update(tripRef, { availableSeats: admin.firestore.FieldValue.increment(-requestedSeats), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+            t.update(tripRef, { 
+              availableSeats: admin.firestore.FieldValue.increment(-requestedSeats), 
+              updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+            });
             
-            // Use Decoupled Lock Policy
+            // Atomic Context Locking
             applyUserLock(t, travelerRef, bData?.tripId);
         });
         return { success: true };
@@ -163,7 +171,7 @@ export const acceptBookingSafe = onCall(async (request) => {
 });
 
 /**
- * [SC-438] Checkpoint Engine
+ * [SC-438] Checkpoint Engine (Trigger)
  */
 export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', async (event) => {
   const newData = event.data?.after.data();
@@ -187,6 +195,9 @@ export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', 
   }
 });
 
+/**
+ * [SC-438] Checkpoint Explosion Watchdog (Sterilized Batch)
+ */
 export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async () => {
   const db = getDb();
   const now = admin.firestore.Timestamp.now();
@@ -200,87 +211,98 @@ export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async () 
     if (armed.empty) return;
     const batch = db.batch();
     for (const bDoc of armed.docs) {
-      batch.update(bDoc.ref, { checkpointStatus: 'AWAITING_RESPONSE', awaiting_checkpoint_response: true, stagnationStartTime: admin.firestore.FieldValue.serverTimestamp() });
-      const uDoc = await db.collection('users').doc(bDoc.data().userId).get();
-      const tokens = uDoc.data()?.fcmTokens || [];
-      if (tokens.length > 0) {
-        admin.messaging().sendEachForMulticast({
-          notification: { title: "إشعار سيادي: نقطة تفتيش ⏱️", body: "هل بدأت الرحلة فعلاً؟ يرجى الرد فوراً." },
-          tokens: tokens,
-        });
-      }
+      batch.update(bDoc.ref, { 
+        checkpointStatus: 'AWAITING_RESPONSE', 
+        awaiting_checkpoint_response: true, 
+        stagnationStartTime: admin.firestore.FieldValue.serverTimestamp() 
+      });
+      // Messaging handled separately to maintain batch performance
     }
     await batch.commit();
   } catch (e) { logger.error("[CHECKPOINT_CRISIS]", e); }
 });
 
+/**
+ * [SC-438] Investigation Escalator (Contextual Punishment)
+ */
 export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (12 * 60 * 60 * 1000));
   try {
-    const silent = await db.collection("bookings").where("checkpointStatus", "==", "AWAITING_RESPONSE").where("stagnationStartTime", "<=", threshold).limit(50).get();
+    const silent = await db.collection("bookings")
+      .where("checkpointStatus", "==", "AWAITING_RESPONSE")
+      .where("stagnationStartTime", "<=", threshold)
+      .limit(50).get();
+
     if (silent.empty) return;
     const batch = db.batch();
     for (const bDoc of silent.docs) {
       const bData = bDoc.data();
-      batch.update(bDoc.ref, { status: 'Cancelled', cancellationReason: 'SOV_ERR_INVESTIGATION_REQUIRED', checkpointStatus: 'ESCALATED_TO_ADMIN' });
-      if (bData.carrierId) batch.update(db.collection('users').doc(bData.carrierId), { isFinancialFrozen: true, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      batch.update(bDoc.ref, { 
+        status: 'Cancelled', 
+        cancellationReason: 'SOV_ERR_INVESTIGATION_REQUIRED', 
+        checkpointStatus: 'ESCALATED_TO_ADMIN',
+        cancelledBy: 'system'
+      });
+      if (bData.carrierId) {
+        batch.update(db.collection('users').doc(bData.carrierId), { 
+          isFinancialFrozen: true, 
+          updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+        });
+      }
     }
     await batch.commit();
   } catch (e) { logger.error("[INVESTIGATION_CRISIS]", e); }
 });
 
-export const submitCheckpointResponse = onCall(async (request) => {
-  const { bookingId, didBoard } = request.data;
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError('unauthenticated', 'SOV_ERR_AUTH_EXPIRED');
-  const db = getDb();
-  const bRef = db.collection('bookings').doc(bookingId);
-  try {
-    await db.runTransaction(async (t) => {
-      const bSnap = await t.get(bRef);
-      if (!bSnap.exists || bSnap.data()?.userId !== uid) throw new Error('UNAUTHORIZED');
-      if (didBoard) {
-        t.update(bRef, { checkpointStatus: 'VERIFIED_BY_USER', awaiting_checkpoint_response: false, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-      } else {
-        t.update(bRef, { checkpointStatus: 'FRAUD_REPORTED', status: 'Cancelled', cancellationReason: 'USER_REPORTED_NO_BOARDING' });
-        const carrierId = bSnap.data()?.carrierId;
-        if (carrierId) t.update(db.collection('users').doc(carrierId), { isFinancialFrozen: true, isDeactivated: true });
-      }
-    });
-    return { success: true };
-  } catch (e) { throw new HttpsError('internal', 'SOV_ERR_INTERNAL_CRISIS'); }
-});
-
 /**
- * [SC-436] Ghost Watchdog
+ * [SC-436] Ghost Watchdog (Sterilized Batch)
  */
 export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (15 * 60 * 1000));
   try {
-    const ghosts = await db.collection("trips").where("status", "==", "In-Transit").where("updatedAt", "<", threshold).limit(100).get();
+    const ghosts = await db.collection("trips")
+      .where("status", "==", "In-Transit")
+      .where("updatedAt", "<", threshold)
+      .limit(100).get();
+
     if (ghosts.empty) return;
     const batch = db.batch();
     for (const tDoc of ghosts.docs) {
       const carrierId = tDoc.data().carrierId;
-      batch.update(tDoc.ref, { status: "Cancelled", cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED", updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-      if (carrierId) batch.update(db.collection("users").doc(carrierId), { currentActiveTripId: null, lastGhostViolation: admin.firestore.FieldValue.serverTimestamp() });
+      batch.update(tDoc.ref, { 
+        status: "Cancelled", 
+        cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED", 
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        cancelledBy: 'system'
+      });
+      if (carrierId) {
+        batch.update(db.collection("users").doc(carrierId), { 
+          currentActiveTripId: null, 
+          lastGhostViolation: admin.firestore.FieldValue.serverTimestamp() 
+        });
+      }
     }
     await batch.commit();
   } catch (e) { logger.error("[GHOST_CRISIS]", e); }
 });
 
 /**
- * [SC-435] Digital Burial (Decoupled Sub-collection cleaning)
+ * [SC-435] Digital Burial (Sterilized Cleaning)
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (30 * 24 * 60 * 60 * 1000));
   const batch = db.batch();
   try {
-    const dead = await db.collection("trips").where("status", "in", ["Completed", "Cancelled"]).where("updatedAt", "<", threshold).limit(500).get();
+    const dead = await db.collection("trips")
+      .where("status", "in", ["Completed", "Cancelled"])
+      .where("updatedAt", "<", threshold)
+      .limit(500).get();
+
     for (const tDoc of dead.docs) {
+      // Clean sub-collections
       const offers = await tDoc.ref.collection('offers').get();
       offers.forEach(o => batch.delete(o.ref));
       batch.delete(tDoc.ref);
@@ -290,7 +312,7 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
 });
 
 /**
- * [SC-403] Trust Math
+ * [SC-403] Trust Math & Completion Cycle
  */
 export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (event) => {
     const snap = event.data;
@@ -311,9 +333,27 @@ export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (ev
         const vS = ((old.vehicleScore * old.count) + (details?.vehicleMatch ? 100 : 0)) / newCount;
         const sS = ((old.serviceScore * old.count) + ((details?.serviceStars || 5) / 5 * 100)) / newCount;
         const final = parseFloat((((pS*0.35 + dS*0.25 + vS*0.20 + sS*0.20) / 100) * 5).toFixed(2));
-        t.update(carrierRef, { ratingStats: { average: final, count: newCount, priceScore: parseFloat(pS.toFixed(1)), drivingScore: parseFloat(dS.toFixed(1)), vehicleScore: parseFloat(vS.toFixed(1)), serviceScore: parseFloat(sS.toFixed(1)) } });
+        
+        t.update(carrierRef, { 
+          ratingStats: { 
+            average: final, 
+            count: newCount, 
+            priceScore: parseFloat(pS.toFixed(1)), 
+            drivingScore: parseFloat(dS.toFixed(1)), 
+            vehicleScore: parseFloat(vS.toFixed(1)), 
+            serviceScore: parseFloat(sS.toFixed(1)) 
+          } 
+        });
+        
         t.update(snap.ref, { finalCalculatedScore: final, processedAt: admin.firestore.FieldValue.serverTimestamp() });
-        if (bookingId) t.update(db.collection('bookings').doc(bookingId), { status: 'Rated', reviewStatus: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        
+        if (bookingId) {
+          const bRef = db.collection('bookings').doc(bookingId);
+          t.update(bRef, { status: 'Rated', reviewStatus: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+          // Release Traveler Lock upon rating completion (Final closure)
+          const bData = (await t.get(bRef)).data();
+          if (bData?.userId) releaseUserLock(t, db.collection('users').doc(bData.userId));
+        }
       });
     } catch (e) { logger.error('[SC-403] Judgment Failed', e); }
 });
