@@ -35,6 +35,7 @@ service cloud.firestore {
         hasRole('admin')
       ) && (
         // [SC-436-ENFORCEMENT] Force heartbeat updates for In-Transit tracking
+        // This ensures the sovereignGhostWatchdog can detect movement.
         request.resource.data.updatedAt > resource.data.updatedAt
       );
       allow delete: if isAuthenticated() && (request.auth.uid == resource.data.userId || hasRole('admin'));

@@ -7,6 +7,7 @@ import { logger } from "firebase-functions";
 
 /**
  * [SC-406] Fast-Boot Engine (Lazy Initialization)
+ * Ensuring maximum performance and SSOT.
  */
 const getDb = () => {
   if (!admin.apps.length) admin.initializeApp();
@@ -20,6 +21,7 @@ const getAuth = () => {
 
 /**
  * [SC-434-STERILE] applySovereignClaim
+ * Centralized logic for sealing user roles.
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
@@ -32,6 +34,7 @@ const applySovereignClaim = async (userId: string, role: string, context: string
 
 /**
  * [SC-430] Sovereign Claims Sync
+ * Reactive triggers to enforce Backend Dictatorship.
  */
 export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (event) => {
     const newData = event.data?.after.data();
@@ -48,7 +51,7 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 
 /**
  * [SC-440] Law 081: acceptOfferSafe (The Atomic Handshake)
- * Ensures a single winner for trip requests and prevents double booking.
+ * Cross-Linked with Law 081 to prevent double booking.
  */
 export const acceptOfferSafe = onCall(async (request) => {
   const { tripId, offerId } = request.data;
@@ -61,7 +64,7 @@ export const acceptOfferSafe = onCall(async (request) => {
   const offerRef = tripRef.collection('offers').doc(offerId);
 
   try {
-    const result = await db.runTransaction(async (t) => {
+    return await db.runTransaction(async (t) => {
       const tripDoc = await t.get(tripRef);
       const offerDoc = await t.get(offerRef);
 
@@ -71,12 +74,10 @@ export const acceptOfferSafe = onCall(async (request) => {
       const tripData = tripDoc.data();
       const offerData = offerDoc.data();
 
-      // 1. Validation (Zero-Trust)
       if (tripData?.userId !== uid) throw new Error('UNAUTHORIZED_ACTION');
       if (tripData?.status !== 'Awaiting-Offers') throw new Error('TRIP_ALREADY_CLOSED');
       if (offerData?.status !== 'Pending') throw new Error('OFFER_NOT_PENDING');
 
-      // 2. Atomic Transition
       t.update(tripRef, {
         status: 'Pending-Carrier-Confirmation',
         carrierId: offerData?.carrierId,
@@ -92,7 +93,6 @@ export const acceptOfferSafe = onCall(async (request) => {
         updatedAt: admin.firestore.FieldValue.serverTimestamp() 
       });
 
-      // 3. System Notification Log
       const logRef = db.collection("admin_logs").doc();
       t.set(logRef, {
         action: "ATOMIC_HANDSHAKE_EXECUTED",
@@ -105,7 +105,6 @@ export const acceptOfferSafe = onCall(async (request) => {
 
       return { success: true };
     });
-    return result;
   } catch (error: any) {
     logger.error(`[LAW_081_CRISIS] Atomic Handshake Failed for trip ${tripId}`, error);
     throw new HttpsError('internal', 'SOV_ERR_INTERNAL_CRISIS');
@@ -114,6 +113,7 @@ export const acceptOfferSafe = onCall(async (request) => {
 
 /**
  * [SC-438-TRIGGER] Checkpoint Timer Arming
+ * Linked to Booking status change to Confirmed.
  */
 export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', async (event) => {
   const newData = event.data?.after.data();
@@ -137,7 +137,7 @@ export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', 
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      logger.info(`[CHECKPOINT_ARMED] Booking ${event.params.bookingId} explodes at ${checkpointDeadline.toDate()}`);
+      logger.info(`[CHECKPOINT_ARMED] Booking ${event.params.bookingId} set for ${checkpointDeadline.toDate()}`);
     } catch (error) {
       logger.error(`[CHECKPOINT_FAILURE] Booking ${event.params.bookingId}`, error);
     }
@@ -146,6 +146,7 @@ export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', 
 
 /**
  * [SC-438-EXPLOSION] Checkpoint Explosion Watchdog
+ * Meticulously Batch-Sterilized SC-439.
  */
 export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async (event) => {
   const db = getDb();
@@ -294,6 +295,7 @@ export const submitCheckpointResponse = onCall(async (request) => {
 
 /**
  * [SC-436-GHOST] Sovereign Ghost Watchdog
+ * Cross-Linked with Heartbeat updates in firestore.rules.
  */
 export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) => {
   const db = getDb();
@@ -345,6 +347,7 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) =>
 
 /**
  * [SC-435-STERILE] Sovereign Digital Burial
+ * Unified midnight sweeper for resources.
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
   const db = getDb();
@@ -367,7 +370,7 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
 
     if (count > 0) {
       await batch.commit();
-      logger.info(`[SOVEREIGN_BURIAL] Success: Purged ${count} records.`);
+      logger.info(`[SOVEREIGN_BURIAL] Success: Purged ${count} dead records.`);
     }
   } catch (error) {
     logger.error("[SOVEREIGN_BURIAL_CRISIS] Fatal failure:", error);
