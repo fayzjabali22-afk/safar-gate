@@ -6,9 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 
 /**
- * [SC-454-STERILE] THE SOVEREIGN ENGINE CORE
- * Centralized initialization and unified policy enforcers.
- * Protocol 16 & 88 Compliance.
+ * [SC-455-HARDENED] THE SOVEREIGN ENGINE CORE
+ * Protocol 30 Implementation: Enforcing Backend-First Security.
+ * Zero-Trust UI and $0 Reads Policy Verification.
  */
 const getDb = () => {
   if (!admin.apps.length) admin.initializeApp();
@@ -37,12 +37,16 @@ const releaseUserLock = (t: admin.firestore.Transaction, userRef: admin.firestor
   });
 };
 
-const applySovereignClaim = async (userId: string, role: string, context: string) => {
+/**
+ * Protocol 30 Rule 2: The Sovereign Seal (Custom Claims).
+ * Ensures roles are verified via auth token ($0 Reads).
+ */
+const applySovereignSeal = async (userId: string, role: string, context: string) => {
   try {
     await getAuth().setCustomUserClaims(userId, { role });
-    logger.info(`[${context}] Seal Applied: User ${userId} is now [${role}]`);
+    logger.info(`[PROTOCOL-30] [${context}] Seal Applied: User ${userId} is now [${role}]`);
   } catch (error) {
-    logger.error(`[${context}] Critical Seal Failure: ${userId}`, error);
+    logger.error(`[PROTOCOL-30] [${context}] Critical Seal Failure: ${userId}`, error);
   }
 };
 
@@ -53,13 +57,13 @@ export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (e
     const newData = event.data?.after.data();
     const oldData = event.data?.before.data();
     if (newData?.role === oldData?.role || !newData?.role) return; 
-    await applySovereignClaim(event.params.userId, newData.role, 'SC-UPDATE');
+    await applySovereignSeal(event.params.userId, newData.role, 'SC-UPDATE');
 });
 
 export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (event) => {
     const data = event.data?.data();
     if (!data?.role) return;
-    await applySovereignClaim(event.params.userId, data.role, 'SC-CREATE');
+    await applySovereignSeal(event.params.userId, data.role, 'SC-CREATE');
 });
 
 /**
@@ -107,7 +111,7 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
 });
 
 /**
- * --- ATOMIC OPERATIONAL HANDSHAKES ---
+ * --- ATOMIC OPERATIONAL HANDSHAKES (Protected by Claims) ---
  */
 export const acceptOfferSafe = onCall(async (request) => {
   const { tripId, offerId } = request.data;
@@ -153,7 +157,9 @@ export const acceptOfferSafe = onCall(async (request) => {
 });
 
 export const acceptBookingSafe = onCall(async (request) => {
+    // Protocol 30 Rule 2: Token-based role verification
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
+    
     const { bookingId } = request.data;
     const db = getDb();
     try {
