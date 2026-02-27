@@ -19,8 +19,9 @@ const getAuth = () => {
 };
 
 /**
- * --- SOVEREIGN POLICY ENFORCERS (Internal Decoupling) ---
+ * --- SOVEREIGN POLICY ENFORCERS (Internal SSOT) ---
  * Logic extracted to decouple triggers from business rules.
+ * Protocol 16: Eradicated Duplication.
  */
 
 const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => {
