@@ -21,14 +21,12 @@ const getAuth = () => {
 /**
  * [SC-434-STERILE] applySovereignClaim
  * دالة مركزية مطهرة لسك الأختام المشفرة (SSOT).
- * تمنع التكرار وتضمن سيادة الخادم في توزيع الأدوار.
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
     await getAuth().setCustomUserClaims(userId, { role });
     logger.info(`[${context}] Seal Applied: User ${userId} is now officially [${role}]`);
   } catch (error) {
-    // [SC-433] جهاز المناعة 20: تسجيل الأخطاء الحرجة ومنع الصمت الإجرامي
     logger.error(`[${context}] Critical: Failed to seal user ${userId}`, error);
   }
 };
@@ -50,7 +48,50 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 });
 
 /**
+ * [SC-435] Sovereign Digital Burial (حفار القبور السحابي)
+ * قانون الدفن الرقمي: أرشفة وتطهير الرحلات الميتة (أقدم من 30 يوماً).
+ * الميدان: السحابة حصراً | الجدولة: يومياً منتصف الليل.
+ */
+export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
+  const db = getDb();
+  const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+  const thresholdDate = admin.firestore.Timestamp.fromMillis(Date.now() - THIRTY_DAYS_MS);
+  const batch = db.batch();
+  let count = 0;
+
+  try {
+    // 1. استهداف الرحلات الميتة (Protocol 88: Limit 500)
+    const deadTrips = await db.collection("trips")
+      .where("status", "in", ["Completed", "Cancelled"])
+      .where("updatedAt", "<", thresholdDate)
+      .limit(500)
+      .get();
+
+    if (deadTrips.empty) {
+      logger.info("[SOVEREIGN_BURIAL] Zero-Waste: No dead trips found for burial.");
+      return;
+    }
+
+    // 2. الاستخراج الرقمي (Proof of Extraction) والإعدام الذري
+    deadTrips.forEach((doc) => {
+      // توثيق البيانات قبل الحذف (أرشفة أولية عبر اللوجر)
+      logger.info(`[ARCHIVE_EXTRACTION] ID: ${doc.id}, Data: ${JSON.stringify(doc.data())}`);
+      batch.delete(doc.ref);
+      count++;
+    });
+
+    // 3. التنفيذ النهائي
+    await batch.commit();
+    logger.info(`[SOVEREIGN_BURIAL] Success: Archived and purged ${count} dead trips from active records.`);
+  } catch (error) {
+    // [SC-433] جهاز المناعة 20: منع الصمت
+    logger.error("[SOVEREIGN_BURIAL_CRISIS] Fatal failure in burial engine:", error);
+  }
+});
+
+/**
  * [SC-422] The Sovereign Daily Sweeper
+ * تنظيف الإشعارات المقروءة والرحلات القديمة جداً (3 أيام) لضمان رشاقة الواجهة.
  */
 export const sovereignDailySweeper = onSchedule("0 3 * * *", async (event) => {
   const db = getDb();
@@ -134,7 +175,6 @@ export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (ev
  * [TAB-FIREBASE] Atomic Booking Confirmation
  */
 export const acceptBookingSafe = onCall(async (request) => {
-    // [SC-431] Protocol 30: Dictionary Check using Claims (0 DB reads)
     if (request.auth?.token.role !== 'carrier') {
         throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
     }
