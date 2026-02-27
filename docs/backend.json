@@ -12,8 +12,8 @@
         "email": { "type": "string", "format": "email" },
         "role": { "type": "string", "enum": ["traveler", "carrier", "admin", "owner"] },
         "isDeactivated": { "type": "boolean" },
-        "currentActiveTripId": { "type": "string", "nullable": true },
-        "lastGhostViolation": { "type": "string", "format": "date-time" },
+        "currentActiveTripId": { "type": "string", "nullable": true, "description": "Sovereign Lock: The ID of the trip currently being performed." },
+        "lastGhostViolation": { "type": "string", "format": "date-time", "description": "Timestamp of the last anti-ghosting violation." },
         "isFinancialFrozen": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -29,6 +29,7 @@
         "status": { "type": "string", "enum": ["Planned", "In-Transit", "Completed", "Cancelled", "Awaiting-Offers", "Pending-Carrier-Confirmation"] },
         "availableSeats": { "type": "number" },
         "actualDepartureTime": { "type": "string", "format": "date-time" },
+        "estimatedDurationHours": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     },

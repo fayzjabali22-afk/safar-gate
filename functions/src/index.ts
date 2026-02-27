@@ -21,7 +21,6 @@ const getAuth = () => {
 /**
  * --- SOVEREIGN POLICY ENFORCERS (Internal SSOT) ---
  * Logic extracted to decouple triggers from business rules.
- * Protocol 16: Eradicated Duplication.
  */
 
 const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => {
@@ -31,13 +30,6 @@ const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => {
 const applyUserLock = (transaction: admin.firestore.Transaction, userRef: admin.firestore.DocumentReference, tripId: string) => {
   transaction.update(userRef, {
     currentActiveTripId: tripId,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  });
-};
-
-const releaseUserLock = (transaction: admin.firestore.Transaction, userRef: admin.firestore.DocumentReference) => {
-  transaction.update(userRef, {
-    currentActiveTripId: null,
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
 };
