@@ -8,9 +8,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @file src/hooks/use-flow-guard.ts
- * @description THE FLOW GATEKEEPER [SC-457]
- * Enforces sequential operation flows. Redirects to start if context is missing.
- * Prevents "jump-to-step" violations.
+ * @description THE FLOW GATEKEEPER [STERILIZED SC-458]
+ * Protocol 16: Sterilized logic patterns for maximum performance.
+ * Enforces sequential operation flows and protects context integrity.
  */
 
 export function useFlowGuard(flowType: 'booking' | 'offer', fallbackRoute: string = ROUTES.DASHBOARD) {
@@ -19,14 +19,14 @@ export function useFlowGuard(flowType: 'booking' | 'offer', fallbackRoute: strin
   const { activeBookingTripId, activeOfferTripId } = useFlowStore();
 
   useEffect(() => {
-    const isBookingInvalid = flowType === 'booking' && !activeBookingTripId;
-    const isOfferInvalid = flowType === 'offer' && !activeOfferTripId;
+    const isInvalid = (flowType === 'booking' && !activeBookingTripId) || 
+                     (flowType === 'offer' && !activeOfferTripId);
 
-    if (isBookingInvalid || isOfferInvalid) {
+    if (isInvalid) {
       toast({
         variant: 'destructive',
         title: 'انقطاع في سياق العملية',
-        description: 'يرجى البدء من جديد لضمان سلامة البيانات.',
+        description: 'يرجى البدء من جديد لضمان سلامة البيانات السيادية.',
       });
       router.replace(fallbackRoute);
     }

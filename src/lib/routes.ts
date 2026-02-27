@@ -2,9 +2,9 @@
 
 /**
  * @file src/lib/routes.ts
- * @description SOVEREIGN ROUTES DICTIONARY [SC-457]
+ * @description SOVEREIGN ROUTES DICTIONARY [STERILIZED SC-458]
  * Centralized Source of Truth (SSOT) for all application navigation paths.
- * Criminalizes hardcoded URLs to prevent dead links.
+ * Protocol 16: Readonly object frozen to prevent runtime mutation.
  */
 
 export const ROUTES = {
