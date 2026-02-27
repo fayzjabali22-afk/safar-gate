@@ -6,27 +6,26 @@ import { setupNotifications } from '@/lib/notification-manager';
 
 /**
  * @file src/components/notification-setup.tsx
- * @description THE NOTIFICATION SENSOR [SC-427]
- * Component responsible for triggering the notification permission flow
- * and registering FCM tokens to the user's profile.
- * Protocol 16: Silent Logic execution.
+ * @description THE NOTIFICATION SENSOR [SC-461 - STERILE]
+ * Component responsible for triggering the notification permission flow.
+ * Protocol 18: Dumb Logic. Zero visual footprint.
+ * Protocol 16: Optimized for silent execution.
  */
 export function NotificationSetup() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
   useEffect(() => {
-    // Only attempt setup if user is authenticated and firestore is ready
+    // Protocol 88: Delayed activation to prioritize initial hydration and LCP
     if (!isUserLoading && user && firestore) {
-      // Small delay to ensure the browser environment is fully settled
       const timer = setTimeout(() => {
         setupNotifications(firestore, user);
-      }, 2000);
+      }, 3000);
       
       return () => clearTimeout(timer);
     }
   }, [user, isUserLoading, firestore]);
 
-  // This component has no UI footprint (Dumb Logic)
+  // This component has NO UI footprint. It is a logic-only conduit.
   return null;
 }
