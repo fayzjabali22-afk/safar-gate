@@ -8,15 +8,15 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @file src/hooks/use-scheduled-trips.ts
- * @description THE TRIPS ORACLE [SC-418 / STABILIZED SC-453]
- * Sovereign Hook for fetching scheduled trips.
- * Protocol 88: Enforcing referential stability for Firestore queries.
+ * @description THE TRIPS ORACLE [STABILIZED SC-454]
+ * Protocol 88: Enforcing referential stability via useMemoFirebase.
+ * Prevents infinite re-read loops and financial noise.
  */
 export function useScheduledTrips() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  // [SC-453] Stabilization Pulse: Prevents infinite re-read loops
+  // [SC-454] Stabilization Pulse: Freezes the query object between renders.
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
@@ -30,8 +30,11 @@ export function useScheduledTrips() {
   const { data: trips, isLoading, error } = useCollection<Trip>(tripsQuery);
 
   const bookTrip = async (tripId: string) => {
-    toast({ title: "جاري معالجة طلب الحجز...", description: "يتم الاتصال بمحرك الحجوزات السيادي." });
-    console.log(`[Sovereign Action] Booking initiated for trip: ${tripId}`);
+    toast({ 
+      title: "جاري معالجة طلب الحجز...", 
+      description: "يتم الاتصال بمحرك الحجوزات السيادي." 
+    });
+    console.log(`[Sovereign Action] Booking initiated: ${tripId}`);
   };
 
   const sterileTrips = useMemo(() => {

@@ -6,8 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 
 /**
- * [SC-452-VACUUM] THE SOVEREIGN ENGINE CORE
- * Centralized initialization and policy enforcers.
+ * [SC-454-STERILE] THE SOVEREIGN ENGINE CORE
+ * Centralized initialization and unified policy enforcers.
+ * Protocol 16 & 88 Compliance.
  */
 const getDb = () => {
   if (!admin.apps.length) admin.initializeApp();
@@ -19,14 +20,21 @@ const getAuth = () => {
   return admin.auth();
 };
 
+// --- SOVEREIGN POLICY ENFORCERS (SSOT) ---
 const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => !!userDoc.data()?.currentActiveTripId;
 
 const applyUserLock = (t: admin.firestore.Transaction, userRef: admin.firestore.DocumentReference, tripId: string) => {
-  t.update(userRef, { currentActiveTripId: tripId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+  t.update(userRef, { 
+    currentActiveTripId: tripId, 
+    updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+  });
 };
 
 const releaseUserLock = (t: admin.firestore.Transaction, userRef: admin.firestore.DocumentReference) => {
-  t.update(userRef, { currentActiveTripId: null, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+  t.update(userRef, { 
+    currentActiveTripId: null, 
+    updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+  });
 };
 
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
@@ -45,20 +53,18 @@ export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (e
     const newData = event.data?.after.data();
     const oldData = event.data?.before.data();
     if (newData?.role === oldData?.role || !newData?.role) return; 
-    await applySovereignClaim(event.params.userId, newData.role, 'SC-430-UPDATE');
+    await applySovereignClaim(event.params.userId, newData.role, 'SC-UPDATE');
 });
 
 export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (event) => {
     const data = event.data?.data();
     if (!data?.role) return;
-    await applySovereignClaim(event.params.userId, data.role, 'SC-430-CREATE');
+    await applySovereignClaim(event.params.userId, data.role, 'SC-CREATE');
 });
 
 /**
- * --- THE SOVEREIGN VACUUM (Scheduled Cleanup Engines) ---
+ * --- THE SOVEREIGN VACUUM (Automated Cleanup) ---
  */
-
-// 1. Ghost Watchdog: Every 5 minutes, executes abandoned trips.
 export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (15 * 60 * 1000));
@@ -67,16 +73,22 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
     if (ghosts.empty) return;
     const batch = db.batch();
     for (const tDoc of ghosts.docs) {
-      batch.update(tDoc.ref, { status: "Cancelled", cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED", updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      batch.update(tDoc.ref, { 
+        status: "Cancelled", 
+        cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED", 
+        updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+      });
       const carrierId = tDoc.data().carrierId;
-      if (carrierId) batch.update(db.collection("users").doc(carrierId), { currentActiveTripId: null, lastGhostViolation: admin.firestore.FieldValue.serverTimestamp() });
+      if (carrierId) batch.update(db.collection("users").doc(carrierId), { 
+        currentActiveTripId: null, 
+        lastGhostViolation: admin.firestore.FieldValue.serverTimestamp() 
+      });
     }
     await batch.commit();
     logger.info(`[GHOST_PURGE] Executed ${ghosts.size} ghosts.`);
   } catch (e) { logger.error("[GHOST_CRISIS]", e); }
 });
 
-// 2. Digital Burial: Every night, purges dead records to save resources.
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (30 * 24 * 60 * 60 * 1000));
@@ -116,15 +128,28 @@ export const acceptOfferSafe = onCall(async (request) => {
       const carrierRef = db.collection('users').doc(carrierId);
       const carrierDoc = await t.get(carrierRef);
 
+      // Sovereign Rule: One Active Trip per User
       if (isUserBusy(travelerDoc) || isUserBusy(carrierDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE');
 
-      t.update(tripRef, { status: 'Pending-Carrier-Confirmation', carrierId, carrierName: offerDoc.data()?.carrierName, acceptedOfferId: offerId, price: offerDoc.data()?.price, currency: offerDoc.data()?.currency, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      t.update(tripRef, { 
+        status: 'Pending-Carrier-Confirmation', 
+        carrierId, 
+        carrierName: offerDoc.data()?.carrierName, 
+        acceptedOfferId: offerId, 
+        price: offerDoc.data()?.price, 
+        currency: offerDoc.data()?.currency, 
+        updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+      });
       t.update(offerRef, { status: 'Accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      
       applyUserLock(t, carrierRef, tripId);
       applyUserLock(t, travelerRef, tripId);
+      
       return { success: true };
     });
-  } catch (error: any) { throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); }
+  } catch (error: any) { 
+    throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); 
+  }
 });
 
 export const acceptBookingSafe = onCall(async (request) => {
@@ -136,13 +161,28 @@ export const acceptBookingSafe = onCall(async (request) => {
             const bookingRef = db.collection('bookings').doc(bookingId);
             const bSnap = await t.get(bookingRef);
             if (!bSnap.exists) throw new Error('BOOKING_NOT_FOUND');
+            
             const travelerRef = db.collection('users').doc(bSnap.data()?.userId);
             const travelerDoc = await t.get(travelerRef);
+            const tripRef = db.collection('trips').doc(bSnap.data()?.tripId);
+            const tripDoc = await t.get(tripRef);
+
+            // Seat Guard Policy
+            const availableSeats = tripDoc.data()?.availableSeats || 0;
+            const requestedSeats = bSnap.data()?.seats || 1;
+            if (availableSeats < requestedSeats) throw new Error('SOV_ERR_RESOURCE_EXHAUSTED');
+
             if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_TRAVELER_BUSY');
 
             t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+            t.update(tripRef, { 
+              availableSeats: admin.firestore.FieldValue.increment(-requestedSeats),
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
             applyUserLock(t, travelerRef, bSnap.data()?.tripId);
         });
         return { success: true };
-    } catch (error: any) { throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); }
+    } catch (error: any) { 
+      throw new HttpsError('internal', error.message || 'SOV_ERR_INTERNAL_CRISIS'); 
+    }
 });

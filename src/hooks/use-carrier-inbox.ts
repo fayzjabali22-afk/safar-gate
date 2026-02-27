@@ -11,8 +11,9 @@ import { getCityName } from '@/lib/constants';
 
 /**
  * @file src/hooks/use-carrier-inbox.ts
- * @description CARRIER INBOX ENGINE [STERILIZED SC-415 / STABILIZED SC-453]
- * Protocol 88: Stable query generation to prevent network chattiness.
+ * @description CARRIER INBOX ENGINE [STABILIZED SC-454]
+ * Protocol 88: Stable query generation to prevent network chatter.
+ * Protocol 16: Zero context loss.
  */
 
 export interface SterileInboxItem<T> {
@@ -31,32 +32,32 @@ export function useCarrierInbox() {
   const functions = useFunctions();
   const { toast } = useToast();
 
-  // [SC-453] Stabilization Logic: Pure queries without re-render noise
-  const bookingsQuery = useMemoFirebase(() => {
+  // [SC-454] Stabilization: Wrap all 3 dynamic queries to prevent render loops.
+  const bQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
     return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), orderBy('createdAt', 'desc'));
   }, [user?.uid, firestore]);
 
-  const directQuery = useMemoFirebase(() => {
+  const dQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
     return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'), orderBy('createdAt', 'desc'));
   }, [user?.uid, firestore]);
 
-  const transfersQuery = useMemoFirebase(() => {
+  const tQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
     return query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'), orderBy('createdAt', 'desc'));
   }, [user?.uid, firestore]);
 
-  const { data: rawBookings, isLoading: loadBookings } = useCollection<Booking>(bookingsQuery);
-  const { data: rawDirectTrips, isLoading: loadDirect } = useCollection<Trip>(directQuery);
-  const { data: rawTransfers, isLoading: loadTransfers } = useCollection<TransferRequest>(transfersQuery);
+  const { data: rawBookings, isLoading: loadBookings } = useCollection<Booking>(bQuery);
+  const { data: rawDirectTrips, isLoading: loadDirect } = useCollection<Trip>(dQuery);
+  const { data: rawTransfers, isLoading: loadTransfers } = useCollection<TransferRequest>(tQuery);
 
   const bookings = useMemo((): SterileInboxItem<Booking>[] => {
     if (!rawBookings) return [];
     return rawBookings.map(b => ({
         raw: b,
         id: b.id,
-        displayTitle: `طلب حجز: ${b.passengersDetails?.[0]?.name || 'مسافر'}`,
+        displayTitle: `حجز: ${b.passengersDetails?.[0]?.name || 'مسافر'}`,
         displaySubtitle: formatBookingId(b.id),
         displayDate: b.createdAt ? formatDate(b.createdAt.toDate(), 'p - d MMMM') : 'الآن',
         displayPrice: `${b.totalPrice.toFixed(2)} ${b.currency || 'JOD'}`,
@@ -70,7 +71,7 @@ export function useCarrierInbox() {
         raw: t,
         id: t.id,
         displayTitle: `${getCityName(t.origin)} ⬅ ${getCityName(t.destination)}`,
-        displaySubtitle: 'طلب خاص موجه لك',
+        displaySubtitle: 'طلب مباشر',
         displayDate: formatDate(t.departureDate, 'EEEE, d MMMM'),
         displayPrice: t.targetPrice ? `${t.targetPrice} ${t.currency || 'JOD'}` : 'بانتظار عرضك',
         paxLabel: `${t.passengers || 1} ركاب`,
@@ -101,7 +102,6 @@ export function useCarrierInbox() {
               batch.update(doc(firestore, 'bookings', bookingId), { 
                   status: 'Cancelled', 
                   cancelledBy: 'carrier', 
-                  cancellationReason: 'Rejected', 
                   updatedAt: serverTimestamp() 
               });
               await batch.commit();
@@ -117,7 +117,7 @@ export function useCarrierInbox() {
             toast({ title: 'تم قبول الرحلة بنجاح ✅' });
             return true;
           } catch (error: any) {
-            toast({ variant: 'destructive', title: 'خطأ', description: 'حدث خطأ أثناء الاتصال بالخادم.' });
+            toast({ variant: 'destructive', title: 'خطأ', description: 'فشلت العملية السحابية.' });
             return false;
           }
       }
@@ -127,7 +127,7 @@ export function useCarrierInbox() {
   const handleAcceptTransfer = async (request: TransferRequest) => {
       if (!firestore || !user) return;
       try {
-          const bookingsSnap = await getDocs(query(collection(firestore, 'bookings'), where('tripId', '==', request.originalTripId), where('status', 'in', ['Confirmed', 'Pending-Payment'])));
+          const bSnap = await getDocs(query(collection(firestore, 'bookings'), where('tripId', '==', request.originalTripId), where('status', 'in', ['Confirmed', 'Pending-Payment'])));
           const batch = writeBatch(firestore);
 
           batch.update(doc(firestore, 'users', request.fromCarrierId), { currentActiveTripId: null, updatedAt: serverTimestamp() });
@@ -135,10 +135,10 @@ export function useCarrierInbox() {
           batch.update(doc(firestore, 'transferRequests', request.id), { status: 'accepted', updatedAt: serverTimestamp() });
           batch.update(doc(firestore, 'chats', request.originalTripId), { participants: arrayUnion(user.uid) });
           
-          const sysMsgRef = doc(collection(firestore, 'chats', request.originalTripId, 'messages'));
-          batch.set(sysMsgRef, { content: `⚠️ إشعار سيادي: انتقلت أمانة الرحلة للكابتن الجديد.`, type: 'system', senderId: 'system', timestamp: serverTimestamp() });
+          const msgRef = doc(collection(firestore, 'chats', request.originalTripId, 'messages'));
+          batch.set(msgRef, { content: `⚠️ إشعار: انتقلت أمانة الرحلة للكابتن الجديد.`, type: 'system', senderId: 'system', timestamp: serverTimestamp() });
 
-          bookingsSnap.docs.forEach((b) => batch.update(b.ref, { carrierId: user.uid, updatedAt: serverTimestamp() }));
+          bSnap.docs.forEach((b) => batch.update(b.ref, { carrierId: user.uid, updatedAt: serverTimestamp() }));
 
           await batch.commit();
           toast({ title: "تم النقل بنجاح 🔄" });

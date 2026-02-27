@@ -14,6 +14,7 @@
         "isDeactivated": { "type": "boolean" },
         "isFinancialFrozen": { "type": "boolean" },
         "walletBalance": { "type": "number" },
+        "subscriptionStatus": { "type": "string", "enum": ["active", "frozen", "expired"] },
         "fcmTokens": { "type": "array", "items": { "type": "string" } },
         "jurisdiction": {
           "type": "object",
@@ -40,12 +41,15 @@
       "properties": {
         "id": { "type": "string" },
         "carrierId": { "type": "string" },
-        "status": { "type": "string", "enum": ["Planned", "In-Transit", "Completed", "Cancelled", "Awaiting-Offers"] },
+        "status": { "type": "string", "enum": ["Planned", "In-Transit", "Completed", "Cancelled", "Awaiting-Offers", "Pending-Carrier-Confirmation", "Pending-Payment"] },
         "origin": { "type": "string" },
         "destination": { "type": "string" },
         "departureDate": { "type": "string", "format": "date-time" },
         "availableSeats": { "type": "number" },
-        "bookingIds": { "type": "array", "items": { "type": "string" } }
+        "vehicleCapacity": { "type": "number" },
+        "bookingIds": { "type": "array", "items": { "type": "string" } },
+        "price": { "type": "number" },
+        "currency": { "type": "string" }
       }
     },
     "Booking": {
@@ -56,10 +60,11 @@
         "id": { "type": "string" },
         "tripId": { "type": "string" },
         "userId": { "type": "string" },
-        "status": { "type": "string", "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed", "Rated"] },
-        "checkpointStatus": { "type": "string", "enum": ["ARMED", "AWAITING_RESPONSE", "VERIFIED_BY_USER", "FRAUD_REPORTED", "ESCALATED_TO_ADMIN"] },
-        "checkpointDeadline": { "type": "string", "format": "date-time" },
-        "totalPrice": { "type": "number" }
+        "carrierId": { "type": "string" },
+        "status": { "type": "string", "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed", "Rated", "Pending-Carrier-Confirmation"] },
+        "reviewStatus": { "type": "string", "enum": ["Pending", "Processing", "Completed"] },
+        "totalPrice": { "type": "number" },
+        "currency": { "type": "string" }
       }
     },
     "Offer": {
@@ -68,8 +73,10 @@
       "type": "object",
       "properties": {
         "id": { "type": "string" },
+        "tripId": { "type": "string" },
         "carrierId": { "type": "string" },
         "price": { "type": "number" },
+        "currency": { "type": "string" },
         "status": { "type": "string", "enum": ["Pending", "Accepted", "Rejected"] }
       }
     },
@@ -82,12 +89,12 @@
         "tripId": { "type": "string" },
         "carrierId": { "type": "string" },
         "ratingValue": { "type": "number" },
-        "processedAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     },
     "TransferRequest": {
       "title": "TransferRequest",
-      "description": "An emergency cargo/passenger handover between peers.",
+      "description": "An emergency passenger handover between peers.",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -114,7 +121,7 @@
       "description": "Geo-financial policy per country.",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Country ISO Code" },
+        "id": { "type": "string" },
         "countryName": { "type": "string" },
         "currency": { "type": "string" },
         "isActive": { "type": "boolean" }
