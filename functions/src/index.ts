@@ -19,8 +19,30 @@ const getAuth = () => {
 };
 
 /**
+ * --- SOVEREIGN POLICY ENFORCERS (Internal Decoupling) ---
+ * Logic extracted to decouple triggers from business rules.
+ */
+
+const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => {
+  return !!userDoc.data()?.currentActiveTripId;
+};
+
+const applyUserLock = (transaction: admin.firestore.Transaction, userRef: admin.firestore.DocumentReference, tripId: string) => {
+  transaction.update(userRef, {
+    currentActiveTripId: tripId,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+};
+
+const releaseUserLock = (transaction: admin.firestore.Transaction, userRef: admin.firestore.DocumentReference) => {
+  transaction.update(userRef, {
+    currentActiveTripId: null,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+};
+
+/**
  * [SC-434-STERILE] applySovereignClaim
- * Centralized logic for sealing user roles in JWT tokens (Protocol 30).
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
@@ -48,8 +70,7 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 });
 
 /**
- * [SC-440] Law 081: acceptOfferSafe (The Atomic Handshake)
- * Hardened by [SC-443/444] to enforce "One Active Trip Rule" for BOTH parties.
+ * [SC-440] Law 081: acceptOfferSafe (Decoupled & Hardened)
  */
 export const acceptOfferSafe = onCall(async (request) => {
   const { tripId, offerId } = request.data;
@@ -75,13 +96,13 @@ export const acceptOfferSafe = onCall(async (request) => {
       const carrierRef = db.collection('users').doc(carrierId);
       const carrierDoc = await t.get(carrierRef);
 
-      // Sovereign Rule Enforcement: One Trip Only
-      if (travelerDoc.data()?.currentActiveTripId) throw new Error('SOV_ERR_ONE_TRIP_RULE');
-      if (carrierDoc.data()?.currentActiveTripId) throw new Error('SOV_ERR_ONE_TRIP_RULE_CARRIER');
+      // Decoupled Rule Enforcement: Busy Checks
+      if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE');
+      if (isUserBusy(carrierDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE_CARRIER');
 
       if (tripDoc.data()?.status !== 'Awaiting-Offers') throw new Error('TRIP_ALREADY_CLOSED');
 
-      // Execution: Bind both parties and the trip in a single pulse
+      // Atomic Execution
       t.update(tripRef, {
         status: 'Pending-Carrier-Confirmation',
         carrierId: carrierId,
@@ -93,8 +114,10 @@ export const acceptOfferSafe = onCall(async (request) => {
       });
 
       t.update(offerRef, { status: 'Accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-      t.update(carrierRef, { currentActiveTripId: tripId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-      t.update(travelerRef, { currentActiveTripId: tripId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      
+      // Use Decoupled Lock Policy
+      applyUserLock(t, carrierRef, tripId);
+      applyUserLock(t, travelerRef, tripId);
 
       return { success: true };
     });
@@ -105,8 +128,7 @@ export const acceptOfferSafe = onCall(async (request) => {
 });
 
 /**
- * [TAB-FIREBASE] Atomic Booking Confirmation
- * Hardened by [SC-444] to prevent traveler overselling and multiple bookings.
+ * [TAB-FIREBASE] Atomic Booking Confirmation (Decoupled & Hardened)
  */
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
@@ -124,8 +146,8 @@ export const acceptBookingSafe = onCall(async (request) => {
             const travelerRef = db.collection('users').doc(travelerId);
             const travelerDoc = await t.get(travelerRef);
 
-            // Sealing Traveler to the One Trip Rule
-            if (travelerDoc.data()?.currentActiveTripId) throw new Error('SOV_ERR_TRAVELER_BUSY');
+            // Decoupled Rule Enforcement
+            if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_TRAVELER_BUSY');
 
             const tripRef = db.collection('trips').doc(bData?.tripId);
             const tripDoc = await t.get(tripRef);
@@ -136,7 +158,9 @@ export const acceptBookingSafe = onCall(async (request) => {
 
             t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
             t.update(tripRef, { availableSeats: admin.firestore.FieldValue.increment(-requestedSeats), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-            t.update(travelerRef, { currentActiveTripId: bData?.tripId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+            
+            // Use Decoupled Lock Policy
+            applyUserLock(t, travelerRef, bData?.tripId);
         });
         return { success: true };
     } catch (error: any) { 
@@ -146,7 +170,7 @@ export const acceptBookingSafe = onCall(async (request) => {
 });
 
 /**
- * [SC-438] Checkpoint Engine (The Sovereign Interrogation)
+ * [SC-438] Checkpoint Engine
  */
 export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', async (event) => {
   const newData = event.data?.after.data();
@@ -255,7 +279,7 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
 });
 
 /**
- * [SC-435] Digital Burial
+ * [SC-435] Digital Burial (Decoupled Sub-collection cleaning)
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
   const db = getDb();
