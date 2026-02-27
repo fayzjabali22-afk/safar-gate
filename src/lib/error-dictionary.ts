@@ -17,7 +17,7 @@ export const SOVEREIGN_ERRORS: Record<string, string> = {
   "SOV_ERR_INSUFFICIENT_BALANCE": "رصيد المحفظة لا يكفي لإتمام هذه العملية الجراحية.",
   "SOV_ERR_ONE_TRIP_RULE": "سياسة المنصة تمنع وجود أكثر من رحلة نشطة في نفس الوقت.",
   "SOV_ERR_RESOURCE_EXHAUSTED": "تم تجاوز حدود الطلبات المسموحة (بروتوكول 88).",
-  "SOV_ERR_NETWORK_DISRUPTION": "انقطاع في رادار الاتصال، يرجى التحقق من الشبكة.",
+  "SOV_ERR_NETWORK_DISRUPTION": "انتقطاع في رادار الاتصال، يرجى التحقق من الشبكة.",
   "SOV_ERR_INTERNAL_CRISIS": "حدث اضطراب تقني في السحابة، أجهزة الرادار ترصده الآن.",
   "UNKNOWN_CRISIS": "خطأ مجهول الهوية، جاري إرسال فريق التحقيق الجنائي."
 };
