@@ -19,7 +19,7 @@ const getAuth = () => {
 };
 
 /**
- * --- SOVEREIGN POLICY ENFORCERS (Internal Policy Logic - SSOT) ---
+ * --- SOVEREIGN POLICY ENFORCERS (Internal SSOT Logic) ---
  */
 
 const isUserBusy = (userDoc: admin.firestore.DocumentSnapshot) => {
@@ -40,9 +40,6 @@ const releaseUserLock = (transaction: admin.firestore.Transaction, userRef: admi
   });
 };
 
-/**
- * [SC-434] applySovereignClaim - Cryptographic Sealing
- */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
     await getAuth().setCustomUserClaims(userId, { role });
@@ -51,6 +48,10 @@ const applySovereignClaim = async (userId: string, role: string, context: string
     logger.error(`[${context}] Critical Seal Failure: ${userId}`, error);
   }
 };
+
+/**
+ * --- IDENTITY & AUTH PROTECTORS ---
+ */
 
 export const syncUserRoleToClaims = onDocumentUpdated('users/{userId}', async (event) => {
     const newData = event.data?.after.data();
@@ -66,12 +67,12 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 });
 
 /**
- * [SC-440] Law 081: acceptOfferSafe (Atomic Handshake & Mutual Locking)
+ * --- OPERATIONAL HANDSHAKES (Atomic Transactions) ---
  */
+
 export const acceptOfferSafe = onCall(async (request) => {
   const { tripId, offerId } = request.data;
   const uid = request.auth?.uid;
-
   if (!uid) throw new HttpsError('unauthenticated', 'SOV_ERR_AUTH_EXPIRED');
 
   const db = getDb();
@@ -87,30 +88,25 @@ export const acceptOfferSafe = onCall(async (request) => {
 
       if (!tripDoc.exists || !offerDoc.exists) throw new Error('RESOURCE_NOT_FOUND');
 
-      const offerData = offerDoc.data();
-      const carrierId = offerData?.carrierId;
+      const carrierId = offerDoc.data()?.carrierId;
       const carrierRef = db.collection('users').doc(carrierId);
       const carrierDoc = await t.get(carrierRef);
 
-      // Law 081: One Trip Rule Enforcement
       if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE');
       if (isUserBusy(carrierDoc)) throw new Error('SOV_ERR_ONE_TRIP_RULE_CARRIER');
-
       if (tripDoc.data()?.status !== 'Awaiting-Offers') throw new Error('TRIP_ALREADY_CLOSED');
 
       t.update(tripRef, {
         status: 'Pending-Carrier-Confirmation',
         carrierId: carrierId,
-        carrierName: offerData?.carrierName || 'ناقل سفريات',
+        carrierName: offerDoc.data()?.carrierName || 'ناقل سفريات',
         acceptedOfferId: offerId,
-        price: offerData?.price,
-        currency: offerData?.currency || 'JOD',
+        price: offerDoc.data()?.price,
+        currency: offerDoc.data()?.currency || 'JOD',
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
       t.update(offerRef, { status: 'Accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-      
-      // Atomic Mutual Sealing
       applyUserLock(t, carrierRef, tripId);
       applyUserLock(t, travelerRef, tripId);
 
@@ -122,12 +118,8 @@ export const acceptOfferSafe = onCall(async (request) => {
   }
 });
 
-/**
- * [SC-442] acceptBookingSafe (Atomic Seat Guard & Traveler Lock)
- */
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'SOV_ERR_AUTH_CARRIER_ONLY');
-    
     const { bookingId } = request.data;
     const db = getDb();
     try {
@@ -136,18 +128,16 @@ export const acceptBookingSafe = onCall(async (request) => {
             const bSnap = await t.get(bookingRef);
             if (!bSnap.exists) throw new Error('BOOKING_NOT_FOUND');
             
-            const bData = bSnap.data();
-            const travelerId = bData?.userId;
+            const travelerId = bSnap.data()?.userId;
             const travelerRef = db.collection('users').doc(travelerId);
             const travelerDoc = await t.get(travelerRef);
 
-            // Busy Guard: Traveler cannot book if already on a trip
             if (isUserBusy(travelerDoc)) throw new Error('SOV_ERR_TRAVELER_BUSY');
 
-            const tripRef = db.collection('trips').doc(bData?.tripId);
+            const tripRef = db.collection('trips').doc(bSnap.data()?.tripId);
             const tripDoc = await t.get(tripRef);
             const availableSeats = tripDoc.data()?.availableSeats || 0;
-            const requestedSeats = bData?.seats || 0;
+            const requestedSeats = bSnap.data()?.seats || 0;
 
             if (availableSeats < requestedSeats) throw new Error('INSUFFICIENT_SEATS');
 
@@ -156,9 +146,7 @@ export const acceptBookingSafe = onCall(async (request) => {
               availableSeats: admin.firestore.FieldValue.increment(-requestedSeats), 
               updatedAt: admin.firestore.FieldValue.serverTimestamp() 
             });
-            
-            // Atomic Sealing for Traveler
-            applyUserLock(t, travelerRef, bData?.tripId);
+            applyUserLock(t, travelerRef, bSnap.data()?.tripId);
         });
         return { success: true };
     } catch (error: any) { 
@@ -168,8 +156,9 @@ export const acceptBookingSafe = onCall(async (request) => {
 });
 
 /**
- * [SC-438] Checkpoint Engine - Triggering & Explosion
+ * --- CHECKPOINT ENGINE (Fraud Detection) ---
  */
+
 export const triggerCheckpointTimer = onDocumentUpdated('bookings/{bookingId}', async (event) => {
   const newData = event.data?.after.data();
   const oldData = event.data?.before.data();
@@ -215,9 +204,6 @@ export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async () 
   } catch (e) { logger.error("[CHECKPOINT_EXPLOSION_CRISIS]", e); }
 });
 
-/**
- * [SC-438] Investigation Escalator - Automated Penalty
- */
 export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (12 * 60 * 60 * 1000));
@@ -230,27 +216,49 @@ export const sovereignInvestigationEscalator = onSchedule("0 */2 * * *", async (
     if (silent.empty) return;
     const batch = db.batch();
     for (const bDoc of silent.docs) {
-      const bData = bDoc.data();
       batch.update(bDoc.ref, { 
         status: 'Cancelled', 
         cancellationReason: 'SOV_ERR_INVESTIGATION_REQUIRED', 
-        checkpointStatus: 'ESCALATED_TO_ADMIN',
-        cancelledBy: 'system'
+        checkpointStatus: 'ESCALATED_TO_ADMIN'
       });
-      if (bData.carrierId) {
-        batch.update(db.collection('users').doc(bData.carrierId), { 
-          isFinancialFrozen: true, 
-          updatedAt: admin.firestore.FieldValue.serverTimestamp() 
-        });
+      const carrierId = bDoc.data().carrierId;
+      if (carrierId) {
+        batch.update(db.collection('users').doc(carrierId), { isFinancialFrozen: true, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
       }
     }
     await batch.commit();
   } catch (e) { logger.error("[INVESTIGATION_ESCALATOR_CRISIS]", e); }
 });
 
+export const submitCheckpointResponse = onCall(async (request) => {
+  const { bookingId, didBoard } = request.data;
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'SOV_ERR_AUTH_EXPIRED');
+
+  const db = getDb();
+  const bookingRef = db.collection('bookings').doc(bookingId);
+
+  try {
+    await db.runTransaction(async (t) => {
+      const bDoc = await t.get(bookingRef);
+      if (!bDoc.exists || bDoc.data()?.userId !== uid) throw new Error('NOT_FOUND_OR_UNAUTHORIZED');
+
+      if (didBoard) {
+        t.update(bookingRef, { checkpointStatus: 'VERIFIED_BY_USER', awaiting_checkpoint_response: false, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      } else {
+        t.update(bookingRef, { checkpointStatus: 'FRAUD_REPORTED', status: 'Cancelled', cancellationReason: 'USER_REPORTED_NO_BOARDING' });
+        const carrierId = bDoc.data()?.carrierId;
+        if (carrierId) t.update(db.collection('users').doc(carrierId), { isFinancialFrozen: true, isDeactivated: true });
+      }
+    });
+    return { success: true };
+  } catch (e) { throw new HttpsError('internal', 'SOV_ERR_INTERNAL_CRISIS'); }
+});
+
 /**
- * [SC-436] Ghost Watchdog - Heartbeat Compliance
+ * --- RECOVERY & PURGE ENGINES (Protocol 88) ---
  */
+
 export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (15 * 60 * 1000));
@@ -263,27 +271,14 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
     if (ghosts.empty) return;
     const batch = db.batch();
     for (const tDoc of ghosts.docs) {
+      batch.update(tDoc.ref, { status: "Cancelled", cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED", updatedAt: admin.firestore.FieldValue.serverTimestamp() });
       const carrierId = tDoc.data().carrierId;
-      batch.update(tDoc.ref, { 
-        status: "Cancelled", 
-        cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED", 
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        cancelledBy: 'system'
-      });
-      if (carrierId) {
-        batch.update(db.collection("users").doc(carrierId), { 
-          currentActiveTripId: null, 
-          lastGhostViolation: admin.firestore.FieldValue.serverTimestamp() 
-        });
-      }
+      if (carrierId) batch.update(db.collection("users").doc(carrierId), { currentActiveTripId: null, lastGhostViolation: admin.firestore.FieldValue.serverTimestamp() });
     }
     await batch.commit();
   } catch (e) { logger.error("[GHOST_WATCHDOG_CRISIS]", e); }
 });
 
-/**
- * [SC-435] Digital Burial - Daily Cleaning
- */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (30 * 24 * 60 * 60 * 1000));
@@ -297,14 +292,17 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
     const batch = db.batch();
     for (const tDoc of dead.docs) {
       batch.delete(tDoc.ref);
+      const offers = await tDoc.ref.collection('offers').get();
+      offers.forEach(o => batch.delete(o.ref));
     }
     await batch.commit();
   } catch (e) { logger.error("[DIGITAL_BURIAL_CRISIS]", e); }
 });
 
 /**
- * [SC-403] Trust Math & Completion Cycle
+ * --- TRUST & SCORING ---
  */
+
 export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -326,26 +324,13 @@ export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (ev
         const final = parseFloat((((pS*0.35 + dS*0.25 + vS*0.20 + sS*0.20) / 100) * 5).toFixed(2));
         
         t.update(carrierRef, { 
-          ratingStats: { 
-            average: final, 
-            count: newCount, 
-            priceScore: parseFloat(pS.toFixed(1)), 
-            drivingScore: parseFloat(dS.toFixed(1)), 
-            vehicleScore: parseFloat(vS.toFixed(1)), 
-            serviceScore: parseFloat(sS.toFixed(1)) 
-          } 
+          ratingStats: { average: final, count: newCount, priceScore: parseFloat(pS.toFixed(1)), drivingScore: parseFloat(dS.toFixed(1)), vehicleScore: parseFloat(vS.toFixed(1)), serviceScore: parseFloat(sS.toFixed(1)) } 
         });
-        
         t.update(snap.ref, { finalCalculatedScore: final, processedAt: admin.firestore.FieldValue.serverTimestamp() });
-        
         if (bookingId) {
-          const bRef = db.collection('bookings').doc(bookingId);
-          t.update(bRef, { status: 'Rated', reviewStatus: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-          
-          const bDoc = await t.get(bRef);
-          if (bDoc.data()?.userId) {
-            releaseUserLock(t, db.collection('users').doc(bDoc.data()?.userId));
-          }
+          t.update(db.collection('bookings').doc(bookingId), { status: 'Rated', reviewStatus: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+          const bDoc = await t.get(db.collection('bookings').doc(bookingId));
+          if (bDoc.data()?.userId) releaseUserLock(t, db.collection('users').doc(bDoc.data().userId));
         }
       });
     } catch (e) { logger.error('[RATING_TRANS_FAILURE]', e); }

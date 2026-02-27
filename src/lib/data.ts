@@ -1,18 +1,15 @@
-
 'use client';
 
 /**
  * @file src/lib/data.ts
- * @description DATA CONSTITUTION [STERILIZED SC-416]
- * Enforces SSOT for all system entities. Zero 'any' policy.
- * Red Zone Protected. Protocol 16, 18 & 416 (Contracts).
+ * @description DATA CONSTITUTION [STERILIZED SC-451]
+ * Finalized SSOT Contracts for production stability.
+ * Red Zone Protected. Protocol 16 & 416 Compliant.
  */
 
 import { type Timestamp } from 'firebase/firestore';
 
-export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
 export type CarrierTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
-export type TrendDirection = 'up' | 'down' | 'stable';
 
 export interface RatingStats {
   average: number;       
@@ -22,12 +19,6 @@ export interface RatingStats {
   drivingScore: number;  
   vehicleScore: number;  
   serviceScore: number;  
-  trends: {
-    price: TrendDirection;
-    driving: TrendDirection;
-    vehicle: TrendDirection;
-    service: TrendDirection;
-  };
 }
 
 export type PassengerDetails = {
@@ -41,42 +32,26 @@ export interface UserProfile {
   id: string;
   firstName: string;
   lastName: string;
-  fullName?: string;
   email: string;
   phoneNumber?: string;
   photoURL?: string;
   role?: 'traveler' | 'carrier' | 'admin' | 'owner';
   isDeactivated?: boolean;
-  isVerifiedCarrier?: boolean;
+  isFinancialFrozen?: boolean;
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;
-  currentActiveRequestId?: string | null;
   vehicleType?: string;
-  vehicleYear?: string;
-  plateNumber?: string;
   vehicleCapacity?: number;
-  vehicleImageUrls?: string[];
-  vehicleCategory?: 'small' | 'bus';
   jurisdiction?: {
     origin: string;
     destination: string;
   };
   paymentInformation?: string;
-  bagsPerSeat?: number;
-  numberOfStops?: number;
-  usualDurationHours?: number;
+  walletBalance?: number;
+  subscriptionStatus?: 'active' | 'frozen' | 'expired';
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
   fcmTokens?: string[];
-  lastTokenUpdate?: Timestamp;
-  isPartial?: boolean;
-  savedTemplates?: Array<{name: string, price: number, notes: string}>;
-  officeName?: string;
-  officePhone?: string;
-  sidePanelNumber?: string;
-  walletBalance?: number;
-  subscriptionStatus?: 'active' | 'frozen' | 'expired';
-  isFinancialFrozen?: boolean;
 }
 
 export interface Trip {
@@ -88,22 +63,14 @@ export interface Trip {
   destination: string;
   departureDate: string; // ISO String
   status: 'Planned' | 'In-Transit' | 'Completed' | 'Cancelled' | 'Awaiting-Offers' | 'Pending-Carrier-Confirmation' | 'Pending-Payment';
-  passengers?: number;
+  availableSeats?: number;
+  vehicleCapacity?: number;
+  vehicleCategory?: 'small' | 'bus';
+  bookingIds?: string[];
   price?: number;
   currency?: string;
-  availableSeats?: number;
-  bookingIds?: string[];
-  vehicleType?: string;
-  vehicleCategory?: 'small' | 'bus';
-  meetingPoint?: string;
-  createdAt?: Timestamp;
+  estimatedDurationHours?: number;
   updatedAt?: Timestamp;
-  actualDepartureTime?: Timestamp;
-  targetPrice?: number;
-  notes?: string;
-  preferredVehicle?: 'any' | 'small' | 'bus';
-  requestType?: 'General' | 'Direct';
-  targetCarrierId?: string | null;
 }
 
 export interface Booking {
@@ -115,21 +82,30 @@ export interface Booking {
   passengersDetails: PassengerDetails[];
   status: 'Confirmed' | 'Pending-Payment' | 'Cancelled' | 'Completed' | 'Pending-Carrier-Confirmation' | 'Rated';
   reviewStatus?: 'Pending' | 'Processing' | 'Completed'; 
+  checkpointStatus?: 'ARMED' | 'AWAITING_RESPONSE' | 'VERIFIED_BY_USER' | 'FRAUD_REPORTED' | 'ESCALATED_TO_ADMIN';
+  checkpointDeadline?: Timestamp;
   totalPrice: number;
-  currency?: 'JOD' | 'SAR' | 'USD';
+  currency?: string;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
-  consentTimestamp?: Timestamp;
-  cancelledBy?: 'traveler' | 'carrier' | 'admin';
-  cancellationReason?: string;
+}
+
+export interface Offer {
+  id: string;
+  tripId: string;
+  carrierId: string;
+  carrierName?: string;
+  price: number;
+  currency: string;
+  status: 'Pending' | 'Accepted' | 'Rejected';
+  createdAt: Timestamp;
 }
 
 export interface Rating {
   id: string;
-  tripId: string;
+  bookingId: string;
   carrierId: string;
   userId: string;
-  bookingId: string;
   ratingValue: number;
   details: {
     priceAdherence: boolean;
@@ -138,28 +114,8 @@ export interface Rating {
     drivingQuality: number;
     comment?: string;
   };
-  finalCalculatedScore?: number;
-  processedAt?: Timestamp;
   createdAt: Timestamp;
-}
-
-export interface Chat {
-  id: string;
-  isGroupChat: boolean;
-  participants: string[];
-  lastMessage?: string;
-  lastMessageSenderId?: string;
-  lastMessageTimestamp?: Timestamp;
-  unreadCounts?: { [userId: string]: number };
-  isClosed?: boolean;
-}
-
-export interface Message {
-  id: string;
-  senderId: string;
-  senderName: string;
-  content: string;
-  timestamp: Timestamp;
+  processedAt?: Timestamp;
 }
 
 export interface TransferRequest {
@@ -168,14 +124,22 @@ export interface TransferRequest {
   fromCarrierId: string;
   toCarrierId: string;
   status: 'pending' | 'accepted' | 'rejected';
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
   tripDetails: {
       origin: string;
       destination: string;
       departureDate: string;
       passengerCount: number;
   };
+  createdAt: Timestamp;
+}
+
+export interface AdminLog {
+  id: string;
+  action: string;
+  adminId: string;
+  targetUserId?: string;
+  reason?: string;
+  timestamp: Timestamp;
 }
 
 export interface PricingRule {
@@ -199,43 +163,4 @@ export interface TopupRequest {
   proofImageUrl: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   createdAt: Timestamp;
-}
-
-/**
- * --- SOVEREIGN DATA CONTRACTS [SC-416] ---
- * Unified source of truth for UI-ready data payloads.
- */
-
-export interface SovereignUser {
-  uid: string;
-  displayName: string;
-  phoneNumber: string;
-  role: 'traveler' | 'carrier' | 'admin' | 'owner';
-  isVerified: boolean;
-  createdAt: string; 
-}
-
-export interface CarrierMetrics {
-  carrierId: string;
-  averageRating: number;
-  tier: CarrierTier;
-  totalTrips: number;
-  scores: {
-    price: number;
-    driving: number;
-    vehicle: number;
-    service: number;
-  };
-}
-
-export interface TripContract {
-  tripId: string;
-  status: Trip['status'];
-  origin: string;
-  destination: string;
-  fare: {
-    raw: number;
-    display: string; 
-  };
-  scheduledTime: string; 
 }

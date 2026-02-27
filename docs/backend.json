@@ -72,6 +72,64 @@
         "price": { "type": "number" },
         "status": { "type": "string", "enum": ["Pending", "Accepted", "Rejected"] }
       }
+    },
+    "Rating": {
+      "title": "Rating",
+      "description": "A passenger's judgment of carrier performance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tripId": { "type": "string" },
+        "carrierId": { "type": "string" },
+        "ratingValue": { "type": "number" },
+        "processedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "TransferRequest": {
+      "title": "TransferRequest",
+      "description": "An emergency cargo/passenger handover between peers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "originalTripId": { "type": "string" },
+        "fromCarrierId": { "type": "string" },
+        "toCarrierId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] }
+      }
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "A sovereign record of command and control actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "action": { "type": "string" },
+        "adminId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PricingRule": {
+      "title": "PricingRule",
+      "description": "Geo-financial policy per country.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Country ISO Code" },
+        "countryName": { "type": "string" },
+        "currency": { "type": "string" },
+        "isActive": { "type": "boolean" }
+      }
+    },
+    "TopupRequest": {
+      "title": "TopupRequest",
+      "description": "A financial credit request for carrier subscriptions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "carrierId": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] }
+      }
     }
   },
   "auth": { "providers": ["password", "anonymous", "google.com"] },
@@ -80,6 +138,11 @@
     "/trips/{tripId}": { "schema": "#/backend/entities/Trip", "description": "Trip missions." },
     "/trips/{tripId}/offers/{offerId}": { "schema": "#/backend/entities/Offer", "description": "Commercial bids." },
     "/bookings/{bookingId}": { "schema": "#/backend/entities/Booking", "description": "Passenger contracts." },
+    "/ratings/{ratingId}": { "schema": "#/backend/entities/Rating", "description": "Trust records." },
+    "/transferRequests/{reqId}": { "schema": "#/backend/entities/TransferRequest", "description": "Handover requests." },
+    "/admin_logs/{logId}": { "schema": "#/backend/entities/AdminLog", "description": "Sovereign audit trail." },
+    "/pricing_rules/{countryId}": { "schema": "#/backend/entities/PricingRule", "description": "Geo-financial policies." },
+    "/topup_requests/{reqId}": { "schema": "#/backend/entities/TopupRequest", "description": "Treasury intake." },
     "/chats/{chatId}": { "schema": "object", "description": "Communication channels." }
   }
 }

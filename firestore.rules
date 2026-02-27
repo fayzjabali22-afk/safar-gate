@@ -51,6 +51,22 @@ service cloud.firestore {
       allow list: if isAuthenticated();
     }
 
+    // --- Treasury & Admin (Secure Routes) ---
+    match /pricing_rules/{countryId} {
+      allow read: if isAuthenticated();
+      allow write: if hasRole('owner') || hasRole('admin');
+    }
+
+    match /topup_requests/{reqId} {
+      allow get: if isAuthenticated() && (isOwner(resource.data.carrierId) || hasRole('admin'));
+      allow create: if hasRole('carrier');
+      allow list: if hasRole('admin') || hasRole('owner');
+    }
+
+    match /admin_logs/{logId} {
+      allow read: if hasRole('admin') || hasRole('owner');
+    }
+
     // --- Chats ---
     match /chats/{chatId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.participants;
