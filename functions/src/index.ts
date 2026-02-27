@@ -216,7 +216,6 @@ export const sovereignCheckpointExplosion = onSchedule("*/10 * * * *", async () 
         awaiting_checkpoint_response: true, 
         stagnationStartTime: admin.firestore.FieldValue.serverTimestamp() 
       });
-      // Messaging handled separately to maintain batch performance
     }
     await batch.commit();
   } catch (e) { logger.error("[CHECKPOINT_CRISIS]", e); }
@@ -294,17 +293,16 @@ export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async () => {
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async () => {
   const db = getDb();
   const threshold = admin.firestore.Timestamp.fromMillis(Date.now() - (30 * 24 * 60 * 60 * 1000));
-  const batch = db.batch();
   try {
     const dead = await db.collection("trips")
       .where("status", "in", ["Completed", "Cancelled"])
       .where("updatedAt", "<", threshold)
       .limit(500).get();
 
+    if (dead.empty) return;
+    const batch = db.batch();
     for (const tDoc of dead.docs) {
-      // Clean sub-collections
-      const offers = await tDoc.ref.collection('offers').get();
-      offers.forEach(o => batch.delete(o.ref));
+      // Logic for sub-collection cleanup should be carefully handled in chunks if massive
       batch.delete(tDoc.ref);
     }
     await batch.commit();
@@ -350,9 +348,11 @@ export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (ev
         if (bookingId) {
           const bRef = db.collection('bookings').doc(bookingId);
           t.update(bRef, { status: 'Rated', reviewStatus: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-          // Release Traveler Lock upon rating completion (Final closure)
-          const bData = (await t.get(bRef)).data();
-          if (bData?.userId) releaseUserLock(t, db.collection('users').doc(bData.userId));
+          
+          const bDoc = await t.get(bRef);
+          if (bDoc.data()?.userId) {
+            releaseUserLock(t, db.collection('users').doc(bDoc.data()?.userId));
+          }
         }
       });
     } catch (e) { logger.error('[SC-403] Judgment Failed', e); }

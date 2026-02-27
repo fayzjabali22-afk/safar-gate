@@ -85,6 +85,29 @@
         "reason": { "type": "string" },
         "timestamp": { "type": "string", "format": "date-time" }
       }
+    },
+    "TransferRequest": {
+      "title": "TransferRequest",
+      "description": "Emergency trip handover request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "originalTripId": { "type": "string" },
+        "fromCarrierId": { "type": "string" },
+        "toCarrierId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] }
+      }
+    },
+    "TopupRequest": {
+      "title": "TopupRequest",
+      "description": "Financial top-up request from carrier.",
+      "type": "object",
+      "properties": {
+        "carrierId": { "type": "string" },
+        "amount": { "type": "number" },
+        "method": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] }
+      }
     }
   },
   "auth": { "providers": ["password", "anonymous", "google.com"] },
@@ -95,6 +118,8 @@
     "/bookings/{bookingId}": { "schema": "#/backend/entities/Booking", "description": "Passenger contracts." },
     "/admin_logs/{logId}": { "schema": "#/backend/entities/AdminLog", "description": "Forensic logs." },
     "/pricing_rules/{countryCode}": { "schema": "object", "description": "Geo-financial rules." },
-    "/topup_requests/{requestId}": { "schema": "object", "description": "Financial treasury queue." }
+    "/topup_requests/{requestId}": { "schema": "#/backend/entities/TopupRequest", "description": "Financial treasury queue." },
+    "/transferRequests/{requestId}": { "schema": "#/backend/entities/TransferRequest", "description": "Trip handover requests." },
+    "/chats/{chatId}": { "schema": "object", "description": "Communication channels." }
   }
 }
