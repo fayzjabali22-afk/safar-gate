@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useUser, useFirestore, useCollection, useFunctions } from '@/firebase';
-import { collection, query, where, orderBy, doc, updateDoc, serverTimestamp, arrayUnion, writeBatch, getDocs } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useFunctions, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy, doc, serverTimestamp, arrayUnion, writeBatch, getDocs } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
 import type { Booking, Trip, TransferRequest } from '@/lib/data';
@@ -11,9 +11,8 @@ import { getCityName } from '@/lib/constants';
 
 /**
  * @file src/hooks/use-carrier-inbox.ts
- * @description CARRIER INBOX ENGINE [STERILIZED SC-415]
- * Protocol 18: Dumb UI Monopoly. Pre-formatted payloads for visual rendering.
- * Zero Technical Debt: Strict typing, zero 'any'.
+ * @description CARRIER INBOX ENGINE [STERILIZED SC-415 / STABILIZED SC-453]
+ * Protocol 88: Stable query generation to prevent network chattiness.
  */
 
 export interface SterileInboxItem<T> {
@@ -32,20 +31,26 @@ export function useCarrierInbox() {
   const functions = useFunctions();
   const { toast } = useToast();
 
-  const queryConstraints = useMemo(() => {
+  // [SC-453] Stabilization Logic: Pure queries without re-render noise
+  const bookingsQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
-    return {
-      bookings: query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), orderBy('createdAt', 'desc')),
-      direct: query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'), orderBy('createdAt', 'desc')),
-      transfers: query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'), orderBy('createdAt', 'desc'))
-    };
-  }, [user, firestore]);
+    return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), orderBy('createdAt', 'desc'));
+  }, [user?.uid, firestore]);
 
-  const { data: rawBookings, isLoading: loadBookings } = useCollection<Booking>(queryConstraints?.bookings);
-  const { data: rawDirectTrips, isLoading: loadDirect } = useCollection<Trip>(queryConstraints?.direct);
-  const { data: rawTransfers, isLoading: loadTransfers } = useCollection<TransferRequest>(queryConstraints?.transfers);
+  const directQuery = useMemoFirebase(() => {
+    if (!user?.uid || !firestore) return null;
+    return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'), orderBy('createdAt', 'desc'));
+  }, [user?.uid, firestore]);
 
-  // Computational Monopoly: Pre-formatting for the UI (SSOT)
+  const transfersQuery = useMemoFirebase(() => {
+    if (!user?.uid || !firestore) return null;
+    return query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'), orderBy('createdAt', 'desc'));
+  }, [user?.uid, firestore]);
+
+  const { data: rawBookings, isLoading: loadBookings } = useCollection<Booking>(bookingsQuery);
+  const { data: rawDirectTrips, isLoading: loadDirect } = useCollection<Trip>(directQuery);
+  const { data: rawTransfers, isLoading: loadTransfers } = useCollection<TransferRequest>(transfersQuery);
+
   const bookings = useMemo((): SterileInboxItem<Booking>[] => {
     if (!rawBookings) return [];
     return rawBookings.map(b => ({
@@ -112,7 +117,7 @@ export function useCarrierInbox() {
             toast({ title: 'تم قبول الرحلة بنجاح ✅' });
             return true;
           } catch (error: any) {
-            toast({ variant: 'destructive', title: 'خطأ', description: error.message.includes('SUBSCRIPTION_EXPIRED') ? 'انتهت الباقة. يرجى التجديد.' : 'حدث خطأ.' });
+            toast({ variant: 'destructive', title: 'خطأ', description: 'حدث خطأ أثناء الاتصال بالخادم.' });
             return false;
           }
       }
