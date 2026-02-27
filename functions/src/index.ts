@@ -21,14 +21,12 @@ const getAuth = () => {
 /**
  * [SC-434-STERILE] applySovereignClaim
  * دالة مركزية مطهرة لسك الأختام المشفرة (SSOT).
- * تمنع التكرار وتضمن وحدة منطق الصلاحيات.
  */
 const applySovereignClaim = async (userId: string, role: string, context: string) => {
   try {
     await getAuth().setCustomUserClaims(userId, { role });
     logger.info(`[${context}] Seal Applied: User ${userId} is now officially [${role}]`);
   } catch (error) {
-    // [SC-433] جهاز المناعة 20: منع الصمت الإجرامي
     logger.error(`[${context}] Critical: Failed to seal user ${userId}`, error);
   }
 };
@@ -50,9 +48,67 @@ export const syncUserRoleOnCreate = onDocumentCreated('users/{userId}', async (e
 });
 
 /**
+ * [SC-436-GHOST] Sovereign Ghost Watchdog (وكيل مكافحة الأشباح)
+ * الجدولة: كل 5 دقائق | المهمة: صيد الرحلات "الميتة سريرياً" قيد التنفيذ.
+ * البروتوكول: 88 (تقنين الموارد) + 20 (جهاز المناعة).
+ */
+export const sovereignGhostWatchdog = onSchedule("*/5 * * * *", async (event) => {
+  const db = getDb();
+  // عتبة الجمود: 15 دقيقة بدون تحديث أثناء التنفيذ
+  const GHOST_THRESHOLD_MS = 15 * 60 * 1000;
+  const thresholdDate = admin.firestore.Timestamp.fromMillis(Date.now() - GHOST_THRESHOLD_MS);
+  
+  try {
+    const ghostTrips = await db.collection("trips")
+      .where("status", "==", "In-Transit")
+      .where("updatedAt", "<", thresholdDate)
+      .limit(100) // خنق آمن لمنع الانهيار
+      .get();
+
+    if (ghostTrips.empty) return;
+
+    await db.runTransaction(async (transaction) => {
+      for (const tripDoc of ghostTrips.docs) {
+        const tripData = tripDoc.data();
+        const carrierId = tripData.carrierId;
+
+        logger.warn(`[GHOST_DETECTED] Trip ${tripDoc.id} is stagnant. Executing enforcement.`);
+
+        // 1. إعدام الرحلة الشبحية
+        transaction.update(tripDoc.ref, {
+          status: "Cancelled",
+          cancellationReason: "SOV_ERR_GHOST_CARRIER_DETECTED",
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // 2. تحرير الناقل من القفل الجغرافي (مع وصمة عار في السجل)
+        if (carrierId) {
+          transaction.update(db.collection("users").doc(carrierId), {
+            currentActiveTripId: null,
+            lastGhostViolation: admin.firestore.FieldValue.serverTimestamp()
+          });
+        }
+
+        // 3. توثيق الجريمة في سجل الرقابة
+        const logRef = db.collection("admin_logs").doc();
+        transaction.set(logRef, {
+          action: "GHOST_ENFORCEMENT",
+          targetUserId: carrierId,
+          targetTripId: tripDoc.id,
+          reason: "Carrier failed to provide location heartbeats while In-Transit.",
+          timestamp: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    });
+
+    logger.info(`[GHOST_HUNTER] Cleaned up ${ghostTrips.size} ghost trips.`);
+  } catch (error) {
+    logger.error("[GHOST_CRISIS] Watchdog engine failed:", error);
+  }
+});
+
+/**
  * [SC-435-STERILE] Sovereign Digital Burial (حفار القبور السحابي الموحد)
- * تم دمج المهام المجدولة وإبادة التكرار (استئصال DailySweeper).
- * الميدان: السحابة حصراً | الجدولة: منتصف الليل يومياً.
  */
 export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
   const db = getDb();
@@ -62,7 +118,6 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
   let count = 0;
 
   try {
-    // 1. استهداف الرحلات الميتة (Protocol 88: Limit 500)
     const deadTrips = await db.collection("trips")
       .where("status", "in", ["Completed", "Cancelled"])
       .where("updatedAt", "<", thresholdDate)
@@ -70,13 +125,11 @@ export const sovereignDigitalBurial = onSchedule("0 0 * * *", async (event) => {
       .get();
 
     deadTrips.forEach((doc) => {
-      // توثيق الاستخراج الرقمي قبل الإعدام (Archive Log)
       logger.info(`[ARCHIVE_EXTRACTION] ID: ${doc.id}, Data: ${JSON.stringify(doc.data())}`);
       batch.delete(doc.ref);
       count++;
     });
 
-    // 2. تنظيف الإشعارات المقروءة والقديمة (دمج المهام لتقليل الهدر)
     const oldNotifications = await db.collectionGroup("notifications")
       .where("isRead", "==", true)
       .where("createdAt", "<", thresholdDate)

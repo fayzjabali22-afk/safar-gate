@@ -3,12 +3,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // [SC-431] Protocol 30: Zero-Trust Sovereign Rules
-    // Default Deny Strategy
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helper functions for dictated security
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -18,7 +16,6 @@ service cloud.firestore {
     }
 
     function hasRole(role) {
-      // Sovereign Rule: Read from Encrypted Token Claim (0 DB Reads)
       return request.auth.token.role == role;
     }
 
@@ -33,7 +30,14 @@ service cloud.firestore {
     match /trips/{tripId} {
       allow read: if isAuthenticated();
       allow create: if hasRole('carrier') || hasRole('traveler');
-      allow update, delete: if isAuthenticated() && (request.auth.uid == resource.data.userId || hasRole('admin'));
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.userId || 
+        hasRole('admin')
+      ) && (
+        // [SC-436-ENFORCEMENT] Force heartbeat updates for In-Transit tracking
+        request.resource.data.updatedAt > resource.data.updatedAt
+      );
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.userId || hasRole('admin'));
     }
 
     // --- Bookings ---
