@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // [SC-455] Protocol 30: The Sovereign Wall - Absolute Default Deny
+    // [SC-456] Protocol 30: The Sovereign Wall - Absolute Default Deny
     match /{document=**} {
       allow read, write: if false;
     }
@@ -23,24 +23,16 @@ service cloud.firestore {
 
     // --- User Identities ---
     match /users/{userId} {
-      // Only the user can see their own full profile, or admins can audit.
       allow get: if isAuthenticated() && (isOwner(userId) || hasRole('admin') || hasRole('owner'));
-      // Writing profile is restricted to the owner only.
       allow write: if isOwner(userId);
-      // Listing users is strictly forbidden for non-admins (Border Guard Policy).
       allow list: if hasRole('admin') || hasRole('owner');
     }
 
     // --- Operational Trips & Offers ---
     match /trips/{tripId} {
       allow read: if isAuthenticated();
-      // Only carriers or travelers with valid tokens can initiate trips/requests.
       allow create: if hasRole('carrier') || hasRole('traveler');
-      allow update: if isAuthenticated() && (
-        request.auth.uid == resource.data.carrierId || 
-        request.auth.uid == resource.data.userId ||
-        hasRole('admin')
-      );
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.carrierId || request.auth.uid == resource.data.userId || hasRole('admin'));
       
       match /offers/{offerId} {
         allow read: if isAuthenticated();
@@ -51,40 +43,27 @@ service cloud.firestore {
 
     // --- Passenger Contracts (Bookings) ---
     match /bookings/{bookingId} {
-      allow get: if isAuthenticated() && (
-        isOwner(resource.data.userId) || 
-        isOwner(resource.data.carrierId) || 
-        hasRole('admin')
-      );
+      allow get: if isAuthenticated() && (isOwner(resource.data.userId) || isOwner(resource.data.carrierId) || hasRole('admin'));
       allow create: if hasRole('traveler');
-      allow update: if isAuthenticated() && (
-        isOwner(resource.data.userId) || 
-        isOwner(resource.data.carrierId) || 
-        hasRole('admin')
-      );
-      // Critical Check: Global listing is a security threat. Filtered by identity.
+      allow update: if isAuthenticated() && (isOwner(resource.data.userId) || isOwner(resource.data.carrierId) || hasRole('admin'));
       allow list: if isAuthenticated();
     }
 
     // --- Treasury & Financial Sovereignty (Admin-Only Red Zone) ---
     match /pricing_rules/{countryId} {
-      // Global read allowed for pricing transparency, write is strictly Sovereign.
       allow read: if isAuthenticated();
       allow write: if hasRole('owner') || hasRole('admin');
     }
 
     match /topup_requests/{reqId} {
-      // Carriers can see their own requests, Admins manage the treasury.
       allow get: if isAuthenticated() && (isOwner(resource.data.carrierId) || hasRole('admin'));
       allow create: if hasRole('carrier');
-      // No listing of treasury intake for non-admins.
       allow list: if hasRole('admin') || hasRole('owner');
     }
 
     match /admin_logs/{logId} {
-      // Absolute restriction to the Palace.
       allow read: if hasRole('admin') || hasRole('owner');
-      allow write: if false; // Logs are written via Cloud Functions (Service Account) only.
+      allow write: if false; 
     }
 
     // --- Communication Channels (Encrypted Privacy) ---

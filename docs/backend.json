@@ -22,14 +22,6 @@
             "origin": { "type": "string" },
             "destination": { "type": "string" }
           }
-        },
-        "ratingStats": {
-          "type": "object",
-          "properties": {
-            "average": { "type": "number" },
-            "count": { "type": "number" },
-            "tier": { "type": "string", "enum": ["BRONZE", "SILVER", "GOLD", "PLATINUM"] }
-          }
         }
       },
       "required": ["id", "firstName", "email", "role"]
@@ -41,15 +33,12 @@
       "properties": {
         "id": { "type": "string" },
         "carrierId": { "type": "string" },
-        "status": { "type": "string", "enum": ["Planned", "In-Transit", "Completed", "Cancelled", "Awaiting-Offers", "Pending-Carrier-Confirmation", "Pending-Payment"] },
+        "status": { "type": "string", "enum": ["Planned", "In-Transit", "Completed", "Cancelled", "Awaiting-Offers"] },
         "origin": { "type": "string" },
         "destination": { "type": "string" },
         "departureDate": { "type": "string", "format": "date-time" },
         "availableSeats": { "type": "number" },
-        "vehicleCapacity": { "type": "number" },
-        "bookingIds": { "type": "array", "items": { "type": "string" } },
-        "price": { "type": "number" },
-        "currency": { "type": "string" }
+        "bookingIds": { "type": "array", "items": { "type": "string" } }
       }
     },
     "Booking": {
@@ -60,84 +49,16 @@
         "id": { "type": "string" },
         "tripId": { "type": "string" },
         "userId": { "type": "string" },
-        "carrierId": { "type": "string" },
-        "status": { "type": "string", "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed", "Rated", "Pending-Carrier-Confirmation"] },
-        "reviewStatus": { "type": "string", "enum": ["Pending", "Processing", "Completed"] },
-        "totalPrice": { "type": "number" },
-        "currency": { "type": "string" }
+        "status": { "type": "string", "enum": ["Confirmed", "Pending-Payment", "Cancelled", "Completed"] },
+        "totalPrice": { "type": "number" }
       }
     },
-    "Offer": {
-      "title": "Offer",
-      "description": "A commercial bid from a carrier.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "tripId": { "type": "string" },
-        "carrierId": { "type": "string" },
-        "price": { "type": "number" },
-        "currency": { "type": "string" },
-        "status": { "type": "string", "enum": ["Pending", "Accepted", "Rejected"] }
-      }
-    },
-    "Rating": {
-      "title": "Rating",
-      "description": "A passenger's judgment of carrier performance.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "tripId": { "type": "string" },
-        "carrierId": { "type": "string" },
-        "ratingValue": { "type": "number" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "TransferRequest": {
-      "title": "TransferRequest",
-      "description": "An emergency passenger handover between peers.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "originalTripId": { "type": "string" },
-        "fromCarrierId": { "type": "string" },
-        "toCarrierId": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] }
-      }
-    },
-    "AdminLog": {
-      "title": "AdminLog",
-      "description": "A sovereign record of command and control actions.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "action": { "type": "string" },
-        "adminId": { "type": "string" },
-        "targetId": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" }
-      }
-    },
-    "PricingRule": {
-      "title": "PricingRule",
-      "description": "Geo-financial policy per country.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "countryName": { "type": "string" },
-        "currency": { "type": "string" },
-        "isActive": { "type": "boolean" }
-      }
-    },
-    "TopupRequest": {
-      "title": "TopupRequest",
-      "description": "A financial credit request for carrier subscriptions.",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "carrierId": { "type": "string" },
-        "amount": { "type": "number" },
-        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] }
-      }
-    }
+    "Offer": { "title": "Offer", "type": "object", "properties": { "id": { "type": "string" }, "tripId": { "type": "string" }, "carrierId": { "type": "string" }, "price": { "type": "number" }, "status": { "type": "string" } } },
+    "Rating": { "title": "Rating", "type": "object", "properties": { "id": { "type": "string" }, "carrierId": { "type": "string" }, "ratingValue": { "type": "number" } } },
+    "TransferRequest": { "title": "TransferRequest", "type": "object", "properties": { "id": { "type": "string" }, "fromCarrierId": { "type": "string" }, "toCarrierId": { "type": "string" }, "status": { "type": "string" } } },
+    "AdminLog": { "title": "AdminLog", "type": "object", "properties": { "id": { "type": "string" }, "action": { "type": "string" }, "adminId": { "type": "string" }, "timestamp": { "type": "string", "format": "date-time" } } },
+    "PricingRule": { "title": "PricingRule", "type": "object", "properties": { "id": { "type": "string" }, "countryName": { "type": "string" }, "isActive": { "type": "boolean" } } },
+    "TopupRequest": { "title": "TopupRequest", "type": "object", "properties": { "id": { "type": "string" }, "carrierId": { "type": "string" }, "amount": { "type": "number" }, "status": { "type": "string" } } }
   },
   "auth": { "providers": ["password", "anonymous", "google.com"] },
   "firestore": {
