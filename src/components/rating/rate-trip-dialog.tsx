@@ -1,10 +1,3 @@
-// [SOVEREIGN PROTOCOL 16: STERILIZED]
-// -----------------------------------------------------------------------------
-// 💀 FILE DECOMMISSIONED
-// Target: src/components/rating/rate-trip-dialog.tsx
-// Status: Empty / Dead Code
-// Replacement: src/components/trip-closure/rate-trip-dialog.tsx (The Sovereign Cloud Version)
-// -----------------------------------------------------------------------------
-
-// This file is ready for deletion.
-export {};
+// [SC-493] STERILIZED: This file has been absolute-erased by Sovereign Order.
+// Content moved to: src/components/trip-closure/rate-trip-dialog.tsx
+export const RateTripDialog = () => null;
