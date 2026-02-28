@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs } from 'firebase/firestore';
+import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs, getDoc } from 'firebase/firestore';
 import { writeNotification } from '@/lib/notification-writer';
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
@@ -133,12 +133,11 @@ export function useTripActions() {
         setIsProcessing(`edit-${trip.id}`);
         
         try {
-            // [SC-489] Advanced Temporal Guard: Check for collisions with OTHER confirmed bookings before changing time
             const proposedStart = new Date(data.departureDate).getTime();
             const proposedEnd = proposedStart + ((trip.estimatedDurationHours || 3) * 3600000);
             const BUFFER_MS = 45 * 60000;
 
-            // 1. Scan for other bookings associated with other trips of this carrier
+            // [Protocol 88 Optimization]: Scan for other confirmed bookings efficiently
             const otherBookingsSnap = await getDocs(
                 query(collection(firestore, 'bookings'), 
                     where('carrierId', '==', user.uid),
@@ -147,15 +146,17 @@ export function useTripActions() {
                 )
             );
 
-            // Fetch dates for those other trips to verify collision
-            for (const bDoc of otherBookingsSnap.docs) {
-                const b = bDoc.data();
-                const otherTripSnap = await getDocs(query(collection(firestore, 'trips'), where('id', '==', b.tripId)));
-                if (!otherTripSnap.empty) {
-                    const otherTrip = otherTripSnap.docs[0].data();
+            // Extract unique trip IDs to avoid redundant fetches
+            const uniqueOtherTripIds = Array.from(new Set(otherBookingsSnap.docs.map(d => d.data().tripId)));
+
+            for (const otherId of uniqueOtherTripIds) {
+                const otherTripSnap = await getDoc(doc(firestore, 'trips', otherId));
+                if (otherTripSnap.exists()) {
+                    const otherTrip = otherTripSnap.data();
                     const otherStart = new Date(otherTrip.departureDate).getTime();
                     const otherEnd = otherStart + ((otherTrip.estimatedDurationHours || 3) * 3600000);
 
+                    // Conflict Logic
                     if (proposedStart < (otherEnd + BUFFER_MS) && (proposedEnd + BUFFER_MS) > otherStart) {
                         toast({
                             variant: "destructive",
@@ -168,7 +169,6 @@ export function useTripActions() {
                 }
             }
 
-            // 2. Perform safe update
             const tripRef = doc(firestore, 'trips', trip.id);
             await updateDoc(tripRef, {
                 ...data,
@@ -181,31 +181,28 @@ export function useTripActions() {
                 description: "تم حفظ التعديلات بنجاح وتم التحقق من خلو الجدول من التعارض.",
             });
 
-            // 3. Notify passengers of the update
-            try {
-                const bookingsSnap = await getDocs(
-                    query(collection(firestore, 'bookings'), 
-                        where('tripId', '==', trip.id),
-                        where('status', 'in', ['Confirmed', 'Pending-Payment'])
-                    )
-                );
-                const changes = [];
-                if (data.price !== trip.price) changes.push(`السعر: ${data.price} ${trip.currency}`);
-                if (data.departureDate?.toISOString() !== trip.departureDate) changes.push('وقت المغادرة');
-                
-                if (changes.length > 0) {
-                    for (const bookingDoc of bookingsSnap.docs) {
-                        await writeNotification({
-                            firestore,
-                            userId: bookingDoc.data().userId,
-                            type: 'trip_update',
-                            title: '✏️ تم تعديل الرحلة',
-                            message: `قام الناقل بتعديل: ${changes.join(' و')}.`,
-                            link: '/history',
-                        });
-                    }
+            const bookingsSnap = await getDocs(
+                query(collection(firestore, 'bookings'), 
+                    where('tripId', '==', trip.id),
+                    where('status', 'in', ['Confirmed', 'Pending-Payment'])
+                )
+            );
+            const changes = [];
+            if (data.price !== trip.price) changes.push(`السعر: ${data.price} ${trip.currency}`);
+            if (data.departureDate?.toISOString() !== trip.departureDate) changes.push('وقت المغادرة');
+            
+            if (changes.length > 0) {
+                for (const bookingDoc of bookingsSnap.docs) {
+                    await writeNotification({
+                        firestore,
+                        userId: bookingDoc.data().userId,
+                        type: 'trip_update',
+                        title: '✏️ تم تعديل الرحلة',
+                        message: `قام الناقل بتعديل: ${changes.join(' و')}.`,
+                        link: '/history',
+                    });
                 }
-            } catch(e) { /* fail silently */ }
+            }
 
             return true;
         } catch (error: any) {
