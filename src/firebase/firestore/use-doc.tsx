@@ -1,6 +1,6 @@
 'use client';
     
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   DocumentReference,
   onSnapshot,
@@ -12,13 +12,8 @@ import { useUser } from '../provider';
 import { errorEmitter } from '../error-emitter';
 import { FirestorePermissionError } from '../errors';
 
-/** Utility type to add an 'id' field to a given type T. */
 type WithId<T> = T & { id: string };
 
-/**
- * Interface for the return value of the useDoc hook.
- * @template T Type of the document data.
- */
 export interface UseDocResult<T> {
   data: WithId<T> | null;
   isLoading: boolean;
@@ -26,14 +21,9 @@ export interface UseDocResult<T> {
 }
 
 /**
- * React hook to subscribe to a single Firestore document in real-time.
- * It waits for authentication to be ready before subscribing and handles nullable references.
- *
- * IMPORTANT: Memoize the `docRef` prop (e.g., with `useMemo`) to prevent unnecessary re-subscriptions.
- *
- * @template T Type of the document data.
- * @param {DocumentReference<DocumentData> | null | undefined} docRef The Firestore DocumentReference.
- * @returns {UseDocResult<T>} An object with the document data, loading state, and error.
+ * @hook useDoc
+ * @description REAL-TIME DOCUMENT SENSOR (STERILIZED - SC-481)
+ * Prevents continuous loading by strictly managing the lifecycle of the Firestore listener.
  */
 export function useDoc<T = any>(
   docRef: DocumentReference<DocumentData> | null | undefined,
@@ -41,11 +31,17 @@ export function useDoc<T = any>(
   const [data, setData] = useState<WithId<T> | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
   
   const { isUserLoading } = useUser();
 
   useEffect(() => {
-    // Gatekeeping: Wait for auth to be ready and for a valid docRef.
+    // Cleanup any existing listener
+    if (unsubscribeRef.current) {
+      unsubscribeRef.current();
+      unsubscribeRef.current = null;
+    }
+
     if (isUserLoading) {
       return;
     }
@@ -60,34 +56,45 @@ export function useDoc<T = any>(
     setIsLoading(true);
     setError(null);
 
-    const unsubscribe = onSnapshot(
-      docRef,
-      (snapshot: DocumentSnapshot<DocumentData>) => {
-        if (snapshot.exists()) {
-          setData({ ...(snapshot.data() as T), id: snapshot.id });
-        } else {
-          setData(null);
+    try {
+      const unsubscribe = onSnapshot(
+        docRef,
+        (snapshot: DocumentSnapshot<DocumentData>) => {
+          if (snapshot.exists()) {
+            setData({ ...(snapshot.data() as T), id: snapshot.id } as WithId<T>);
+          } else {
+            setData(null);
+          }
+          setError(null);
+          setIsLoading(false);
+        },
+        (err: FirestoreError) => {
+          if (err.code === 'permission-denied') {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+              operation: 'get',
+              path: docRef.path,
+            }));
+          } else {
+            console.error('[useDoc] Error:', err);
+            setError(err);
+          }
+          setData(null); 
+          setIsLoading(false);
         }
-        setError(null);
-        setIsLoading(false);
-      },
-      (err: FirestoreError) => {
-        // Create a contextual error and emit it for the development overlay.
-        const contextualError = new FirestorePermissionError({
-          operation: 'get',
-          path: docRef.path,
-        });
-        errorEmitter.emit('permission-error', contextualError);
+      );
+      unsubscribeRef.current = unsubscribe;
+    } catch (e: any) {
+      console.error('[useDoc] Fatal Error:', e);
+      setIsLoading(false);
+    }
 
-        // Treat permission denied as "no data" from the component's perspective.
-        setData(null); 
-        setIsLoading(false);
+    return () => {
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+        unsubscribeRef.current = null;
       }
-    );
-
-    // Cleanup subscription on unmount or when docRef changes.
-    return () => unsubscribe();
-  }, [docRef, isUserLoading]); // Re-run if the docRef changes or when auth state is resolved.
+    };
+  }, [docRef?.path, isUserLoading]); // Depend on stable path to prevent jitter
 
   return { data, isLoading, error };
 }

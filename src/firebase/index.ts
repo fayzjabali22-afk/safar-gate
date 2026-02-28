@@ -1,25 +1,26 @@
-
-
 'use client';
 
-import React from 'react';
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
-import { getFunctions, type Functions } from 'firebase/functions';
-import { getStorage, type FirebaseStorage } from "firebase/storage";
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
+import { getFunctions } from 'firebase/functions';
+import { getStorage } from "firebase/storage";
 
-// --- Singleton Initialization Pattern ---
+/**
+ * @file src/firebase/index.ts
+ * @description THE MASTER ENGINE (STERILIZED)
+ * This is the single source of truth for Firebase initialization.
+ * It is sanitized of all circular hook imports.
+ */
+
 export function initializeFirebase() {
   if (!getApps().length) {
     let firebaseApp;
     try {
-      firebaseApp = initializeApp();
+      firebaseApp = initializeApp(firebaseConfig);
     } catch (e) {
-      if (process.env.NODE_ENV === "production") {
-        console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
-      }
+      console.error('Firebase Initialization Crisis:', e);
       firebaseApp = initializeApp(firebaseConfig);
     }
     return getSdks(firebaseApp);
@@ -27,7 +28,6 @@ export function initializeFirebase() {
   return getSdks(getApp());
 }
 
-// --- SDK Exporter ---
 export function getSdks(app: FirebaseApp) {
   return {
     firebaseApp: app,
@@ -38,11 +38,5 @@ export function getSdks(app: FirebaseApp) {
   };
 }
 
-// --- Re-exports for Application Usage ---
-export * from './provider';
-export * from './client-provider';
-export * from './firestore/use-collection';
-export * from './firestore/use-doc';
-export * from './non-blocking-updates';
-export * from './errors';
-export * from './error-emitter';
+// NOTE: Selective exports to prevent circular dependency with hooks
+export { firebaseConfig } from './config';
