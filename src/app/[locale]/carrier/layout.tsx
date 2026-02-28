@@ -90,7 +90,7 @@ export default function CarrierLayout({ children }: CarrierLayoutProps) {
   const { data: pendingBookings } = useCollection(pendingBookingsQuery);
   const pendingBookingsCount = pendingBookings?.length || 0;
 
-  // جلب الرحلات النشطة مباشرة من Firestore بناءً على الـ status
+  // [SC-491] Improved Active Trips Query (SSOT)
   const activeTripsQuery = useMemo(() => {
     if (!user?.uid || !firestore) return null;
     return query(
@@ -100,6 +100,8 @@ export default function CarrierLayout({ children }: CarrierLayoutProps) {
     );
   }, [user, firestore]);
   const { data: activeTrips } = useCollection(activeTripsQuery);
+  
+  // A carrier is considered "busy" if they have any trip that is not Completed or Cancelled.
   const hasActiveTrip = !!(activeTrips && activeTrips.length > 0);
 
   const handleAddTripClick = () => {
@@ -274,7 +276,6 @@ export default function CarrierLayout({ children }: CarrierLayoutProps) {
 
             {/* Right Actions */}
             <div className="flex items-center gap-2">
-              {/* Avatar on Mobile */}
               <div className="flex sm:hidden">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -326,7 +327,6 @@ export default function CarrierLayout({ children }: CarrierLayoutProps) {
                 </DropdownMenu>
               </div>
 
-              {/* Bell + Avatar on Desktop */}
               <div className="hidden sm:flex items-center gap-2">
                 <NotificationBell />
 
@@ -380,7 +380,6 @@ export default function CarrierLayout({ children }: CarrierLayoutProps) {
                 </DropdownMenu>
               </div>
 
-              {/* Language Switcher */}
               <div className="ml-2">
                 <LanguageSwitcher />
               </div>

@@ -24,6 +24,8 @@ export function useTripActions() {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
                 transaction.update(tripRef, { status: 'Completed', updatedAt: serverTimestamp() });
+                
+                // [SC-491] Clear lock on completion
                 if (profile?.currentActiveTripId === trip.id) {
                     transaction.update(carrierRef, { currentActiveTripId: null });
                 }
@@ -110,6 +112,8 @@ export function useTripActions() {
                     const tripRef = doc(firestore, 'trips', trip.id);
                     const userRef = doc(firestore, 'users', user.uid);
                     transaction.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
+                    
+                    // [SC-491] Clear lock on cancellation
                     if (profile.currentActiveTripId === trip.id) {
                         transaction.update(userRef, { currentActiveTripId: null });
                     }
@@ -137,7 +141,7 @@ export function useTripActions() {
             const proposedEnd = proposedStart + ((trip.estimatedDurationHours || 3) * 3600000);
             const BUFFER_MS = 45 * 60000;
 
-            // [Protocol 88 Optimization]: Scan for other confirmed bookings efficiently
+            // [SC-491] Efficient Temporal Collision Detection
             const otherBookingsSnap = await getDocs(
                 query(collection(firestore, 'bookings'), 
                     where('carrierId', '==', user.uid),
@@ -146,7 +150,6 @@ export function useTripActions() {
                 )
             );
 
-            // Extract unique trip IDs to avoid redundant fetches
             const uniqueOtherTripIds = Array.from(new Set(otherBookingsSnap.docs.map(d => d.data().tripId)));
 
             for (const otherId of uniqueOtherTripIds) {
