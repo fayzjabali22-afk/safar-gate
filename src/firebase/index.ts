@@ -9,7 +9,6 @@ export { firebaseConfig } from './config';
 export { firebaseApp, auth, firestore, functions, storage } from './core';
 export { 
   FirebaseProvider, 
-  FirebaseClientProvider,
   useFirebase, 
   useAuth, 
   useFirestore, 
@@ -18,6 +17,7 @@ export {
   useUser,
   useFirebaseApp
 } from './provider';
+export { FirebaseClientProvider } from './client-provider';
 
 export { useDoc } from './firestore/use-doc';
 export { useCollection } from './firestore/use-collection';
