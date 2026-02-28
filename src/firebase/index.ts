@@ -2,24 +2,22 @@
 
 /**
  * @file src/firebase/index.ts
- * @description THE SOVEREIGN MASTER BARREL (STERILIZED - SC-486)
- * This file centralizes all Firebase exports to ensure a Single Source of Truth (SSOT)
- * and prevent circular dependencies.
+ * @description THE SOVEREIGN MASTER BARREL (CLEANSED)
  */
 
-// 1. Core Config & Apps
+// 1. Core exports
 export { firebaseConfig } from './config';
 export { firebaseApp, auth, firestore, functions, storage } from './core';
 
-// 2. Providers & Client Wrappers
+// 2. Provider exports (From physical locations to prevent circularity)
 export { FirebaseProvider, useFirebase, useAuth, useFirestore, useFunctions, useStorage, useUser, useFirebaseApp } from './provider';
 export { FirebaseClientProvider } from './client-provider';
 
-// 3. Data Hooks (Sensors)
+// 3. Data Hooks
 export { useDoc } from './firestore/use-doc';
 export { useCollection } from './firestore/use-collection';
 
-// 4. Utilities & Errors
+// 4. Utils
 export { errorEmitter } from './error-emitter';
 export { FirestorePermissionError } from './errors';
 export { 
@@ -30,8 +28,7 @@ export {
 } from './non-blocking-updates';
 
 /**
- * @function initializeFirebase
- * @description Compatibility export for legacy calls. Returns the core SDK instances.
+ * Legacy compatibility
  */
 export function initializeFirebase() {
   return { 

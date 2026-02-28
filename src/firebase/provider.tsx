@@ -11,8 +11,8 @@ import { auth as authInstance, firestore as firestoreInstance, functions as func
 
 /**
  * @file src/firebase/provider.tsx
- * @description THE SOVEREIGN BACKBONE
- * Central context provider for all Firebase services and authentication state.
+ * @description THE NERVOUS SYSTEM
+ * Centralized context. It only depends on core.ts.
  */
 
 interface FirebaseContextState {
@@ -36,7 +36,6 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   });
 
   useEffect(() => {
-    // Protocol 88: Use a single listener for the entire app lifecycle
     const unsubscribe = onAuthStateChanged(
       authInstance,
       (user) => setUserState({ user, loading: false, error: null }),

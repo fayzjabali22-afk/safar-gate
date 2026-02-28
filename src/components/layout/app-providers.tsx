@@ -8,7 +8,7 @@ import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 /**
  * @file src/components/layout/app-providers.tsx
  * @description THE GLOBAL WRAPPER
- * Combines logic providers (Firebase) with UI providers (Toaster, AI).
+ * Cleaned imports to ensure the Firebase bundle is loaded correctly.
  */
 
 export default function AppProviders({ children }: { children: React.ReactNode }) {

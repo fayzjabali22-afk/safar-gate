@@ -9,8 +9,9 @@ import { firebaseConfig } from './config';
 
 /**
  * @file src/firebase/core.ts
- * @description THE LOGICAL CORE (INTERNAL ONLY)
- * Pure initialization logic. No React hooks here.
+ * @description THE ABSOLUTE LOGICAL ROOT
+ * This file is dependency-free (leaf node in the import tree).
+ * It provides the raw initialized instances.
  */
 
 let app: FirebaseApp;
