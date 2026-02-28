@@ -1,4 +1,14 @@
 
+## [SC-496] OPERATION: ABSOLUTE TRUTH ENFORCEMENT
+- **Date:** 2026-02-28
+- **Status:** ✅ **SEALED & STERILIZED**
+- **Mission:** Eliminate "Truth Ghosting" (State Desync) by migrating from static profile fields to live collection queries for critical status checks.
+- **Outcome:** 
+    - **Active Trip Shield**: Market and Add-Trip logic now derive "busy" state from real-time trip collections (SSOT).
+    - **Integrity**: Prevented race conditions where a carrier could bypass the "One Trip Policy" due to stale profile cache.
+    - **Purity**: Maintained CSS Freeze and Backend-First compliance.
+
+---
 ## [SC-495] OPERATION: DIAMOND STERILIZATION FINAL
 - **Date:** 2026-02-28
 - **Status:** ✅ **SEALED & STERILIZED**

@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useMemo } from 'react';
-import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { collection, query, where, orderBy, limit, doc } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection } from '@/firebase';
+import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,7 +11,6 @@ import {
   DollarSign, 
   AlertCircle,
   Navigation,
-  Ban,
   Clock
 } from 'lucide-react';
 import { OfferDialog } from '@/components/carrier/offer-dialog';
@@ -21,6 +21,11 @@ import { RequestCard } from '@/components/carrier/request-card';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 
+/**
+ * @file src/app/[locale]/carrier/opportunities/page.tsx
+ * @description THE TRUTH-DRIVEN MARKET (STERILIZED - SC-496)
+ * Uses live queries instead of profile fields to determine active trip state.
+ */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
   const locale = useLocale();
@@ -29,14 +34,21 @@ export default function OpportunitiesPage() {
   const router = useRouter();
   const { profile, isLoading: isLoadingProfile } = useUserProfile();
   
-  const activeTripRef = useMemo(() => {
-      if (!firestore || !profile?.currentActiveTripId) return null;
-      return doc(firestore, 'trips', profile.currentActiveTripId);
-  }, [firestore, profile?.currentActiveTripId]);
+  // [SC-496] Sovereign Guard: Fetch active trip directly from source of truth
+  const activeTripsQuery = useMemo(() => {
+    if (!user?.uid || !firestore) return null;
+    return query(
+      collection(firestore, 'trips'), 
+      where('carrierId', '==', user.uid), 
+      where('status', 'in', ['Planned', 'In-Transit']),
+      limit(1)
+    );
+  }, [user?.uid, firestore]);
 
-  const { data: activeTrip } = useDoc<Trip>(activeTripRef);
+  const { data: activeTrips, isLoading: isLoadingActiveCheck } = useCollection<Trip>(activeTripsQuery);
+  const activeTrip = activeTrips && activeTrips.length > 0 ? activeTrips[0] : null;
 
-  // [SC-489] Fetch Carrier's Planned Trips to prevent temporal collisions in the market
+  // [SC-489] Fetch Carrier's Planned Trips to prevent temporal collisions
   const carrierPlannedTripsQuery = useMemo(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -68,8 +80,8 @@ export default function OpportunitiesPage() {
       limit(50)
     ];
 
-    // لو الكابتن في رحلة نشطة، عرض طلبات من وجهته فقط (قفل جغرافي)
-    if (profile.currentActiveTripId && activeTrip) {
+    // [SC-496] Geo-Lock enforced by actual active trip status
+    if (activeTrip) {
        constraints.push(where('origin', '==', activeTrip.destination));
     }
 
@@ -84,25 +96,21 @@ export default function OpportunitiesPage() {
     if (!rawOpportunities || !user) return [];
     
     return rawOpportunities.filter(opportunity => {
-      // 1. Basic Filters
       const basicPass = opportunity.userId !== user.uid &&
         (opportunity.passengers === undefined || opportunity.passengers <= (profile?.vehicleCapacity || 4)) &&
         (!opportunity.preferredVehicle || opportunity.preferredVehicle === 'any' || opportunity.preferredVehicle === myCategory);
       
       if (!basicPass) return false;
 
-      // [SC-489] 2. Advanced Temporal Shield (Triple Conflict Resolution)
-      // Hide opportunities that overlap with carrier's existing scheduled commitments
       if (carrierPlannedTrips && carrierPlannedTrips.length > 0) {
           const oppStart = new Date(opportunity.departureDate).getTime();
-          // Assuming 3 hours duration if not specified
           const oppEnd = oppStart + ((opportunity.estimatedDurationHours || 3) * 3600000);
-          const BUFFER_MS = 45 * 60000; // 45 Minutes prep buffer
+          const BUFFER_MS = 45 * 60000;
 
           const hasConflict = carrierPlannedTrips.some(planned => {
+              if (planned.id === opportunity.id) return false;
               const pStart = new Date(planned.departureDate).getTime();
               const pEnd = pStart + ((planned.estimatedDurationHours || 3) * 3600000);
-              // Overlap Logic: (OppStart < PlanEnd + Buffer) AND (OppEnd + Buffer > PlanStart)
               return (oppStart < (pEnd + BUFFER_MS)) && ((oppEnd + BUFFER_MS) > pStart);
           });
 
@@ -113,13 +121,10 @@ export default function OpportunitiesPage() {
     });
   }, [rawOpportunities, user, profile, myCategory, carrierPlannedTrips]);
 
-  const hasActiveTrip = !!profile?.currentActiveTripId;
-
-  if (isLoadingProfile || isFetching) {
+  if (isLoadingProfile || isFetching || isLoadingActiveCheck) {
     return (
       <div className="space-y-4 p-4">
         <Skeleton className="h-24 w-full rounded-lg" />
-        <Skeleton className="h-48 w-full rounded-lg" />
         <Skeleton className="h-48 w-full rounded-lg" />
       </div>
     );
@@ -141,7 +146,7 @@ export default function OpportunitiesPage() {
   return (
     <div className="container mx-auto p-4 space-y-4 pb-24">
       
-      {hasActiveTrip && activeTrip && (
+      {activeTrip && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start gap-3 animate-in slide-in-from-top-2">
               <Navigation className="h-5 w-5 text-blue-600 mt-1 shrink-0" />
               <div>
@@ -161,7 +166,7 @@ export default function OpportunitiesPage() {
             </h1>
             <p className="text-xs text-muted-foreground">
                 {carrierPlannedTrips && carrierPlannedTrips.length > 0 
-                  ? "يتم تصفية العروض المتاحة لتناسب جدول رحلاتك المجدولة."
+                  ? "يتم تصفية العروض المتاحة لتناسب جدول رحلاتك المباشرة."
                   : "جميع طلبات الركاب المتاحة في السوق."}
             </p>
         </div>
@@ -181,7 +186,7 @@ export default function OpportunitiesPage() {
           <h3 className="text-lg font-semibold">{t('noOpportunitiesTitle')}</h3>
           <p className="text-sm text-muted-foreground max-w-xs">
             {carrierPlannedTrips && carrierPlannedTrips.length > 0 
-              ? "يبدو أن كافة الطلبات الحالية تتعارض مع مواعيد رحلاتك المجدولة."
+              ? "يبدو أن كافة الطلبات الحالية تتعارض مع مواعيد رحلاتك القائمة."
               : t('noOpportunitiesDescription')}
           </p>
         </div>
