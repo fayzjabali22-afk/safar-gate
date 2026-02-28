@@ -10,8 +10,9 @@ import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 /**
  * @hook useTripActions
- * @description STERILIZED OPERATIONAL ENGINE (SC-492)
+ * @description STERILIZED OPERATIONAL ENGINE (SC-494)
  * Consolidates Active Trip Logic and Temporal Conflict Shield.
+ * Hardened atomic cleanup for trip locks.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -23,11 +24,15 @@ export function useTripActions() {
         if (!firestore || !user || trip.status === 'Completed') return;
         setIsProcessing(`complete-${trip.id}`);
         try {
+            // [SC-494] Atomic cleanup of currentActiveTripId
             await runTransaction(firestore, async (transaction) => {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
                 transaction.update(tripRef, { status: 'Completed', updatedAt: serverTimestamp() });
-                if (profile?.currentActiveTripId === trip.id) {
+                
+                // SSOT: Only clear if it matches the current trip being completed
+                const carrierSnap = await transaction.get(carrierRef);
+                if (carrierSnap.exists() && carrierSnap.data().currentActiveTripId === trip.id) {
                     transaction.update(carrierRef, { currentActiveTripId: null });
                 }
             });
@@ -55,9 +60,13 @@ export function useTripActions() {
             }
 
             await runTransaction(firestore, async (t) => {
-                t.update(doc(firestore, 'trips', trip.id), { status: 'Cancelled', updatedAt: serverTimestamp() });
-                if (profile.currentActiveTripId === trip.id) {
-                    t.update(doc(firestore, 'users', user.uid), { currentActiveTripId: null });
+                const tripRef = doc(firestore, 'trips', trip.id);
+                const carrierRef = doc(firestore, 'users', user.uid);
+                t.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
+                
+                const carrierSnap = await t.get(carrierRef);
+                if (carrierSnap.exists() && carrierSnap.data().currentActiveTripId === trip.id) {
+                    t.update(carrierRef, { currentActiveTripId: null });
                 }
             });
             toast({ title: "تم إلغاء الرحلة بنجاح" });

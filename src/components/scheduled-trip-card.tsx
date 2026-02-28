@@ -57,7 +57,7 @@ function CarrierInfo({ trip }: { trip: Trip }) {
   );
 }
 
-function CarrierDetailsAccordion({ trip, depositLabel }: { trip: Trip; depositLabel: string }) {
+function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   const [isOpen, setIsOpen] = useState(false);
   const firestore = useFirestore();
 
@@ -80,8 +80,6 @@ function CarrierDetailsAccordion({ trip, depositLabel }: { trip: Trip; depositLa
 
       {isOpen && (
         <div className="p-3 space-y-3 bg-background">
-
-          {/* ✅ اسم الناقل ورقمه - يظهروا أول حاجة */}
           {(carrier?.firstName || carrier?.officeName) && (
             <div className="flex items-center gap-2 pb-2 ">
               <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -104,26 +102,11 @@ function CarrierDetailsAccordion({ trip, depositLabel }: { trip: Trip; depositLa
               </a>
             </div>
           )}
-
-          {/* باقي التفاصيل */}
           {carrier?.officeName && (
             <div className="flex items-center gap-2 pb-2">
               <Building2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span className="text-muted-foreground">المكتب:</span>
               <span className="font-medium">{carrier.officeName}</span>
-            </div>
-          )}
-          {carrier?.officePhone && carrier?.officePhone !== carrier?.phoneNumber && (
-            <div className="flex items-center gap-2 pb-2 border-b border-dashed">
-              <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0 " />
-              <span className="text-muted-foreground">هاتف المكتب:</span>
-              <a
-                href={`tel:${carrier.officePhone}`}
-                className="font-medium ltr text-blue-600 hover:underline"
-                onClick={e => e.stopPropagation()}
-              >
-                {carrier.officePhone}
-              </a>
             </div>
           )}
           {(carrier?.vehicleType || carrier?.vehicleModel || carrier?.vehicleYear || carrier?.plateNumber) && (
@@ -134,7 +117,6 @@ function CarrierDetailsAccordion({ trip, depositLabel }: { trip: Trip; depositLa
                 {carrier?.vehicleModel && (<div className="flex gap-1"><span className="text-muted-foreground">الموديل:</span><span className="font-medium">{carrier.vehicleModel}</span></div>)}
                 {carrier?.vehicleYear && (<div className="flex gap-1"><span className="text-muted-foreground">السنة:</span><span className="font-medium">{carrier.vehicleYear}</span></div>)}
                 {carrier?.plateNumber && (<div className="flex gap-1"><span className="text-muted-foreground">اللوحة:</span><span className="font-medium ltr">{carrier.plateNumber}</span></div>)}
-                {carrier?.vehicleCapacity && (<div className="flex gap-1"><span className="text-muted-foreground">السعة:</span><span className="font-medium">{carrier.vehicleCapacity} مقعد</span></div>)}
               </div>
             </div>
           )}
@@ -145,9 +127,6 @@ function CarrierDetailsAccordion({ trip, depositLabel }: { trip: Trip; depositLa
                 {carrier.vehicleImageUrls.map((url, i) => (<img key={i} src={url} alt={`صورة المركبة ${i + 1}`} className="h-20 w-28 object-cover rounded-md shrink-0 border" />))}
               </div>
             </div>
-          )}
-          {!carrier?.firstName && !carrier?.officeName && !carrier?.phoneNumber && !carrier?.officePhone && !carrier?.vehicleType && !carrier?.vehicleImageUrls?.length && (
-            <p className="text-center text-muted-foreground py-2">لا توجد تفاصيل إضافية</p>
           )}
         </div>
       )}
@@ -175,6 +154,17 @@ export function ScheduledTripCard({
   const [isBookingSheetOpen, setIsBookingSheetOpen] = useState(false);
   const [confirmedEmail, setConfirmedEmail] = useState('');
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+
+  // [SC-494] Cross-Linking: Derive country code from carrier profile for dynamic pricing
+  const carrierRef = useMemo(() => {
+    if (!firestore || !trip.carrierId) return null;
+    return doc(firestore, 'users', trip.carrierId);
+  }, [firestore, trip.carrierId]);
+  const { data: carrierProfile } = useDoc<UserProfile>(carrierRef);
+
+  const countryCode = useMemo(() => {
+    return carrierProfile?.operatingCountry || 'JO';
+  }, [carrierProfile]);
 
   const handleBookClick = () => {
     if (onBookNow) setIsBookingSheetOpen(true);
@@ -217,11 +207,8 @@ export function ScheduledTripCard({
             ticket_price: `${trip.price} ${trip.currency}`,
             deposit_amount: `${((trip.price ?? 0) * ((trip.depositPercentage ?? 0) / 100)).toFixed(2)}`,
             total_due: `${trip.price} ${trip.currency}`,
-            departure_time: trip.departureTime || '--',
+            departure_time: trip.departureDate || '--',
             meeting_point: trip.meetingPoint || '--',
-            stops: trip.numberOfStops ?? '--',
-            bags: trip.bagsPerSeat ?? '--',
-            conditions: trip.conditions || 'لا توجد شروط خاصة',
             confirm_url: confirmUrl,
           },
         }),
@@ -229,7 +216,6 @@ export function ScheduledTripCard({
 
       setConfirmedEmail(email);
       setIsEmailDialogOpen(false);
-
       if (onBookNow) await onBookNow(trip);
 
       toast({
@@ -245,18 +231,14 @@ export function ScheduledTripCard({
     }
   };
 
-  const handleConfirmBooking = handleSheetConfirm;
-
-  const isMessageable = context === 'history' && booking?.status === 'Confirmed' && onMessageCarrier;
-  const isBookable = context === 'dashboard' && onBookNow;
   const hasSeats = trip.availableSeats && trip.availableSeats > 0;
 
   return (
     <>
-      <TripCardBase trip={trip} headerAction={isBookable ? <CarrierInfo trip={trip} /> : undefined}>
-        {isBookable && (
+      <TripCardBase trip={trip} headerAction={context === 'dashboard' ? <CarrierInfo trip={trip} /> : undefined}>
+        {context === 'dashboard' && (
           <>
-            <CarrierDetailsAccordion trip={trip} depositLabel={`${t('deposit')}: ${trip.depositPercentage || 0}%`} />
+            <CarrierDetailsAccordion trip={trip} />
             <Button size="lg" className="w-full font-bold mt-2" onClick={handleBookClick} disabled={!hasSeats || isSendingEmail}>
               {!hasSeats ? t('noSeats') : (
                 <><Ticket className='ml-2 h-4 w-4' />{t('bookSeat')} ({trip.price} {trip.currency})</>
@@ -266,7 +248,7 @@ export function ScheduledTripCard({
         )}
 
         {context === 'history' && (
-          <>
+          <div className="flex flex-col gap-2">
             {onClosureAction && (
               <Button size="sm" variant="default" className="w-full bg-accent hover:bg-accent/90" onClick={() => onClosureAction(trip)}>
                 <Flag className="ml-2 h-4 w-4" />{t('closure')}
@@ -277,27 +259,27 @@ export function ScheduledTripCard({
                 <Ban className="ml-2 h-4 w-4" />{t('cancel')}
               </Button>
             )}
-            {isMessageable && (
-              <Button size="sm" variant="outline" className="w-full" onClick={() => onMessageCarrier(booking!, trip)}>
+            {booking?.status === 'Confirmed' && onMessageCarrier && (
+              <Button size="sm" variant="outline" className="w-full" onClick={() => onMessageCarrier(booking, trip)}>
                 <MessageSquare className="ml-2 h-4 w-4" />{t('messageCarrier')}
               </Button>
             )}
-          </>
+          </div>
         )}
       </TripCardBase>
 
-      {isBookable && (
+      {isBookingSheetOpen && (
         <BookingSummarySheet
           isOpen={isBookingSheetOpen}
           onClose={() => setIsBookingSheetOpen(false)}
-          onConfirm={handleConfirmBooking}
+          onConfirm={handleSheetConfirm}
           trip={trip}
           confirmedEmail={confirmedEmail}
-          countryCode="JO"
+          countryCode={countryCode}
         />
       )}
 
-      {isBookable && (
+      {isEmailDialogOpen && (
         <EmailConfirmDialog
           isOpen={isEmailDialogOpen}
           onClose={() => setIsEmailDialogOpen(false)}

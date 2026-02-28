@@ -50,25 +50,38 @@ export default function DashboardPage() {
   const tCommon = useTranslations('common');
   const locale = useLocale();
   
+  // [SC-494] Optimized Sensor: Track active state to prevent redundant booking attempts
   const activeBookingsQuery = useMemo(() => {
     if (!firestore || !user?.uid) return null;
-    return query(collection(firestore, 'bookings'), where('userId', '==', user.uid), where('status', 'in', ['Pending-Payment', 'Pending-Carrier-Confirmation', 'Confirmed']));
-  }, [firestore, user]);
+    return query(collection(firestore, 'bookings'), 
+      where('userId', '==', user.uid), 
+      where('status', 'in', ['Pending-Payment', 'Pending-Carrier-Confirmation', 'Confirmed']),
+      limit(1)
+    );
+  }, [firestore, user?.uid]);
 
   const activeRequestsQuery = useMemo(() => {
     if (!firestore || !user?.uid) return null;
-    return query(collection(firestore, 'trips'), where('userId', '==', user.uid), where('status', '==', 'Awaiting-Offers'));
-  }, [firestore, user]);
+    return query(collection(firestore, 'trips'), 
+      where('userId', '==', user.uid), 
+      where('status', '==', 'Awaiting-Offers'),
+      limit(1)
+    );
+  }, [firestore, user?.uid]);
 
   const { data: activeBookings, isLoading: isLoadingBookings } = useCollection(activeBookingsQuery);
   const { data: activeRequests, isLoading: isLoadingActiveRequests } = useCollection(activeRequestsQuery);
 
+  // [SC-494] Interlink Hardening: Secure redirection to History
   useEffect(() => {
-    if (isLoadingBookings || isLoadingActiveRequests) return;
-    if ((activeBookings && activeBookings.length > 0) || (activeRequests && activeRequests.length > 0)) {
+    if (isUserLoading || isLoadingBookings || isLoadingActiveRequests) return;
+    if (!user) return; // Wait for auth
+
+    const hasActiveEngagement = (activeBookings && activeBookings.length > 0) || (activeRequests && activeRequests.length > 0);
+    if (hasActiveEngagement) {
       router.replace('/history');
     }
-  }, [activeBookings, activeRequests, isLoadingBookings, isLoadingActiveRequests, router]);
+  }, [activeBookings, activeRequests, isLoadingBookings, isLoadingActiveRequests, isUserLoading, user, router]);
 
   const [searchOriginCountry, setSearchOriginCountry] = useState('');
   const [searchOriginCity, setSearchOriginCity] = useState('');
@@ -85,7 +98,6 @@ export default function DashboardPage() {
   const [openCarrier, setOpenCarrier] = useState(false);
   const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [isAuthRedirectOpen, setIsAuthRedirectOpen] = useState(false);
-  const [isCheckingActiveBooking, setIsCheckingActiveBooking] = useState(false);
 
   const tripsQuery = useMemo(() => {
     if (!firestore) return null;
@@ -143,18 +155,6 @@ export default function DashboardPage() {
   useEffect(() => { setSearchOriginCity(''); setSearchDestinationCountry(''); setSearchDestinationCity(''); }, [searchOriginCountry]);
   useEffect(() => { setSearchDestinationCity(''); }, [searchDestinationCountry]);
 
-  const availableDestinations = useMemo(() => {
-    if (!searchOriginCountry || !allTrips) return [];
-    const reachableCountries = new Set<string>();
-    allTrips.filter(trip => CITIES[searchOriginCountry as keyof typeof CITIES]?.cities.includes(trip.origin))
-      .map(trip => trip.destination)
-      .forEach(city => {
-        const countryKey = Object.keys(CITIES).find(key => (CITIES as any)[key].cities.includes(city));
-        if (countryKey && countryKey !== searchOriginCountry) reachableCountries.add(countryKey);
-      });
-    return Array.from(reachableCountries);
-  }, [searchOriginCountry, allTrips]);
-
   const tripDisplayResult = useMemo((): TripDisplayResult => {
     const isSearching = !!(searchOriginCity || searchDestinationCity || searchDate || (searchMode === 'specific-carrier' && selectedCarrier));
     return { filtered: allTrips || [], showNoResultsMessage: isSearching && (!allTrips || allTrips.length === 0) };
@@ -190,35 +190,21 @@ export default function DashboardPage() {
     });
   }, [tripDisplayResult.filtered, carrierTierMap]);
 
-  // ✅ بيتحقق من الحجوزات النشطة بس — الـ email flow بيتم في scheduled-trip-card
   const handleBookNowClick = async (trip: Trip) => {
     if (!user) { setIsAuthRedirectOpen(true); return; }
     if (!firestore) return;
 
-    setIsCheckingActiveBooking(true);
-    try {
-      const snapshot = await getDocs(query(
-        collection(firestore, 'bookings'),
-        where('userId', '==', user.uid),
-        where('status', 'in', ['Pending-Carrier-Confirmation', 'Pending-Payment', 'Confirmed'])
-      ));
+    // Check for active booking before allowing another
+    const snapshot = await getDocs(query(
+      collection(firestore, 'bookings'),
+      where('userId', '==', user.uid),
+      where('status', 'in', ['Pending-Carrier-Confirmation', 'Pending-Payment', 'Confirmed']),
+      limit(1)
+    ));
 
-      if (!snapshot.empty) {
-        toast({ variant: "destructive", title: t('activeBookingExists'), description: t('activeBookingDesc'), duration: 5000 });
-        return;
-      }
-
-      if (!trip.carrierId) {
-        toast({ variant: 'destructive', title: 'رحلة غير مكتملة البيانات', description: 'هذه الرحلة لا تحتوي على بيانات ناقل.' });
-        return;
-      }
-
-      // ✅ مفيش حاجة تاني هنا — scheduled-trip-card هيفتح EmailConfirmDialog بنفسه
-    } catch (error) {
-      console.error("Error checking active bookings:", error);
-      toast({ variant: "destructive", title: tCommon('error'), description: tCommon('error') });
-    } finally {
-      setIsCheckingActiveBooking(false);
+    if (!snapshot.empty) {
+      toast({ variant: "destructive", title: t('activeBookingExists'), description: t('activeBookingDesc'), duration: 5000 });
+      return;
     }
   };
 
@@ -251,7 +237,7 @@ export default function DashboardPage() {
     );
   }
 
-  const isLoading = isLoadingTrips || isLoadingCarriers || isCheckingActiveBooking;
+  const isLoading = isLoadingTrips || isLoadingCarriers;
   const dateLocale = locale === 'ar' ? arSA : enUS;
 
   return (
@@ -335,7 +321,7 @@ export default function DashboardPage() {
                     <Label className="text-muted-foreground flex items-center gap-2"><PlaneLanding className="h-4 w-4 text-primary" /> {t('toCountry')}</Label>
                     <Popover open={openDest} onOpenChange={setOpenDest}>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" role="combobox" aria-expanded={openDest} disabled={!searchOriginCountry || availableDestinations.length === 0} className="w-full justify-between h-12 bg-card/50 border-muted disabled:opacity-50">
+                        <Button variant="outline" role="combobox" aria-expanded={openDest} disabled={!searchOriginCountry} className="w-full justify-between h-12 bg-card/50 border-muted disabled:opacity-50">
                           {searchDestinationCountry ? CITIES[searchDestinationCountry as keyof typeof CITIES]?.name : (!searchOriginCountry ? t('selectOriginFirst') : t('selectDestCountry'))}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
@@ -346,10 +332,10 @@ export default function DashboardPage() {
                           <CommandEmpty>{t('noDestAvailable')}</CommandEmpty>
                           <CommandGroup>
                             <CommandList>
-                              {availableDestinations.map((key) => (
-                                <CommandItem key={key} value={CITIES[key as keyof typeof CITIES].name} onSelect={() => { setSearchDestinationCountry(key); setSearchDestinationCity(""); setOpenDest(false); }}>
+                              {Object.entries(CITIES).filter(([key]) => key !== searchOriginCountry).map(([key, { name }]) => (
+                                <CommandItem key={key} value={name} onSelect={() => { setSearchDestinationCountry(key); setSearchDestinationCity(""); setOpenDest(false); }}>
                                   <Check className={cn("mr-2 h-4 w-4", searchDestinationCountry === key ? "opacity-100" : "opacity-0")} />
-                                  {CITIES[key as keyof typeof CITIES].name}
+                                  {name}
                                 </CommandItem>
                               ))}
                             </CommandList>
@@ -412,6 +398,3 @@ export default function DashboardPage() {
     </AppLayout>
   );
 }
-
-
-
