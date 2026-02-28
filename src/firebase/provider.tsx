@@ -19,6 +19,7 @@ import {
  * @file src/firebase/provider.tsx
  * @description THE CENTRAL DISPATCHER (DIAMOND STERILIZED - SC-487)
  * Centralized state for Auth and Services. Prevents Hook-Provider Desync.
+ * This is the ONLY source of truth for the Firebase context.
  */
 
 interface FirebaseContextState {
@@ -42,6 +43,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   });
 
   useEffect(() => {
+    // Protocol 88: Single listener for Auth state
     const unsubscribe = onAuthStateChanged(
       authInstance,
       (user) => {

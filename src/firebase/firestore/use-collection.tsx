@@ -22,7 +22,7 @@ export interface UseCollectionResult<T> {
 /**
  * @hook useCollection
  * @description REAL-TIME COLLECTION SENSOR (STERILIZED - SC-487)
- * Listens to a collection. Inhibits reads until auth is stabilized.
+ * Listens to a collection. Inhibits reads until Auth is stabilized to prevent "Sensor Rebellion".
  */
 export function useCollection<T = any>(
    targetRefOrQuery: CollectionReference<DocumentData> | Query<DocumentData>  | null | undefined,
@@ -32,6 +32,7 @@ export function useCollection<T = any>(
   const [error, setError] = useState<FirestoreError | Error | null>(null);
   const unsubscribeRef = useRef<(() => void) | null>(null);
   
+  // Protocol 88 Guard: Access loading state from Provider directly
   const { isUserLoading } = useUser();
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export function useCollection<T = any>(
       unsubscribeRef.current = null;
     }
 
-    // Protocol 88: Prevent Network Chattiness during Auth stabilization
+    // CRITICAL: Prevent network chattiness and 403 loops during Auth stabilization
     if (isUserLoading) {
       setIsLoading(true);
       return;
@@ -65,8 +66,9 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
+        // Silently throttle permission denied during transitions
         if (err.code === 'permission-denied') {
-          console.warn('[useCollection] Permission denied. Throttling.');
+          console.warn('[useCollection] Permission denied. Throttling sensor.');
           setData([]); 
         } else {
           setError(err);

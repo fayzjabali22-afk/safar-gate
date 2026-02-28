@@ -23,7 +23,7 @@ export interface UseDocResult<T> {
 /**
  * @hook useDoc
  * @description REAL-TIME DOCUMENT SENSOR (STERILIZED - SC-487)
- * Listens to a document. Respects centralized isUserLoading to prevent desync.
+ * Listens to a document. Suppresses reads until Auth is stabilized to prevent "Sensor Rebellion".
  */
 export function useDoc<T = any>(
   docRef: DocumentReference<DocumentData> | null | undefined,
@@ -33,6 +33,7 @@ export function useDoc<T = any>(
   const [error, setError] = useState<FirestoreError | Error | null>(null);
   const unsubscribeRef = useRef<(() => void) | null>(null);
   
+  // Protocol 88 Guard: Access loading state from Provider directly
   const { isUserLoading } = useUser();
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export function useDoc<T = any>(
       unsubscribeRef.current = null;
     }
 
-    // Protocol 88: Guard against premature reads
+    // CRITICAL: Prevent network chattiness and permission errors during Auth stabilization
     if (isUserLoading) {
       setIsLoading(true);
       return;

@@ -4,6 +4,7 @@
  * @file src/firebase/index.ts
  * @description THE MASTER GATEWAY (DIAMOND STERILIZED - SC-487)
  * Circular dependencies strictly eliminated. This is the pure exit barrel.
+ * Components should import from here to maintain architectural consistency.
  */
 
 // 1. Core Services (Leaf Nodes)
@@ -22,7 +23,7 @@ export {
   useFirebaseApp 
 } from './provider';
 
-// 3. Components and Infrastructure
+// 3. Infrastructure Bridge
 export { FirebaseClientProvider } from './client-provider';
 export { errorEmitter } from './error-emitter';
 export { FirestorePermissionError } from './errors';
@@ -41,11 +42,6 @@ export {
  * Compatibility bridge for legacy initialization requirements.
  */
 export function initializeFirebase() {
-  return { 
-    firebaseApp: require('./core').firebaseApp, 
-    auth: require('./core').auth, 
-    firestore: require('./core').firestore, 
-    functions: require('./core').functions, 
-    storage: require('./core').storage 
-  };
+  const { firebaseApp, auth, firestore, functions, storage } = require('./core');
+  return { firebaseApp, auth, firestore, functions, storage };
 }

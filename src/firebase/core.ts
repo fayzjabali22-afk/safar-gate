@@ -11,6 +11,7 @@ import { firebaseConfig } from './config';
  * @file src/firebase/core.ts
  * @description THE ABSOLUTE LOGICAL ROOT (LEAF NODE - SC-487)
  * Dependency-free initialization. The ONLY place initializeApp is called.
+ * This file is a leaf node and MUST NOT import from any other app file except config.
  */
 
 const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp();
