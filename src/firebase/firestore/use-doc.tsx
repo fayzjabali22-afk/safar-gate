@@ -22,7 +22,8 @@ export interface UseDocResult<T> {
 
 /**
  * @hook useDoc
- * @description REAL-TIME DOCUMENT SENSOR (STERILIZED - SC-482)
+ * @description REAL-TIME DOCUMENT SENSOR (STERILIZED - SC-486)
+ * Listens to a single Firestore document. Properly handles auth state stabilization.
  */
 export function useDoc<T = any>(
   docRef: DocumentReference<DocumentData> | null | undefined,
@@ -35,12 +36,17 @@ export function useDoc<T = any>(
   const { isUserLoading } = useUser();
 
   useEffect(() => {
+    // Cleanup previous listener
     if (unsubscribeRef.current) {
       unsubscribeRef.current();
       unsubscribeRef.current = null;
     }
 
-    if (isUserLoading) return;
+    // Protocol 88: Wait for auth stabilization
+    if (isUserLoading) {
+      setIsLoading(true);
+      return;
+    }
 
     if (!docRef) {
       setData(null);
@@ -69,6 +75,7 @@ export function useDoc<T = any>(
             path: docRef.path,
           }));
         } else {
+          console.error(`[useDoc] Error at ${docRef.path}:`, err);
           setError(err);
         }
         setData(null); 

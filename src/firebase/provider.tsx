@@ -12,7 +12,7 @@ import { auth as authInstance, firestore as firestoreInstance, functions as func
 /**
  * @file src/firebase/provider.tsx
  * @description THE SOVEREIGN BACKBONE
- * Central context provider for all Firebase services.
+ * Central context provider for all Firebase services and authentication state.
  */
 
 interface FirebaseContextState {
@@ -28,7 +28,7 @@ interface FirebaseContextState {
 
 const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
-export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   const [userState, setUserState] = useState<{ user: User | null; loading: boolean; error: Error | null }>({
     user: null,
     loading: true,
@@ -36,10 +36,14 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
   });
 
   useEffect(() => {
+    // Protocol 88: Use a single listener for the entire app lifecycle
     const unsubscribe = onAuthStateChanged(
       authInstance,
       (user) => setUserState({ user, loading: false, error: null }),
-      (error) => setUserState({ user: null, loading: false, error })
+      (error) => {
+        console.error('[FirebaseProvider] Auth State Error:', error);
+        setUserState({ user: null, loading: false, error });
+      }
     );
     return () => unsubscribe();
   }, []);
