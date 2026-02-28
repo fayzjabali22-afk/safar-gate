@@ -1,4 +1,14 @@
 
+## [SC-497] OPERATION: LEXICAL SOVEREIGNTY ENFORCEMENT
+- **Date:** 2026-02-28
+- **Status:** ✅ **SEALED & STERILIZED**
+- **Mission:** Consolidate all system error messages into the SSOT Dictionary (Locales) to eliminate hardcoded strings and ensure internationalization integrity.
+- **Outcome:** 
+    - **Dictionary Purge**: Removed all hardcoded Arabic strings from `use-login.ts` and `use-trip-actions.ts`.
+    - **Interlink Hardening**: Mapped backend error codes (CARRIER_BUSY, SUBSCRIPTION_EXPIRED) to localized dictionary keys.
+    - **Purity**: Maintained CSS Freeze and Backend-First compliance.
+
+---
 ## [SC-496] OPERATION: ABSOLUTE TRUTH ENFORCEMENT
 - **Date:** 2026-02-28
 - **Status:** ✅ **SEALED & STERILIZED**

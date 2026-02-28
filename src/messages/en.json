@@ -1,3 +1,4 @@
+
 {
   "common": {
     "appName": "Your gateway to overland travel",
@@ -113,8 +114,7 @@
   "trip": {
     "from": "From",
     "departureTime": "Departure Time",
-        "departureDate": " departureDate ",
-
+    "departureDate": " departureDate ",
     "vehicle": "Vehicle",
     "bus": "Bus",
     "car": "Car",
@@ -173,15 +173,22 @@
   "errors": {
     "required": "This field is required",
     "invalidEmail": "Invalid email address",
-    "invalidPhone": "Invalid phone number",
+    "invalidPhone": "Invalid phone number (enter at least 9 digits)",
     "passwordMismatch": "Passwords do not match",
     "weakPassword": "Weak password",
     "loginFailed": "Login failed",
     "signupFailed": "Sign up failed",
-    "networkError": "Network error",
-    "serverError": "Server error",
-    "unauthorized": "Unauthorized",
-    "notFound": "Not found"
+    "networkError": "Internet connection error",
+    "serverError": "Server error occurred",
+    "unauthorized": "Unauthorized access",
+    "notFound": "Resource not found",
+    "tripConflict": "Sorry, schedule conflict with another trip",
+    "activeTripExists": "You already have an active trip, complete it first",
+    "subscriptionExpired": "Your subscription has expired, please renew",
+    "carrierBusy": "Carrier is currently busy with another trip",
+    "operationFailed": "Operation failed, try again",
+    "incompleteData": "Please complete all required fields",
+    "insufficientSeats": "Sorry, not enough seats available currently"
   },
   "dashboard": {
     "title": "Dashboard",

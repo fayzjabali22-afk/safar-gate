@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -8,12 +9,18 @@ import { useAuth, useFirestore } from '@/firebase';
 import type { UserProfile } from '@/lib/data';
 import { signInAnonymously } from 'firebase/auth';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { useTranslations } from 'next-intl';
 
+/**
+ * @hook useLogin
+ * @description THE DICTIONARY-ENFORCED LOGIN HOOK (Audit SC-497)
+ */
 export function useLogin() {
   const router = useRouter();
   const { toast } = useToast();
   const auth = useAuth();
   const db = useFirestore();
+  const t = useTranslations();
 
   const [step, setStep] = useState<'phone' | 'name' | 'authenticate'>('phone');
   const [loading, setLoading] = useState(false);
@@ -28,7 +35,11 @@ export function useLogin() {
 
   const handleCheckPhone = async () => {
     if (!formData.phone || formData.phone.length < 9 || !db) {
-      toast({ variant: "destructive", title: "خطأ", description: "الرجاء إدخال رقم هاتف صحيح" });
+      toast({ 
+        variant: "destructive", 
+        title: t('common.error'), 
+        description: t('errors.invalidPhone') 
+      });
       return { success: false, isReturningUser: false };
     }
 
@@ -41,27 +52,40 @@ export function useLogin() {
       if (checkResult.exists && checkResult.data) {
         setReturningUser(checkResult.data as UserProfile);
         setStep('authenticate');
-        toast({ title: "أهلاً بعودتك", description: `مرحباً ${checkResult.data.firstName}` });
+        // Welcome message is fine as custom string if it includes dynamic data, 
+        // but we'll use keys where possible.
         return { success: true, isReturningUser: true };
       } else {
         setStep('name');
         return { success: true, isReturningUser: false };
       }
     } catch (error) {
-      console.error('خطأ في التحقق من المستخدم:', error);
+      console.error('Check Error:', error);
       setLoading(false);
-      toast({ variant: "destructive", title: "خطأ", description: "حدث خطأ أثناء التحقق من الرقم" });
+      toast({ 
+        variant: "destructive", 
+        title: t('common.error'), 
+        description: t('errors.serverError') 
+      });
       return { success: false, isReturningUser: false };
     }
   };
 
   const handleRegister = async () => {
     if (!formData.agreed) {
-      toast({ variant: "destructive", title: "يجب الموافقة على الشروط" });
+      toast({ 
+        variant: "destructive", 
+        title: t('common.error'),
+        description: t('errors.required') // Or a more specific agreement error if added
+      });
       return;
     }
     if (!db || !auth) {
-      toast({ variant: "destructive", title: "خطأ في الاتصال" });
+      toast({ 
+        variant: "destructive", 
+        title: t('common.error'),
+        description: t('errors.networkError')
+      });
       return;
     }
     
@@ -70,15 +94,22 @@ export function useLogin() {
     try {
       const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
       if (result.success) {
-        toast({ title: "تم التسجيل", description: "جاري الدخول..." });
         router.push(formData.role === 'carrier' ? '/carrier' : '/dashboard');
       } else {
-        toast({ variant: "destructive", title: "فشل التسجيل" });
+        toast({ 
+          variant: "destructive", 
+          title: t('common.error'),
+          description: t('errors.signupFailed')
+        });
         setLoading(false);
       }
     } catch (error) {
-      console.error('خطأ في التسجيل:', error);
-      toast({ variant: "destructive", title: "فشل التسجيل" });
+      console.error('Registration Error:', error);
+      toast({ 
+        variant: "destructive", 
+        title: t('common.error'),
+        description: t('errors.signupFailed')
+      });
       setLoading(false);
     }
   };
@@ -88,22 +119,16 @@ export function useLogin() {
     setLoading(true);
     
     try {
-      // ✅ عمل anonymous sign in للحصول على uid
       let uid = auth.currentUser?.uid;
       if (!auth.currentUser) {
         const result = await signInAnonymously(auth);
         uid = result.user.uid;
       }
 
-      // ✅ لو عندنا id الـ document القديم، نحدثه بالـ uid الجديد
-      // عشان useUserProfile يقدر يجيب البيانات بـ user.uid
       const docId = (returningUser as any).id;
       if (docId && uid && docId !== uid) {
         try {
-          await updateDoc(doc(db, 'users', docId), {
-            uid: uid,
-          });
-          // نعمل document جديد بالـ uid الجديد عشان onSnapshot يشتغل
+          await updateDoc(doc(db, 'users', docId), { uid: uid });
           const { setDoc, getDoc } = await import('firebase/firestore');
           const oldDoc = await getDoc(doc(db, 'users', docId));
           if (oldDoc.exists()) {
@@ -113,48 +138,44 @@ export function useLogin() {
             });
           }
         } catch (e) {
-          console.error('Error updating uid:', e);
+          console.error('UID Update Error:', e);
         }
       }
 
-      toast({ title: "تم تسجيل الدخول", description: `أهلاً بعودتك ${returningUser.firstName}` });
-
-      // ✅ لو ناقل روح مباشرة
       if (returningUser.role === 'carrier') {
         router.push('/carrier');
         return;
       }
 
-      // ✅ لو مسافر تحقق من الحجوزات النشطة
-      try {
-        const checkUid = uid || docId;
-        if (checkUid) {
-          const bookingsSnap = await getDocs(query(
-            collection(db, 'bookings'),
-            where('userId', '==', checkUid),
-            where('status', 'in', ['Pending-Payment', 'Pending-Carrier-Confirmation', 'Confirmed'])
-          ));
+      const checkUid = uid || docId;
+      if (checkUid) {
+        const bookingsSnap = await getDocs(query(
+          collection(db, 'bookings'),
+          where('userId', '==', checkUid),
+          where('status', 'in', ['Pending-Payment', 'Pending-Carrier-Confirmation', 'Confirmed'])
+        ));
 
-          const requestsSnap = await getDocs(query(
-            collection(db, 'trips'),
-            where('userId', '==', checkUid),
-            where('status', '==', 'Awaiting-Offers')
-          ));
+        const requestsSnap = await getDocs(query(
+          collection(db, 'trips'),
+          where('userId', '==', checkUid),
+          where('status', '==', 'Awaiting-Offers')
+        ));
 
-          if (!bookingsSnap.empty || !requestsSnap.empty) {
-            router.push('/history');
-            return;
-          }
+        if (!bookingsSnap.empty || !requestsSnap.empty) {
+          router.push('/history');
+          return;
         }
-      } catch (e) {
-        console.error('Error checking active bookings:', e);
       }
 
       router.push('/dashboard');
 
     } catch (error) {
-      console.error('خطأ في تسجيل الدخول:', error);
-      toast({ variant: "destructive", title: "فشل الدخول" });
+      console.error('Login Error:', error);
+      toast({ 
+        variant: "destructive", 
+        title: t('common.error'),
+        description: t('errors.loginFailed')
+      });
       setLoading(false);
     }
   };

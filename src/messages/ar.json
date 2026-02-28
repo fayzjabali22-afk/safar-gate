@@ -1,3 +1,4 @@
+
 {
   "common": {
     "appName": "بوابتك للسفر البري",
@@ -172,15 +173,22 @@
   "errors": {
     "required": "هذا الحقل مطلوب",
     "invalidEmail": "البريد الإلكتروني غير صحيح",
-    "invalidPhone": "رقم الهاتف غير صحيح",
+    "invalidPhone": "رقم الهاتف غير صحيح (أدخل 9 أرقام على الأقل)",
     "passwordMismatch": "كلمات المرور غير متطابقة",
     "weakPassword": "كلمة المرور ضعيفة",
     "loginFailed": "فشل تسجيل الدخول",
     "signupFailed": "فشل إنشاء الحساب",
-    "networkError": "خطأ في الاتصال",
-    "serverError": "خطأ في الخادم",
-    "unauthorized": "غير مصرح",
-    "notFound": "غير موجود"
+    "networkError": "خطأ في الاتصال بالإنترنت",
+    "serverError": "حدث خطأ في السيرفر",
+    "unauthorized": "غير مصرح لك بالوصول",
+    "notFound": "المصدر غير موجود",
+    "tripConflict": "عذراً، تداخل في المواعيد مع رحلة أخرى",
+    "activeTripExists": "لديك رحلة نشطة بالفعل، أنهِها أولاً",
+    "subscriptionExpired": "انتهت صلاحية اشتراكك، يرجى التجديد",
+    "carrierBusy": "الناقل مشغول حالياً برحلة أخرى",
+    "operationFailed": "فشلت العملية، حاول مجدداً",
+    "incompleteData": "الرجاء إكمال كافة البيانات المطلوبة",
+    "insufficientSeats": "عذراً، لا يوجد مقاعد كافية متاحة حالياً"
   },
   "dashboard": {
     "title": "لوحة التحكم",

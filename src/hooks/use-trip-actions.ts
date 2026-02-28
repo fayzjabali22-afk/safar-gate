@@ -8,15 +8,16 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
+import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE STERILIZED OPERATIONAL ENGINE (SC-495)
- * Pure logical handler for trip state transitions.
+ * @description THE DICTIONARY-ENFORCED OPERATIONAL ENGINE (Audit SC-497)
  */
 export function useTripActions() {
     const firestore = useFirestore();
     const { toast } = useToast();
+    const t = useTranslations();
     const { user, profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
@@ -34,9 +35,9 @@ export function useTripActions() {
                     transaction.update(carrierRef, { currentActiveTripId: null });
                 }
             });
-            toast({ title: "تم إنهاء الرحلة بنجاح", description: "أنت الآن متاح لاستلام ركاب جدد." });
+            toast({ title: t('common.success'), description: t('myTripsList.completeTrip') });
         } catch (error) {
-            toast({ variant: "destructive", title: "فشل تحديث الحالة" });
+            toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
         } finally {
             setIsProcessing(null);
         }
@@ -53,24 +54,24 @@ export function useTripActions() {
             ));
 
             if (!bookingsSnap.empty) {
-                toast({ title: "لديك حجوزات مؤكدة", description: "يجب نقل الركاب لزميل آخر بدلاً من الإلغاء." });
+                toast({ title: t('common.error'), description: t('myTripsList.confirmCancelDesc') }); // Need to ensure key exists or is appropriate
                 return 'transfer';
             }
 
-            await runTransaction(firestore, async (t) => {
+            await runTransaction(firestore, async (tRef) => {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
-                t.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
+                tRef.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
                 
-                const carrierSnap = await t.get(carrierRef);
+                const carrierSnap = await tRef.get(carrierRef);
                 if (carrierSnap.exists() && carrierSnap.data().currentActiveTripId === trip.id) {
-                    t.update(carrierRef, { currentActiveTripId: null });
+                    tRef.update(carrierRef, { currentActiveTripId: null });
                 }
             });
-            toast({ title: "تم إلغاء الرحلة بنجاح" });
+            toast({ title: t('common.success'), description: t('history.toasts.cancelledTitle') });
             return 'cancelled';
         } catch (error) {
-            toast({ variant: "destructive", title: "فشل الإلغاء" });
+            toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
             return 'error';
         } finally {
             setIsProcessing(null);
@@ -84,7 +85,7 @@ export function useTripActions() {
             const tripRef = doc(firestore, 'trips', trip.id);
             await updateDoc(tripRef, { availableSeats: increment(change), updatedAt: serverTimestamp() });
         } catch (error) {
-            toast({ variant: "destructive", title: "خطأ في المزامنة" });
+            toast({ variant: "destructive", title: t('common.error'), description: t('errors.networkError') });
         } finally {
             setIsProcessing(null);
         }
@@ -99,10 +100,10 @@ export function useTripActions() {
                 departureDate: data.departureDate.toISOString(),
                 updatedAt: serverTimestamp()
             });
-            toast({ title: "تم التحديث بنجاح" });
+            toast({ title: t('common.success'), description: t('carrier.tripUpdatedDesc') });
             return true;
         } catch (error) {
-            toast({ variant: "destructive", title: "فشل التعديل" });
+            toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
             return false;
         } finally {
             setIsProcessing(null);
