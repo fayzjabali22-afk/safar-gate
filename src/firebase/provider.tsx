@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useMemo, useState, useEffect, type ReactNode } from 'react';
-import { type Auth, type User, onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, type User, type Auth } from 'firebase/auth';
 import { type Firestore } from 'firebase/firestore';
 import { type Functions } from 'firebase/functions';
 import { type FirebaseStorage } from 'firebase/storage';

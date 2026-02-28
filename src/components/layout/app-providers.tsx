@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Toaster } from '@/components/ui/toaster';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { FirebaseProvider } from '@/firebase/provider';
 import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 
 /**
@@ -13,10 +13,10 @@ import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 
 export default function AppProviders({ children }: { children: React.ReactNode }) {
   return (
-    <FirebaseClientProvider>
+    <FirebaseProvider>
       {children}
       <AskAiTrigger />
       <Toaster />
-    </FirebaseClientProvider>
+    </FirebaseProvider>
   );
 }
