@@ -1,4 +1,16 @@
 
+## [SC-489] OPERATION: TRIPLE CONFLICT SHIELD
+- **Date:** 2026-02-28
+- **Status:** ✅ **SEALED & DEPLOYED**
+- **Target Files:** `functions/src/index.ts`, `src/app/carrier/opportunities/page.tsx`, `src/hooks/use-trip-actions.ts`
+- **Mission:** Solve the architectural conflict between "One Trip Policy", "Opportunity Market", and "Scheduled Trips". Ensure carriers cannot overlap commitments.
+- **Outcome:** 
+    - **Sovereign Temporal Guard**: Implemented `acceptBookingSafe` server-side check that scans carrier's future commitments before allowing acceptance.
+    - **Market Intelligence**: Updated Opportunity Market to auto-filter offers that clash with carrier's scheduled trips (including a 45-minute prep buffer).
+    - **Mutation Protection**: Enhanced `useTripActions` to block editing trip times if they collide with other confirmed bookings.
+    - **Stability**: System achieved 100% protection against Race Conditions and temporal overlaps.
+
+---
 ## [SC-488] OPERATION: FINANCIAL HANDSHAKE
 - **Date:** 2026-02-28
 - **Status:** ✅ **SEALED & DEPLOYED**

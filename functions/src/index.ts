@@ -505,7 +505,7 @@ export const runFinancialAudit = onCall(async (request) => {
 });
 
 // ---------------------------------------------------------------------
-// 8. The Trust Engine
+// 8. The Trust Engine (ENHANCED [SC-489]: TRIPLE CONFLICT RESOLUTION)
 // ---------------------------------------------------------------------
 export const acceptBookingSafe = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') {
@@ -524,11 +524,45 @@ export const acceptBookingSafe = onCall(async (request) => {
             const bookingDoc = await t.get(bookingRef);
 
             if (!bookingDoc.exists) throw new HttpsError('not-found', 'Booking not found.');
-            if (bookingDoc.data()?.status !== 'Pending-Carrier-Confirmation') {
+            const bookingData = bookingDoc.data();
+            if (bookingData?.status !== 'Pending-Carrier-Confirmation') {
                 throw new HttpsError('failed-precondition', 'Booking is not pending.');
             }
 
             const userData = carrierDoc.data();
+            
+            // [SC-489] 1. One-Trip Policy Enforcement
+            if (userData?.currentActiveTripId) {
+                throw new HttpsError('already-exists', 'CARRIER_BUSY_ACTIVE_TRIP');
+            }
+
+            // [SC-489] 2. Temporal Conflict Check (Opportunity vs Scheduled)
+            // Fetch the trip associated with this booking to get its time
+            const proposedTripSnap = await t.get(db.collection('trips').doc(bookingData.tripId));
+            if (!proposedTripSnap.exists) throw new HttpsError('not-found', 'Trip associated with booking not found.');
+            const proposedTrip = proposedTripSnap.data();
+            const proposedStart = new Date(proposedTrip?.departureDate).getTime();
+            const proposedEnd = proposedStart + ((proposedTrip?.estimatedDurationHours || 3) * 3600000);
+            const BUFFER_MS = 45 * 60000; // 45 Minute preparation buffer
+
+            // Scan carrier's future scheduled trips for collisions
+            const scheduledTripsSnap = await db.collection('trips')
+                .where('carrierId', '==', carrierId)
+                .where('status', '==', 'Planned')
+                .get();
+
+            scheduledTripsSnap.forEach(doc => {
+                const trip = doc.data();
+                const tripStart = new Date(trip.departureDate).getTime();
+                const tripEnd = tripStart + ((trip.estimatedDurationHours || 3) * 3600000);
+
+                // Collision Logic: If proposed trip overlaps with existing commitment
+                if (proposedStart < (tripEnd + BUFFER_MS) && (proposedEnd + BUFFER_MS) > tripStart) {
+                    throw new HttpsError('failed-precondition', 'TEMPORAL_CONFLICT_SCHEDULED_TRIP');
+                }
+            });
+
+            // 3. Subscription & Emergency Credit Logic
             const createdAt = userData?.createdAt?.toDate ? userData.createdAt.toDate() : new Date(userData?.createdAt);
             const daysElapsed = Math.floor((new Date().getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24));
             const isFreePeriod = daysElapsed < 90;
@@ -541,6 +575,7 @@ export const acceptBookingSafe = onCall(async (request) => {
                 }
             }
 
+            // 4. Final Seal
             t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
         });
 

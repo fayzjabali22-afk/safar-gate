@@ -10,7 +10,8 @@ import {
   DollarSign, 
   AlertCircle,
   Navigation,
-  Ban
+  Ban,
+  Clock
 } from 'lucide-react';
 import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -35,6 +36,17 @@ export default function OpportunitiesPage() {
 
   const { data: activeTrip } = useDoc<Trip>(activeTripRef);
 
+  // [SC-489] Fetch Carrier's Planned Trips to prevent temporal collisions in the market
+  const carrierPlannedTripsQuery = useMemo(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'trips'),
+      where('carrierId', '==', user.uid),
+      where('status', '==', 'Planned')
+    );
+  }, [firestore, user?.uid]);
+  const { data: carrierPlannedTrips } = useCollection<Trip>(carrierPlannedTripsQuery);
+
   const {
     selectedTrip,
     isDialogOpen,
@@ -56,7 +68,7 @@ export default function OpportunitiesPage() {
       limit(50)
     ];
 
-    // لو الكابتن في رحلة نشطة، عرض طلبات من وجهته فقط
+    // لو الكابتن في رحلة نشطة، عرض طلبات من وجهته فقط (قفل جغرافي)
     if (profile.currentActiveTripId && activeTrip) {
        constraints.push(where('origin', '==', activeTrip.destination));
     }
@@ -70,12 +82,36 @@ export default function OpportunitiesPage() {
 
   const opportunities = useMemo(() => {
     if (!rawOpportunities || !user) return [];
-    return rawOpportunities.filter(trip => 
-      trip.userId !== user.uid &&
-      (trip.passengers === undefined || trip.passengers <= (profile?.vehicleCapacity ?? Infinity)) &&
-      (!trip.preferredVehicle || trip.preferredVehicle === 'any' || trip.preferredVehicle === myCategory)
-    );
-  }, [rawOpportunities, user, profile, myCategory]);
+    
+    return rawOpportunities.filter(opportunity => {
+      // 1. Basic Filters
+      const basicPass = opportunity.userId !== user.uid &&
+        (opportunity.passengers === undefined || opportunity.passengers <= (profile?.vehicleCapacity || 4)) &&
+        (!opportunity.preferredVehicle || opportunity.preferredVehicle === 'any' || opportunity.preferredVehicle === myCategory);
+      
+      if (!basicPass) return false;
+
+      // [SC-489] 2. Advanced Temporal Shield (Triple Conflict Resolution)
+      // Hide opportunities that overlap with carrier's existing scheduled commitments
+      if (carrierPlannedTrips && carrierPlannedTrips.length > 0) {
+          const oppStart = new Date(opportunity.departureDate).getTime();
+          // Assuming 3 hours duration if not specified
+          const oppEnd = oppStart + ((opportunity.estimatedDurationHours || 3) * 3600000);
+          const BUFFER_MS = 45 * 60000; // 45 Minutes prep buffer
+
+          const hasConflict = carrierPlannedTrips.some(planned => {
+              const pStart = new Date(planned.departureDate).getTime();
+              const pEnd = pStart + ((planned.estimatedDurationHours || 3) * 3600000);
+              // Overlap Logic: (OppStart < PlanEnd + Buffer) AND (OppEnd + Buffer > PlanStart)
+              return (oppStart < (pEnd + BUFFER_MS)) && ((oppEnd + BUFFER_MS) > pStart);
+          });
+
+          if (hasConflict) return false;
+      }
+
+      return true;
+    });
+  }, [rawOpportunities, user, profile, myCategory, carrierPlannedTrips]);
 
   const hasActiveTrip = !!profile?.currentActiveTripId;
 
@@ -102,49 +138,21 @@ export default function OpportunitiesPage() {
       );
   }
 
-  if (hasActiveTrip && activeTrip) {
-      return (
-          <div className="container mx-auto p-4 space-y-4 pb-24">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start gap-3">
-                  <Navigation className="h-5 w-5 text-blue-600 mt-1 shrink-0" />
-                  <div>
-                      <h3 className="font-bold text-blue-800">{t('activeTripModeTitle')}</h3>
-                      <p className="text-sm text-blue-600">
-                          {t.rich('activeTripModeDescription', { city: getCityName(activeTrip.destination, locale) })}
-                      </p>
-                  </div>
-              </div>
-              
-              {opportunities && opportunities.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {opportunities.map((trip) => (
-                          <RequestCard key={trip.id} tripRequest={trip} onOffer={() => openOfferDialog(trip)} />
-                      ))}
-                  </div>
-              ) : (
-                  <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                      <Ban className="h-12 w-12 mb-2 opacity-20" />
-                      <p>{t('noReturnRequests', { city: getCityName(activeTrip.destination, locale) })}</p>
-                  </div>
-              )}
-              
-              {selectedTrip && (
-                <OfferDialog
-                    isOpen={isDialogOpen}
-                    onOpenChange={setIsDialogOpen}
-                    trip={selectedTrip}
-                    suggestion={priceSuggestion}
-                    isSuggestingPrice={isSuggestingPrice}
-                    onSuggestPrice={handleSuggestPrice}
-                    onSendOffer={handleSendOffer}
-                />
-              )}
-          </div>
-      );
-  }
-
   return (
     <div className="container mx-auto p-4 space-y-4 pb-24">
+      
+      {hasActiveTrip && activeTrip && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start gap-3 animate-in slide-in-from-top-2">
+              <Navigation className="h-5 w-5 text-blue-600 mt-1 shrink-0" />
+              <div>
+                  <h3 className="font-bold text-blue-800">{t('activeTripModeTitle')}</h3>
+                  <p className="text-sm text-blue-600">
+                      {t.rich('activeTripModeDescription', { city: getCityName(activeTrip.destination, locale) })}
+                  </p>
+              </div>
+          </div>
+      )}
+
       <div className="flex items-center justify-between">
         <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
@@ -152,7 +160,9 @@ export default function OpportunitiesPage() {
                 {t('opportunitiesMarketTitle')}
             </h1>
             <p className="text-xs text-muted-foreground">
-                جميع طلبات الركاب المتاحة
+                {carrierPlannedTrips && carrierPlannedTrips.length > 0 
+                  ? "يتم تصفية العروض المتاحة لتناسب جدول رحلاتك المجدولة."
+                  : "جميع طلبات الركاب المتاحة في السوق."}
             </p>
         </div>
       </div>
@@ -165,10 +175,14 @@ export default function OpportunitiesPage() {
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center min-h-[40vh] text-center space-y-4 border-2 border-dashed rounded-lg">
-          <div className="bg-muted p-4 rounded-full"><DollarSign className="h-8 w-8 text-muted-foreground" /></div>
+          <div className="bg-muted p-4 rounded-full">
+            {carrierPlannedTrips && carrierPlannedTrips.length > 0 ? <Clock className="h-8 w-8 text-muted-foreground" /> : <DollarSign className="h-8 w-8 text-muted-foreground" />}
+          </div>
           <h3 className="text-lg font-semibold">{t('noOpportunitiesTitle')}</h3>
           <p className="text-sm text-muted-foreground max-w-xs">
-            {t('noOpportunitiesDescription')}
+            {carrierPlannedTrips && carrierPlannedTrips.length > 0 
+              ? "يبدو أن كافة الطلبات الحالية تتعارض مع مواعيد رحلاتك المجدولة."
+              : t('noOpportunitiesDescription')}
           </p>
         </div>
       )}
