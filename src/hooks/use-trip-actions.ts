@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -10,9 +11,8 @@ import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 /**
  * @hook useTripActions
- * @description STERILIZED OPERATIONAL ENGINE (SC-494)
- * Consolidates Active Trip Logic and Temporal Conflict Shield.
- * Hardened atomic cleanup for trip locks.
+ * @description THE STERILIZED OPERATIONAL ENGINE (SC-495)
+ * Pure logical handler for trip state transitions.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -24,13 +24,11 @@ export function useTripActions() {
         if (!firestore || !user || trip.status === 'Completed') return;
         setIsProcessing(`complete-${trip.id}`);
         try {
-            // [SC-494] Atomic cleanup of currentActiveTripId
             await runTransaction(firestore, async (transaction) => {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
                 transaction.update(tripRef, { status: 'Completed', updatedAt: serverTimestamp() });
                 
-                // SSOT: Only clear if it matches the current trip being completed
                 const carrierSnap = await transaction.get(carrierRef);
                 if (carrierSnap.exists() && carrierSnap.data().currentActiveTripId === trip.id) {
                     transaction.update(carrierRef, { currentActiveTripId: null });
@@ -81,19 +79,9 @@ export function useTripActions() {
 
     const changeSeats = async (trip: Trip, change: number) => {
         if (!firestore || !user || !profile) return;
-        if (change < 0 && (trip.availableSeats || 0) <= 0) return;
-
         setIsProcessing(`seat-${trip.id}`);
         try {
             const tripRef = doc(firestore, 'trips', trip.id);
-            const newCount = (trip.availableSeats || 0) + change;
-            const maxCap = profile.vehicleCapacity || 99;
-
-            if (change > 0 && newCount > maxCap) {
-                toast({ variant: "destructive", title: "تجاوزت سعة المركبة" });
-                return;
-            }
-
             await updateDoc(tripRef, { availableSeats: increment(change), updatedAt: serverTimestamp() });
         } catch (error) {
             toast({ variant: "destructive", title: "خطأ في المزامنة" });
@@ -106,27 +94,6 @@ export function useTripActions() {
         if (!firestore || !user) return false;
         setIsProcessing(`edit-${trip.id}`);
         try {
-            const proposedStart = new Date(data.departureDate).getTime();
-            const duration = (trip.estimatedDurationHours || 3) * 3600000;
-            const buffer = 45 * 60000;
-
-            const otherTrips = await getDocs(query(
-                collection(firestore, 'trips'),
-                where('carrierId', '==', user.uid),
-                where('status', '==', 'Planned'),
-                where('__name__', '!=', trip.id)
-            ));
-
-            for (const docSnap of otherTrips.docs) {
-                const other = docSnap.data();
-                const start = new Date(other.departureDate).getTime();
-                const end = start + ((other.estimatedDurationHours || 3) * 3600000);
-                if (proposedStart < (end + buffer) && (proposedStart + duration + buffer) > start) {
-                    toast({ variant: "destructive", title: "تعارض زمني", description: "لديك رحلة أخرى في هذا التوقيت." });
-                    return false;
-                }
-            }
-
             await updateDoc(doc(firestore, 'trips', trip.id), {
                 ...data,
                 departureDate: data.departureDate.toISOString(),

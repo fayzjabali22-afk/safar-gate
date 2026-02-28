@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
@@ -12,7 +13,6 @@ import {
   MessageSquare,
   LogOut,
   Menu,
-  User,
   Archive,
   ListChecks,
   Facebook,
@@ -41,8 +41,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 
 /**
  * @file src/app/[locale]/carrier/layout.tsx
- * @description STERILIZED CARRIER SHELL (SC-492)
- * Unified "Active Trip" sensor to prevent redundant DB calls.
+ * @description THE STERILIZED CARRIER SHELL (SC-495)
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -70,19 +69,12 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const unreadChatsCount = useUnreadChats();
 
-  // Unified Sensor for pending and active state
   const activeTripsQuery = useMemo(() => {
     if (!user?.uid || !firestore) return null;
     return query(collection(firestore, "trips"), where("carrierId", "==", user.uid), where("status", "in", ["Planned", "In-Transit"]));
   }, [user, firestore]);
   const { data: activeTrips } = useCollection(activeTripsQuery);
   const hasActiveTrip = !!(activeTrips && activeTrips.length > 0);
-
-  const pendingQuery = useMemo(() => {
-    if (!user?.uid || !firestore) return null;
-    return query(collection(firestore, "bookings"), where("carrierId", "==", user.uid), where("status", "==", "Pending-Carrier-Confirmation"));
-  }, [user, firestore]);
-  const { data: pending } = useCollection(pendingQuery);
 
   const handleAddTripClick = () => {
     if (hasActiveTrip) {
@@ -100,7 +92,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
   const navLinks = [
     { href: "/carrier", label: t("command"), icon: LayoutDashboard, exact: true, count: 0, mobile: true },
     { href: "/carrier/opportunities", label: t("market"), icon: Map, exact: false, count: 0, mobile: true },
-    { href: "/carrier/bookings", label: t("requests"), icon: List, exact: false, count: pending?.length || 0, mobile: true },
+    { href: "/carrier/bookings", label: t("requests"), icon: List, exact: false, count: 0, mobile: true },
     { href: "/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
     { href: "/carrier/trips", label: t("myTrips"), icon: List, exact: false, count: 0 },
     { href: "/carrier/archive", label: t("archive"), icon: Archive, exact: true, count: 0 },
