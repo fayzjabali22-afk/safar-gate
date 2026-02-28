@@ -1,12 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // This rule allows any authenticated user to read and write to any document in the database.
-    // It is written to correctly handle both document `get` and collection `list` operations.
-    
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
+    }
+    match /users/{userId} {
+      allow read: if request.auth != null; 
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    match /trips/{tripId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.token.role == 'carrier';
+      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      match /offers/{offerId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.auth.token.role == 'carrier';
+        allow update, delete: if request.auth != null && resource.data.carrierId == request.auth.uid;
+      }
+    }
+    match /bookings/{bookingId} {
+      allow read: if request.auth != null && (resource.data.userId == request.auth.uid || resource.data.carrierId == request.auth.uid);
+      allow create, update, delete: if false; 
     }
   }
 }
