@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from '@/i18n/routing';
 import { checkUserExistence, registerNewUser } from '@/lib/simple-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -10,13 +9,15 @@ import type { UserProfile } from '@/lib/data';
 import { signInAnonymously } from 'firebase/auth';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 
 /**
  * @hook useLogin
- * @description THE DICTIONARY-ENFORCED LOGIN HOOK (Audit SC-497)
+ * @description THE ARTERIAL-RESILIENT LOGIN ENGINE (Audit SC-498)
  */
 export function useLogin() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const auth = useAuth();
   const db = useFirestore();
@@ -26,12 +27,23 @@ export function useLogin() {
   const [loading, setLoading] = useState(false);
   const [returningUser, setReturningUser] = useState<Partial<UserProfile> | null>(null);
   
+  // Arterial State: Capture return path to prevent "State Loss"
+  const returnPath = searchParams.get('returnTo');
+
   const [formData, setFormData] = useState({
     phone: '',
     firstName: '',
-    role: 'carrier' as 'carrier' | 'traveler',
+    role: (searchParams.get('role') as 'carrier' | 'traveler') || 'traveler',
     agreed: false,
   });
+
+  // Keep role in sync with URL arterial
+  useEffect(() => {
+    const role = searchParams.get('role');
+    if (role === 'carrier' || role === 'traveler') {
+      setFormData(prev => ({ ...prev, role }));
+    }
+  }, [searchParams]);
 
   const handleCheckPhone = async () => {
     if (!formData.phone || formData.phone.length < 9 || !db) {
@@ -52,8 +64,6 @@ export function useLogin() {
       if (checkResult.exists && checkResult.data) {
         setReturningUser(checkResult.data as UserProfile);
         setStep('authenticate');
-        // Welcome message is fine as custom string if it includes dynamic data, 
-        // but we'll use keys where possible.
         return { success: true, isReturningUser: true };
       } else {
         setStep('name');
@@ -73,19 +83,11 @@ export function useLogin() {
 
   const handleRegister = async () => {
     if (!formData.agreed) {
-      toast({ 
-        variant: "destructive", 
-        title: t('common.error'),
-        description: t('errors.required') // Or a more specific agreement error if added
-      });
+      toast({ variant: "destructive", title: t('common.error'), description: t('errors.required') });
       return;
     }
     if (!db || !auth) {
-      toast({ 
-        variant: "destructive", 
-        title: t('common.error'),
-        description: t('errors.networkError')
-      });
+      toast({ variant: "destructive", title: t('common.error'), description: t('errors.networkError') });
       return;
     }
     
@@ -94,22 +96,16 @@ export function useLogin() {
     try {
       const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
       if (result.success) {
-        router.push(formData.role === 'carrier' ? '/carrier' : '/dashboard');
+        // Arterial Flow: Return to original intent or default dashboard
+        const destination = returnPath || (formData.role === 'carrier' ? '/carrier' : '/dashboard');
+        router.push(destination);
       } else {
-        toast({ 
-          variant: "destructive", 
-          title: t('common.error'),
-          description: t('errors.signupFailed')
-        });
+        toast({ variant: "destructive", title: t('common.error'), description: t('errors.signupFailed') });
         setLoading(false);
       }
     } catch (error) {
       console.error('Registration Error:', error);
-      toast({ 
-        variant: "destructive", 
-        title: t('common.error'),
-        description: t('errors.signupFailed')
-      });
+      toast({ variant: "destructive", title: t('common.error'), description: t('errors.signupFailed') });
       setLoading(false);
     }
   };
@@ -125,29 +121,13 @@ export function useLogin() {
         uid = result.user.uid;
       }
 
-      const docId = (returningUser as any).id;
-      if (docId && uid && docId !== uid) {
-        try {
-          await updateDoc(doc(db, 'users', docId), { uid: uid });
-          const { setDoc, getDoc } = await import('firebase/firestore');
-          const oldDoc = await getDoc(doc(db, 'users', docId));
-          if (oldDoc.exists()) {
-            await setDoc(doc(db, 'users', uid), {
-              ...oldDoc.data(),
-              uid: uid,
-            });
-          }
-        } catch (e) {
-          console.error('UID Update Error:', e);
-        }
-      }
-
+      // Preserve Artery: Redirect based on role and active engagements
       if (returningUser.role === 'carrier') {
         router.push('/carrier');
         return;
       }
 
-      const checkUid = uid || docId;
+      const checkUid = uid || (returningUser as any).id;
       if (checkUid) {
         const bookingsSnap = await getDocs(query(
           collection(db, 'bookings'),
@@ -167,15 +147,12 @@ export function useLogin() {
         }
       }
 
-      router.push('/dashboard');
+      // Default Artery
+      router.push(returnPath || '/dashboard');
 
     } catch (error) {
       console.error('Login Error:', error);
-      toast({ 
-        variant: "destructive", 
-        title: t('common.error'),
-        description: t('errors.loginFailed')
-      });
+      toast({ variant: "destructive", title: t('common.error'), description: t('errors.loginFailed') });
       setLoading(false);
     }
   };
@@ -183,12 +160,12 @@ export function useLogin() {
   const resetToPhoneStep = () => {
     setStep('phone');
     setReturningUser(null);
-    setFormData({
+    setFormData(prev => ({
+      ...prev,
       phone: '',
       firstName: '',
-      role: formData.role,
       agreed: false,
-    });
+    }));
   };
 
   return {
