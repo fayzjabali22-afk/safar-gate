@@ -7,12 +7,19 @@ import { type Functions } from 'firebase/functions';
 import { type FirebaseStorage } from 'firebase/storage';
 import { type FirebaseApp } from 'firebase/app';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
-import { auth as authInstance, firestore as firestoreInstance, functions as functionsInstance, storage as storageInstance, firebaseApp as appInstance } from './core';
+import { 
+  auth as authInstance, 
+  firestore as firestoreInstance, 
+  functions as functionsInstance, 
+  storage as storageInstance, 
+  firebaseApp as appInstance 
+} from './core';
 
 /**
  * @file src/firebase/provider.tsx
- * @description THE CENTRAL DISPATCHER (SC-487)
+ * @description THE CENTRAL DISPATCHER (DIAMOND STERILIZED - SC-487)
  * Managed context for all Firebase services and Auth state.
+ * Prevents "Hook-Provider Desync" by managing the isUserLoading state centrally.
  */
 
 interface FirebaseContextState {
@@ -38,7 +45,9 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(
       authInstance,
-      (user) => setUserState({ user, loading: false, error: null }),
+      (user) => {
+        setUserState({ user, loading: false, error: null });
+      },
       (error) => {
         console.error('[FirebaseProvider] Auth State Error:', error);
         setUserState({ user: null, loading: false, error });

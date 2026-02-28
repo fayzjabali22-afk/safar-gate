@@ -11,15 +11,10 @@ import { firebaseConfig } from './config';
  * @file src/firebase/core.ts
  * @description THE ABSOLUTE LOGICAL ROOT (LEAF NODE - SC-487)
  * Strictly dependency-free logic for initializing Firebase SDKs.
+ * This is the ONLY place where initializeApp is called.
  */
 
-let app: FirebaseApp;
-
-if (!getApps().length) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApp();
-}
+const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 export const firebaseApp: FirebaseApp = app;
 export const auth: Auth = getAuth(app);

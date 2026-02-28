@@ -6,7 +6,8 @@ import { FirebaseProvider } from './provider';
 /**
  * @file src/firebase/client-provider.tsx
  * @description STERILIZED BRIDGE (SC-487)
- * Pure re-export wrapper to maintain architectural compatibility without overhead.
+ * Maintains architectural compatibility while ensuring single initialization.
+ * Proxies to the main FirebaseProvider.
  */
 
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {

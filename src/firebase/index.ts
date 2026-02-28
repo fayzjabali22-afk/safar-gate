@@ -4,13 +4,14 @@
  * @file src/firebase/index.ts
  * @description THE MASTER GATEWAY (DIAMOND STERILIZED - SC-487)
  * Pure export gateway. Circular dependencies strictly eliminated.
+ * Components should import from here to maintain structural purity.
  */
 
-// 1. Core instances
+// 1. Core instances (Leaf Nodes)
 export { firebaseConfig } from './config';
 export { firebaseApp, auth, firestore, functions, storage } from './core';
 
-// 2. Provider and Hooks
+// 2. Managed Providers and Hooks
 export { 
   FirebaseProvider, 
   useFirebase, 
@@ -22,9 +23,10 @@ export {
   useFirebaseApp 
 } from './provider';
 
+// 3. Structural Compatibility Wrappers
 export { FirebaseClientProvider } from './client-provider';
 
-// 3. Sovereign Utils & Sensors
+// 4. Managed Sensors (Logic Layers)
 export { errorEmitter } from './error-emitter';
 export { FirestorePermissionError } from './errors';
 export { useDoc } from './firestore/use-doc';
@@ -37,7 +39,7 @@ export {
 } from './non-blocking-updates';
 
 /**
- * Compatibility bridge for legacy components
+ * Compatibility bridge for legacy components requiring initializeFirebase()
  */
 export function initializeFirebase() {
   const core = require('./core');

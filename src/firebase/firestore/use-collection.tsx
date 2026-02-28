@@ -21,8 +21,9 @@ export interface UseCollectionResult<T> {
 
 /**
  * @hook useCollection
- * @description REAL-TIME COLLECTION SENSOR (STERILIZED - SC-486)
- * Listens to a Firestore collection or query. Prevents infinite loops and respects auth state.
+ * @description REAL-TIME COLLECTION SENSOR (DIAMOND STERILIZED - SC-487)
+ * Listens to a Firestore collection or query. 
+ * Prevents "Hook-Provider Desync" by respecting the centralized isUserLoading state.
  */
 export function useCollection<T = any>(
    targetRefOrQuery: CollectionReference<DocumentData> | Query<DocumentData>  | null | undefined,
@@ -35,18 +36,19 @@ export function useCollection<T = any>(
   const { isUserLoading } = useUser();
 
   useEffect(() => {
-    // Cleanup previous listener
+    // 1. Immediate Cleanup
     if (unsubscribeRef.current) {
       unsubscribeRef.current();
       unsubscribeRef.current = null;
     }
 
-    // Protocol 88: Wait for auth stabilization
+    // 2. DESYNC GUARD: Wait for auth stabilization
     if (isUserLoading) {
       setIsLoading(true);
       return;
     }
     
+    // 3. Parameter Guard
     if (!targetRefOrQuery) {
       setData(null);
       setIsLoading(false);
@@ -55,6 +57,7 @@ export function useCollection<T = any>(
 
     setIsLoading(true);
 
+    // 4. Sovereign Subscription
     const unsubscribe = onSnapshot(
       targetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
@@ -68,7 +71,7 @@ export function useCollection<T = any>(
       (err: FirestoreError) => {
         if (err.code === 'permission-denied') {
           console.warn('[useCollection] Permission denied. Suppressing crash.');
-          setData([]); // Return empty to allow UI to render gracefully
+          setData([]); 
         } else {
           console.error('[useCollection] Snapshot Error:', err);
           setError(err);
