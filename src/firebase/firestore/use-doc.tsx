@@ -22,8 +22,7 @@ export interface UseDocResult<T> {
 
 /**
  * @hook useDoc
- * @description REAL-TIME DOCUMENT SENSOR (STERILIZED - SC-481)
- * Prevents continuous loading by strictly managing the lifecycle of the Firestore listener.
+ * @description REAL-TIME DOCUMENT SENSOR (STERILIZED - SC-482)
  */
 export function useDoc<T = any>(
   docRef: DocumentReference<DocumentData> | null | undefined,
@@ -36,15 +35,12 @@ export function useDoc<T = any>(
   const { isUserLoading } = useUser();
 
   useEffect(() => {
-    // Cleanup any existing listener
     if (unsubscribeRef.current) {
       unsubscribeRef.current();
       unsubscribeRef.current = null;
     }
 
-    if (isUserLoading) {
-      return;
-    }
+    if (isUserLoading) return;
 
     if (!docRef) {
       setData(null);
@@ -56,37 +52,30 @@ export function useDoc<T = any>(
     setIsLoading(true);
     setError(null);
 
-    try {
-      const unsubscribe = onSnapshot(
-        docRef,
-        (snapshot: DocumentSnapshot<DocumentData>) => {
-          if (snapshot.exists()) {
-            setData({ ...(snapshot.data() as T), id: snapshot.id } as WithId<T>);
-          } else {
-            setData(null);
-          }
-          setError(null);
-          setIsLoading(false);
-        },
-        (err: FirestoreError) => {
-          if (err.code === 'permission-denied') {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-              operation: 'get',
-              path: docRef.path,
-            }));
-          } else {
-            console.error('[useDoc] Error:', err);
-            setError(err);
-          }
-          setData(null); 
-          setIsLoading(false);
+    const unsubscribe = onSnapshot(
+      docRef,
+      (snapshot: DocumentSnapshot<DocumentData>) => {
+        if (snapshot.exists()) {
+          setData({ ...(snapshot.data() as T), id: snapshot.id } as WithId<T>);
+        } else {
+          setData(null);
         }
-      );
-      unsubscribeRef.current = unsubscribe;
-    } catch (e: any) {
-      console.error('[useDoc] Fatal Error:', e);
-      setIsLoading(false);
-    }
+        setIsLoading(false);
+      },
+      (err: FirestoreError) => {
+        if (err.code === 'permission-denied') {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            operation: 'get',
+            path: docRef.path,
+          }));
+        } else {
+          setError(err);
+        }
+        setData(null); 
+        setIsLoading(false);
+      }
+    );
+    unsubscribeRef.current = unsubscribe;
 
     return () => {
       if (unsubscribeRef.current) {
@@ -94,7 +83,7 @@ export function useDoc<T = any>(
         unsubscribeRef.current = null;
       }
     };
-  }, [docRef?.path, isUserLoading]); // Depend on stable path to prevent jitter
+  }, [docRef?.path, isUserLoading]);
 
   return { data, isLoading, error };
 }
