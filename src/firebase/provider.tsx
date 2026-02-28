@@ -11,8 +11,8 @@ import { auth as authInstance, firestore as firestoreInstance, functions as func
 
 /**
  * @file src/firebase/provider.tsx
- * @description THE NERVOUS SYSTEM
- * Centralized context. It only depends on core.ts.
+ * @description THE CENTRAL DISPATCHER (SC-487)
+ * Managed context for all Firebase services and Auth state.
  */
 
 interface FirebaseContextState {

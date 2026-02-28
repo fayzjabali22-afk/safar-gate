@@ -5,8 +5,8 @@ import { FirebaseProvider } from './provider';
 
 /**
  * @file src/firebase/client-provider.tsx
- * @description THE SOVEREIGN ENTRANCE (CLEANSED - SC-486)
- * A pure wrapper to ensure client-side initialization.
+ * @description STERILIZED BRIDGE (SC-487)
+ * Pure re-export wrapper to maintain architectural compatibility without overhead.
  */
 
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {

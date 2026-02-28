@@ -2,16 +2,15 @@
 
 /**
  * @file src/firebase/index.ts
- * @description THE SOVEREIGN MASTER BARREL (STERILIZED - SC-486)
- * This file acts ONLY as a clean export gateway. It must NEVER be imported 
- * by files within the src/firebase directory to prevent circular dependencies.
+ * @description THE MASTER GATEWAY (DIAMOND STERILIZED - SC-487)
+ * Pure export gateway. Circular dependencies strictly eliminated.
  */
 
-// 1. Core instances from the absolute source
+// 1. Core instances
 export { firebaseConfig } from './config';
 export { firebaseApp, auth, firestore, functions, storage } from './core';
 
-// 2. Provider and Hooks from source files
+// 2. Provider and Hooks
 export { 
   FirebaseProvider, 
   useFirebase, 
@@ -25,13 +24,11 @@ export {
 
 export { FirebaseClientProvider } from './client-provider';
 
-// 3. Data Sensors
-export { useDoc } from './firestore/use-doc';
-export { useCollection } from './firestore/use-collection';
-
-// 4. Sovereign Utils
+// 3. Sovereign Utils & Sensors
 export { errorEmitter } from './error-emitter';
 export { FirestorePermissionError } from './errors';
+export { useDoc } from './firestore/use-doc';
+export { useCollection } from './firestore/use-collection';
 export { 
   addDocumentNonBlocking, 
   updateDocumentNonBlocking, 
@@ -40,7 +37,7 @@ export {
 } from './non-blocking-updates';
 
 /**
- * Legacy compatibility bridge
+ * Compatibility bridge for legacy components
  */
 export function initializeFirebase() {
   const core = require('./core');
