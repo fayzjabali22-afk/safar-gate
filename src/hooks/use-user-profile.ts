@@ -6,20 +6,26 @@ import { doc, onSnapshot, type DocumentReference, type DocumentData } from 'fire
 import type { UserProfile } from '@/lib/data';
 
 /**
+ * @type PulseStatus
+ * @description تعريف حالات دورة حياة النبضة السيادية
+ */
+export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'ERR_RUPTURE';
+
+/**
  * @hook useUserProfile
- * @description THE SOVEREIGN IDENTITY SENSOR (ARTERIAL VERSION - SC-498)
- * Optimized to prevent "State Loss" during rapid navigation.
+ * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-499)
+ * المحرك المركزي لإدارة هوية المستخدم واستقرار النبض البرمجي.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
   const { firestore } = useFirebase();
   
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [profileLoading, setProfileLoading] = useState(true);
+  const [pulseStatus, setPulseStatus] = useState<PulseStatus>('BOOTING');
   const [profileError, setProfileError] = useState<Error | null>(null);
   const unsubscribeRef = useRef<(() => void) | null>(null);
 
-  // Memoize the reference to prevent arterial flicker
+  // Arterial Reference Protection
   const userProfileRef = useMemo<DocumentReference<DocumentData> | null>(() => {
     if (user?.uid && firestore) {
       return doc(firestore, 'users', user.uid);
@@ -28,42 +34,47 @@ export function useUserProfile() {
   }, [user?.uid, !!firestore]);
 
   useEffect(() => {
-    // Kill existing pulse before establishing new one
+    // Kill existing pulse
     if (unsubscribeRef.current) {
       unsubscribeRef.current();
       unsubscribeRef.current = null;
     }
 
-    // Guard: Wait for Auth stability
+    // 1. Initial Booting Stage
     if (isUserLoading) {
-      setProfileLoading(true);
+      setPulseStatus('BOOTING');
       return;
     }
 
-    if (!userProfileRef) {
+    // 2. Identification & Anonymous Handling
+    if (!user) {
       setProfile(null);
-      setProfileLoading(false);
+      setPulseStatus('ANONYMOUS');
       return;
     }
 
-    // Arterial Connection Establish
+    // 3. Establish Arterial Connection (Real-time Snapshot)
+    setPulseStatus('IDENTIFIED');
     const unsubscribe = onSnapshot(
-      userProfileRef,
+      userProfileRef!,
       (docSnapshot) => {
         if (docSnapshot.exists()) {
           setProfile({ id: docSnapshot.id, ...docSnapshot.data() } as UserProfile);
+          setPulseStatus('STABLE'); // The Ultimate Active State
         } else {
           setProfile(null);
+          setPulseStatus('STABLE'); // Stable even if new profile pending
         }
-        setProfileLoading(false);
       },
       (error) => {
-        // Suppress benign permission flickers during auth transitions
         if (error.code !== 'permission-denied') {
-          console.error("[useUserProfile] Arterial Rupture:", error);
+          console.error("[useUserProfile] Pulse Rupture:", error);
           setProfileError(error);
+          setPulseStatus('ERR_RUPTURE');
+        } else {
+          //Benign flicker during auth sync
+          setPulseStatus('ANONYMOUS');
         }
-        setProfileLoading(false);
       }
     );
     unsubscribeRef.current = unsubscribe;
@@ -74,13 +85,15 @@ export function useUserProfile() {
         unsubscribeRef.current = null;
       }
     };
-  }, [userProfileRef, isUserLoading]);
+  }, [userProfileRef, isUserLoading, user]);
 
   return {
     user,
     profile,
+    pulseStatus,
     userProfileRef,
-    isLoading: isUserLoading || profileLoading,
+    isLoading: pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED',
+    isStable: pulseStatus === 'STABLE',
     error: userError || profileError,
   };
 }
