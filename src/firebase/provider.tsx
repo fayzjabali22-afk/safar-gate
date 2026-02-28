@@ -18,8 +18,7 @@ import {
 /**
  * @file src/firebase/provider.tsx
  * @description THE CENTRAL DISPATCHER (DIAMOND STERILIZED - SC-487)
- * Managed context for all Firebase services and Auth state.
- * Prevents "Hook-Provider Desync" by managing the isUserLoading state centrally.
+ * Centralized state for Auth and Services. Prevents Hook-Provider Desync.
  */
 
 interface FirebaseContextState {
@@ -49,7 +48,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
         setUserState({ user, loading: false, error: null });
       },
       (error) => {
-        console.error('[FirebaseProvider] Auth State Error:', error);
+        console.error('[FirebaseProvider] Auth Failure:', error);
         setUserState({ user: null, loading: false, error });
       }
     );

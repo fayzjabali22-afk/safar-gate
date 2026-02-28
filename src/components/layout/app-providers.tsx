@@ -7,8 +7,8 @@ import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 
 /**
  * @file src/components/layout/app-providers.tsx
- * @description THE GLOBAL WRAPPER (REPAIRED - SC-486)
- * Direct path imports used to ensure component resolution and bypass barrel issues.
+ * @description THE GLOBAL WRAPPER (STERILIZED - SC-487)
+ * Orchestrates pure providers and global UI listeners.
  */
 
 export default function AppProviders({ children }: { children: React.ReactNode }) {

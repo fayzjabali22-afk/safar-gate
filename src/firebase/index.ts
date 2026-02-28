@@ -3,15 +3,14 @@
 /**
  * @file src/firebase/index.ts
  * @description THE MASTER GATEWAY (DIAMOND STERILIZED - SC-487)
- * Pure export gateway. Circular dependencies strictly eliminated.
- * Components should import from here to maintain structural purity.
+ * Circular dependencies strictly eliminated. This is the pure exit barrel.
  */
 
-// 1. Core instances (Leaf Nodes)
+// 1. Core Services (Leaf Nodes)
 export { firebaseConfig } from './config';
 export { firebaseApp, auth, firestore, functions, storage } from './core';
 
-// 2. Managed Providers and Hooks
+// 2. Providers and Global Hooks
 export { 
   FirebaseProvider, 
   useFirebase, 
@@ -23,12 +22,12 @@ export {
   useFirebaseApp 
 } from './provider';
 
-// 3. Structural Compatibility Wrappers
+// 3. Components and Infrastructure
 export { FirebaseClientProvider } from './client-provider';
-
-// 4. Managed Sensors (Logic Layers)
 export { errorEmitter } from './error-emitter';
 export { FirestorePermissionError } from './errors';
+
+// 4. Managed Sensors (Logic Layer)
 export { useDoc } from './firestore/use-doc';
 export { useCollection } from './firestore/use-collection';
 export { 
@@ -39,15 +38,14 @@ export {
 } from './non-blocking-updates';
 
 /**
- * Compatibility bridge for legacy components requiring initializeFirebase()
+ * Compatibility bridge for legacy initialization requirements.
  */
 export function initializeFirebase() {
-  const core = require('./core');
   return { 
-    firebaseApp: core.firebaseApp, 
-    auth: core.auth, 
-    firestore: core.firestore, 
-    functions: core.functions, 
-    storage: core.storage 
+    firebaseApp: require('./core').firebaseApp, 
+    auth: require('./core').auth, 
+    firestore: require('./core').firestore, 
+    functions: require('./core').functions, 
+    storage: require('./core').storage 
   };
 }
