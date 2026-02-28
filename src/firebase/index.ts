@@ -42,6 +42,11 @@ export {
  * Compatibility bridge for legacy initialization requirements.
  */
 export function initializeFirebase() {
-  const { firebaseApp, auth, firestore, functions, storage } = require('./core');
-  return { firebaseApp, auth, firestore, functions, storage };
+  return { 
+    firebaseApp: require('./core').firebaseApp, 
+    auth: require('./core').auth, 
+    firestore: require('./core').firestore, 
+    functions: require('./core').functions, 
+    storage: require('./core').storage 
+  };
 }
