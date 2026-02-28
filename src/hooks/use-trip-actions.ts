@@ -1,18 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs, getDoc } from 'firebase/firestore';
+import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 
 /**
  * @hook useTripActions
  * @description STERILIZED OPERATIONAL ENGINE (SC-492)
- * Cleaned from duplicate validation and spaghetti logic. 
- * Enforces "One Trip Policy" and "Temporal Safety" via atomic writes.
+ * Consolidates Active Trip Logic and Temporal Conflict Shield.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -63,7 +62,7 @@ export function useTripActions() {
             });
             toast({ title: "تم إلغاء الرحلة بنجاح" });
             return 'cancelled';
-        } catch (error: any) {
+        } catch (error) {
             toast({ variant: "destructive", title: "فشل الإلغاء" });
             return 'error';
         } finally {
@@ -109,8 +108,8 @@ export function useTripActions() {
                 where('__name__', '!=', trip.id)
             ));
 
-            for (const doc of otherTrips.docs) {
-                const other = doc.data();
+            for (const docSnap of otherTrips.docs) {
+                const other = docSnap.data();
                 const start = new Date(other.departureDate).getTime();
                 const end = start + ((other.estimatedDurationHours || 3) * 3600000);
                 if (proposedStart < (end + buffer) && (proposedStart + duration + buffer) > start) {

@@ -9,7 +9,11 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 const messaging = admin.messaging();
 
-// --- [SC-492] STERILIZED NOTIFICATION UTILITY ---
+/**
+ * @file functions/src/index.ts
+ * @description STERILIZED NOTIFICATION & LOGIC HUB (SC-492)
+ */
+
 async function sendPush(tokens: string[], title: string, body: string, data: any) {
   if (!tokens || tokens.length === 0) return;
   try {
@@ -41,7 +45,6 @@ export const onNewOffer = onDocumentCreated(
       const travelerSnap = await db.collection('users').doc(trip.userId).get();
       const tokens = travelerSnap.data()?.fcmTokens || [];
 
-      // Internal Notif
       await db.collection('users').doc(trip.userId).collection('notifications').add({
         type: 'new_offer',
         title: 'عرض سعر جديد! 🏷️',
@@ -192,8 +195,6 @@ export const onBookingStatusChange = onDocumentUpdated(
     const oldData = event.data?.before.data();
     if (!newData || !oldData || newData.status === oldData.status) return;
 
-    const bookingId = event.params.bookingId;
-
     // A: New Request
     if (newData.status === 'Pending-Carrier-Confirmation') {
       const carrierSnap = await db.collection('users').doc(newData.carrierId).get();
@@ -206,7 +207,7 @@ export const onBookingStatusChange = onDocumentUpdated(
       await sendPush(userSnap.data()?.fcmTokens, 'تمت الموافقة! ✅', 'يرجى دفع العربون لتأكيد المقعد.', { link: '/history' });
     }
 
-    // C: Final Confirmed (Financial Handshake)
+    // C: Final Confirmed
     if (newData.status === 'Confirmed' && oldData.status === 'Pending-Payment') {
       const carrierSnap = await db.collection('users').doc(newData.carrierId).get();
       const travelerSnap = await db.collection('users').doc(newData.userId).get();
@@ -214,7 +215,6 @@ export const onBookingStatusChange = onDocumentUpdated(
       await sendPush(carrierSnap.data()?.fcmTokens, '💰 تم استلام العربون', 'تم تأكيد الحجز نهائياً.', { link: '/carrier/trips' });
       await sendPush(travelerSnap.data()?.fcmTokens, '🎟️ حجزك مؤكد الآن!', 'تم توثيق دفع العربون بنجاح.', { link: '/history' });
 
-      // Join Chat Logic
       const chatRef = db.collection('chats').doc(newData.tripId);
       await db.runTransaction(async (t) => {
         const chatDoc = await t.get(chatRef);
@@ -235,7 +235,7 @@ export const onBookingStatusChange = onDocumentUpdated(
 );
 
 // ---------------------------------------------------------------------
-// 6. Admin Control & Utilities
+// 6. Carrier Command & Control
 // ---------------------------------------------------------------------
 export const acceptBookingSafe = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');

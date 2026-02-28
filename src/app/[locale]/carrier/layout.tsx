@@ -12,11 +12,9 @@ import {
   MessageSquare,
   LogOut,
   Menu,
-  Bell,
   User,
   Archive,
   ListChecks,
-  PlusCircle,
   Facebook,
   Instagram,
 } from "lucide-react";
