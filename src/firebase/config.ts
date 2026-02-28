@@ -1,8 +1,7 @@
 /**
  * @file src/firebase/config.ts
- * @description THE SOVEREIGN CONFIGURATION VAULT
+ * @description THE PURE CONFIGURATION VAULT
  * This file exports ONLY the configuration object.
- * Logic and initialization are handled in src/firebase/core.ts.
  */
 
 export const firebaseConfig = {

@@ -2,12 +2,11 @@
 
 /**
  * @file src/firebase/index.ts
- * @description THE MASTER BARREL (STERILIZED - SC-482)
- * Unified export point. No logic here, only routing to prevent cycles.
+ * @description THE MASTER BARREL (STERILIZED)
  */
 
 export { firebaseConfig } from './config';
-export { getFirebaseApp, getSdks } from './core';
+export { firebaseApp, auth, firestore, functions, storage } from './core';
 export { 
   FirebaseProvider, 
   FirebaseClientProvider,
@@ -16,7 +15,8 @@ export {
   useFirestore, 
   useFunctions, 
   useStorage, 
-  useUser 
+  useUser,
+  useFirebaseApp
 } from './provider';
 
 export { useDoc } from './firestore/use-doc';
@@ -29,3 +29,12 @@ export {
   setDocumentNonBlocking, 
   deleteDocumentNonBlocking 
 } from './non-blocking-updates';
+
+/**
+ * @function initializeFirebase
+ * @description Compatibility export for legacy calls.
+ */
+export function initializeFirebase() {
+  const { firebaseApp, auth, firestore, functions, storage } = require('./core');
+  return { firebaseApp, auth, firestore, functions, storage };
+}

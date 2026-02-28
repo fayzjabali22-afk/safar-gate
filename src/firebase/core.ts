@@ -9,28 +9,20 @@ import { firebaseConfig } from './config';
 
 /**
  * @file src/firebase/core.ts
- * @description THE PURE CORE (STERILIZED)
- * Logic-only initialization. No React dependencies here to prevent circular loops.
+ * @description THE LOGICAL CORE (INTERNAL ONLY)
+ * Pure initialization logic. No React hooks here.
  */
 
-let firebaseApp: FirebaseApp;
+let app: FirebaseApp;
 
-export function getFirebaseApp() {
-  if (!getApps().length) {
-    firebaseApp = initializeApp(firebaseConfig);
-  } else {
-    firebaseApp = getApp();
-  }
-  return firebaseApp;
+if (!getApps().length) {
+  app = initializeApp(firebaseConfig);
+} else {
+  app = getApp();
 }
 
-export function getSdks() {
-  const app = getFirebaseApp();
-  return {
-    firebaseApp: app,
-    auth: getAuth(app),
-    firestore: getFirestore(app),
-    functions: getFunctions(app),
-    storage: getStorage(app),
-  };
-}
+export const firebaseApp = app;
+export const auth = getAuth(app);
+export const firestore = getFirestore(app);
+export const functions = getFunctions(app);
+export const storage = getStorage(app);
