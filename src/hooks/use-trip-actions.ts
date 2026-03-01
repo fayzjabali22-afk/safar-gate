@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -14,7 +13,7 @@ import { useTranslations } from 'next-intl';
 /**
  * @hook useTripActions
  * @description THE OPERATIONAL ENGINE (STERILIZED - SC-515)
- * Centralizes trip lifecycle management. Removed redundant client-side simulations.
+ * Centralizes trip lifecycle management. Optimized for Protocol 88 ($0 Latency).
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -41,7 +40,7 @@ export function useTripActions() {
                 
                 transaction.update(carrierRef, { currentActiveTripId: null });
             });
-            toast({ title: t('common.success'), description: t('myTripsList.completeTrip') });
+            toast({ title: t('common.success'), description: "تم إنهاء الرحلة وتصفير القفل الجغرافي بنجاح! ✅" });
         } catch (error) {
             toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
         } finally {
@@ -67,8 +66,6 @@ export function useTripActions() {
         if (!firestore || !user) return 'error';
         setIsProcessing(`cancel-${trip.id}`);
         try {
-            // Simplified logic: If trip is Planned and has no passengers, cancel.
-            // Complex checks are handled by the caller/UI logic.
             await updateDoc(doc(firestore, 'trips', trip.id), { 
                 status: 'Cancelled', 
                 updatedAt: serverTimestamp() 
@@ -104,5 +101,20 @@ export function useTripActions() {
         }
     };
 
-    return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip };
+    const changeSeats = async (trip: Trip, delta: number) => {
+        if (!firestore) return;
+        const newSeats = (trip.availableSeats || 0) + delta;
+        if (newSeats < 0) return;
+        setIsProcessing(`seats-${trip.id}`);
+        try {
+            await updateDoc(doc(firestore, 'trips', trip.id), { 
+                availableSeats: newSeats,
+                updatedAt: serverTimestamp() 
+            });
+        } finally {
+            setIsProcessing(null);
+        }
+    };
+
+    return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip, changeSeats };
 }
