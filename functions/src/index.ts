@@ -4,7 +4,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-520)
+ * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-527)
  * 
  * 1. Capacity Guard (Atomic Transfer Verification)
  * 2. Self-Healing Engine (Auto-release of carrier locks after trip duration + 4h)
@@ -12,6 +12,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
  * 4. Universal Time Sync (Decision logic strictly server-side)
  * 5. Individual Carrier Cancellation (Seat Release & Documentation)
  * 6. Intent Engine (One Active Trip Rule Enforcement)
+ * 7. Secure Manifest Generator (SC-527)
  */
 
 if (!admin.apps.length) {
@@ -258,7 +259,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
 
 /**
  * 7. INTENT ENGINE (SOVEREIGN - SC-520)
- * Atomic creation of traveler trip requests with strict One-Active-Trip enforcement.
  */
 export const publishIntentSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -268,7 +268,6 @@ export const publishIntentSovereign = onCall(async (request) => {
     const userId = request.auth.uid;
 
     return db.runTransaction(async (t) => {
-        // 1. Engagement Check (One Active Trip Rule)
         const bookingsQuery = db.collection('bookings')
             .where('userId', '==', userId)
             .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation']);
@@ -283,7 +282,6 @@ export const publishIntentSovereign = onCall(async (request) => {
             throw new HttpsError('already-exists', 'ACTIVE_ENGAGEMENT_EXISTS');
         }
 
-        // 2. Publish Intent
         const intentRef = db.collection('trips').doc();
         t.set(intentRef, {
             ...intentData,
@@ -297,4 +295,81 @@ export const publishIntentSovereign = onCall(async (request) => {
 
         return { success: true, intentId: intentRef.id };
     });
+});
+
+/**
+ * 8. SOVEREIGN MANIFEST GENERATOR (SC-527)
+ * Aggregates trip, carrier, and passenger data securely in one server pulse (Protocol 88 & 30)
+ */
+export const generateOfficialManifestSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    if (request.auth.token.role !== 'carrier') throw new HttpsError('permission-denied', 'CARRIER_ONLY');
+
+    const { tripId } = request.data;
+    if (!tripId) throw new HttpsError('invalid-argument', 'TRIP_ID_REQUIRED');
+
+    try {
+        const carrierId = request.auth.uid;
+
+        const [tripSnap, carrierSnap] = await Promise.all([
+            db.collection('trips').doc(tripId).get(),
+            db.collection('users').doc(carrierId).get()
+        ]);
+
+        if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
+        const trip = tripSnap.data()!;
+        
+        if (trip.carrierId !== carrierId) throw new HttpsError('permission-denied', 'UNAUTHORIZED_MANIFEST_ACCESS');
+
+        const carrier = carrierSnap.data()!;
+
+        const bookingsSnap = await db.collection('bookings')
+            .where('tripId', '==', tripId)
+            .where('status', 'in', ['Confirmed', 'Completed'])
+            .get();
+
+        let flattenedPassengers: any[] = [];
+        bookingsSnap.forEach(doc => {
+            const booking = doc.data();
+            if (booking.passengersDetails && Array.isArray(booking.passengersDetails)) {
+                booking.passengersDetails.forEach((pax: any) => {
+                    flattenedPassengers.push({
+                        name: pax.name,
+                        nationality: pax.nationality,
+                        documentNumber: pax.documentNumber, 
+                        type: pax.type,
+                        bookingId: doc.id
+                    });
+                });
+            }
+        });
+
+        return {
+            success: true,
+            manifestData: {
+                tripDetails: {
+                    id: trip.id,
+                    origin: trip.origin,
+                    destination: trip.destination,
+                    departureDate: trip.departureDate,
+                },
+                officialHeader: {
+                    officeName: carrier.officeName || 'مكتب نقل غير محدد',
+                    officePhone: carrier.officePhone || carrier.phoneNumber || 'غير متوفر',
+                    carrierName: `${carrier.firstName} ${carrier.lastName}`,
+                    carrierNationalId: carrier.nationalId || 'غير مسجل',
+                    plateNumber: trip.vehiclePlateNumber || carrier.plateNumber || 'غير محدد',
+                    sidePanelNumber: carrier.sidePanelNumber || 'غير محدد',
+                    vehicleType: trip.vehicleType || carrier.vehicleType || 'غير محدد'
+                },
+                passengersList: flattenedPassengers,
+                generatedAt: admin.firestore.Timestamp.now().toDate().toISOString()
+            }
+        };
+
+    } catch (error: any) {
+        console.error('[ManifestGeneratorError]', error);
+        if (error instanceof HttpsError) throw error;
+        throw new HttpsError('internal', 'MANIFEST_GENERATION_FAILED');
+    }
 });

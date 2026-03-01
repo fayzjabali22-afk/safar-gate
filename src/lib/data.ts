@@ -3,7 +3,7 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION
- * [SC-520] Added Sovereign Error Codes for Intent Engine.
+ * [SC-527] Added nationalId to UserProfile for secure identification.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -79,6 +79,7 @@ export type UserProfile = {
   baseCity?: string;
   jurisdictionType?: string;
   hasUsedEmergencyCredit?: boolean;
+  nationalId?: string; // [SC-527] Sovereign Identity
 };
 
 export type Trip = {

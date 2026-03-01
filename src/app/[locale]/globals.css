@@ -95,7 +95,7 @@
 }
 
 /* ======================================================
-   🏛️ SOVEREIGN PRINT PROTOCOL [SC-524]
+   🏛️ SOVEREIGN PRINT PROTOCOL [SC-527]
    Forces total visual sterilization for official paper.
    ====================================================== */
 @media print {
@@ -114,7 +114,7 @@
     height: 100%;
     z-index: 9999;
     background: white !important;
-    padding: 20mm !important;
+    padding: 10mm !important;
   }
 
   header, footer, nav, button, .no-print, [role="dialog"] > button {
@@ -136,6 +136,15 @@
   th {
     background-color: #f2f2f2 !important;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* Specific style for Traveler Smart Ticket Print */
+  .smart-ticket-print {
+    border: 2px solid #000 !important;
+    padding: 20px !important;
+    max-width: 500px !important;
+    margin: 0 auto !important;
+    background: white !important;
   }
 
   [role="dialog"] {
