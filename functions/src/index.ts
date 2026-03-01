@@ -5,9 +5,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE PURE SOVEREIGN CLOUD BRAIN (SC-515 FINAL ENFORCEMENT)
+ * @description THE PURE SOVEREIGN CLOUD BRAIN (SC-515 STERILIZED)
  * Implements "Self-Healing Temporal Release", "Atomic Capacity Guard", 
- * and "Neutral Broker Notifications".
+ * and "Neutral Broker Notifications". All redundant logic purged.
  */
 
 if (!admin.apps.length) {
@@ -17,32 +17,37 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 const messaging = admin.messaging();
 
-async function sendPush(tokens: string[], title: string, body: string, data: any) {
-  if (!tokens || tokens.length === 0) return;
-  try {
-    await messaging.sendEachForMulticast({
-      tokens,
-      notification: { title, body },
-      data: { ...data, link: data.link || '/history' }
-    });
-  } catch (error) {
-    console.error("[FCM Error]", error);
-  }
-}
-
 /**
- * @function isTripStale
- * @description Internal logic to check if a trip has exceeded its temporal mandate (+4h buffer).
+ * @helper isTripStale
+ * @description Central logic to check trip expiration (+4h sovereign buffer).
  */
 function isTripStale(tripData: any): boolean {
     if (!tripData.departureDate || !tripData.estimatedDurationHours) return false;
     const departure = new Date(tripData.departureDate);
-    const bufferHours = Number(tripData.estimatedDurationHours) + 4; // The Sovereign +4 Buffer
+    const bufferHours = Number(tripData.estimatedDurationHours) + 4;
     const expiry = new Date(departure.getTime() + (bufferHours * 3600000));
     return new Date() > expiry;
 }
 
-// 1. New Offer Notification
+/**
+ * @helper sendNeutralNotification
+ * @description Injects the Neutral Broker mandate into the user's inbox.
+ */
+async function sendNeutralNotification(userId: string, tripId: string) {
+    const notifRef = db.collection('users').doc(userId).collection('notifications').doc();
+    await notifRef.set({
+        type: 'rating_request',
+        title: '⚖️ سفريات - إشعار إغلاق الرحلة',
+        message: 'عزيزي المسافر، بناءً على السجل الزمني، تم إغلاق الرحلة. بصفتنا وسيطاً محايداً، رأيك هو الضامن لجودة المنصة. نرجو توثيق تجربتك وتقييم الناقل بإنصاف.',
+        isRead: false,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        link: '/history',
+        userId: userId,
+        relatedId: tripId
+    });
+}
+
+// 1. New Offer Sensor
 export const onNewOffer = onDocumentCreated(
   "trips/{tripId}/offers/{offerId}",
   async (event) => {
@@ -53,8 +58,8 @@ export const onNewOffer = onDocumentCreated(
       const trip = tripSnap.data();
       if (!trip?.userId) return;
 
-      const travelerSnap = await db.collection('users').doc(trip.userId).get();
-      const tokens = travelerSnap.data()?.fcmTokens || [];
+      const userSnap = await db.collection('users').doc(trip.userId).get();
+      const tokens = userSnap.data()?.fcmTokens || [];
 
       await db.collection('users').doc(trip.userId).collection('notifications').add({
         type: 'new_offer',
@@ -67,14 +72,20 @@ export const onNewOffer = onDocumentCreated(
         relatedId: event.params.offerId,
       });
 
-      await sendPush(tokens, 'عرض سعر جديد لرحلتك! 🏷️', `تم تقديم عرض بقيمة ${offer.price} ${offer.currency}.`, { tripId: event.params.tripId });
+      if (tokens.length > 0) {
+        await messaging.sendEachForMulticast({
+          tokens,
+          notification: { title: 'عرض سعر جديد! 🏷️', body: `تم تقديم عرض بقيمة ${offer.price} ${offer.currency}.` },
+          data: { tripId: event.params.tripId, link: '/history' }
+        });
+      }
     } catch (error) {
-      console.error('Error in onNewOffer:', error);
+      console.error('[onNewOffer Error]', error);
     }
   }
 );
 
-// 2. Trip Lifecycle Hub (With Neutral Broker Logic)
+// 2. Trip Lifecycle & Auto-Release Hub
 export const onTripUpdated = onDocumentUpdated(
   'trips/{tripId}',
   async (event) => {
@@ -82,54 +93,28 @@ export const onTripUpdated = onDocumentUpdated(
     const after = event.data?.after.data();
     if (!before || !after || before.status === after.status) return;
 
-    // ATOMIC RELEASE ON COMPLETION/CANCELLATION
+    // ATOMIC LOCK RELEASE
     if (after.status === 'Completed' || after.status === 'Cancelled') {
         const carrierId = after.carrierId;
         if (carrierId) {
             const carrierRef = db.collection('users').doc(carrierId);
             const carrierSnap = await carrierRef.get();
             if (carrierSnap.exists() && carrierSnap.data()?.currentActiveTripId === event.params.tripId) {
-                await carrierRef.update({ 
-                  currentActiveTripId: null, 
-                  updatedAt: admin.firestore.FieldValue.serverTimestamp() 
-                });
+                await carrierRef.update({ currentActiveTripId: null, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
             }
         }
     }
 
     // NEUTRAL BROKER NOTIFICATION PULSE
     if (after.status === 'Completed') {
-      const isAutoClosed = after.completedBy?.startsWith('SYSTEM_');
-      
-      // Mandatory Sovereign Notification Payload (Mada 1)
-      const notifTitle = isAutoClosed ? '⚖️ سفريات - إشعار إغلاق الرحلة' : 'حمد لله على السلامة! 🬬';
-      const notifMessage = isAutoClosed 
-        ? 'عزيزي المسافر، بناءً على السجل الزمني، تم إغلاق الرحلة. بصفتنا وسيطاً محايداً، رأيك هو الضامن لجودة المنصة. نرجو توثيق تجربتك وتقييم الناقل بإنصاف.'
-        : 'كيف كانت تجربتك مع الناقل؟ قيم الآن.';
-
-      const bookingsSnap = await db.collection('bookings').where('tripId', '==', event.params.tripId).where('status', '==', 'Confirmed').get();
-      const batch = db.batch();
-      
-      bookingsSnap.forEach(doc => {
-        const booking = doc.data();
-        const notifRef = db.collection('users').doc(booking.userId).collection('notifications').doc();
-        batch.set(notifRef, {
-          type: 'rating_request',
-          title: notifTitle,
-          message: notifMessage,
-          isRead: false,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          link: '/history',
-          userId: booking.userId,
-          relatedId: event.params.tripId
-        });
-      });
-      await batch.commit();
+        const bookingsSnap = await db.collection('bookings').where('tripId', '==', event.params.tripId).where('status', '==', 'Confirmed').get();
+        const promises = bookingsSnap.docs.map(doc => sendNeutralNotification(doc.data().userId, event.params.tripId));
+        await Promise.all(promises);
     }
   }
 );
 
-// 3. THE ATOMIC HANDOVER (With Capacity Guard & Self-Healing)
+// 3. THE ATOMIC HANDOVER (Capacity Guard + Self-Healing)
 export const acceptTransferSovereign = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   
@@ -139,46 +124,35 @@ export const acceptTransferSovereign = onCall(async (request) => {
   return db.runTransaction(async (t) => {
     const reqRef = db.collection('transferRequests').doc(transferRequestId);
     const reqSnap = await t.get(reqRef);
-    if (!reqSnap.exists) throw new HttpsError('not-found', 'Request not found.');
-    const reqData = reqSnap.data()!;
-    if (reqData.status !== 'pending') throw new HttpsError('failed-precondition', 'ALREADY_PROCESSED');
+    if (!reqSnap.exists || reqSnap.data()?.status !== 'pending') throw new HttpsError('failed-precondition', 'INVALID_REQUEST');
 
+    const reqData = reqSnap.data()!;
     const newCarrierRef = db.collection('users').doc(newCarrierId);
     const newCarrierSnap = await t.get(newCarrierRef);
     const newCarrierProfile = newCarrierSnap.data()!;
     
-    // ATOMIC CAPACITY GUARD
-    const substituteCapacity = newCarrierProfile.vehicleCapacity || 0;
-    const transferredPassengers = reqData.tripDetails.passengerCount || 0;
-    if (substituteCapacity < transferredPassengers) {
+    // CAPACITY GUARD
+    if ((newCarrierProfile.vehicleCapacity || 0) < (reqData.tripDetails.passengerCount || 0)) {
         throw new HttpsError('failed-precondition', 'INSUFFICIENT_CAPACITY');
     }
 
-    const activeTripId = newCarrierProfile.currentActiveTripId;
-
-    // SELF-HEALING GUARD: Check if existing lock is stale
-    if (activeTripId) {
-        const activeTripSnap = await t.get(db.collection('trips').doc(activeTripId));
+    // SELF-HEALING: Auto-release if existing lock is stale
+    if (newCarrierProfile.currentActiveTripId) {
+        const activeTripSnap = await t.get(db.collection('trips').doc(newCarrierProfile.currentActiveTripId));
         if (activeTripSnap.exists() && isTripStale(activeTripSnap.data())) {
-            t.update(db.collection('trips').doc(activeTripId), { 
-              status: 'Completed', 
-              completedBy: 'SYSTEM_AUTO_RELEASE',
-              autoClosed: true 
-            });
+            t.update(activeTripSnap.ref, { status: 'Completed', autoClosed: true, completedBy: 'SYSTEM_TRANSFER_OVERRIDE' });
         } else {
-            throw new HttpsError('failed-precondition', 'CARRIER_BUSY_WITH_ANOTHER_TRIP');
+            throw new HttpsError('failed-precondition', 'CARRIER_BUSY');
         }
     }
 
     const tripId = reqData.originalTripId;
-    const oldCarrierId = reqData.fromCarrierId;
-    const tripRef = db.collection('trips').doc(tripId);
-    const oldCarrierRef = db.collection('users').doc(oldCarrierId);
+    const oldCarrierRef = db.collection('users').doc(reqData.fromCarrierId);
 
-    t.update(tripRef, { 
+    t.update(db.collection('trips').doc(tripId), { 
       carrierId: newCarrierId, 
       transferStatus: 'Transferred',
-      originalCarrierId: oldCarrierId,
+      originalCarrierId: reqData.fromCarrierId,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
@@ -187,39 +161,13 @@ export const acceptTransferSovereign = onCall(async (request) => {
     t.update(reqRef, { status: 'accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
 
     const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
-    bookingsSnap.forEach(doc => {
-      t.update(doc.ref, { carrierId: newCarrierId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    });
+    bookingsSnap.forEach(doc => t.update(doc.ref, { carrierId: newCarrierId, updatedAt: admin.firestore.FieldValue.serverTimestamp() }));
 
     return { success: true };
   });
 });
 
-// 4. THE TRAVELER RELEASE PULSE (SC-513)
-export const confirmArrivalSovereign = onCall(async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Login required.');
-  const { tripId } = request.data;
-
-  return db.runTransaction(async (t) => {
-    const tripRef = db.collection('trips').doc(tripId);
-    const tripSnap = await t.get(tripRef);
-    if (!tripSnap.exists) throw new HttpsError('not-found', 'Trip not found.');
-    const tripData = tripSnap.data()!;
-
-    t.update(tripRef, { 
-      status: 'Completed', 
-      completedBy: 'traveler',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    const carrierRef = db.collection('users').doc(tripData.carrierId);
-    t.update(carrierRef, { currentActiveTripId: null, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-
-    return { success: true };
-  });
-});
-
-// 5. CREATE TRIP (With Mandatory Duration & Self-Healing)
+// 4. CREATE TRIP (Mandatory Duration + Self-Healing)
 export const createSovereignTrip = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   const tripData = request.data;
@@ -232,60 +180,39 @@ export const createSovereignTrip = onCall(async (request) => {
   return db.runTransaction(async (t) => {
     const carrierRef = db.collection('users').doc(carrierId);
     const carrierSnap = await t.get(carrierRef);
-    if (!carrierSnap.exists) throw new HttpsError('not-found', 'Profile not found.');
-    
     const activeTripId = carrierSnap.data()?.currentActiveTripId;
 
-    // SELF-HEALING GUARD: Automatic Release of stale lock
     if (activeTripId) {
         const activeTripSnap = await t.get(db.collection('trips').doc(activeTripId));
         if (activeTripSnap.exists() && isTripStale(activeTripSnap.data())) {
-            t.update(db.collection('trips').doc(activeTripId), { 
-              status: 'Completed', 
-              completedBy: 'SYSTEM_AUTO_RELEASE',
-              autoClosed: true 
-            });
+            t.update(activeTripSnap.ref, { status: 'Completed', autoClosed: true, completedBy: 'SYSTEM_RE-ENTRY' });
         } else {
             throw new HttpsError('failed-precondition', 'ACTIVE_TRIP_EXISTS');
         }
     }
 
     const tripRef = db.collection('trips').doc();
-    const serverTime = admin.firestore.FieldValue.serverTimestamp();
-    t.set(tripRef, { 
-        ...tripData, 
-        carrierId, 
-        carrierName: carrierSnap.data()?.firstName || 'Carrier', 
-        createdAt: serverTime, 
-        updatedAt: serverTime 
-    });
-    t.update(carrierRef, { currentActiveTripId: tripRef.id });
+    const now = admin.firestore.FieldValue.serverTimestamp();
+    t.set(tripRef, { ...tripData, carrierId, createdAt: now, updatedAt: now });
+    t.update(carrierRef, { currentActiveTripId: tripRef.id, updatedAt: now });
     
     return { success: true, tripId: tripRef.id };
   });
 });
 
-// 6. ADMIN TASK: Batch Release Stale Trips
-export const releaseStaleTripsSovereign = onCall(async (request) => {
-    if (request.auth?.token.role !== 'admin' && request.auth?.token.role !== 'owner') throw new HttpsError('permission-denied', 'Admin only.');
-    
-    const tripsSnap = await db.collection('trips')
-        .where('status', 'in', ['Planned', 'In-Transit'])
-        .get();
+// 5. TRAVELER ARRIVAL CONFIRMATION (SC-513)
+export const confirmArrivalSovereign = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Auth required.');
+  const { tripId } = request.data;
 
-    let releasedCount = 0;
-    for (const doc of tripsSnap.docs) {
-        if (isTripStale(doc.data())) {
-            await db.runTransaction(async (t) => {
-                t.update(doc.ref, { 
-                  status: 'Completed', 
-                  completedBy: 'SYSTEM_TIMEOUT',
-                  autoClosed: true 
-                });
-                t.update(db.collection('users').doc(doc.data().carrierId), { currentActiveTripId: null });
-            });
-            releasedCount++;
-        }
-    }
-    return { releasedCount };
+  return db.runTransaction(async (t) => {
+    const tripRef = db.collection('trips').doc(tripId);
+    const tripSnap = await t.get(tripRef);
+    if (!tripSnap.exists) throw new HttpsError('not-found', 'Not found.');
+
+    t.update(tripRef, { status: 'Completed', completedBy: 'traveler', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    t.update(db.collection('users').doc(tripSnap.data()?.carrierId), { currentActiveTripId: null });
+
+    return { success: true };
+  });
 });

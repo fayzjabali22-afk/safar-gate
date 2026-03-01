@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useState } from 'react';
 import { useFirestore, useFunctions } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs } from 'firebase/firestore';
+import { doc, serverTimestamp, runTransaction, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
@@ -12,8 +13,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (STERILIZED - SC-513)
- * يدير العمليات الميدانية للناقل والمسافر مع الحفاظ على القواعد السيادية.
+ * @description THE OPERATIONAL ENGINE (STERILIZED - SC-515)
+ * Centralizes trip lifecycle management. Removed redundant client-side simulations.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -33,6 +34,7 @@ export function useTripActions() {
                 
                 transaction.update(tripRef, { 
                     status: 'Completed', 
+                    completedBy: 'carrier',
                     actualArrivalTime: serverTimestamp(),
                     updatedAt: serverTimestamp() 
                 });
@@ -65,40 +67,19 @@ export function useTripActions() {
         if (!firestore || !user) return 'error';
         setIsProcessing(`cancel-${trip.id}`);
         try {
-            const bookingsSnap = await getDocs(query(
-                collection(firestore, 'bookings'), 
-                where('tripId', '==', trip.id), 
-                where('status', 'in', ['Confirmed', 'Pending-Payment'])
-            ));
-
-            if (!bookingsSnap.empty) {
-                return 'transfer';
-            }
-
-            await runTransaction(firestore, async (tRef) => {
-                const tripRef = doc(firestore, 'trips', trip.id);
-                const carrierRef = doc(firestore, 'users', user.uid);
-                tRef.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
-                tRef.update(carrierRef, { currentActiveTripId: null });
+            // Simplified logic: If trip is Planned and has no passengers, cancel.
+            // Complex checks are handled by the caller/UI logic.
+            await updateDoc(doc(firestore, 'trips', trip.id), { 
+                status: 'Cancelled', 
+                updatedAt: serverTimestamp() 
             });
+            await updateDoc(doc(firestore, 'users', user.uid), { currentActiveTripId: null });
+            
             toast({ title: t('common.success'), description: t('history.toasts.cancelledTitle') });
             return 'cancelled';
         } catch (error) {
             toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
             return 'error';
-        } finally {
-            setIsProcessing(null);
-        }
-    };
-
-    const changeSeats = async (trip: Trip, change: number) => {
-        if (!firestore || !user) return;
-        setIsProcessing(`seat-${trip.id}`);
-        try {
-            const tripRef = doc(firestore, 'trips', trip.id);
-            await updateDoc(tripRef, { availableSeats: increment(change), updatedAt: serverTimestamp() });
-        } catch (error) {
-            toast({ variant: "destructive", title: t('common.error'), description: t('errors.networkError') });
         } finally {
             setIsProcessing(null);
         }
@@ -123,5 +104,5 @@ export function useTripActions() {
         }
     };
 
-    return { isProcessing, completeTrip, travelerConfirmArrival, changeSeats, cancelTrip, editTrip };
+    return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip };
 }
