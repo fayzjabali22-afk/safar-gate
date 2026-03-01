@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (STERILIZED - SC-517)
+ * @description THE OPERATIONAL ENGINE (STERILIZED - SC-518)
  * Centralizes trip lifecycle management. Proxy to Sovereign Cloud Brain.
  * SSOT: Delegates complex logic and locks to Backend.
  */
@@ -21,7 +21,7 @@ export function useTripActions() {
     const functions = useFunctions();
     const { toast } = useToast();
     const t = useTranslations();
-    const { user } = useUserProfile();
+    const { user, profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
     /**
@@ -39,7 +39,6 @@ export function useTripActions() {
                 actualArrivalTime: serverTimestamp(),
                 updatedAt: serverTimestamp() 
             });
-            // TRIGGER onTripUpdated handles currentActiveTripId cleanup.
             toast({ title: t('common.success'), description: "تم إنهاء الرحلة بنجاح! ✅" });
         } catch (error) {
             toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
@@ -69,19 +68,22 @@ export function useTripActions() {
     /**
      * @function cancelTrip
      * @description Universal Cancellation Pulse (Carrier or Traveler).
+     * Now handles both individual booking and whole trip logic.
      */
     const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'cancelled' | 'error'> => {
         if (!functions || !user) return 'error';
         
-        const bookingId = booking?.id || (trip as any).id;
-        setIsProcessing(`cancel-${bookingId}`);
+        const bookingId = booking?.id;
+        const cancelledBy = profile?.role === 'carrier' ? 'carrier' : 'traveler';
+        
+        setIsProcessing(`cancel-${bookingId || trip.id}`);
         
         try {
             const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
             await cancelFn({ 
                 bookingId, 
-                reason: 'User Cancellation (Arterial Sync)',
-                cancelledBy: 'user' 
+                reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'إلغاء من طرف المسافر',
+                cancelledBy 
             });
             
             toast({ title: t('common.success'), description: "تم توثيق الإلغاء سيادياً." });
