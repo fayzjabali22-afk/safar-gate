@@ -95,8 +95,8 @@
 }
 
 /* ======================================================
-   🏛️ SOVEREIGN PRINT PROTOCOL [SC-527]
-   Forces total visual sterilization for official paper.
+   🏛️ SOVEREIGN PRINT PROTOCOL [SC-527-STERILIZED]
+   Consolidated styles for official document generation.
    ====================================================== */
 @media print {
   body {
@@ -115,12 +115,15 @@
     z-index: 9999;
     background: white !important;
     padding: 10mm !important;
+    overflow: visible !important;
   }
 
-  header, footer, nav, button, .no-print, [role="dialog"] > button {
+  /* Universal element purge for printing */
+  header, footer, nav, button, .no-print, [role="dialog"] > button, .fixed, .absolute {
     display: none !important;
   }
 
+  /* Table formatting for Manifests */
   table {
     border-collapse: collapse !important;
     width: 100% !important;
@@ -138,7 +141,7 @@
     -webkit-print-color-adjust: exact;
   }
 
-  /* Specific style for Traveler Smart Ticket Print [SC-525] */
+  /* 🎟️ Specific style for Traveler Smart Ticket Print [SC-525] */
   .smart-ticket-print {
     border: 4px double #000 !important;
     padding: 30px !important;
@@ -146,14 +149,17 @@
     margin: 0 auto !important;
     background: white !important;
     box-shadow: none !important;
+    page-break-inside: avoid;
   }
 
+  /* Force dialog content to be visible and flat */
   [role="dialog"] {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
+    position: static !important;
     box-shadow: none !important;
     border: none !important;
     background: white !important;
+    width: 100% !important;
+    max-width: none !important;
+    transform: none !important;
   }
 }

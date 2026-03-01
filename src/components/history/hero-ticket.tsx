@@ -32,6 +32,7 @@ type TicketState = 'scheduled' | 'active' | 'archived';
  * @component HeroTicket
  * @description THE IDENTITY-AWARE HERO (SC-525-FINAL)
  * Acts as the arterial entrance to the Printable Sovereign Ticket.
+ * Clean logic, zero technical debt.
  */
 export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
     const firestore = useFirestore();
@@ -78,18 +79,33 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
     return (
         <>
             <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative overflow-hidden", currentStyle.card)}>
-                <div className="absolute top-4 left-4 z-10 flex gap-2">
-                    <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsPrintOpen(true)}>
+                {/* 🖨️ Sovereign Print & QR Controls */}
+                <div className="absolute top-4 left-4 z-10 flex gap-2 no-print">
+                    <Button 
+                        variant="outline" 
+                        size="icon" 
+                        className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" 
+                        onClick={() => setIsPrintOpen(true)}
+                        title="طباعة التذكرة الرسمية"
+                    >
                         <Printer className="h-5 w-5" />
                     </Button>
-                    <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsQROpen(true)}>
+                    <Button 
+                        variant="outline" 
+                        size="icon" 
+                        className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" 
+                        onClick={() => setIsQROpen(true)}
+                        title="ختم العبور الرقمي"
+                    >
                         <QrCode className="h-5 w-5" />
                     </Button>
                 </div>
+
                 <CardHeader className={cn("text-white transition-colors duration-700", currentStyle.header)}>
                     <Badge variant="default" className={cn("w-fit mb-2 shadow-sm border-0", currentStyle.badge)}>{currentStyle.badgeText}</Badge>
                     <CardTitle className="pt-1 text-xl">{getCityName(trip.origin, locale)} <span className="text-white/70 mx-1">◄</span> {getCityName(trip.destination, locale)}</CardTitle>
                 </CardHeader>
+
                 <CardContent className="space-y-4 text-sm pt-4">
                     {isTransferred && (
                         <div className="p-2 text-xs bg-orange-100 border border-orange-300 text-orange-800 rounded-lg flex items-center gap-2">
@@ -119,6 +135,7 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                             </>
                         )}
                     </div>
+
                     <div className="p-3 bg-background/50 rounded-lg border border-primary/20 space-y-2">
                         <p className="font-bold text-xs flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4 text-primary"/> نقطة وتوقيت الانطلاق</p>
                         <div className="text-xs space-y-1">
@@ -126,15 +143,17 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                             <div className="flex justify-between"><span>المكان:</span> <span className="font-bold">{trip.meetingPoint}</span></div>
                         </div>
                     </div>
+
                     <div className="p-3 bg-background/50 rounded-lg border border-primary/20 space-y-2">
                         <p className="font-bold text-xs flex items-center gap-1 text-muted-foreground"><CreditCard className="h-4 w-4 text-primary"/> التفاصيل المالية</p>
                         <div className="space-y-1 text-xs">
                             <div className="flex justify-between"><span>السعر الإجمالي:</span> <span className="font-bold">{currentTotalPrice.toFixed(2)} {booking.currency}</span></div>
-                            <div className="flex justify-between border-t border-dashed border-primary/20 mt-2 pt-2"><span>المبلغ المتبقي (للكابتن):</span> <span className="font-bold text-base">{remainingAmount.toFixed(2)} {booking.currency}</span></div>
+                            <div className="flex justify-between border-t border-dashed border-primary/20 mt-2 pt-2 text-primary font-black"><span>المبلغ المتبقي (للكابتن):</span> <span className="font-bold text-base">{remainingAmount.toFixed(2)} {booking.currency}</span></div>
                         </div>
                     </div>
                 </CardContent>
-                <CardFooter className="grid grid-cols-1 gap-3 pt-2">
+
+                <CardFooter className="grid grid-cols-1 gap-3 pt-2 no-print">
                     {ticketState === 'scheduled' && (
                         <Button variant="destructive" className="w-full" onClick={() => onCancelBooking(trip, booking)}>
                             <Ban className="ml-2 h-4 w-4" /> إلغاء الحجز
@@ -142,7 +161,7 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                     )}
                     {ticketState === 'active' && (
                         <Button 
-                            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold" 
+                            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold shadow-lg active:scale-95 transition-transform" 
                             onClick={() => travelerConfirmArrival(trip.id)}
                             disabled={isConfirming}
                         >
@@ -162,8 +181,26 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                     )}
                 </CardFooter>
             </Card>
-            <QRDialog isOpen={isQROpen} onOpenChange={setIsQROpen} data={{ tripId: trip.id, bookingId: booking.id, passengerName: booking.passengersDetails?.[0]?.name || 'مسافر', seats: booking.seats, pickup: trip.meetingPoint || getCityName(trip.origin, locale) }} />
-            <PrintableTicket isOpen={isPrintOpen} onOpenChange={setIsPrintOpen} trip={trip} booking={booking} carrier={liveCarrier || null} />
+
+            <QRDialog 
+                isOpen={isQROpen} 
+                onOpenChange={setIsQROpen} 
+                data={{ 
+                    tripId: trip.id, 
+                    bookingId: booking.id, 
+                    passengerName: booking.passengersDetails?.[0]?.name || 'مسافر', 
+                    seats: booking.seats, 
+                    pickup: trip.meetingPoint || getCityName(trip.origin, locale) 
+                }} 
+            />
+
+            <PrintableTicket 
+                isOpen={isPrintOpen} 
+                onOpenChange={setIsPrintOpen} 
+                trip={trip} 
+                booking={booking} 
+                carrier={liveCarrier || null} 
+            />
         </>
     );
 };

@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Printer, MapPin, Bus, User, CreditCard, ShieldCheck, FileText } from 'lucide-react';
+import { Printer, MapPin, Bus, User, CreditCard, ShieldCheck, FileText, X } from 'lucide-react';
 import type { Booking, Trip, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
@@ -24,9 +24,9 @@ interface PrintableTicketProps {
 
 /**
  * @component PrintableTicket
- * @description THE OFFICIAL TRAVELER VOUCHER (SC-525-FINAL)
- * High-contrast, clean document for physical evidence.
- * Includes the Sovereign White Paper Disclaimer.
+ * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-525-FINAL)
+ * High-contrast, sterile document for physical evidence.
+ * Incorporates the "White Paper Disclaimer" for platform neutrality.
  */
 export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }: PrintableTicketProps) {
   const locale = useLocale();
@@ -43,25 +43,30 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[95vh] flex flex-col p-0 overflow-hidden">
-        {/* Nav (Invisible during print) */}
+      <DialogContent className="max-w-3xl max-h-[95vh] flex flex-col p-0 overflow-hidden border-0 shadow-2xl">
+        {/* Navigation Bar (Invisible during print) */}
         <div className="p-4 border-b bg-background flex justify-between items-center no-print">
             <div className="flex items-center gap-2">
-                <div className="bg-primary/10 p-2 rounded-full">
-                    <Printer className="h-5 w-5 text-primary" />
+                <div className="bg-primary/10 p-2 rounded-full text-primary">
+                    <Printer className="h-5 w-5" />
                 </div>
-                <DialogTitle className="text-lg">تذكرة العبور الرسمية</DialogTitle>
+                <div>
+                    <DialogTitle className="text-lg">تذكرة العبور الرسمية</DialogTitle>
+                    <p className="text-[10px] text-muted-foreground">Official Traveler Voucher v3.0 [SC-525]</p>
+                </div>
             </div>
             <div className="flex gap-2">
-                <Button onClick={handlePrint} size="sm" className="gap-2 bg-turquoise text-black hover:bg-turquoise/90">
+                <Button onClick={handlePrint} size="sm" className="gap-2 bg-turquoise text-black hover:bg-turquoise/90 font-bold">
                     <Printer className="h-4 w-4" />
                     طباعة التذكرة
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>إغلاق</Button>
+                <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)}>
+                    <X className="h-5 w-5" />
+                </Button>
             </div>
         </div>
 
-        {/* The Official Document */}
+        {/* The Official Document (Styled for Printer) */}
         <div className="flex-1 min-h-0 bg-white dark:bg-slate-950 overflow-y-auto print-manifest-container">
             <div className="p-8 space-y-8 max-w-2xl mx-auto text-black smart-ticket-print">
                 
@@ -77,11 +82,11 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                     </div>
                 </div>
 
-                {/* Main Path */}
+                {/* Main Path: Origin to Destination */}
                 <div className="text-center py-6 border-b border-black/10">
                     <div className="flex items-center justify-center gap-6 text-4xl font-black">
                         <span>{getCityName(trip.origin, locale)}</span>
-                        <span className="opacity-20">←</span>
+                        <span className="opacity-20 text-2xl">←</span>
                         <span>{getCityName(trip.destination, locale)}</span>
                     </div>
                     <p className="text-sm font-bold text-muted-foreground mt-2 uppercase tracking-widest">
@@ -89,7 +94,7 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                     </p>
                 </div>
 
-                {/* Logistics & Finance Grid */}
+                {/* Logistics & Finance Matrix */}
                 <div className="grid grid-cols-2 gap-10">
                     <div className="space-y-6 border-r border-black/10 pr-10">
                         <div className="space-y-1.5">
@@ -115,6 +120,7 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                         </div>
                     </div>
 
+                    {/* Passenger List & QR Verification */}
                     <div className="space-y-6 flex flex-col">
                         <div className="space-y-3 flex-1">
                             <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><User className="h-3 w-3"/> Passenger Identity</p>
@@ -126,9 +132,9 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                                             <FileText className="h-2 w-2" /> ID: {pax.documentNumber}
                                         </p>
                                     </div>
-                                    <Badge variant="outline" className="text-[8px] font-black border-black/20 rounded-sm">
+                                    <span className="text-[8px] font-black border border-black/20 rounded px-1 flex items-center h-4">
                                         {pax.nationality}
-                                    </Badge>
+                                    </span>
                                 </div>
                             ))}
                         </div>
@@ -138,9 +144,9 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                     </div>
                 </div>
 
-                {/* THE SOVEREIGN WHITE PAPER DISCLAIMER */}
+                {/* THE SOVEREIGN WHITE PAPER DISCLAIMER [SC-525] */}
                 <div className="pt-10 border-t-2 border-black/10 space-y-6">
-                    <div className="bg-slate-100 p-4 rounded-lg text-center space-y-2">
+                    <div className="bg-slate-100 p-4 rounded-lg text-center shadow-sm">
                         <p className="text-[10px] font-bold text-black leading-relaxed" dir="rtl">
                             "تم اصدار هذه التذكرة من الوسيط المشترك بين الناقل والراكب ومنصة سفريات وهي خالية المسؤولية وفق براءة الورقة البيضاء في شروط وسياسة سفريات التي وافق عليها الطرفين الناقل والراكب"
                         </p>
