@@ -8,7 +8,7 @@
 
 ---
 
-## [SC-515] MILESTONE: THE SOVEREIGN CLARITY & AUTO-HEALING (ميثاق الشفافية والمعالجة الذاتية)
+## [SC-515] MILESTONE: THE SOVEREIGN CLARITY & AUTO-HEALING
 - **Date:** 2026-03-01
 - **Status:** 💎 **SEALED & ENFORCED**
 - **Mission:** إنفاذ حرس السعة الذري، التحرير الزمني التلقائي (+4 ساعات)، وشفافية العروض (isLowestPrice / isHighestRated).
@@ -16,17 +16,17 @@
 
 ---
 
-## [SC-517] MILESTONE: THE TEMPORAL MASTER (ميثاق التوقيت السيادي)
+## [SC-517] MILESTONE: THE TEMPORAL MASTER
 - **Date:** 2026-03-01
 - **Status:** 💎 **STERILIZED & SEALED**
 - **Mission:** توحيد الزمن السيادي. سحب سلطة القرار المالي من أجهزة المستخدمين وتسليمها لنبضة السيرفر.
-- **Outcome:** قاعدة الـ 24 ساعة للإلغاء أصبحت تُحسب في السحابة حصراً. تم تنظيف كافة الهوكس من التوقيت المحلي (Protocol 16). تم تعقيم الكود من كافة التكرارات وثرثرة الموارد.
+- **Outcome:** قاعدة الـ 24 ساعة للإلغاء أصبحت تُحسب في السحابة حصراً. تم تنظيف كافة الهوكس من التوقيت المحلي (Protocol 16).
 
 ---
 
-## [SC-518] MILESTONE: THE LOGISTIC INTEGRITY (ميثاق التطهير والالتزام اللوجستي)
+## [SC-518] MILESTONE: THE LOGISTIC INTEGRITY
 - **Date:** 2026-03-01
-- **Status:** 💎 **SEALED & ENFORCED**
+- **Status:** 💎 **DIAMOND SEALED**
 - **Mission:** إنفاذ قانون "التمرير قبل الإلغاء" وحماية المسافرين من الهروب الجماعي.
 - **Outcome:** تم حظر حذف الرحلات المسكونة بالركاب؛ الناقل ملزم بنقلهم. تم تمكين الإلغاء الفردي للركاب (استبعاد) مع توثيق جنائي سحابي وتحرير آلي للمقاعد. النظام يمارس حياده المطلق كـ "موثق رقمي".
 

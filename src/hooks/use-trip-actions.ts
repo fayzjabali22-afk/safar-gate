@@ -13,23 +13,18 @@ import { useTranslations } from 'next-intl';
 /**
  * @hook useTripActions
  * @description THE OPERATIONAL ENGINE (STERILIZED - SC-518)
- * Centralizes trip lifecycle management. Proxy to Sovereign Cloud Brain.
- * SSOT: Delegates complex logic and locks to Backend.
+ * Centralizes trip lifecycle management. All critical logic is delegated to Cloud Functions.
  */
 export function useTripActions() {
     const firestore = useFirestore();
     const functions = useFunctions();
     const { toast } = useToast();
     const t = useTranslations();
-    const { user, profile } = useUserProfile();
+    const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    /**
-     * @function completeTrip
-     * @description Carrier manually finishes the trip. Relying on trigger for lock release.
-     */
     const completeTrip = async (trip: Trip) => {
-        if (!firestore || !user || trip.status === 'Completed') return;
+        if (!firestore || trip.status === 'Completed') return;
         setIsProcessing(`complete-${trip.id}`);
         try {
             const tripRef = doc(firestore, 'trips', trip.id);
@@ -47,10 +42,6 @@ export function useTripActions() {
         }
     };
 
-    /**
-     * @function travelerConfirmArrival
-     * @description Traveler verifies arrival. Atomic release.
-     */
     const travelerConfirmArrival = async (tripId: string) => {
         if (!functions) return;
         setIsProcessing(`traveler-confirm-${tripId}`);
@@ -65,19 +56,11 @@ export function useTripActions() {
         }
     };
 
-    /**
-     * @function cancelTrip
-     * @description Universal Cancellation Pulse (Carrier or Traveler).
-     * Now handles both individual booking and whole trip logic.
-     */
     const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'cancelled' | 'error'> => {
-        if (!functions || !user) return 'error';
-        
+        if (!functions) return 'error';
         const bookingId = booking?.id;
         const cancelledBy = profile?.role === 'carrier' ? 'carrier' : 'traveler';
-        
         setIsProcessing(`cancel-${bookingId || trip.id}`);
-        
         try {
             const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
             await cancelFn({ 
@@ -85,7 +68,6 @@ export function useTripActions() {
                 reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'إلغاء من طرف المسافر',
                 cancelledBy 
             });
-            
             toast({ title: t('common.success'), description: "تم توثيق الإلغاء سيادياً." });
             return 'cancelled';
         } catch (error: any) {
@@ -98,7 +80,7 @@ export function useTripActions() {
     };
 
     const editTrip = async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
-        if (!firestore || !user) return false;
+        if (!firestore) return false;
         setIsProcessing(`edit-${trip.id}`);
         try {
             await updateDoc(doc(firestore, 'trips', trip.id), {

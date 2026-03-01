@@ -5,7 +5,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 /**
  * @file functions/src/index.ts
  * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-518)
- * Implements: 
+ * 
  * 1. Capacity Guard (Atomic Transfer Verification)
  * 2. Self-Healing Engine (Auto-release of carrier locks after trip duration + 4h)
  * 3. Neutral Broker Protocol (Article 1: Platform neutrality in financial disputes)
@@ -101,7 +101,7 @@ export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) =
         }
     }
 
-    // TRIGGER NEUTRAL NOTIFICATION ON COMPLETION (MANUAL OR AUTO)
+    // TRIGGER NEUTRAL NOTIFICATION ON COMPLETION
     if (after.status === 'Completed') {
         const bookingsSnap = await db.collection('bookings').where('tripId', '==', event.params.tripId).where('status', '==', 'Confirmed').get();
         const title = '⚖️ سفريات - إشعار إغلاق الرحلة';
@@ -211,7 +211,6 @@ export const confirmArrivalSovereign = onCall(async (request) => {
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { bookingId, reason, cancelledBy } = request.data;
-    const uid = request.auth.uid;
 
     return db.runTransaction(async (t) => {
         const bookingRef = db.collection('bookings').doc(bookingId);
@@ -245,18 +244,15 @@ export const cancelBookingSovereign = onCall(async (request) => {
         };
 
         t.update(bookingRef, payload);
-        
-        // ATOMIC SEAT RELEASE: Put the seat back in the market
         t.update(tripRef, { 
             availableSeats: admin.firestore.FieldValue.increment(booking.seats),
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // Close Chat
+        // Close Chat and Notify
         const chatRef = db.collection('chats').doc(bookingId);
         t.update(chatRef, { isClosed: true });
 
-        // Neutral Broker System Message
         const messageRef = chatRef.collection('messages').doc();
         t.set(messageRef, {
             content: `⚠️ تم إلغاء الحجز من قبل ${cancelledBy === 'carrier' ? 'الناقل' : 'المسافر'}. حالة العربون: ${payload.refundStatus === 'Non-Refundable (Late)' ? 'غير مسترد' : 'قابل للاسترداد'}.`,
@@ -265,14 +261,9 @@ export const cancelBookingSovereign = onCall(async (request) => {
             timestamp: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // Notify Recipient
         const recipientId = (cancelledBy === 'carrier') ? booking.userId : booking.carrierId;
-        const notifTitle = '⚠️ تنبيه إلغاء حجز';
-        const notifMsg = cancelledBy === 'carrier' 
-            ? `نعتذر، قام الناقل بإلغاء حجزك رقم ${bookingId.slice(-6).toUpperCase()}. السبب: ${reason}`
-            : `قام المسافر بإلغاء حجز رقم ${bookingId.slice(-6).toUpperCase()}.`;
-            
-        await sendNeutralNotification(recipientId, booking.tripId, notifTitle, notifMsg);
+        await sendNeutralNotification(recipientId, booking.tripId, '⚠️ تنبيه إلغاء حجز', 
+            cancelledBy === 'carrier' ? `نعتذر، قام الناقل بإلغاء حجزك. السبب: ${reason}` : `قام المسافر بإلغاء حجز رقم ${bookingId.slice(-6).toUpperCase()}.`);
 
         return { success: true, refundStatus: payload.refundStatus };
     });
