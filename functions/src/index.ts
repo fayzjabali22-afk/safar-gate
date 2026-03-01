@@ -6,7 +6,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 /**
  * @file functions/src/index.ts
  * @description THE PURE SOVEREIGN CLOUD BRAIN (SC-515 FINAL ENFORCEMENT)
- * Implements "Self-Healing Temporal Release" and "Atomic Capacity Guard".
+ * Implements "Self-Healing Temporal Release", "Atomic Capacity Guard", 
+ * and "Neutral Broker Notifications".
  */
 
 if (!admin.apps.length) {
@@ -58,7 +59,7 @@ export const onNewOffer = onDocumentCreated(
       await db.collection('users').doc(trip.userId).collection('notifications').add({
         type: 'new_offer',
         title: 'عرض سعر جديد! 🏷️',
-        message: `لقد تلقيت عرضاً بقيمة ${offer.price} ${offer.currency} لرحلك.`,
+        message: `لقد تلقيت عرضاً بقيمة ${offer.price} ${offer.currency} لرحلتك.`,
         isRead: false,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         link: '/history',
@@ -73,7 +74,7 @@ export const onNewOffer = onDocumentCreated(
   }
 );
 
-// 2. Trip Lifecycle Hub
+// 2. Trip Lifecycle Hub (With Neutral Broker Logic)
 export const onTripUpdated = onDocumentUpdated(
   'trips/{tripId}',
   async (event) => {
@@ -96,16 +97,26 @@ export const onTripUpdated = onDocumentUpdated(
         }
     }
 
+    // NEUTRAL BROKER NOTIFICATION PULSE
     if (after.status === 'Completed') {
+      const isAutoClosed = after.completedBy?.startsWith('SYSTEM_');
+      
+      // Mandatory Sovereign Notification Payload (Mada 1)
+      const notifTitle = isAutoClosed ? '⚖️ سفريات - إشعار إغلاق الرحلة' : 'حمد لله على السلامة! 🬬';
+      const notifMessage = isAutoClosed 
+        ? 'عزيزي المسافر، بناءً على السجل الزمني، تم إغلاق الرحلة. بصفتنا وسيطاً محايداً، رأيك هو الضامن لجودة المنصة. نرجو توثيق تجربتك وتقييم الناقل بإنصاف.'
+        : 'كيف كانت تجربتك مع الناقل؟ قيم الآن.';
+
       const bookingsSnap = await db.collection('bookings').where('tripId', '==', event.params.tripId).where('status', '==', 'Confirmed').get();
       const batch = db.batch();
+      
       bookingsSnap.forEach(doc => {
         const booking = doc.data();
         const notifRef = db.collection('users').doc(booking.userId).collection('notifications').doc();
         batch.set(notifRef, {
           type: 'rating_request',
-          title: 'حمد لله على السلامة! 🬬',
-          message: 'كيف كانت تجربتك مع الناقل؟ قيم الآن.',
+          title: notifTitle,
+          message: notifMessage,
           isRead: false,
           createdAt: admin.firestore.FieldValue.serverTimestamp(),
           link: '/history',
@@ -149,7 +160,11 @@ export const acceptTransferSovereign = onCall(async (request) => {
     if (activeTripId) {
         const activeTripSnap = await t.get(db.collection('trips').doc(activeTripId));
         if (activeTripSnap.exists() && isTripStale(activeTripSnap.data())) {
-            t.update(db.collection('trips').doc(activeTripId), { status: 'Completed', completedBy: 'SYSTEM_AUTO_RELEASE' });
+            t.update(db.collection('trips').doc(activeTripId), { 
+              status: 'Completed', 
+              completedBy: 'SYSTEM_AUTO_RELEASE',
+              autoClosed: true 
+            });
         } else {
             throw new HttpsError('failed-precondition', 'CARRIER_BUSY_WITH_ANOTHER_TRIP');
         }
@@ -210,7 +225,6 @@ export const createSovereignTrip = onCall(async (request) => {
   const tripData = request.data;
   const carrierId = request.auth.uid;
 
-  // TEMPORAL MANDATE ENFORCEMENT
   if (!tripData.estimatedDurationHours || Number(tripData.estimatedDurationHours) < 1) {
       throw new HttpsError('invalid-argument', 'DURATION_REQUIRED');
   }
@@ -226,7 +240,11 @@ export const createSovereignTrip = onCall(async (request) => {
     if (activeTripId) {
         const activeTripSnap = await t.get(db.collection('trips').doc(activeTripId));
         if (activeTripSnap.exists() && isTripStale(activeTripSnap.data())) {
-            t.update(db.collection('trips').doc(activeTripId), { status: 'Completed', completedBy: 'SYSTEM_AUTO_RELEASE' });
+            t.update(db.collection('trips').doc(activeTripId), { 
+              status: 'Completed', 
+              completedBy: 'SYSTEM_AUTO_RELEASE',
+              autoClosed: true 
+            });
         } else {
             throw new HttpsError('failed-precondition', 'ACTIVE_TRIP_EXISTS');
         }
@@ -247,6 +265,7 @@ export const createSovereignTrip = onCall(async (request) => {
   });
 });
 
+// 6. ADMIN TASK: Batch Release Stale Trips
 export const releaseStaleTripsSovereign = onCall(async (request) => {
     if (request.auth?.token.role !== 'admin' && request.auth?.token.role !== 'owner') throw new HttpsError('permission-denied', 'Admin only.');
     
@@ -258,7 +277,11 @@ export const releaseStaleTripsSovereign = onCall(async (request) => {
     for (const doc of tripsSnap.docs) {
         if (isTripStale(doc.data())) {
             await db.runTransaction(async (t) => {
-                t.update(doc.ref, { status: 'Completed', completedBy: 'SYSTEM_TIMEOUT' });
+                t.update(doc.ref, { 
+                  status: 'Completed', 
+                  completedBy: 'SYSTEM_TIMEOUT',
+                  autoClosed: true 
+                });
                 t.update(db.collection('users').doc(doc.data().carrierId), { currentActiveTripId: null });
             });
             releasedCount++;
