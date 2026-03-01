@@ -12,7 +12,7 @@ const messaging = admin.messaging();
 
 /**
  * @file functions/src/index.ts
- * @description THE SOVEREIGN CLOUD BRAIN (STERILIZED - SC-495)
+ * @description THE SOVEREIGN CLOUD BRAIN (DIAMOND STERILIZED - SC-507)
  */
 
 async function sendPush(tokens: string[], title: string, body: string, data: any) {
@@ -72,7 +72,6 @@ export const onTripUpdated = onDocumentUpdated(
     const after = event.data?.after.data();
     if (!before || !after || before.status === after.status) return;
 
-    // A: Trip Completed -> Trigger Ratings
     if (after.status === 'Completed') {
       const bookingsSnap = await db.collection('bookings')
         .where('tripId', '==', event.params.tripId)
@@ -141,7 +140,6 @@ export const onBookingStatusChange = onDocumentUpdated(
     const oldData = event.data?.before.data();
     if (!newData || !oldData || newData.status === oldData.status) return;
 
-    // Trigger Notification for confirmation
     if (newData.status === 'Confirmed' && oldData.status === 'Pending-Payment') {
       const travelerSnap = await db.collection('users').doc(newData.userId).get();
       await sendPush(travelerSnap.data()?.fcmTokens, '🎟️ حجزك مؤكد الآن!', 'تم توثيق دفع العربون بنجاح.', { link: '/history' });
@@ -176,5 +174,64 @@ export const acceptBookingSafe = onCall(async (request) => {
     t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     t.update(carrierRef, { currentActiveTripId: bookingSnap.data()?.tripId });
     return { success: true };
+  });
+});
+
+// ---------------------------------------------------------------------
+// 6. Sovereign Trip Factory (THE MIRROR PROTOCOL - SC-507)
+// ---------------------------------------------------------------------
+export const createSovereignTrip = onCall(async (request) => {
+  if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
+  
+  const tripData = request.data;
+  const carrierId = request.auth.uid;
+
+  return db.runTransaction(async (t) => {
+    const carrierRef = db.collection('users').doc(carrierId);
+    const carrierSnap = await t.get(carrierRef);
+    
+    if (!carrierSnap.exists) throw new HttpsError('not-found', 'Profile not found.');
+    const profile = carrierSnap.data();
+    const jurisdiction = profile?.jurisdiction || {};
+
+    // 1. Mirroring Validation (The Border Guard - SC-507)
+    const isReturn = !!tripData.isReturnTrip;
+    const profileOrigin = jurisdiction.origin;
+    const profileDest = jurisdiction.destination;
+
+    if (isReturn) {
+      if (tripData.originCountry !== profileDest || tripData.destinationCountry !== profileOrigin) {
+        throw new HttpsError('failed-precondition', 'UNAUTHORIZED_ROUTE');
+      }
+    } else {
+      if (tripData.originCountry !== profileOrigin || tripData.destinationCountry !== profileDest) {
+        throw new HttpsError('failed-precondition', 'UNAUTHORIZED_ROUTE');
+      }
+    }
+
+    // 2. Atomic Anti-Collision Check
+    const activeTrips = await db.collection('trips')
+      .where('carrierId', '==', carrierId)
+      .where('status', 'in', ['Planned', 'In-Transit'])
+      .limit(1).get();
+
+    if (!activeTrips.empty) throw new HttpsError('already-exists', 'CARRIER_BUSY');
+
+    // 3. Sovereign Creation
+    const tripRef = db.collection('trips').doc();
+    const serverTime = admin.firestore.FieldValue.serverTimestamp();
+    
+    t.set(tripRef, {
+      ...tripData,
+      carrierId,
+      carrierName: profile?.firstName || 'Carrier',
+      createdAt: serverTime,
+      updatedAt: serverTime,
+    });
+
+    // 4. Update Profile Link
+    t.update(carrierRef, { currentActiveTripId: tripRef.id });
+
+    return { success: true, tripId: tripRef.id };
   });
 });
