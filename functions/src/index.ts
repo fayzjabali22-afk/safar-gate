@@ -9,6 +9,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
  * 1. Capacity Guard (Atomic Transfer)
  * 2. Self-Healing Engine (+4h Buffer Release)
  * 3. Neutral Broker Notifications
+ * 4. Duration Mandate Enforcement
  */
 
 if (!admin.apps.length) {

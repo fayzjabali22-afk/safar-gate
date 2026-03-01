@@ -3,12 +3,12 @@
 import type { Offer, UserProfile } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { DollarSign, ShieldCheck, CheckCircle2, Star, Info, Car, Clock } from 'lucide-react';
+import { DollarSign, Star, Info, Car, Clock, CheckCircle2, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 interface OfferCardProps {
-  offer: any; // Enriched with isLowestPrice, isHighestRated, etc.
+  offer: any; // Enriched data from room
   carrier: UserProfile; 
   onAccept: () => void;
   isAccepting: boolean;
@@ -17,7 +17,8 @@ interface OfferCardProps {
 /**
  * @component OfferCard
  * @description THE TRANSPARENT SHIELD (STERILIZED - SC-137)
- * Strictly enforces visibility of conditions and price markers as per Sovereign Mandate.
+ * Strictly enforces Article 20: Mandatory condition visibility.
+ * CSS Freeze: Uses existing UI components only.
  */
 export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardProps) {
     return (
@@ -26,7 +27,7 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
             offer.isLowestPrice && "border-green-500/50 ring-1 ring-green-500/20",
             offer.isHighestRated && !offer.isLowestPrice && "border-amber-500/50 ring-1 ring-amber-500/20"
         )}>
-            {/* 🛡️ Sovereign Markers Area */}
+            {/* 🛡️ Sovereign Badges */}
             <div className="absolute top-3 right-3 left-3 flex justify-between z-10 pointer-events-none">
                 {offer.isLowestPrice && (
                     <Badge className="bg-green-600 text-white gap-1 shadow-md border-0">
@@ -41,7 +42,7 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
             </div>
 
             <div className="p-5 pt-12 flex-1 flex flex-col space-y-4">
-                {/* Carrier Identity */}
+                {/* Carrier Profile */}
                 <div className="flex flex-col items-center text-center space-y-2">
                     <Avatar className="h-16 w-16 border-2 border-background shadow-sm">
                         <AvatarImage src={carrier.photoURL || "/default-avatar.png"} alt={carrier.firstName} />
@@ -59,7 +60,7 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
 
                 <div className="h-px bg-border/50 w-full" />
 
-                {/* Price Display */}
+                {/* Pricing Core */}
                 <div className="flex flex-col items-center justify-center py-2 bg-muted/20 rounded-xl">
                     <div className="flex items-baseline gap-1">
                         <span className="text-4xl font-black text-primary">{offer.price}</span>
@@ -68,7 +69,7 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
                     <p className="text-[10px] text-muted-foreground mt-1">السعر الإجمالي للرحلة</p>
                 </div>
 
-                {/* Vehicle & Duration Details */}
+                {/* Trip Specs */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="flex items-center gap-2 p-2 bg-secondary/30 rounded-lg">
                         <Car className="h-3.5 w-3.5 text-primary" />
@@ -80,13 +81,13 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
                     </div>
                 </div>
 
-                {/* ⚖️ ARTICLE 20: MANDATORY CONDITIONS BOX */}
+                {/* ⚖️ ARTICLE 20: MANDATORY CONDITIONS */}
                 <div className="space-y-1.5 pt-2">
                     <p className="text-[10px] font-bold text-muted-foreground flex items-center gap-1">
                         <Info className="h-3 w-3" /> شروط وملاحظات الناقل:
                     </p>
-                    <div className="p-3 bg-muted/50 rounded-lg border border-dashed text-xs leading-relaxed text-foreground/90 max-h-24 overflow-y-auto ltr:text-left rtl:text-right">
-                        {offer.notes || offer.conditions || "لا توجد شروط إضافية معلنة من قبل الناقل لهذا العرض."}
+                    <div className="p-3 bg-muted/50 rounded-lg border border-dashed text-xs leading-relaxed text-foreground/90 max-h-24 overflow-y-auto">
+                        {offer.notes || offer.conditions || "لا توجد شروط إضافية معلنة لهذا العرض."}
                     </div>
                 </div>
             </div>

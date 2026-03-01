@@ -21,8 +21,9 @@ interface OfferDecisionRoomProps {
 
 /**
  * @component OfferDecisionRoom
- * @description THE INTELLIGENT COMMAND CENTER (SC-137-TRANSPARENCY)
+ * @description THE INTELLIGENT COMMAND CENTER (STERILIZED - SC-137)
  * Orchestrates offer enrichment with objective price/rating markers.
+ * SSOT: Centralized logic for best-value determination.
  */
 export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, onBack }: OfferDecisionRoomProps) {
   const [sortMode, setSortMode] = useState<'recommended' | 'price' | 'rating'>('recommended');
@@ -45,7 +46,7 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
   const processedOffers = useMemo(() => {
     if (isLoadingCarriers || carriersMap.size === 0) return [];
     
-    // 1. Basic Enrichment
+    // 1. Data Enrichment & Stability
     const enriched = offers.map(offer => {
       const carrier = carriersMap.get(offer.carrierId);
       return carrier ? {
@@ -59,18 +60,18 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
     const minPrice = Math.min(...enriched.map(o => o!.price).filter(p => p > 0));
     const maxRating = Math.max(...enriched.map(o => o!.carrierRating));
 
-    // 3. Application of Markers
+    // 3. Mark for Special UI Badges
     const finalized = enriched.map(o => ({
       ...o!,
       isLowestPrice: o!.price === minPrice,
       isHighestRated: o!.carrierRating === maxRating && maxRating > 0,
-      isTopTier: o!.carrierTier === 'PLATINUM' || o!.carrierTier === 'GOLD'
     }));
 
-    // 4. Sorting
+    // 4. Multi-modal Sorting
     return finalized.sort((a, b) => {
       if (sortMode === 'price') return a.price - b.price;
       if (sortMode === 'rating') return b.carrierRating - a.carrierRating;
+      // Recommended: Balanced Score
       return (b.carrierRating * 10 - b.price) - (a.carrierRating * 10 - a.price);
     });
   }, [offers, sortMode, carriersMap, isLoadingCarriers]);

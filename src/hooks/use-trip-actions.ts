@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
  * @hook useTripActions
  * @description THE OPERATIONAL ENGINE (STERILIZED - SC-515)
  * Centralizes trip lifecycle management. Optimized for Protocol 88 ($0 Latency).
+ * SSOT: Delegates complex logic to Sovereign Cloud Brain.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -66,11 +67,11 @@ export function useTripActions() {
         if (!firestore || !user) return 'error';
         setIsProcessing(`cancel-${trip.id}`);
         try {
+            // Simplified Cancel: Delegates lock release to onTripUpdated Cloud Function
             await updateDoc(doc(firestore, 'trips', trip.id), { 
                 status: 'Cancelled', 
                 updatedAt: serverTimestamp() 
             });
-            await updateDoc(doc(firestore, 'users', user.uid), { currentActiveTripId: null });
             
             toast({ title: t('common.success'), description: t('history.toasts.cancelledTitle') });
             return 'cancelled';
