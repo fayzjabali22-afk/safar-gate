@@ -5,8 +5,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE PURE SOVEREIGN CLOUD BRAIN (STERILIZED - SC-514)
- * Implementing Temporal Buffer Logic and Collaborative Release.
+ * @description THE PURE SOVEREIGN CLOUD BRAIN (REVERTED - SC-511 State)
+ * All temporal buffer and auto-release logic has been purged.
  */
 
 if (!admin.apps.length) {
@@ -61,7 +61,7 @@ export const onNewOffer = onDocumentCreated(
   }
 );
 
-// 2. Trip Lifecycle Hub (Completion & Temporal Lock Release)
+// 2. Trip Lifecycle Hub (Completion & Lock Release)
 export const onTripUpdated = onDocumentUpdated(
   'trips/{tripId}',
   async (event) => {
@@ -106,57 +106,6 @@ export const onTripUpdated = onDocumentUpdated(
     }
   }
 );
-
-// [SC-514] Temporal Fail-safe: Stale Trip Release Logic
-// This logic defines how the system handles trips that exceeded (Duration + Buffer)
-export const releaseStaleTripsSovereign = onCall(async (request) => {
-    if (request.auth?.token.role !== 'owner') throw new HttpsError('permission-denied', 'Admin only.');
-    
-    const now = admin.firestore.Timestamp.now();
-    const staleTrips = await db.collection('trips')
-        .where('status', 'in', ['Planned', 'In-Transit'])
-        .get();
-
-    const batch = db.batch();
-    let count = 0;
-
-    staleTrips.forEach(doc => {
-        const trip = doc.data();
-        const departureDate = trip.departureDate ? new Date(trip.departureDate) : null;
-        const duration = trip.estimatedDurationHours || 0;
-        const buffer = trip.systemLockBufferHours || 4; // Sovereign Default Buffer
-
-        if (departureDate) {
-            const expiryTime = departureDate.getTime() + ((duration + buffer) * 3600000);
-            if (now.toMillis() > expiryTime) {
-                batch.update(doc.ref, { 
-                    status: 'Completed', 
-                    autoReleased: true, 
-                    updatedAt: admin.firestore.FieldValue.serverTimestamp() 
-                });
-                
-                if (trip.carrierId) {
-                    const carrierRef = db.collection('users').doc(trip.carrierId);
-                    batch.update(carrierRef, { currentActiveTripId: null });
-                    
-                    // Log incident for Reputation Engine
-                    const logRef = db.collection('admin_logs').doc();
-                    batch.set(logRef, {
-                        action: 'AUTO_RELEASE_STALE_TRIP',
-                        targetUserId: trip.carrierId,
-                        adminId: 'SYSTEM_TEMPORAL_ENGINE',
-                        reason: `Trip ${doc.id} expired (Duration: ${duration}h + Buffer: ${buffer}h)`,
-                        timestamp: admin.firestore.FieldValue.serverTimestamp()
-                    });
-                }
-                count++;
-            }
-        }
-    });
-
-    if (count > 0) await batch.commit();
-    return { releasedCount: count };
-});
 
 // 3. Chat Notifications
 export const sendChatMessageNotification = onDocumentCreated(

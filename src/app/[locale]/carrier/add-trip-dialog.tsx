@@ -60,8 +60,8 @@ import { useLocale } from 'next-intl';
 
 /**
  * @file src/app/[locale]/carrier/add-trip-dialog.tsx
- * @description THE TRUTH-DRIVEN FORM (SC-514)
- * Mandatory Duration Enforcement: The carrier must state a time that becomes a public commitment.
+ * @description THE REVERTED FORM (SC-511 State)
+ * Estimated duration is back to being an optional/descriptive field.
  */
 
 const addTripSchema = z.object({
@@ -74,7 +74,7 @@ const addTripSchema = z.object({
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
   meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
-  estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إلزامية لتوثيق الالتزام أمام الركاب.'),
+  estimatedDurationHours: z.coerce.number().int().optional(),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
 });
 
@@ -169,8 +169,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         depositPercentage: profile.depositPercentage ?? 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-        // [SC-514] System Lock Configuration: Added buffer for cloud-side safety release
-        systemLockBufferHours: 4, 
       };
       delete (tripData as any).departureTime;
 
@@ -195,7 +193,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>تأسيس رحلة جديدة</DialogTitle>
-          <DialogDescription>أدخل تفاصيل رحلتك. لاحظ أن مدة الرحلة ستظهر للمسافرين كالتزام بالوقت.</DialogDescription>
+          <DialogDescription>أدخل تفاصيل رحلتك لجعلها متاحة للحجز.</DialogDescription>
         </DialogHeader>
         {hasActiveTrip ? (
           <div className="p-8 text-center space-y-4">
@@ -289,21 +287,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                         <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
                       )}/>
                       <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-primary" />
-                            مدة الرحلة المتوقعة (بالساعات)
-                          </FormLabel>
-                          <FormControl>
-                            <Input 
-                              className="bg-card" 
-                              type="number" 
-                              placeholder="سيراها الركاب على التذكرة كعهد ملزم" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                        <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4"/>المدة التقديرية (ساعة)</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
                       )}/>
                     </div>
                     <FormField control={form.control} name="meetingPoint" render={({ field }) => (
@@ -316,7 +300,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
               <DialogFooter className="gap-2 sm:gap-0 pt-4">
                 <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري النشر...</> : <><Send className="ml-2 h-4 w-4" /> نشر الرحلة العلنية</>}
+                  {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري النشر...</> : <><Send className="ml-2 h-4 w-4" /> نشر الرحلة</>}
                 </Button>
               </DialogFooter>
             </form>
