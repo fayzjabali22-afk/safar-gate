@@ -99,7 +99,6 @@
    Forces total visual sterilization for official paper.
    ====================================================== */
 @media print {
-  /* 1. Universal Sterilization */
   body {
     background: white !important;
     color: black !important;
@@ -107,7 +106,6 @@
     margin: 0 !important;
   }
 
-  /* 2. Target the Manifest Only */
   .print-manifest-container {
     position: fixed;
     top: 0;
@@ -116,31 +114,30 @@
     height: 100%;
     z-index: 9999;
     background: white !important;
-    padding: 20px;
+    padding: 20mm !important;
   }
 
-  /* 3. Execute Invisible Elements */
   header, footer, nav, button, .no-print, [role="dialog"] > button {
     display: none !important;
   }
 
-  /* 4. Table Formatting */
   table {
     border-collapse: collapse !important;
     width: 100% !important;
   }
+  
   th, td {
     border: 1px solid #000 !important;
     padding: 8px !important;
     text-align: right !important;
     color: black !important;
   }
+  
   th {
     background-color: #f2f2f2 !important;
     -webkit-print-color-adjust: exact;
   }
 
-  /* 5. Clean Dialog Overlays */
   [role="dialog"] {
     position: absolute !important;
     top: 0 !important;
@@ -148,10 +145,5 @@
     box-shadow: none !important;
     border: none !important;
     background: white !important;
-  }
-  
-  .dark {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 0%;
   }
 }

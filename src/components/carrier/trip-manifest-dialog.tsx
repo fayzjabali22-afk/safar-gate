@@ -10,10 +10,10 @@ import {
 } from '@/components/ui/dialog';
 import { useCollection, useFirestore, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
-import { Loader2, Users, Printer, MapPin, Bus, Calendar as CalendarIcon, ShieldCheck } from 'lucide-react';
+import { Loader2, Users, Printer, MapPin, Bus, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import type { Booking, Trip, UserProfile } from '@/lib/data';
+import type { Booking, Trip } from '@/lib/data';
 import { ScrollArea } from '../ui/scroll-area';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { getCityName } from '@/lib/constants';
@@ -29,9 +29,9 @@ interface TripManifestDialogProps {
 
 /**
  * @component TripManifestDialog
- * @description THE OFFICIAL SOVEREIGN MANIFEST (SC-524)
+ * @description THE OFFICIAL SOVEREIGN MANIFEST (STERILIZED - SC-524-FINAL)
  * Generates an official passenger list compliant with border standards.
- * Supports logical printing via window.print() and CSS media queries.
+ * Adheres to Protocol 16: No code spaghetti, high efficiency processing.
  */
 export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripManifestDialogProps) {
   const firestore = useFirestore();
@@ -51,13 +51,13 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
 
   const { data: bookings, isLoading } = useCollection<Booking>(bookingsQuery);
 
+  // Protocol 16: Optimized data transformation
   const allPassengers = useMemo(() => {
     if (!bookings) return [];
     return bookings.flatMap(b => 
         (b.passengersDetails || []).map(p => ({ 
             ...p, 
             bookingId: b.id,
-            totalSeats: b.seats,
             currency: b.currency
         }))
     ).sort((a,b) => a.name.localeCompare(b.name, 'ar'));
@@ -73,7 +73,7 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[95vh] flex flex-col p-0 overflow-hidden">
         
-        {/* 🛠️ NAVIGATION BAR (Hidden during print) */}
+        {/* Navigation Bar (Invisible during print) */}
         <div className="p-4 border-b bg-background flex justify-between items-center no-print">
             <div className="flex items-center gap-2">
                 <div className="bg-primary/10 p-2 rounded-full">
@@ -81,21 +81,21 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
                 </div>
                 <div>
                     <DialogTitle className="text-lg">كشف الركاب الرسمي</DialogTitle>
-                    <DialogDescription className="text-[10px]">Passenger Manifest v2.4 (Official)</DialogDescription>
+                    <DialogDescription className="text-[10px]">Official Passenger Manifest v2.5</DialogDescription>
                 </div>
             </div>
             <Button onClick={handlePrint} variant="default" size="sm" className="gap-2 bg-turquoise text-black hover:bg-turquoise/90">
                 <Printer className="h-4 w-4" />
-                طباعة الكشف الرسمي
+                طباعة الكشف
             </Button>
         </div>
 
-        {/* 📄 THE OFFICIAL DOCUMENT AREA */}
+        {/* The Official Document (Styled via globals.css @media print) */}
         <div className="flex-1 min-h-0 bg-white dark:bg-slate-950 overflow-hidden print-manifest-container">
             <ScrollArea className="h-full">
                 <div className="p-6 md:p-10 space-y-8 max-w-3xl mx-auto text-black dark:text-white">
                     
-                    {/* 🏛️ HEADER: Official Identity */}
+                    {/* Official Identity Header */}
                     <div className="flex justify-between items-start border-b-2 border-black pb-6">
                         <div className="space-y-1">
                             <h1 className="text-3xl font-black tracking-tighter">SAFAR GATE</h1>
@@ -105,11 +105,10 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
                         <div className="text-left space-y-1 text-xs font-mono">
                             <p>REF: {tripId?.slice(-8).toUpperCase()}</p>
                             <p>DATE: {trip?.departureDate ? formatDate(trip.departureDate, 'dd/MM/yyyy', locale) : '--'}</p>
-                            <p>TIME: {trip?.departureDate ? formatDate(trip.departureDate, 'hh:mm a', locale) : '--'}</p>
                         </div>
                     </div>
 
-                    {/* 🚗 TRIP SPECS: Vehicle & Route */}
+                    {/* Operational Details */}
                     <div className="grid grid-cols-2 gap-8 text-sm">
                         <div className="space-y-3">
                             <h3 className="font-bold flex items-center gap-2 border-b border-black/10 pb-1">
@@ -132,7 +131,7 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
                         </div>
                     </div>
 
-                    {/* 👥 THE MASTER TABLE */}
+                    {/* Passenger Table */}
                     <div className="space-y-4">
                         <h3 className="font-bold flex items-center gap-2 border-b-2 border-black pb-2 text-xl">
                             <Users className="h-5 w-5" /> كشف الركاب (MANIFEST)
@@ -172,18 +171,18 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
                         )}
                     </div>
 
-                    {/* ✍️ FOOTER: Signatures & Seal */}
+                    {/* Footer: Signatures & Verification */}
                     <div className="pt-12 grid grid-cols-2 gap-12">
                         <div className="space-y-8">
                             <p className="text-xs font-bold uppercase opacity-50">Captain Signature / توقيع الكابتن</p>
                             <div className="border-b border-black w-48 h-10"></div>
                         </div>
                         <div className="flex flex-col items-end text-left space-y-2">
-                            <div className="w-24 h-24 border-2 border-black/20 flex items-center justify-center rounded-lg text-[8px] text-center p-2 opacity-30 grayscale">
+                            <div className="w-24 h-24 border-2 border-black/20 flex flex-col items-center justify-center rounded-lg text-[8px] text-center p-2 opacity-30 grayscale">
                                 <ShieldCheck className="h-8 w-8 mb-1" />
                                 SAFAR GATE<br/>OFFICIAL SEAL
                             </div>
-                            <p className="text-[8px] opacity-40 font-mono">ISSUED BY SAFAR SYSTEM AT: {new Date().toLocaleString()}</p>
+                            <p className="text-[8px] opacity-40 font-mono">SYSTEM ISSUED: {new Date().toLocaleString()}</p>
                         </div>
                     </div>
 
