@@ -138,13 +138,14 @@
     -webkit-print-color-adjust: exact;
   }
 
-  /* Specific style for Traveler Smart Ticket Print */
+  /* Specific style for Traveler Smart Ticket Print [SC-525] */
   .smart-ticket-print {
-    border: 2px solid #000 !important;
-    padding: 20px !important;
-    max-width: 500px !important;
+    border: 4px double #000 !important;
+    padding: 30px !important;
+    max-width: 650px !important;
     margin: 0 auto !important;
     background: white !important;
+    box-shadow: none !important;
   }
 
   [role="dialog"] {

@@ -30,8 +30,8 @@ type TicketState = 'scheduled' | 'active' | 'archived';
 
 /**
  * @component HeroTicket
- * @description THE IDENTITY-AWARE HERO (SC-527)
- * Displays documentNumber for each passenger.
+ * @description THE IDENTITY-AWARE HERO (SC-525-FINAL)
+ * Acts as the arterial entrance to the Printable Sovereign Ticket.
  */
 export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
     const firestore = useFirestore();
@@ -77,7 +77,7 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
 
     return (
         <>
-            <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative", currentStyle.card)}>
+            <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative overflow-hidden", currentStyle.card)}>
                 <div className="absolute top-4 left-4 z-10 flex gap-2">
                     <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsPrintOpen(true)}>
                         <Printer className="h-5 w-5" />
@@ -98,7 +98,6 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                         </div>
                     )}
                     
-                    {/* [SC-527] Passenger Identity Badges */}
                     <div className="grid grid-cols-1 gap-2">
                         {booking.passengersDetails?.map((pax, idx) => (
                             <div key={idx} className="flex items-center justify-between p-2 bg-primary/5 border border-primary/10 rounded-md">
