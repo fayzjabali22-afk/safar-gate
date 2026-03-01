@@ -30,7 +30,7 @@ type TicketState = 'scheduled' | 'active' | 'archived';
 
 /**
  * @component HeroTicket
- * @description THE IDENTITY-AWARE HERO (SC-528-UPDATED)
+ * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-528)
  * Acts as the arterial entrance to the Printable Sovereign Ticket.
  * Now includes Side Panel Number and Office details for field identification.
  */

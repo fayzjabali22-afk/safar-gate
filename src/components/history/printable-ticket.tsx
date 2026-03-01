@@ -24,7 +24,7 @@ interface PrintableTicketProps {
 
 /**
  * @component PrintableTicket
- * @description THE OFFICIAL TRAVELER VOUCHER (SC-528-UPDATED)
+ * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-528)
  * High-contrast, sterile document for physical evidence.
  * Now includes Side Panel Number and Office branding for field identification.
  */
