@@ -44,7 +44,7 @@ import {
   Settings, 
   MapPin, 
   Info, 
-  Link as LinkIcon, 
+  AlertCircle,
   Calendar as CalendarIcon 
 } from 'lucide-react';
 import { format } from "date-fns";
@@ -54,11 +54,12 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/accordion"
+} from "@/components/ui/accordion"
 import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 
+// [SC-514] ENFORCED: estimatedDurationHours is now MANDATORY with min 1 hour.
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
   destination: z.string().min(1, 'مدينة الوصول مطلوبة'),
@@ -69,7 +70,7 @@ const addTripSchema = z.object({
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
   meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
-  estimatedDurationHours: z.coerce.number().positive('مدة الرحلة التقريبية بالساعات إلزامية لتفعيل نظام التقييم.'),
+  estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقريبية بالساعات إلزامية لضمان تحرير المسار.'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
 });
 
@@ -82,8 +83,8 @@ interface AddTripDialogProps {
 
 /**
  * @component AddTripDialog
- * @description THE TRUTH-DRIVEN FORM (STERILIZED - SC-496)
- * Enforces "One Trip Policy" using real-time collection state.
+ * @description THE TRUTH-DRIVEN FORM (STERILIZED - SC-514)
+ * Enforces mandatory duration and one-trip policy.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
@@ -154,7 +155,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
-    // [SC-496] Final Sovereign Check: Prevent race condition submission
     if (hasActiveTrip) {
       toast({ variant: 'destructive', title: 'فشل التأسيس', description: 'لديك رحلة نشطة بالفعل في النظام.' });
       onOpenChange(false);
@@ -186,6 +186,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         depositPercentage: profile.depositPercentage ?? 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
+        // [SC-514] System Buffer: Adding 4 hours to the lock expiry logic
+        systemLockBufferHours: 4,
       };
       delete (tripData as any).departureTime;
 
@@ -311,6 +313,29 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                       )}/>
                       <FormField control={form.control} name="availableSeats" render={({ field }) => (
                         <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                      )}/>
+                    </div>
+                    {/* [SC-514] MANDATORY DURATION FIELD */}
+                    <div className="grid grid-cols-1 gap-4">
+                      <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-primary" />
+                            مدة الرحلة التقريبية (ساعات)
+                          </FormLabel>
+                          <FormControl>
+                            <Input 
+                              className="bg-card" 
+                              type="number" 
+                              placeholder="مثال: 8" 
+                              {...field} 
+                            />
+                          </FormControl>
+                          <p className="text-[10px] text-muted-foreground">
+                            * هذا الوقت ضروري لتحرير مسارك وتوثيق الالتزام الزمني. النظام يضيف 4 ساعات إضافية كصمام أمان.
+                          </p>
+                          <FormMessage />
+                        </FormItem>
                       )}/>
                     </div>
                   </AccordionContent>

@@ -1,11 +1,12 @@
+
 import * as admin from "firebase-admin";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE PURE SOVEREIGN CLOUD BRAIN (DIAMOND STERILIZED - SC-513)
- * مصدر الحقيقة الوحيد (SSOT) لكافة العمليات السحابية المعقدة.
+ * @description THE PURE SOVEREIGN CLOUD BRAIN (STERILIZED - SC-514)
+ * Implementing Temporal Buffer Logic and Collaborative Release.
  */
 
 if (!admin.apps.length) {
@@ -60,7 +61,7 @@ export const onNewOffer = onDocumentCreated(
   }
 );
 
-// 2. Trip Lifecycle Hub (Completion & Lock Release)
+// 2. Trip Lifecycle Hub (Completion & Temporal Lock Release)
 export const onTripUpdated = onDocumentUpdated(
   'trips/{tripId}',
   async (event) => {
@@ -68,7 +69,7 @@ export const onTripUpdated = onDocumentUpdated(
     const after = event.data?.after.data();
     if (!before || !after || before.status === after.status) return;
 
-    // RELEASE LOCK ON COMPLETION/CANCELLATION (STERILIZED SSOT)
+    // RELEASE LOCK ON COMPLETION/CANCELLATION
     if (after.status === 'Completed' || after.status === 'Cancelled') {
         const carrierId = after.carrierId;
         if (carrierId) {
@@ -83,7 +84,7 @@ export const onTripUpdated = onDocumentUpdated(
         }
     }
 
-    // Completion Logic: Rating Requests & Time Audit
+    // Completion Logic: Rating Requests
     if (after.status === 'Completed') {
       const bookingsSnap = await db.collection('bookings').where('tripId', '==', event.params.tripId).where('status', '==', 'Confirmed').get();
       const batch = db.batch();
@@ -105,6 +106,58 @@ export const onTripUpdated = onDocumentUpdated(
     }
   }
 );
+
+// [SC-514] Temporal Fail-safe: Stale Trip Release Logic
+// This logic defines how the system handles trips that exceeded (Duration + Buffer)
+// In production, this would be triggered by a Cloud Scheduler (Cron).
+export const releaseStaleTripsSovereign = onCall(async (request) => {
+    if (request.auth?.token.role !== 'owner') throw new HttpsError('permission-denied', 'Admin only.');
+    
+    const now = admin.firestore.Timestamp.now();
+    const staleTrips = await db.collection('trips')
+        .where('status', 'in', ['Planned', 'In-Transit'])
+        .get();
+
+    const batch = db.batch();
+    let count = 0;
+
+    staleTrips.forEach(doc => {
+        const trip = doc.data();
+        const departureDate = trip.departureDate ? new Date(trip.departureDate) : null;
+        const duration = trip.estimatedDurationHours || 0;
+        const buffer = trip.systemLockBufferHours || 4;
+
+        if (departureDate) {
+            const expiryTime = departureDate.getTime() + ((duration + buffer) * 3600000);
+            if (now.toMillis() > expiryTime) {
+                batch.update(doc.ref, { 
+                    status: 'Completed', 
+                    autoReleased: true, 
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+                });
+                
+                if (trip.carrierId) {
+                    const carrierRef = db.collection('users').doc(trip.carrierId);
+                    batch.update(carrierRef, { currentActiveTripId: null });
+                    
+                    // Log incident for Reputation Engine
+                    const logRef = db.collection('admin_logs').doc();
+                    batch.set(logRef, {
+                        action: 'AUTO_RELEASE_STALE_TRIP',
+                        targetUserId: trip.carrierId,
+                        adminId: 'SYSTEM_TEMPORAL_ENGINE',
+                        reason: `Trip ${doc.id} expired (Duration: ${duration}h + Buffer: ${buffer}h)`,
+                        timestamp: admin.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+                count++;
+            }
+        }
+    });
+
+    if (count > 0) await batch.commit();
+    return { releasedCount: count };
+});
 
 // 3. Chat Notifications
 export const sendChatMessageNotification = onDocumentCreated(
@@ -131,7 +184,7 @@ export const sendChatMessageNotification = onDocumentCreated(
   }
 );
 
-// 4. THE ATOMIC HANDOVER ENGINE (SC-512 UPDATED)
+// 4. THE ATOMIC HANDOVER ENGINE
 export const acceptTransferSovereign = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   
@@ -155,7 +208,6 @@ export const acceptTransferSovereign = onCall(async (request) => {
         throw new HttpsError('failed-precondition', 'CARRIER_BUSY_WITH_ANOTHER_TRIP');
     }
 
-    // [SC-513] Capacity Check
     const tripSnap = await t.get(tripRef);
     const passengerCount = reqData.tripDetails.passengerCount || 0;
     if ((newCarrierSnap.data()?.vehicleCapacity || 0) < passengerCount) {
@@ -195,7 +247,7 @@ export const acceptTransferSovereign = onCall(async (request) => {
   });
 });
 
-// 5. THE TRAVELER RELEASE PULSE (SC-513)
+// 5. THE TRAVELER RELEASE PULSE
 export const confirmArrivalSovereign = onCall(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Login required.');
   const { tripId } = request.data;
