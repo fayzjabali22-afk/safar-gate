@@ -1,11 +1,13 @@
+
 'use client';
 
-import { useMemo } from 'react';
-import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { collection, query, where, doc, updateDoc, serverTimestamp, arrayUnion, writeBatch, getDocs } from 'firebase/firestore';
+import { useMemo, useState } from 'react';
+import { useUser, useFirestore, useCollection, useFunctions, useDoc } from '@/firebase';
+import { collection, query, where, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Inbox, ArrowRightLeft, Zap, Check } from 'lucide-react';
+import { Inbox, ArrowRightLeft, Zap, Check, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Booking, Trip, TransferRequest, UserProfile } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +18,6 @@ import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useOfferDialog } from '@/hooks/use-offer-dialog';
 import { useTranslations, useLocale } from 'next-intl';
 
-// --- Helper Component: FromCarrierInfo ---
 function FromCarrierInfo({ carrierId }: { carrierId: string }) {
     const firestore = useFirestore();
     const carrierRef = useMemo(() => {
@@ -28,7 +29,6 @@ function FromCarrierInfo({ carrierId }: { carrierId: string }) {
     const t = useTranslations('bookingRequests');
 
     if (isLoading) return <Skeleton className="h-8 w-32 rounded-full" />;
-    
     if (!carrier) return <p className="text-xs text-muted-foreground">{t('unknownCarrier')}</p>;
 
     return (
@@ -47,9 +47,11 @@ function FromCarrierInfo({ carrierId }: { carrierId: string }) {
 export default function BookingRequestsPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const functions = useFunctions();
   const { toast } = useToast();
   const t = useTranslations('bookingRequests');
   const locale = useLocale();
+  const [isProcessingTransfer, setIsProcessingTransfer] = useState<string | null>(null);
 
   const {
     selectedTrip,
@@ -62,111 +64,41 @@ export default function BookingRequestsPage() {
     handleSendOffer,
   } = useOfferDialog();
 
-  // --- Real-Time Streams ---
   const bookingReqQuery = useMemo(() => {
     if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, 'bookings'),
-      where('carrierId', '==', user.uid),
-      where('status', '==', 'Pending-Carrier-Confirmation')
-    );
+    return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'));
   }, [user, firestore]);
 
   const directReqQuery = useMemo(() => {
     if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, 'trips'),
-      where('targetCarrierId', '==', user.uid),
-      where('requestType', '==', 'Direct'),
-      where('status', '==', 'Awaiting-Offers')
-    );
+    return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'));
   }, [user, firestore]);
 
   const transferReqQuery = useMemo(() => {
     if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, 'transferRequests'),
-      where('toCarrierId', '==', user.uid),
-      where('status', '==', 'pending')
-    );
+    return query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'));
   }, [user, firestore]);
 
-  const { data: bookingsRaw, isLoading: loadBookings } = useCollection<Booking>(bookingReqQuery);
-  const { data: directTripsRaw, isLoading: loadDirect } = useCollection<Trip>(directReqQuery);
-  const { data: transfersRaw, isLoading: loadTransfers } = useCollection<TransferRequest>(transferReqQuery);
-
-  // Sort client-side (avoids need for Firestore composite indexes)
-  const sortByDate = <T extends { createdAt?: any }>(arr: T[] | null) =>
-    arr ? [...arr].sort((a, b) => {
-      const aTime = a.createdAt?.toMillis?.() ?? 0;
-      const bTime = b.createdAt?.toMillis?.() ?? 0;
-      return bTime - aTime;
-    }) : null;
-
-  const bookings = sortByDate(bookingsRaw);
-  const directTrips = sortByDate(directTripsRaw);
-  const transfers = sortByDate(transfersRaw);
+  const { data: bookings, isLoading: loadBookings } = useCollection<Booking>(bookingReqQuery);
+  const { data: directTrips, isLoading: loadDirect } = useCollection<Trip>(directReqQuery);
+  const { data: transfers, isLoading: loadTransfers } = useCollection<TransferRequest>(transferReqQuery);
 
   const isLoading = loadBookings || loadDirect || loadTransfers;
 
-  // --- Action Handlers ---
-  const handleBookingUpdate = async (bookingId: string, newStatus: 'Confirmed' | 'Rejected') => {
-      if (!firestore) return;
-      const bookingRef = doc(firestore, 'bookings', bookingId);
-      try {
-          await updateDoc(bookingRef, { status: newStatus, updatedAt: serverTimestamp() });
-          toast({ title: newStatus === 'Confirmed' ? t('bookingConfirmed') : t('bookingRejected') });
-      } catch (error) {
-          toast({ variant: 'destructive', title: t('operationFailed') });
-      }
-  };
-
+  // [SC-511] REFACTORED: Atomic Cloud Handover
   const handleAcceptTransfer = async (request: TransferRequest) => {
-      if (!firestore || !user) return;
+      if (!functions) return;
+      setIsProcessingTransfer(request.id);
       
       try {
-          const bookingsQuery = query(
-              collection(firestore, 'bookings'), 
-              where('tripId', '==', request.originalTripId),
-              where('status', '==', 'Confirmed')
-          );
-          const bookingsSnap = await getDocs(bookingsQuery);
-
-          const batch = writeBatch(firestore);
-          const tripRef = doc(firestore, 'trips', request.originalTripId);
-          batch.update(tripRef, { 
-               carrierId: user.uid, 
-               transferStatus: 'Transferred',
-               originalCarrierId: request.fromCarrierId 
-           });
-
-          const reqRef = doc(firestore, 'transferRequests', request.id);
-          batch.update(reqRef, { status: 'accepted', updatedAt: serverTimestamp() });
-
-          const chatRef = doc(firestore, 'chats', request.originalTripId);
-          batch.update(chatRef, { participants: arrayUnion(user.uid) });
-
-          const sysMsgRef = doc(collection(firestore, 'chats', request.originalTripId, 'messages'));
-          batch.set(sysMsgRef, {
-              content: t('systemTransferNotice'),
-              type: 'system',
-              senderId: 'system',
-              timestamp: serverTimestamp()
-          });
-
-          bookingsSnap.docs.forEach((bookingDoc) => {
-              batch.update(bookingDoc.ref, { 
-                  carrierId: user.uid,
-                  updatedAt: serverTimestamp()
-              });
-          });
-
-          await batch.commit();
+          const acceptFn = httpsCallable(functions, 'acceptTransferSovereign');
+          await acceptFn({ transferRequestId: request.id });
           toast({ title: t('transferSuccess'), description: t('transferSuccessDesc') });
-          
-      } catch (error) {
+      } catch (error: any) {
           console.error(error);
-          toast({ variant: "destructive", title: t('transferFailed'), description: t('transferFailedDesc') });
+          toast({ variant: "destructive", title: t('transferFailed'), description: error.message || t('transferFailedDesc') });
+      } finally {
+          setIsProcessingTransfer(null);
       }
   };
   
@@ -206,8 +138,13 @@ export default function BookingRequestsPage() {
                                 <p><strong>{t('passengersLabel')}:</strong> {req.tripDetails.passengerCount}</p>
                                 <p><strong>{t('dateLabel')}:</strong> {new Date(req.tripDetails.departureDate).toLocaleDateString()}</p>
                             </div>
-                            <Button variant="destructive" className="w-full" onClick={() => handleAcceptTransfer(req)}>
-                                <Check className="ml-2 h-4 w-4" />
+                            <Button 
+                                variant="destructive" 
+                                className="w-full" 
+                                onClick={() => handleAcceptTransfer(req)}
+                                disabled={!!isProcessingTransfer}
+                            >
+                                {isProcessingTransfer === req.id ? <Loader2 className="ml-2 h-4 w-4 animate-spin"/> : <Check className="ml-2 h-4 w-4" />}
                                 {t('acceptAndReceive')}
                             </Button>
                         </div>

@@ -12,7 +12,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE TEMPORAL-AWARE OPERATIONAL ENGINE (Audit SC-509)
+ * @description THE OPERATIONAL ENGINE (DIAMOND STERILIZED - SC-511)
+ * يدير العمليات الميدانية للناقل مع الحفاظ على القواعد السيادية للوساطة المحايدة.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -29,7 +30,6 @@ export function useTripActions() {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
                 
-                // SC-509: Injecting Actual Arrival Time for Audit
                 transaction.update(tripRef, { 
                     status: 'Completed', 
                     actualArrivalTime: serverTimestamp(),
@@ -53,6 +53,7 @@ export function useTripActions() {
         if (!firestore || !user || !profile) return 'error';
         setIsProcessing(`cancel-${trip.id}`);
         try {
+            // [SC-511] Check for confirmed passengers before allowing simple cancellation
             const bookingsSnap = await getDocs(query(
                 collection(firestore, 'bookings'), 
                 where('tripId', '==', trip.id), 
@@ -60,7 +61,7 @@ export function useTripActions() {
             ));
 
             if (!bookingsSnap.empty) {
-                toast({ title: t('common.error'), description: t('myTripsList.confirmCancelDesc') });
+                // Return 'transfer' to signal UI to open TransferRequestDialog
                 return 'transfer';
             }
 
