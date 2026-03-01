@@ -24,9 +24,9 @@ interface PrintableTicketProps {
 
 /**
  * @component PrintableTicket
- * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-525-FINAL)
+ * @description THE OFFICIAL TRAVELER VOUCHER (SC-528-UPDATED)
  * High-contrast, sterile document for physical evidence.
- * Incorporates the "White Paper Disclaimer" for platform neutrality.
+ * Now includes Side Panel Number and Office branding for field identification.
  */
 export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }: PrintableTicketProps) {
   const locale = useLocale();
@@ -44,7 +44,6 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[95vh] flex flex-col p-0 overflow-hidden border-0 shadow-2xl">
-        {/* Navigation Bar (Invisible during print) */}
         <div className="p-4 border-b bg-background flex justify-between items-center no-print">
             <div className="flex items-center gap-2">
                 <div className="bg-primary/10 p-2 rounded-full text-primary">
@@ -52,7 +51,7 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                 </div>
                 <div>
                     <DialogTitle className="text-lg">تذكرة العبور الرسمية</DialogTitle>
-                    <p className="text-[10px] text-muted-foreground">Official Traveler Voucher v3.0 [SC-525]</p>
+                    <p className="text-[10px] text-muted-foreground">Official Traveler Voucher v3.5 [SC-528]</p>
                 </div>
             </div>
             <div className="flex gap-2">
@@ -66,11 +65,9 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
             </div>
         </div>
 
-        {/* The Official Document (Styled for Printer) */}
         <div className="flex-1 min-h-0 bg-white dark:bg-slate-950 overflow-y-auto print-manifest-container">
             <div className="p-8 space-y-8 max-w-2xl mx-auto text-black smart-ticket-print">
                 
-                {/* Header: Identity & Booking Ref */}
                 <div className="flex justify-between items-start border-b-4 border-black pb-4">
                     <div className="space-y-1 text-right">
                         <h1 className="text-4xl font-black tracking-tighter italic">SAFAR GATE</h1>
@@ -82,7 +79,6 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                     </div>
                 </div>
 
-                {/* Main Path: Origin to Destination */}
                 <div className="text-center py-6 border-b border-black/10">
                     <div className="flex items-center justify-center gap-6 text-4xl font-black">
                         <span>{getCityName(trip.origin, locale)}</span>
@@ -94,7 +90,6 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                     </p>
                 </div>
 
-                {/* Logistics & Finance Matrix */}
                 <div className="grid grid-cols-2 gap-10">
                     <div className="space-y-6 border-r border-black/10 pr-10">
                         <div className="space-y-1.5">
@@ -103,8 +98,23 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                         </div>
                         <div className="space-y-1.5">
                             <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><Bus className="h-3 w-3"/> Transport Details</p>
+                            
+                            {/* [SC-528] Official Office Branding */}
+                            {carrier?.officeName && (
+                                <p className="font-bold text-sm border-b border-black/10 pb-1 mb-1">
+                                    {carrier.officeName}
+                                    {carrier.officePhone && <span className="opacity-60 font-normal ml-2">({carrier.officePhone})</span>}
+                                </p>
+                            )}
+                            
                             <p className="font-bold text-sm">{carrier?.vehicleType || trip.vehicleType} | {carrier?.plateNumber || trip.vehiclePlateNumber || 'N/A'}</p>
-                            {carrier?.officeName && <p className="text-xs opacity-60 italic">{carrier.officeName}</p>}
+                            
+                            {/* [SC-528] Side Panel Emphasized for Print */}
+                            {carrier?.sidePanelNumber && (
+                                <p className="text-xs bg-slate-100 p-1 inline-block border border-black/20 font-black mt-1">
+                                    Side Number: {carrier.sidePanelNumber}
+                                </p>
+                            )}
                         </div>
                         <div className="space-y-2">
                             <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><CreditCard className="h-3 w-3"/> Financial Balance</p>
@@ -120,7 +130,6 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                         </div>
                     </div>
 
-                    {/* Passenger List & QR Verification */}
                     <div className="space-y-6 flex flex-col">
                         <div className="space-y-3 flex-1">
                             <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><User className="h-3 w-3"/> Passenger Identity</p>
@@ -144,7 +153,6 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                     </div>
                 </div>
 
-                {/* THE SOVEREIGN WHITE PAPER DISCLAIMER [SC-525] */}
                 <div className="pt-10 border-t-2 border-black/10 space-y-6">
                     <div className="bg-slate-100 p-4 rounded-lg text-center shadow-sm">
                         <p className="text-[10px] font-bold text-black leading-relaxed" dir="rtl">

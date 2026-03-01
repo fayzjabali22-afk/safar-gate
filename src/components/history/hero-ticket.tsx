@@ -30,9 +30,9 @@ type TicketState = 'scheduled' | 'active' | 'archived';
 
 /**
  * @component HeroTicket
- * @description THE IDENTITY-AWARE HERO (SC-525-FINAL)
+ * @description THE IDENTITY-AWARE HERO (SC-528-UPDATED)
  * Acts as the arterial entrance to the Printable Sovereign Ticket.
- * Clean logic, zero technical debt.
+ * Now includes Side Panel Number and Office details for field identification.
  */
 export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
     const firestore = useFirestore();
@@ -79,7 +79,6 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
     return (
         <>
             <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative overflow-hidden", currentStyle.card)}>
-                {/* 🖨️ Sovereign Print & QR Controls */}
                 <div className="absolute top-4 left-4 z-10 flex gap-2 no-print">
                     <Button 
                         variant="outline" 
@@ -132,6 +131,21 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                             <>
                             <div className="flex justify-between items-center text-xs"><span>اسم الناقل:</span><span className="font-bold text-base">{displayCarrierName}</span></div>
                             <div className="flex justify-between items-center text-xs"><span>رقم الهاتف:</span>{liveCarrier?.phoneNumber ? <a href={`tel:${liveCarrier.phoneNumber}`} className="font-bold hover:underline ltr">{liveCarrier.phoneNumber}</a> : <span className="font-bold">غير متوفر</span>}</div>
+                            
+                            {/* [SC-528] Field Logistics Injection */}
+                            {liveCarrier?.officeName && (
+                                <div className="flex justify-between items-center text-xs">
+                                    <span>المكتب:</span><span className="font-bold">{liveCarrier.officeName}</span>
+                                </div>
+                            )}
+                            {(liveCarrier?.sidePanelNumber || trip.vehiclePlateNumber) && (
+                                <div className="flex justify-between items-center text-xs text-primary bg-primary/10 px-2 py-1 rounded">
+                                    <span>الرقم الجانبي / اللوحة:</span>
+                                    <span className="font-black text-sm font-mono ltr">
+                                        {liveCarrier?.sidePanelNumber || trip.vehiclePlateNumber}
+                                    </span>
+                                </div>
+                            )}
                             </>
                         )}
                     </div>
