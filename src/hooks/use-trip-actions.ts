@@ -1,32 +1,27 @@
 'use client';
 
 import { useState } from 'react';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useFunctions } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { collection, query, where, serverTimestamp, doc, increment, updateDoc, runTransaction, getDocs } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import type { Trip } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (STERILIZED - SC-512)
- * يدير العمليات الميدانية للناقل مع الحفاظ على القواعد السيادية للوساطة المحايدة.
+ * @description THE OPERATIONAL ENGINE (STERILIZED - SC-513)
+ * يدير العمليات الميدانية للناقل والمسافر مع الحفاظ على القواعد السيادية.
  */
 export function useTripActions() {
     const firestore = useFirestore();
+    const functions = useFunctions();
     const { toast } = useToast();
     const t = useTranslations();
     const { user } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
-
-    // [SC-512] Centralized Lock Release Logic (Client-Side Trigger)
-    const releaseCarrierLock = async (tripId: string) => {
-        if (!firestore || !user?.uid) return;
-        const carrierRef = doc(firestore, 'users', user.uid);
-        await updateDoc(carrierRef, { currentActiveTripId: null, updatedAt: serverTimestamp() });
-    };
 
     const completeTrip = async (trip: Trip) => {
         if (!firestore || !user || trip.status === 'Completed') return;
@@ -42,7 +37,6 @@ export function useTripActions() {
                     updatedAt: serverTimestamp() 
                 });
                 
-                // Atomic Lock Release
                 transaction.update(carrierRef, { currentActiveTripId: null });
             });
             toast({ title: t('common.success'), description: t('myTripsList.completeTrip') });
@@ -53,11 +47,24 @@ export function useTripActions() {
         }
     };
 
+    const travelerConfirmArrival = async (tripId: string) => {
+        if (!functions) return;
+        setIsProcessing(`traveler-confirm-${tripId}`);
+        try {
+            const confirmFn = httpsCallable(functions, 'confirmArrivalSovereign');
+            await confirmFn({ tripId });
+            toast({ title: t('common.success'), description: "تم توثيق وصولك وتحرير المسار بنجاح! ✅" });
+        } catch (error: any) {
+            toast({ variant: "destructive", title: t('common.error'), description: error.message || t('errors.operationFailed') });
+        } finally {
+            setIsProcessing(null);
+        }
+    };
+
     const cancelTrip = async (trip: Trip): Promise<'transfer' | 'cancelled' | 'error'> => {
         if (!firestore || !user) return 'error';
         setIsProcessing(`cancel-${trip.id}`);
         try {
-            // Check for confirmed passengers before allowing simple cancellation
             const bookingsSnap = await getDocs(query(
                 collection(firestore, 'bookings'), 
                 where('tripId', '==', trip.id), 
@@ -72,8 +79,6 @@ export function useTripActions() {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
                 tRef.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
-                
-                // Atomic Lock Release
                 tRef.update(carrierRef, { currentActiveTripId: null });
             });
             toast({ title: t('common.success'), description: t('history.toasts.cancelledTitle') });
@@ -118,5 +123,5 @@ export function useTripActions() {
         }
     };
 
-    return { isProcessing, completeTrip, changeSeats, cancelTrip, editTrip, releaseCarrierLock };
+    return { isProcessing, completeTrip, travelerConfirmArrival, changeSeats, cancelTrip, editTrip };
 }

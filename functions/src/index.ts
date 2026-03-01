@@ -4,7 +4,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE PURE SOVEREIGN CLOUD BRAIN (DIAMOND STERILIZED - SC-512)
+ * @description THE PURE SOVEREIGN CLOUD BRAIN (DIAMOND STERILIZED - SC-513)
  * مصدر الحقيقة الوحيد (SSOT) لكافة العمليات السحابية المعقدة.
  */
 
@@ -85,21 +85,6 @@ export const onTripUpdated = onDocumentUpdated(
 
     // Completion Logic: Rating Requests & Time Audit
     if (after.status === 'Completed') {
-      const departure = after.departureDate ? new Date(after.departureDate) : null;
-      const arrival = after.actualArrivalTime ? after.actualArrivalTime.toDate() : new Date();
-      const estimated = after.estimatedDurationHours || 3;
-
-      if (departure) {
-          const actualDurationHours = (arrival.getTime() - departure.getTime()) / (1000 * 60 * 60);
-          const delayHours = Math.max(0, actualDurationHours - estimated);
-          if (delayHours > 1) {
-              await db.collection('trips').doc(event.params.tripId).update({
-                  delayHours: parseFloat(delayHours.toFixed(2)),
-                  isDelayed: true
-              });
-          }
-      }
-
       const bookingsSnap = await db.collection('bookings').where('tripId', '==', event.params.tripId).where('status', '==', 'Confirmed').get();
       const batch = db.batch();
       bookingsSnap.forEach(doc => {
@@ -147,7 +132,6 @@ export const sendChatMessageNotification = onDocumentCreated(
 );
 
 // 4. THE ATOMIC HANDOVER ENGINE (SC-512 UPDATED)
-// Handles Passenger Transfer and Lock Swapping in a single Pulse.
 export const acceptTransferSovereign = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   
@@ -165,16 +149,21 @@ export const acceptTransferSovereign = onCall(async (request) => {
     const oldCarrierId = reqData.fromCarrierId;
     const tripRef = db.collection('trips').doc(tripId);
     
-    // SOVEREIGN GUARD: Check if New Carrier is available
     const newCarrierRef = db.collection('users').doc(newCarrierId);
     const newCarrierSnap = await t.get(newCarrierRef);
     if (newCarrierSnap.data()?.currentActiveTripId) {
         throw new HttpsError('failed-precondition', 'CARRIER_BUSY_WITH_ANOTHER_TRIP');
     }
 
+    // [SC-513] Capacity Check
+    const tripSnap = await t.get(tripRef);
+    const passengerCount = reqData.tripDetails.passengerCount || 0;
+    if ((newCarrierSnap.data()?.vehicleCapacity || 0) < passengerCount) {
+        throw new HttpsError('failed-precondition', 'INSUFFICIENT_CAPACITY');
+    }
+
     const oldCarrierRef = db.collection('users').doc(oldCarrierId);
 
-    // 1. Update Trip Ownership
     t.update(tripRef, { 
       carrierId: newCarrierId, 
       transferStatus: 'Transferred',
@@ -182,24 +171,18 @@ export const acceptTransferSovereign = onCall(async (request) => {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    // 2. SWAP LOCKS (SC-512 RESOLUTION)
     t.update(oldCarrierRef, { currentActiveTripId: null, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     t.update(newCarrierRef, { currentActiveTripId: tripId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-
-    // 3. Update Request Status
     t.update(reqRef, { status: 'accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
 
-    // 4. Update All Confirmed Bookings
     const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
     bookingsSnap.forEach(doc => {
       t.update(doc.ref, { carrierId: newCarrierId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     });
 
-    // 5. Update Chat Access
     const chatRef = db.collection('chats').doc(tripId);
     t.update(chatRef, { participants: admin.firestore.FieldValue.arrayUnion(newCarrierId) });
 
-    // 6. Inject System Documentation
     const msgRef = chatRef.collection('messages').doc();
     t.set(msgRef, {
       content: "🔄 تنبيه سيادي: تم نقل مسؤولية الرحلة والركاب إلى كابتن جديد لضمان استمرارية الخدمة.",
@@ -212,7 +195,59 @@ export const acceptTransferSovereign = onCall(async (request) => {
   });
 });
 
-// 5. Sovereign Trip Factory (Enforces One-Trip Policy)
+// 5. THE TRAVELER RELEASE PULSE (SC-513)
+export const confirmArrivalSovereign = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Login required.');
+  const { tripId } = request.data;
+  const userId = request.auth.uid;
+
+  return db.runTransaction(async (t) => {
+    const tripRef = db.collection('trips').doc(tripId);
+    const tripSnap = await t.get(tripRef);
+    if (!tripSnap.exists) throw new HttpsError('not-found', 'Trip not found.');
+    const tripData = tripSnap.data()!;
+
+    if (tripData.status !== 'In-Transit' && tripData.status !== 'Planned') {
+       throw new HttpsError('failed-precondition', 'TRIP_NOT_ACTIVE');
+    }
+
+    const bookingQuery = db.collection('bookings')
+      .where('tripId', '==', tripId)
+      .where('userId', '==', userId)
+      .where('status', '==', 'Confirmed')
+      .limit(1);
+    
+    const bookingSnap = await bookingQuery.get();
+    if (bookingSnap.empty) throw new HttpsError('permission-denied', 'No confirmed booking found.');
+
+    t.update(tripRef, { 
+      status: 'Completed', 
+      actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
+      completedBy: 'traveler',
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    const allBookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
+    allBookingsSnap.forEach(doc => {
+      t.update(doc.ref, { status: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    });
+
+    const carrierRef = db.collection('users').doc(tripData.carrierId);
+    t.update(carrierRef, { currentActiveTripId: null, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+
+    const logRef = db.collection('admin_logs').doc();
+    t.set(logRef, {
+      action: 'TRAVELER_COMPLETION',
+      targetUserId: tripData.carrierId,
+      adminId: 'SYSTEM',
+      reason: `Trip completed by passenger pulse: ${userId}`,
+      timestamp: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true };
+  });
+});
+
 export const createSovereignTrip = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   const tripData = request.data;
@@ -222,19 +257,10 @@ export const createSovereignTrip = onCall(async (request) => {
     const carrierSnap = await t.get(carrierRef);
     if (!carrierSnap.exists) throw new HttpsError('not-found', 'Profile not found.');
     
-    // ENFORCE ONE TRIP POLICY (SC-512)
     if (carrierSnap.data()?.currentActiveTripId) {
         throw new HttpsError('failed-precondition', 'ACTIVE_TRIP_EXISTS');
     }
 
-    const jurisdiction = carrierSnap.data()?.jurisdiction || {};
-    const isReturn = !!tripData.isReturnTrip;
-    const validRoute = isReturn 
-      ? (tripData.originCountry === jurisdiction.destination && tripData.destinationCountry === jurisdiction.origin)
-      : (tripData.originCountry === jurisdiction.origin && tripData.destinationCountry === jurisdiction.destination);
-    
-    if (!validRoute) throw new HttpsError('failed-precondition', 'UNAUTHORIZED_ROUTE');
-    
     const tripRef = db.collection('trips').doc();
     const serverTime = admin.firestore.FieldValue.serverTimestamp();
     t.set(tripRef, { ...tripData, carrierId, carrierName: carrierSnap.data()?.firstName || 'Carrier', createdAt: serverTime, updatedAt: serverTime });

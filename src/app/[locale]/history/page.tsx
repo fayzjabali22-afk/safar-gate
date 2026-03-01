@@ -86,7 +86,6 @@ export default function HistoryPage() {
   }, [firestore, activeTripRequest]);
   const { data: offersForActiveTrip, isLoading: isLoadingOffers } = useCollection<Offer>(offersQuery);
 
-  // [SC-165] Reverse Radar: Query for matching scheduled trips
   const mostRecentRequest = useMemo(() => {
     if (!allRequests || allRequests.length === 0) return null;
     return allRequests[0];
@@ -161,7 +160,6 @@ export default function HistoryPage() {
         return;
     }
     setIsConfirmingPayment(true);
-    // [SC-020] Logic Injection: Atomic Seat Locking (Race Condition Fix)
     await runTransaction(firestore, async (transaction) => {
         const tripRef = doc(firestore, 'trips', selectedBookingForPayment.tripId);
         const bookingRef = doc(firestore, 'bookings', selectedBookingForPayment.id);
@@ -272,18 +270,15 @@ export default function HistoryPage() {
     });
   };
 
-  // [SC-165] Disengagement Logic (Escape Hatch)
   const handleWithdrawRequest = async (trip: Trip) => {
     if (!firestore) return;
     const tripRef = doc(firestore, 'trips', trip.id);
     try {
-        // [Protocol 88]: Clean delete to prevent DB pollution
         await deleteDoc(tripRef);
         toast({
             title: "تم سحب الطلب بنجاح",
             description: "لقد قمت بإلغاء طلبك من السوق.",
         });
-        // Note: Dashboard listener will automatically update available options
     } catch (error) {
         toast({
             variant: "destructive",
