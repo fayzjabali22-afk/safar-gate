@@ -109,7 +109,6 @@ export const onTripUpdated = onDocumentUpdated(
 
 // [SC-514] Temporal Fail-safe: Stale Trip Release Logic
 // This logic defines how the system handles trips that exceeded (Duration + Buffer)
-// In production, this would be triggered by a Cloud Scheduler (Cron).
 export const releaseStaleTripsSovereign = onCall(async (request) => {
     if (request.auth?.token.role !== 'owner') throw new HttpsError('permission-denied', 'Admin only.');
     
@@ -125,7 +124,7 @@ export const releaseStaleTripsSovereign = onCall(async (request) => {
         const trip = doc.data();
         const departureDate = trip.departureDate ? new Date(trip.departureDate) : null;
         const duration = trip.estimatedDurationHours || 0;
-        const buffer = trip.systemLockBufferHours || 4;
+        const buffer = trip.systemLockBufferHours || 4; // Sovereign Default Buffer
 
         if (departureDate) {
             const expiryTime = departureDate.getTime() + ((duration + buffer) * 3600000);

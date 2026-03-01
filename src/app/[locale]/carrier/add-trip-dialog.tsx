@@ -43,7 +43,6 @@ import {
   PlaneLanding, 
   Settings, 
   MapPin, 
-  Info, 
   AlertCircle,
   Calendar as CalendarIcon 
 } from 'lucide-react';
@@ -54,12 +53,17 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/accordion"
+} from "@/components/ui/accordion";
 import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 
-// [SC-514] ENFORCED: estimatedDurationHours is now a MANDATORY public commitment.
+/**
+ * @file src/app/[locale]/carrier/add-trip-dialog.tsx
+ * @description THE TRUTH-DRIVEN FORM (SC-514)
+ * Mandatory Duration Enforcement: The carrier must state a time that becomes a public commitment.
+ */
+
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
   destination: z.string().min(1, 'مدينة الوصول مطلوبة'),
@@ -70,7 +74,7 @@ const addTripSchema = z.object({
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
   meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
-  estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إلزامية؛ الركاب سيعتمدون على هذا الوقت.'),
+  estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إلزامية لتوثيق الالتزام أمام الركاب.'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
 });
 
@@ -81,11 +85,6 @@ interface AddTripDialogProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
-/**
- * @component AddTripDialog
- * @description THE TRUTH-DRIVEN FORM (SC-514)
- * Forces the carrier to state a duration that passengers will see on their tickets.
- */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -97,7 +96,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
-  // Sovereign Sensor: Check for existing active trips
   const activeTripsQuery = useMemo(() => {
     if (!user?.uid || !firestore) return null;
     return query(
@@ -171,8 +169,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         depositPercentage: profile.depositPercentage ?? 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-        // [SC-514] System Lock Buffer: The safety net for auto-release
-        systemLockBufferHours: 4,
+        // [SC-514] System Lock Configuration: Added buffer for cloud-side safety release
+        systemLockBufferHours: 4, 
       };
       delete (tripData as any).departureTime;
 
@@ -300,7 +298,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                             <Input 
                               className="bg-card" 
                               type="number" 
-                              placeholder="سيراها الركاب على التذكرة" 
+                              placeholder="سيراها الركاب على التذكرة كعهد ملزم" 
                               {...field} 
                             />
                           </FormControl>
