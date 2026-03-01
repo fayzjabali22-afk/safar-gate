@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -5,13 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFirestore, useDoc } from '@/firebase';
-import { UserCheck, MapPin, CreditCard, MessageSquare, Flag, Ban, CheckCircle2, QrCode, Printer, FileText, ArrowRightLeft } from 'lucide-react';
+import { UserCheck, MapPin, CreditCard, MessageSquare, Flag, Ban, CheckCircle2, QrCode, Printer, FileText, ArrowRightLeft, Clock } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 import { doc } from 'firebase/firestore';
 import { useMemo, useState, useEffect } from 'react';
-import { isPast } from 'date-fns';
+import { isPast, addHours } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { QRDialog } from './qr-dialog';
 import { PrintableTicket } from './printable-ticket';
@@ -33,6 +34,7 @@ type TicketState = 'scheduled' | 'active' | 'archived';
  * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-528)
  * Acts as the arterial entrance to the Printable Sovereign Ticket.
  * Now includes Side Panel Number and Office details for field identification.
+ * [SC-525-ETA]: Injected ETA logic for temporal certainty.
  */
 export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
     const firestore = useFirestore();
@@ -66,6 +68,9 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
     const currentTotalPrice = pricePerSeat * (booking.seats || 1);
     const depositAmount = (currentTotalPrice * ((trip.depositPercentage || 20) / 100));
     const remainingAmount = currentTotalPrice - depositAmount;
+
+    // [SC-525-ETA] Sovereign Calculation: Zero network cost
+    const arrivalDate = trip.estimatedDurationHours ? addHours(new Date(trip.departureDate), trip.estimatedDurationHours) : null;
 
     const stateStyles = {
         scheduled: { card: "border-primary", header: "from-blue-600 to-blue-800", badge: "bg-primary", badgeText: "تذكرة مؤكدة" },
@@ -155,6 +160,14 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                         <div className="text-xs space-y-1">
                             <div className="flex justify-between"><span>التاريخ:</span> <span className="font-bold">{formatDate(trip.departureDate, 'd MMM yyyy', locale)}</span></div>
                             <div className="flex justify-between"><span>المكان:</span> <span className="font-bold">{trip.meetingPoint}</span></div>
+                            
+                            {/* [SC-525-ETA] Sovereign Arrival Pulse */}
+                            <div className="flex justify-between border-t border-dashed border-primary/10 pt-1 mt-1 text-[10px]">
+                                <span className="flex items-center gap-1"><Clock className="h-3 w-3"/> الوصول التقديري (ETA):</span>
+                                <span className="font-bold text-primary">
+                                    {arrivalDate ? formatDate(arrivalDate, 'hh:mm a', locale) : '--:--'}
+                                </span>
+                            </div>
                         </div>
                     </div>
 

@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -7,11 +8,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Printer, MapPin, Bus, User, CreditCard, ShieldCheck, FileText, X } from 'lucide-react';
+import { Printer, MapPin, Bus, User, CreditCard, ShieldCheck, FileText, X, Clock } from 'lucide-react';
 import type { Booking, Trip, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { formatDate } from '@/lib/formatters';
+import { addHours } from 'date-fns';
 import QRCode from "react-qr-code";
 
 interface PrintableTicketProps {
@@ -27,6 +29,7 @@ interface PrintableTicketProps {
  * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-528)
  * High-contrast, sterile document for physical evidence.
  * Now includes Side Panel Number and Office branding for field identification.
+ * [SC-525-ETA]: Injected Timeline showing arrival certainty.
  */
 export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }: PrintableTicketProps) {
   const locale = useLocale();
@@ -40,6 +43,9 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
   const depositPercentage = trip.depositPercentage || 20;
   const depositAmount = (booking.totalPrice * (depositPercentage / 100)).toFixed(2);
   const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
+
+  // [SC-525-ETA] Sovereign Calculation: ETA Logic
+  const arrivalDate = trip.estimatedDurationHours ? addHours(new Date(trip.departureDate), trip.estimatedDurationHours) : null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -88,6 +94,18 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                     <p className="text-sm font-bold text-muted-foreground mt-2 uppercase tracking-widest">
                         {formatDate(trip.departureDate, 'EEEE, dd MMMM yyyy', locale)}
                     </p>
+                    
+                    {/* [SC-525-ETA] Sovereign Timeline Pulse */}
+                    {arrivalDate && (
+                        <div className="mt-4 flex items-center justify-center gap-4 bg-slate-50 p-2 rounded-full border border-black/5">
+                            <span className="text-xs font-bold">{formatDate(trip.departureDate, 'hh:mm a', locale)}</span>
+                            <div className="flex-1 flex items-center gap-1 border-b-2 border-dashed border-black/20 relative min-w-[100px]">
+                                <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[8px] font-black bg-white px-2">DURATION: {trip.estimatedDurationHours}H</span>
+                                <Clock className="h-3 w-3 opacity-20 mx-auto" />
+                            </div>
+                            <span className="text-xs font-black text-primary">ETA: {formatDate(arrivalDate, 'hh:mm a', locale)}</span>
+                        </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-10">
