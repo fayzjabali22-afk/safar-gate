@@ -26,10 +26,9 @@ interface PrintableTicketProps {
 
 /**
  * @component PrintableTicket
- * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-528)
+ * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-529)
  * High-contrast, sterile document for physical evidence.
- * Now includes Side Panel Number and Office branding for field identification.
- * [SC-525-ETA]: Injected Timeline showing arrival certainty.
+ * Injected with ETA logic for temporal certainty.
  */
 export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }: PrintableTicketProps) {
   const locale = useLocale();
@@ -44,7 +43,7 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
   const depositAmount = (booking.totalPrice * (depositPercentage / 100)).toFixed(2);
   const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
 
-  // [SC-525-ETA] Sovereign Calculation: ETA Logic
+  // [SC-529-ETA] Sovereign Temporal Calculation
   const arrivalDate = trip.estimatedDurationHours ? addHours(new Date(trip.departureDate), trip.estimatedDurationHours) : null;
 
   return (
@@ -57,7 +56,7 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                 </div>
                 <div>
                     <DialogTitle className="text-lg">تذكرة العبور الرسمية</DialogTitle>
-                    <p className="text-[10px] text-muted-foreground">Official Traveler Voucher v3.5 [SC-528]</p>
+                    <p className="text-[10px] text-muted-foreground">Official Traveler Voucher v3.5</p>
                 </div>
             </div>
             <div className="flex gap-2">
@@ -95,7 +94,6 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                         {formatDate(trip.departureDate, 'EEEE, dd MMMM yyyy', locale)}
                     </p>
                     
-                    {/* [SC-525-ETA] Sovereign Timeline Pulse */}
                     {arrivalDate && (
                         <div className="mt-4 flex items-center justify-center gap-4 bg-slate-50 p-2 rounded-full border border-black/5">
                             <span className="text-xs font-bold">{formatDate(trip.departureDate, 'hh:mm a', locale)}</span>
@@ -116,18 +114,13 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
                         </div>
                         <div className="space-y-1.5">
                             <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><Bus className="h-3 w-3"/> Transport Details</p>
-                            
-                            {/* [SC-528] Official Office Branding */}
                             {carrier?.officeName && (
                                 <p className="font-bold text-sm border-b border-black/10 pb-1 mb-1">
                                     {carrier.officeName}
                                     {carrier.officePhone && <span className="opacity-60 font-normal ml-2">({carrier.officePhone})</span>}
                                 </p>
                             )}
-                            
                             <p className="font-bold text-sm">{carrier?.vehicleType || trip.vehicleType} | {carrier?.plateNumber || trip.vehiclePlateNumber || 'N/A'}</p>
-                            
-                            {/* [SC-528] Side Panel Emphasized for Print */}
                             {carrier?.sidePanelNumber && (
                                 <p className="text-xs bg-slate-100 p-1 inline-block border border-black/20 font-black mt-1">
                                     Side Number: {carrier.sidePanelNumber}

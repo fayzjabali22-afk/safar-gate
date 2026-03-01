@@ -31,10 +31,9 @@ type TicketState = 'scheduled' | 'active' | 'archived';
 
 /**
  * @component HeroTicket
- * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-528)
+ * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-529)
  * Acts as the arterial entrance to the Printable Sovereign Ticket.
- * Now includes Side Panel Number and Office details for field identification.
- * [SC-525-ETA]: Injected ETA logic for temporal certainty.
+ * Now includes ETA injection for temporal certainty.
  */
 export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
     const firestore = useFirestore();
@@ -69,7 +68,7 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
     const depositAmount = (currentTotalPrice * ((trip.depositPercentage || 20) / 100));
     const remainingAmount = currentTotalPrice - depositAmount;
 
-    // [SC-525-ETA] Sovereign Calculation: Zero network cost
+    // [SC-529-ETA] Sovereign Temporal Pulse: Zero network cost calculation
     const arrivalDate = trip.estimatedDurationHours ? addHours(new Date(trip.departureDate), trip.estimatedDurationHours) : null;
 
     const stateStyles = {
@@ -136,8 +135,6 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                             <>
                             <div className="flex justify-between items-center text-xs"><span>اسم الناقل:</span><span className="font-bold text-base">{displayCarrierName}</span></div>
                             <div className="flex justify-between items-center text-xs"><span>رقم الهاتف:</span>{liveCarrier?.phoneNumber ? <a href={`tel:${liveCarrier.phoneNumber}`} className="font-bold hover:underline ltr">{liveCarrier.phoneNumber}</a> : <span className="font-bold">غير متوفر</span>}</div>
-                            
-                            {/* [SC-528] Field Logistics Injection */}
                             {liveCarrier?.officeName && (
                                 <div className="flex justify-between items-center text-xs">
                                     <span>المكتب:</span><span className="font-bold">{liveCarrier.officeName}</span>
@@ -160,14 +157,14 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                         <div className="text-xs space-y-1">
                             <div className="flex justify-between"><span>التاريخ:</span> <span className="font-bold">{formatDate(trip.departureDate, 'd MMM yyyy', locale)}</span></div>
                             <div className="flex justify-between"><span>المكان:</span> <span className="font-bold">{trip.meetingPoint}</span></div>
-                            
-                            {/* [SC-525-ETA] Sovereign Arrival Pulse */}
-                            <div className="flex justify-between border-t border-dashed border-primary/10 pt-1 mt-1 text-[10px]">
-                                <span className="flex items-center gap-1"><Clock className="h-3 w-3"/> الوصول التقديري (ETA):</span>
-                                <span className="font-bold text-primary">
-                                    {arrivalDate ? formatDate(arrivalDate, 'hh:mm a', locale) : '--:--'}
-                                </span>
-                            </div>
+                            {arrivalDate && (
+                                <div className="flex justify-between border-t border-dashed border-primary/10 pt-1 mt-1 text-[10px]">
+                                    <span className="flex items-center gap-1"><Clock className="h-3 w-3"/> الوصول التقديري (ETA):</span>
+                                    <span className="font-bold text-primary">
+                                        {formatDate(arrivalDate, 'hh:mm a', locale)}
+                                    </span>
+                                </div>
+                            )}
                         </div>
                     </div>
 
