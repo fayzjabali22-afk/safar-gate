@@ -26,8 +26,8 @@ service cloud.firestore {
       allow write: if isSelf(userId) || isOwner();
       
       match /notifications/{notifId} {
-        // [SC-504] LIFTED: Opening notification visibility for operational transparency as ordered.
-        allow read: if isAuthenticated();
+        // [SC-505] RESTORED: Strict individual privacy for notifications.
+        allow read: if isSelf(userId) || isAdmin();
         allow write: if isSelf(userId) || isAdmin();
       }
     }
@@ -81,7 +81,7 @@ service cloud.firestore {
     // 6. FINANCE & LOGS: The Vault
     match /pricing_rules/{ruleId} {
       allow read: if isAuthenticated();
-      // [SC-504] LIFTED: Carriers can now edit pricing globally for operational freedom.
+      // [SC-505] FREEDOM: Carriers can edit pricing and currency globally for cross-border operations.
       allow write: if isAdmin() || isCarrier();
     }
 
