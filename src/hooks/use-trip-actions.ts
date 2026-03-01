@@ -6,13 +6,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { doc, serverTimestamp, runTransaction, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import type { Trip } from '@/lib/data';
+import type { Trip, Booking } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (STERILIZED - SC-515)
+ * @description THE OPERATIONAL ENGINE (STERILIZED - SC-517)
  * Centralizes trip lifecycle management. Optimized for Protocol 88 ($0 Latency).
  * SSOT: Delegates complex logic to Sovereign Cloud Brain.
  */
@@ -63,20 +63,29 @@ export function useTripActions() {
         }
     };
 
-    const cancelTrip = async (trip: Trip): Promise<'transfer' | 'cancelled' | 'error'> => {
-        if (!firestore || !user) return 'error';
-        setIsProcessing(`cancel-${trip.id}`);
+    /**
+     * @function cancelTrip
+     * @description SOVEREIGN-ord-517: Atomic Cloud Cancellation
+     */
+    const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'cancelled' | 'error'> => {
+        if (!functions || !user) return 'error';
+        
+        const bookingId = booking?.id || (trip as any).id; // Fallback for various data shapes
+        setIsProcessing(`cancel-${bookingId}`);
+        
         try {
-            // Simplified Cancel: Delegates lock release to onTripUpdated Cloud Function
-            await updateDoc(doc(firestore, 'trips', trip.id), { 
-                status: 'Cancelled', 
-                updatedAt: serverTimestamp() 
+            const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
+            await cancelFn({ 
+                bookingId, 
+                reason: 'Cancelled by User (Arterial Sync)',
+                cancelledBy: 'traveler' 
             });
             
             toast({ title: t('common.success'), description: t('history.toasts.cancelledTitle') });
             return 'cancelled';
-        } catch (error) {
-            toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
+        } catch (error: any) {
+            console.error('[cancelTrip]', error);
+            toast({ variant: "destructive", title: t('common.error'), description: error.message || t('errors.operationFailed') });
             return 'error';
         } finally {
             setIsProcessing(null);

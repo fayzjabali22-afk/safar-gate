@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, doc, documentId, limit, getDocs } from 'firebase/firestore';
+import { collection, query, where, documentId, limit } from 'firebase/firestore';
 import { useRouter } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
 import { Search, ShipWheel, Filter, Car, Bus, LayoutGrid, Calendar as CalendarIcon, Send, ChevronsUpDown, Check, PlaneTakeoff, PlaneLanding } from 'lucide-react';
@@ -44,8 +44,7 @@ type TripDisplayResult = {
 
 /**
  * @page DashboardPage
- * @description ARTERIAL RESILIENCE VERSION (SC-498)
- * Search filters are now synchronized with URL to prevent State Loss.
+ * @description ARTERIAL RESILIENCE VERSION (TIME SYNC - SC-517)
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -56,6 +55,9 @@ export default function DashboardPage() {
   const t = useTranslations('dashboard');
   const locale = useLocale();
   
+  // SOVEREIGN ord-517: Standardized Session Marker
+  const [sessionNowISO] = useState(new Date().toISOString());
+
   // Arterial State: Initializing from URL
   const [searchOriginCountry, setSearchOriginCountry] = useState(searchParams.get('oc') || '');
   const [searchOriginCity, setSearchOriginCity] = useState(searchParams.get('o') || '');
@@ -155,7 +157,7 @@ export default function DashboardPage() {
         dynamicConstraints.push(where('departureDate', '>=', start.toISOString()));
         dynamicConstraints.push(where('departureDate', '<=', end.toISOString()));
       } else {
-        dynamicConstraints.push(where('departureDate', '>=', new Date().toISOString()));
+        dynamicConstraints.push(where('departureDate', '>=', sessionNowISO)); // Standardized Now
       }
       if (searchDestinationCity) dynamicConstraints.push(where('destination', '==', searchDestinationCity));
       if (searchVehicleType !== 'any') dynamicConstraints.push(where('vehicleCategory', '==', searchVehicleType));
@@ -166,7 +168,7 @@ export default function DashboardPage() {
     if (searchMode === 'specific-carrier' && selectedCarrier) dynamicConstraints.push(where('carrierId', '==', selectedCarrier.id));
 
     return query(collection(firestore, 'trips'), ...dynamicConstraints, limit(5));
-  }, [firestore, searchOriginCity, searchDestinationCity, searchDate, searchVehicleType, searchMode, selectedCarrier, searchSeats, rescueMode]);
+  }, [firestore, searchOriginCity, searchDestinationCity, searchDate, searchVehicleType, searchMode, selectedCarrier, searchSeats, rescueMode, sessionNowISO]);
 
   const { data: allTrips, isLoading: isLoadingTrips } = useCollection<Trip>(tripsQuery);
 
@@ -218,7 +220,6 @@ export default function DashboardPage() {
 
   const handleBookNowClick = async (trip: Trip) => {
     if (!user) { setIsAuthRedirectOpen(true); return; }
-    // Reservation context preserved in Artery via URL and Token logic
   };
 
   const handleRequestAction = () => {

@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
@@ -23,8 +22,8 @@ import { useTranslations, useLocale } from 'next-intl';
 
 /**
  * @file src/app/[locale]/carrier/opportunities/page.tsx
- * @description THE TRUTH-DRIVEN MARKET (STERILIZED - SC-496)
- * Uses live queries instead of profile fields to determine active trip state.
+ * @description THE TRUTH-DRIVEN MARKET (TIME SYNC - SC-517)
+ * Uses a fixed ISO marker for queries to ensure synchronization.
  */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
@@ -34,6 +33,9 @@ export default function OpportunitiesPage() {
   const router = useRouter();
   const { profile, isLoading: isLoadingProfile } = useUserProfile();
   
+  // SOVEREIGN ord-517: Standardized Session Marker
+  const [sessionNowISO] = useState(new Date().toISOString());
+
   // [SC-496] Sovereign Guard: Fetch active trip directly from source of truth
   const activeTripsQuery = useMemo(() => {
     if (!user?.uid || !firestore) return null;
@@ -75,7 +77,7 @@ export default function OpportunitiesPage() {
 
     const constraints: any[] = [
       where('status', '==', 'Awaiting-Offers'),
-      where('departureDate', '>=', new Date().toISOString()),
+      where('departureDate', '>=', sessionNowISO), // Use fixed ISO
       orderBy('departureDate', 'asc'),
       limit(50)
     ];
@@ -86,7 +88,7 @@ export default function OpportunitiesPage() {
     }
 
     return query(collection(firestore, 'trips'), ...constraints);
-  }, [firestore, user, profile, activeTrip]);
+  }, [firestore, user, profile, activeTrip, sessionNowISO]);
 
   const { data: rawOpportunities, isLoading: isFetching } = useCollection<Trip>(opportunitiesQuery);
 

@@ -4,12 +4,13 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-515)
+ * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-517)
  * Implements: 
  * 1. Capacity Guard (Atomic Transfer)
  * 2. Self-Healing Engine (+4h Buffer Release)
  * 3. Neutral Broker Notifications
  * 4. Duration Mandate Enforcement
+ * 5. Sovereign Time Sync (Backend-First Cancellation)
  */
 
 if (!admin.apps.length) {
@@ -34,13 +35,13 @@ function isTripStale(tripData: any): boolean {
  * @helper sendNeutralNotification
  * @description Injects the Neutral Broker mandate into the passenger's inbox.
  */
-async function sendNeutralNotification(userId: string, tripId: string) {
+async function sendNeutralNotification(userId: string, tripId: string, title?: string, message?: string) {
     const notifRef = db.collection('users').doc(userId).collection('notifications').doc();
     await notifRef.set({
         id: notifRef.id,
-        type: 'rating_request',
-        title: '⚖️ سفريات - إشعار إغلاق الرحلة',
-        message: 'عزيزي المسافر، بناءً على السجل الزمني، تم إغلاق الرحلة. بصفتنا وسيطاً محايداً، رأيك هو الضامن لجودة المنصة. نرجو توثيق تجربتك وتقييم الناقل بإنصاف.',
+        type: 'trip_update',
+        title: title || '⚖️ سفريات - إشعار إغلاق الرحلة',
+        message: message || 'عزيزي المسافر، بناءً على السجل الزمني، تم إغلاق الرحلة. بصفتنا وسيطاً محايداً، رأيك هو الضامن لجودة المنصة. نرجو توثيق تجربتك وتقييم الناقل بإنصاف.',
         isRead: false,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         link: '/history',
@@ -203,5 +204,74 @@ export const confirmArrivalSovereign = onCall(async (request) => {
         t.update(db.collection('users').doc(tripSnap.data()?.carrierId), { currentActiveTripId: null });
 
         return { success: true };
+    });
+});
+
+// 6. SOVEREIGN CANCELLATION (TIME SYNC - SC-517)
+export const cancelBookingSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    const { bookingId, reason, cancelledBy } = request.data;
+    const uid = request.auth.uid;
+
+    return db.runTransaction(async (t) => {
+        const bookingRef = db.collection('bookings').doc(bookingId);
+        const bookingSnap = await t.get(bookingRef);
+        if (!bookingSnap.exists) throw new HttpsError('not-found', 'BOOKING_NOT_FOUND');
+        
+        const booking = bookingSnap.data()!;
+        if (booking.status === 'Cancelled') throw new HttpsError('failed-precondition', 'ALREADY_CANCELLED');
+
+        const tripRef = db.collection('trips').doc(booking.tripId);
+        const tripSnap = await t.get(tripRef);
+        const trip = tripSnap.data()!;
+
+        // 24H RULE - SOVEREIGN CALCULATION
+        const now = admin.firestore.Timestamp.now().toMillis();
+        const departure = new Date(trip.departureDate).getTime();
+        const hoursLeft = (departure - now) / 3600000;
+        const isLate = hoursLeft < 24;
+        
+        const depositAmount = (booking.totalPrice * (trip.depositPercentage || 0)) / 100;
+
+        const payload = {
+            status: 'Cancelled',
+            cancelledBy: cancelledBy || 'system',
+            cancellationReason: reason || 'إلغاء سيادي',
+            cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+            cancellationFee: isLate ? depositAmount : 0,
+            refundStatus: isLate ? 'Non-Refundable (Late)' : 'Refundable (Early)',
+            cancellationPolicySnapshot: '24h_Standard_Rule',
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        };
+
+        t.update(bookingRef, payload);
+        t.update(tripRef, { 
+            availableSeats: admin.firestore.FieldValue.increment(booking.seats),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // Close Chat
+        const chatRef = db.collection('chats').doc(bookingId);
+        t.update(chatRef, { isClosed: true });
+
+        // System Message
+        const messageRef = chatRef.collection('messages').doc();
+        t.set(messageRef, {
+            content: `⚠️ تم إلغاء الحجز. حالة العربون الموثقة: ${payload.refundStatus === 'Non-Refundable (Late)' ? 'غير مسترد (إلغاء متأخر)' : 'قابل للاسترداد (إلغاء مبكر)'}.`,
+            senderId: 'system',
+            type: 'system',
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // Notify Other Party
+        const recipientId = (uid === booking.userId) ? booking.carrierId : booking.userId;
+        await sendNeutralNotification(
+            recipientId, 
+            booking.tripId, 
+            '⚠️ تنبيه إلغاء حجز', 
+            `تم إلغاء الحجز رقم ${bookingId.slice(-6).toUpperCase()}. حالة العربون: ${payload.refundStatus}.`
+        );
+
+        return { success: true, refundStatus: payload.refundStatus };
     });
 });

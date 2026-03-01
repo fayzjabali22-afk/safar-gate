@@ -6,12 +6,13 @@ import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useUser, useFirestore, useCollection, useDoc, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useUser, useFirestore, useCollection, useDoc, useFunctions } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking } from '@/lib/data';
 import { PackageOpen, MessageSquare, LayoutGrid } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { doc, serverTimestamp, collection, query, where, runTransaction, increment, writeBatch, orderBy, getDocs, deleteDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, collection, query, where, runTransaction, increment, orderBy, deleteDoc } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { OfferDecisionRoom } from '@/components/offer-decision-room';
 import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
@@ -20,10 +21,16 @@ import { BookingPaymentDialog } from '@/components/booking/booking-payment-dialo
 import { PendingPaymentCard, PendingConfirmationCard, AwaitingOffersCard } from '@/components/history/status-cards';
 import { HeroTicket } from '@/components/history/hero-ticket';
 
+/**
+ * @page HistoryPage
+ * @description SOVEREIGN-ord-517: Unified Time Synchronization
+ * Removed client-side time decision logic. Decisions now live in the Cloud.
+ */
 export default function HistoryPage() {
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const functions = useFunctions();
   const router = useRouter();
 
   // Dialog and Active State Management
@@ -140,16 +147,7 @@ export default function HistoryPage() {
         setActiveTripRequest(null);
         setIsProcessing(false);
     }).catch((e: any) => {
-        if (e.code === 'permission-denied') {
-            const contextualError = new FirestorePermissionError({
-                operation: 'write',
-                path: `transaction on trips/${trip.id} and bookings`,
-                requestResourceData: { offerId: offer.id }
-            });
-            errorEmitter.emit('permission-error', contextualError);
-        } else {
-            toast({ variant: 'destructive', title: 'خطأ', description: 'فشل قبول العرض.' });
-        }
+        toast({ variant: 'destructive', title: 'خطأ', description: 'فشل قبول العرض.' });
         setIsProcessing(false);
     });
   };
@@ -192,82 +190,41 @@ export default function HistoryPage() {
         setSelectedBookingForPayment(null);
         setIsConfirmingPayment(false);
     }).catch((e: any) => {
-        if (e.code === 'permission-denied') {
-            const contextualError = new FirestorePermissionError({
-                operation: 'write',
-                path: `transaction on bookings/${selectedBookingForPayment.id} and trips/${selectedBookingForPayment.tripId}`,
-                requestResourceData: { bookingId: selectedBookingForPayment.id }
-            });
-            errorEmitter.emit('permission-error', contextualError);
-        } else {
-            toast({ variant: "destructive", title: "فشل تأكيد الدفع", description: e.message }); 
-        }
+        toast({ variant: "destructive", title: "فشل تأكيد الدفع", description: e.message }); 
         setIsConfirmingPayment(false);
     });
   };
 
+  /**
+   * @function handleConfirmCancellation
+   * @description SOVEREIGN-ord-517: Moving decision logic to Cloud.
+   * Protocol 30: Frontend no longer calculates refund status.
+   */
   const handleConfirmCancellation = async () => {
-    if (!firestore || !itemToCancel || !user) {
-        setIsCancelling(false);
-        return;
-    };
+    if (!functions || !itemToCancel) return;
     setIsCancelling(true);
-    const { trip, booking } = itemToCancel;
-    const batch = writeBatch(firestore);
-    const bookingRef = doc(firestore, 'bookings', booking.id);
-    const tripRef = doc(firestore, 'trips', trip.id);
-    const chatRef = doc(firestore, 'chats', booking.id);
-
-    const now = new Date();
-    const departure = new Date(trip.departureDate);
-    const hoursUntilDeparture = (departure.getTime() - now.getTime()) / (1000 * 60 * 60);
-    const isLateCancellation = hoursUntilDeparture < 24;
-    const depositAmount = (booking.totalPrice * (trip.depositPercentage || 0)) / 100;
     
-    const documentationPayload = {
-        cancellationFee: isLateCancellation ? depositAmount : 0,
-        refundStatus: isLateCancellation ? 'Non-Refundable (Late)' : 'Refundable (Early)',
-        cancellationPolicySnapshot: '24h_Standard_Rule'
-    };
-
-    batch.update(bookingRef, {
-        status: 'Cancelled',
-        cancelledBy: 'traveler',
-        cancellationReason: 'إلغاء من المسافر',
-        cancelledAt: serverTimestamp(),
-        ...documentationPayload
-    });
-
-    batch.update(tripRef, { availableSeats: increment(booking.seats) });
-    batch.update(chatRef, { isClosed: true });
-
-    const messageRef = doc(collection(firestore, 'chats', booking.id, 'messages'));
-    const systemMessage = `⚠️ تم إلغاء الحجز من قبل المسافر. حالة العربون الموثقة: ${documentationPayload.refundStatus === 'Non-Refundable (Late)' ? 'غير مسترد (إلغاء متأخر)' : 'قابل للاسترداد (إلغاء مبكر)'}.`;
-    batch.set(messageRef, {
-        content: systemMessage,
-        senderId: 'system',
-        type: 'system',
-        timestamp: serverTimestamp()
-    });
-
-    batch.commit().then(() => {
-        toast({ title: 'تم توثيق الإلغاء', description: 'تم إلغاء الحجز وتوثيق حالة الاستحقاق المالي.' });
+    try {
+        const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
+        const result = await cancelFn({ 
+            bookingId: itemToCancel.booking.id, 
+            reason: 'إلغاء من المسافر (واجهة التاريخ)',
+            cancelledBy: 'traveler' 
+        });
+        
+        const data = result.data as any;
+        toast({ 
+            title: 'تم توثيق الإلغاء سيادياً', 
+            description: `تم الإلغاء بنجاح. حالة العربون: ${data.refundStatus === 'Refundable (Early)' ? 'مسترد' : 'غير مسترد'}.` 
+        });
+        
         setIsCancellationDialogOpen(false);
         setItemToCancel(null);
+    } catch (e: any) {
+        toast({ variant: 'destructive', title: 'فشل الإلغاء السحابي', description: e.message });
+    } finally {
         setIsCancelling(false);
-    }).catch((e: any) => {
-        if (e.code === 'permission-denied') {
-            const contextualError = new FirestorePermissionError({
-                operation: 'write',
-                path: `[BATCH_WRITE] bookings/${booking.id}`,
-                requestResourceData: { note: 'Batch update for cancellation' }
-            });
-            errorEmitter.emit('permission-error', contextualError);
-        } else {
-            toast({ variant: 'destructive', title: 'فشل الإلغاء' });
-        }
-        setIsCancelling(false);
-    });
+    }
   };
 
   const handleWithdrawRequest = async (trip: Trip) => {
@@ -275,15 +232,9 @@ export default function HistoryPage() {
     const tripRef = doc(firestore, 'trips', trip.id);
     try {
         await deleteDoc(tripRef);
-        toast({
-            title: "تم سحب الطلب بنجاح",
-            description: "لقد قمت بإلغاء طلبك من السوق.",
-        });
+        toast({ title: "تم سحب الطلب بنجاح", description: "لقد قمت بإلغاء طلبك من السوق." });
     } catch (error) {
-        toast({
-            variant: "destructive",
-            title: "فشل سحب الطلب",
-        });
+        toast({ variant: "destructive", title: "فشل سحب الطلب" });
     }
   };
 
