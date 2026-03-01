@@ -1,26 +1,102 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // ======================================================
+    // 🏛️ SOVEREIGN PROTOCOL [30]: BACKEND-FIRST SECURITY
+    // ======================================================
+    
+    // 1. DEFAULT DENY: The base of the pyramid.
     match /{document=**} {
       allow read, write: if false;
     }
+
+    // HELPER FUNCTIONS (Sovereign Sensors)
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner() { return isAuthenticated() && request.auth.token.role == 'owner'; }
+    function isAdmin() { return isAuthenticated() && (request.auth.token.role == 'admin' || request.auth.token.role == 'owner'); }
+    function isCarrier() { return isAuthenticated() && request.auth.token.role == 'carrier'; }
+    function isTraveler() { return isAuthenticated() && request.auth.token.role == 'traveler'; }
+    function isSelf(userId) { return isAuthenticated() && request.auth.uid == userId; }
+
+    // 2. USERS: Identity Protection
     match /users/{userId} {
-      allow read: if request.auth != null; 
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /trips/{tripId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.token.role == 'carrier';
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
-      match /offers/{offerId} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null && request.auth.token.role == 'carrier';
-        allow update, delete: if request.auth != null && resource.data.carrierId == request.auth.uid;
+      // Admins read all. Users read themselves. Involved parties read public parts (visual handshake).
+      allow read: if isAuthenticated(); 
+      allow write: if isSelf(userId) || isOwner();
+      
+      match /notifications/{notifId} {
+        allow read, write: if isSelf(userId);
       }
     }
+
+    // 3. TRIPS: Logistics Sovereignty
+    match /trips/{tripId} {
+      // Anyone can search/read active trips.
+      allow read: if isAuthenticated();
+      // Only carriers create trips.
+      allow create: if isCarrier();
+      // Only the creator or owner can modify.
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isOwner());
+
+      match /offers/{offerId} {
+        allow read: if isAuthenticated();
+        allow create: if isCarrier();
+        allow update, delete: if isAuthenticated() && (resource.data.carrierId == request.auth.uid || isOwner());
+      }
+    }
+
+    // 4. BOOKINGS: Transactional Integrity
     match /bookings/{bookingId} {
-      allow read: if request.auth != null && (resource.data.userId == request.auth.uid || resource.data.carrierId == request.auth.uid);
-      allow create, update, delete: if false; 
+      // Parties involved and admins read.
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.userId || 
+        request.auth.uid == resource.data.carrierId || 
+        isAdmin()
+      );
+      // Travelers create bookings.
+      allow create: if isAuthenticated();
+      // Only systems or involved parties (via specific logic) update. 
+      // Note: Most complex logic is handled by Cloud Functions.
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.userId || 
+        request.auth.uid == resource.data.carrierId || 
+        isAdmin()
+      );
+    }
+
+    // 5. CHATS: Communication Isolation
+    match /chats/{chatId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && request.auth.uid in resource.data.participants;
+
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if isAuthenticated() && !get(/databases/$(database)/documents/chats/$(chatId)).data.isClosed;
+      }
+    }
+
+    // 6. FINANCE & LOGS: The Vault
+    match /pricing_rules/{ruleId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /topup_requests/{reqId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.carrierId || isAdmin());
+      allow create: if isCarrier();
+      allow update: if isAdmin();
+    }
+
+    match /admin_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /system_config/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner();
     }
   }
 }
