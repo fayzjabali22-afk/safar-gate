@@ -1,6 +1,6 @@
 {
-  "name": "decommissioned-workspace",
+  "name": "purged-ghost-twin",
   "version": "0.0.0",
   "private": true,
-  "description": "[SC-501] This entire folder is a ghost duplicate and has been neutralized."
+  "description": "[SC-501] This folder was a ghost duplicate and has been neutralized."
 }

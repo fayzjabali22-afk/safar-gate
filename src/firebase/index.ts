@@ -2,9 +2,9 @@
 
 /**
  * @file src/firebase/index.ts
- * @description THE MASTER GATEWAY (DIAMOND STERILIZED - SC-487)
+ * @description THE MASTER GATEWAY (DIAMOND STERILIZED - SC-501)
  * Circular dependencies strictly eliminated. This is the pure exit barrel.
- * Components should import from here to maintain architectural consistency.
+ * Legacy compatibility bridges have been purged.
  */
 
 // 1. Core Services (Leaf Nodes)
@@ -37,16 +37,3 @@ export {
   setDocumentNonBlocking, 
   deleteDocumentNonBlocking 
 } from './non-blocking-updates';
-
-/**
- * Compatibility bridge for legacy initialization requirements.
- */
-export function initializeFirebase() {
-  return { 
-    firebaseApp: require('./core').firebaseApp, 
-    auth: require('./core').auth, 
-    firestore: require('./core').firestore, 
-    functions: require('./core').functions, 
-    storage: require('./core').storage 
-  };
-}
