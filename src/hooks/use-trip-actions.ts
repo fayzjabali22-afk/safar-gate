@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE DICTIONARY-ENFORCED OPERATIONAL ENGINE (Audit SC-497)
+ * @description THE TEMPORAL-AWARE OPERATIONAL ENGINE (Audit SC-509)
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -28,7 +28,13 @@ export function useTripActions() {
             await runTransaction(firestore, async (transaction) => {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const carrierRef = doc(firestore, 'users', user.uid);
-                transaction.update(tripRef, { status: 'Completed', updatedAt: serverTimestamp() });
+                
+                // SC-509: Injecting Actual Arrival Time for Audit
+                transaction.update(tripRef, { 
+                    status: 'Completed', 
+                    actualArrivalTime: serverTimestamp(),
+                    updatedAt: serverTimestamp() 
+                });
                 
                 const carrierSnap = await transaction.get(carrierRef);
                 if (carrierSnap.exists() && carrierSnap.data().currentActiveTripId === trip.id) {
@@ -54,7 +60,7 @@ export function useTripActions() {
             ));
 
             if (!bookingsSnap.empty) {
-                toast({ title: t('common.error'), description: t('myTripsList.confirmCancelDesc') }); // Need to ensure key exists or is appropriate
+                toast({ title: t('common.error'), description: t('myTripsList.confirmCancelDesc') });
                 return 'transfer';
             }
 

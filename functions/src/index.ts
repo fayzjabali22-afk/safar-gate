@@ -4,8 +4,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE PURE SOVEREIGN CLOUD BRAIN (DIAMOND STERILIZED - SC-507)
- * مصدر الحقيقة الوحيد (SSOT) لكافة العمليات السحابية.
+ * @description THE PURE SOVEREIGN CLOUD BRAIN (DIAMOND STERILIZED - SC-509)
+ * مصدر الحقيقة الوحيد (SSOT) لكافة العمليات السحابية، مضافاً إليها منطق التدقيق الزمني.
  */
 
 if (!admin.apps.length) {
@@ -60,7 +60,7 @@ export const onNewOffer = onDocumentCreated(
   }
 );
 
-// 2. Trip Lifecycle Hub (Completion & Auto-Cleanup)
+// 2. Trip Lifecycle Hub (Completion & Time Audit - SC-509 Enhanced)
 export const onTripUpdated = onDocumentUpdated(
   'trips/{tripId}',
   async (event) => {
@@ -69,6 +69,24 @@ export const onTripUpdated = onDocumentUpdated(
     if (!before || !after || before.status === after.status) return;
 
     if (after.status === 'Completed') {
+      // Logic for Time Audit: Calculate "Extra Hours"
+      const departure = after.departureDate ? new Date(after.departureDate) : null;
+      const arrival = after.actualArrivalTime ? after.actualArrivalTime.toDate() : new Date();
+      const estimated = after.estimatedDurationHours || 3;
+
+      if (departure) {
+          const actualDurationHours = (arrival.getTime() - departure.getTime()) / (1000 * 60 * 60);
+          const delayHours = Math.max(0, actualDurationHours - estimated);
+          
+          // Log extra hours if they exceed a buffer (e.g., 1 hour)
+          if (delayHours > 1) {
+              await db.collection('trips').doc(event.params.tripId).update({
+                  delayHours: parseFloat(delayHours.toFixed(2)),
+                  isDelayed: true
+              });
+          }
+      }
+
       const bookingsSnap = await db.collection('bookings')
         .where('tripId', '==', event.params.tripId)
         .where('status', '==', 'Confirmed')
@@ -94,7 +112,7 @@ export const onTripUpdated = onDocumentUpdated(
   }
 );
 
-// 3. Chat Notifications (Cross-Linked)
+// 3. Chat Notifications
 export const sendChatMessageNotification = onDocumentCreated(
   'chats/{chatId}/messages/{messageId}',
   async (event) => {
@@ -124,7 +142,7 @@ export const sendChatMessageNotification = onDocumentCreated(
   }
 );
 
-// 4. Rating & Verdict Engine
+// 4. Rating & Verdict Engine (Audit SC-509 Impact)
 export const onRatingCreated = onDocumentCreated(
   'ratings/{ratingId}',
   async (event) => {
@@ -133,14 +151,22 @@ export const onRatingCreated = onDocumentCreated(
 
     try {
       const carrierRef = db.collection('users').doc(rating.carrierId);
+      const tripSnap = await db.collection('trips').doc(rating.tripId).get();
+      const tripData = tripSnap.data();
+
       await db.runTransaction(async (t) => {
         const carrierSnap = await t.get(carrierRef);
         if (!carrierSnap.exists) return;
 
         const details = rating.details || {};
         let score = (details.priceAdherence ? 2.5 : 0) + (details.vehicleMatch ? 1.5 : 0) + (details.serviceStars / 5);
-        const finalScore = parseFloat(score.toFixed(2));
+        
+        // SC-509: Impact of delay on score
+        if (tripData?.delayHours && tripData.delayHours > 2) {
+            score = Math.max(0, score - (tripData.delayHours * 0.1));
+        }
 
+        const finalScore = parseFloat(score.toFixed(2));
         const stats = carrierSnap.data()?.ratingStats || { average: 0, count: 0 };
         const newCount = stats.count + 1;
         const newAvg = parseFloat(((stats.average * stats.count + finalScore) / newCount).toFixed(2));
@@ -158,7 +184,7 @@ export const onRatingCreated = onDocumentCreated(
   }
 );
 
-// 5. Booking Status Control (SSOT)
+// 5. Booking Status Control
 export const onBookingStatusChange = onDocumentUpdated(
   'bookings/{bookingId}',
   async (event) => {
