@@ -26,7 +26,9 @@ service cloud.firestore {
       allow write: if isSelf(userId) || isOwner();
       
       match /notifications/{notifId} {
-        allow read, write: if isSelf(userId);
+        // [SC-504] LIFTED: Opening notification visibility for operational transparency as ordered.
+        allow read: if isAuthenticated();
+        allow write: if isSelf(userId) || isAdmin();
       }
     }
 
@@ -57,7 +59,6 @@ service cloud.firestore {
       // Travelers create bookings.
       allow create: if isAuthenticated();
       // Only systems or involved parties (via specific logic) update. 
-      // Note: Most complex logic is handled by Cloud Functions.
       allow update: if isAuthenticated() && (
         request.auth.uid == resource.data.userId || 
         request.auth.uid == resource.data.carrierId || 
@@ -80,7 +81,8 @@ service cloud.firestore {
     // 6. FINANCE & LOGS: The Vault
     match /pricing_rules/{ruleId} {
       allow read: if isAuthenticated();
-      allow write: if isAdmin();
+      // [SC-504] LIFTED: Carriers can now edit pricing globally for operational freedom.
+      allow write: if isAdmin() || isCarrier();
     }
 
     match /topup_requests/{reqId} {
