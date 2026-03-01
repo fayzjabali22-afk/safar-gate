@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
 import { doc, onSnapshot, collection, query, where, type DocumentReference, type DocumentData } from 'firebase/firestore';
-import type { UserProfile } from '@/lib/data';
+import type { UserProfile, Booking, Trip } from '@/lib/data';
 
 /**
  * @type PulseStatus
@@ -13,9 +13,9 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-521)
+ * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-523)
  * المحرك المركزي لإدارة هوية المستخدم واستقرار النبض البرمجي واللوجستي.
- * يراقب الآن حالة "الانشغال" (Engagement) لإنفاذ قاعدة الرحلة الواحدة.
+ * يراقب الآن تفاصيل "الانشغال" (Engagement) لتقديم بيانات دقيقة للواجهة.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -24,6 +24,7 @@ export function useUserProfile() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isEngaged, setIsEngaged] = useState<boolean>(false);
   const [engagementType, setEngagementType] = useState<'NONE' | 'INTENT' | 'BOOKING'>('NONE');
+  const [activeEngagement, setActiveEngagement] = useState<{id: string, status: string} | null>(null);
   const [pulseStatus, setPulseStatus] = useState<PulseStatus>('BOOTING');
   const [profileError, setProfileError] = useState<Error | null>(null);
   
@@ -39,26 +40,23 @@ export function useUserProfile() {
   }, [user?.uid, !!firestore]);
 
   useEffect(() => {
-    // Kill existing pulses to prevent duplication (Protocol 88)
     if (unsubscribeProfile.current) unsubscribeProfile.current();
     if (unsubscribeEngage.current) unsubscribeEngage.current();
 
-    // 1. Initial Booting Stage
     if (isUserLoading) {
       setPulseStatus('BOOTING');
       return;
     }
 
-    // 2. Identification & Anonymous Handling
     if (!user) {
       setProfile(null);
       setIsEngaged(false);
       setEngagementType('NONE');
+      setActiveEngagement(null);
       setPulseStatus('ANONYMOUS');
       return;
     }
 
-    // 3. Establish Arterial Connection (Real-time Identity & Engagement)
     setPulseStatus('IDENTIFIED');
 
     // -- IDENTITY PULSE --
@@ -85,7 +83,7 @@ export function useUserProfile() {
     );
 
     // -- ENGAGEMENT SENSOR (PULSE) --
-    // [SC-521] Monitoring active bookings and requests to enforce One-Active-Trip
+    // [SC-523] Enhanced Monitoring with specific IDs and Statuses
     const bookingsQuery = query(
       collection(firestore!, 'bookings'),
       where('userId', '==', user.uid),
@@ -98,23 +96,37 @@ export function useUserProfile() {
       where('status', '==', 'Awaiting-Offers')
     );
 
-    let bookingsActive = false;
-    let intentsActive = false;
-
-    const updateEngageStatus = () => {
-      const engaged = bookingsActive || intentsActive;
-      setIsEngaged(engaged);
-      setEngagementType(bookingsActive ? 'BOOKING' : intentsActive ? 'INTENT' : 'NONE');
+    const updateEngageStatus = (bookingSnap: any, intentSnap: any) => {
+      const hasBooking = !bookingSnap.empty;
+      const hasIntent = !intentSnap.empty;
+      
+      setIsEngaged(hasBooking || hasIntent);
+      
+      if (hasBooking) {
+        const b = bookingSnap.docs[0].data();
+        setEngagementType('BOOKING');
+        setActiveEngagement({ id: bookingSnap.docs[0].id, status: b.status });
+      } else if (hasIntent) {
+        const i = intentSnap.docs[0].data();
+        setEngagementType('INTENT');
+        setActiveEngagement({ id: intentSnap.docs[0].id, status: i.status });
+      } else {
+        setEngagementType('NONE');
+        setActiveEngagement(null);
+      }
     };
 
+    let lastBookingSnap: any = { empty: true };
+    let lastIntentSnap: any = { empty: true };
+
     const unsubB = onSnapshot(bookingsQuery, (snap) => {
-      bookingsActive = !snap.empty;
-      updateEngageStatus();
+      lastBookingSnap = snap;
+      updateEngageStatus(lastBookingSnap, lastIntentSnap);
     });
 
     const unsubI = onSnapshot(intentsQuery, (snap) => {
-      intentsActive = !snap.empty;
-      updateEngageStatus();
+      lastIntentSnap = snap;
+      updateEngageStatus(lastBookingSnap, lastIntentSnap);
     });
 
     unsubscribeEngage.current = () => {
@@ -133,6 +145,7 @@ export function useUserProfile() {
     profile,
     isEngaged,
     engagementType,
+    activeEngagement,
     pulseStatus,
     userProfileRef,
     isLoading: pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED',

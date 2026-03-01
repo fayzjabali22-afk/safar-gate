@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useMemo } from "react";
 import { Link } from "@/i18n/routing";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { useUserProfile } from "@/hooks/use-user-profile";
@@ -13,11 +13,13 @@ import {
   User,
   Menu,
   MessageSquare,
-  Bell,
-  Trash2,
   Facebook,
   Instagram,
-  Archive
+  Archive,
+  Trash2,
+  Sparkles,
+  ChevronLeft,
+  ArrowRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -30,13 +32,49 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
 import { useUnreadChats } from "@/hooks/use-unread-chats";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { LanguageSwitcher } from "./language-switcher";
 import { NotificationBell } from "./notification-bell";
+import { cn } from "@/lib/utils";
+
+/**
+ * @component SovereignPulseBanner
+ * @description شريط النبض السيادي - يرافق المسافر المنشغل في كل الصفحات
+ */
+function SovereignPulseBanner() {
+  const { isEngaged, engagementType, activeEngagement } = useUserProfile();
+  const pathname = usePathname();
+  const router = useRouter();
+  const locale = useLocale();
+
+  // لا يظهر الشريط إذا كان المستخدم في غرفة العمليات بالفعل
+  if (!isEngaged || pathname.includes('/history')) return null;
+
+  const label = engagementType === 'BOOKING' 
+    ? (locale === 'ar' ? 'لديك رحلة نشطة جارية الآن' : 'You have an active trip')
+    : (locale === 'ar' ? 'محرك النوايا يبحث لك عن عروض' : 'Intent engine is searching for offers');
+
+  return (
+    <div className="bg-primary text-primary-foreground py-2 px-4 flex items-center justify-between animate-in slide-in-from-top duration-500 sticky top-16 z-30 shadow-md">
+      <div className="flex items-center gap-2 text-xs font-bold">
+        <Sparkles className="h-3 w-3 animate-pulse" />
+        <span>{label}</span>
+      </div>
+      <Button 
+        variant="secondary" 
+        size="sm" 
+        className="h-7 text-[10px] gap-1 px-3 font-black"
+        onClick={() => router.push('/history')}
+      >
+        {locale === 'ar' ? 'غرفة العمليات' : 'Operations Room'}
+        <ArrowRight className="h-3 w-3" />
+      </Button>
+    </div>
+  );
+}
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -48,12 +86,10 @@ export function AppLayout({ children }: AppLayoutProps) {
   const functions = useFunctions();
   const router = useRouter();
   const pathname = usePathname();
-  const unreadCount = useUnreadChats();
   const { toast } = useToast();
   const [isSocialOpen, setIsSocialOpen] = useState(false);
   const locale = useLocale();
   const t = useTranslations("nav");
-  const tProfile = useTranslations("profile");
   const tCommon = useTranslations("common");
 
   const navItems = [
@@ -113,10 +149,8 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header Section */}
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between px-4">
-          {/* Mobile Menu (Sheet) */}
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden">
@@ -157,7 +191,6 @@ export function AppLayout({ children }: AppLayoutProps) {
             </SheetContent>
           </Sheet>
 
-          {/* Logo - في النص للموبايل */}
           <div
             className={`flex items-center gap-2 absolute left-1/2 transform -translate-x-1/2
     ${locale === "ar" ? "ml-8" : "-ml-10"}
@@ -215,7 +248,6 @@ export function AppLayout({ children }: AppLayoutProps) {
             </Sheet>
           </div>
 
-          {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             {navItems.map((item) => (
               <Link
@@ -232,11 +264,9 @@ export function AppLayout({ children }: AppLayoutProps) {
             ))}
           </nav>
 
-          {/* User Profile & Actions */}
           <div className="flex items-center gap-2">
             {user ? (
               <div className="flex items-center gap-2 md:gap-3">
-                {/* ✅ أيقونة الـ Notifications - مخفية في الموبايل */}
                 <NotificationBell />
 
                 <span className="text-sm font-medium hidden sm:inline-block">
@@ -311,7 +341,6 @@ export function AppLayout({ children }: AppLayoutProps) {
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                {/* Language Switcher - ظاهر في الموبايل والديسكتوب */}
                 <LanguageSwitcher />
               </div>
             ) : (
@@ -319,7 +348,6 @@ export function AppLayout({ children }: AppLayoutProps) {
                 <Link href="/login">
                   <Button size="sm">{t("login")}</Button>
                 </Link>
-                {/* Language Switcher - ظاهر في الموبايل والديسكتوب */}
                 <LanguageSwitcher />
               </>
             )}
@@ -327,7 +355,9 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
       </header>
 
-      {/* Main Content Area */}
+      {/* Sovereign Pulse Banner */}
+      <SovereignPulseBanner />
+
       <main className="flex-1 container py-6 px-4 md:px-6">{children}</main>
     </div>
   );
