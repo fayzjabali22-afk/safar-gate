@@ -6,11 +6,11 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
  * @file functions/src/index.ts
  * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-518)
  * Implements: 
- * 1. Capacity Guard (Atomic Transfer)
- * 2. Self-Healing Engine (+4h Buffer Release)
- * 3. Neutral Broker Notifications (Article 1)
- * 4. Universal Time Sync (24h Financial Decision)
- * 5. Individual Carrier Cancellation (Seat Release)
+ * 1. Capacity Guard (Atomic Transfer Verification)
+ * 2. Self-Healing Engine (Auto-release of carrier locks after trip duration + 4h)
+ * 3. Neutral Broker Protocol (Article 1: Platform neutrality in financial disputes)
+ * 4. Universal Time Sync (Decision logic strictly server-side)
+ * 5. Individual Carrier Cancellation (Seat Release & Documentation)
  */
 
 if (!admin.apps.length) {
