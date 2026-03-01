@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
-import { doc, onSnapshot, type DocumentReference, type DocumentData } from 'firebase/firestore';
+import { doc, onSnapshot, collection, query, where, type DocumentReference, type DocumentData } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/data';
 
 /**
@@ -13,17 +13,22 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-499)
- * المحرك المركزي لإدارة هوية المستخدم واستقرار النبض البرمجي.
+ * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-521)
+ * المحرك المركزي لإدارة هوية المستخدم واستقرار النبض البرمجي واللوجستي.
+ * يراقب الآن حالة "الانشغال" (Engagement) لإنفاذ قاعدة الرحلة الواحدة.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
   const { firestore } = useFirebase();
   
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isEngaged, setIsEngaged] = useState<boolean>(false);
+  const [engagementType, setEngagementType] = useState<'NONE' | 'INTENT' | 'BOOKING'>('NONE');
   const [pulseStatus, setPulseStatus] = useState<PulseStatus>('BOOTING');
   const [profileError, setProfileError] = useState<Error | null>(null);
-  const unsubscribeRef = useRef<(() => void) | null>(null);
+  
+  const unsubscribeProfile = useRef<(() => void) | null>(null);
+  const unsubscribeEngage = useRef<(() => void) | null>(null);
 
   // Arterial Reference Protection
   const userProfileRef = useMemo<DocumentReference<DocumentData> | null>(() => {
@@ -34,11 +39,9 @@ export function useUserProfile() {
   }, [user?.uid, !!firestore]);
 
   useEffect(() => {
-    // Kill existing pulse
-    if (unsubscribeRef.current) {
-      unsubscribeRef.current();
-      unsubscribeRef.current = null;
-    }
+    // Kill existing pulses to prevent duplication (Protocol 88)
+    if (unsubscribeProfile.current) unsubscribeProfile.current();
+    if (unsubscribeEngage.current) unsubscribeEngage.current();
 
     // 1. Initial Booting Stage
     if (isUserLoading) {
@@ -49,47 +52,87 @@ export function useUserProfile() {
     // 2. Identification & Anonymous Handling
     if (!user) {
       setProfile(null);
+      setIsEngaged(false);
+      setEngagementType('NONE');
       setPulseStatus('ANONYMOUS');
       return;
     }
 
-    // 3. Establish Arterial Connection (Real-time Snapshot)
+    // 3. Establish Arterial Connection (Real-time Identity & Engagement)
     setPulseStatus('IDENTIFIED');
-    const unsubscribe = onSnapshot(
+
+    // -- IDENTITY PULSE --
+    unsubscribeProfile.current = onSnapshot(
       userProfileRef!,
       (docSnapshot) => {
         if (docSnapshot.exists()) {
           setProfile({ id: docSnapshot.id, ...docSnapshot.data() } as UserProfile);
-          setPulseStatus('STABLE'); // The Ultimate Active State
+          setPulseStatus('STABLE');
         } else {
           setProfile(null);
-          setPulseStatus('STABLE'); // Stable even if new profile pending
+          setPulseStatus('STABLE');
         }
       },
       (error) => {
         if (error.code !== 'permission-denied') {
-          console.error("[useUserProfile] Pulse Rupture:", error);
+          console.error("[useUserProfile] Profile Rupture:", error);
           setProfileError(error);
           setPulseStatus('ERR_RUPTURE');
         } else {
-          //Benign flicker during auth sync
           setPulseStatus('ANONYMOUS');
         }
       }
     );
-    unsubscribeRef.current = unsubscribe;
+
+    // -- ENGAGEMENT SENSOR (PULSE) --
+    // [SC-521] Monitoring active bookings and requests to enforce One-Active-Trip
+    const bookingsQuery = query(
+      collection(firestore!, 'bookings'),
+      where('userId', '==', user.uid),
+      where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
+    );
+
+    const intentsQuery = query(
+      collection(firestore!, 'trips'),
+      where('userId', '==', user.uid),
+      where('status', '==', 'Awaiting-Offers')
+    );
+
+    let bookingsActive = false;
+    let intentsActive = false;
+
+    const updateEngageStatus = () => {
+      const engaged = bookingsActive || intentsActive;
+      setIsEngaged(engaged);
+      setEngagementType(bookingsActive ? 'BOOKING' : intentsActive ? 'INTENT' : 'NONE');
+    };
+
+    const unsubB = onSnapshot(bookingsQuery, (snap) => {
+      bookingsActive = !snap.empty;
+      updateEngageStatus();
+    });
+
+    const unsubI = onSnapshot(intentsQuery, (snap) => {
+      intentsActive = !snap.empty;
+      updateEngageStatus();
+    });
+
+    unsubscribeEngage.current = () => {
+      unsubB();
+      unsubI();
+    };
 
     return () => {
-      if (unsubscribeRef.current) {
-        unsubscribeRef.current();
-        unsubscribeRef.current = null;
-      }
+      if (unsubscribeProfile.current) unsubscribeProfile.current();
+      if (unsubscribeEngage.current) unsubscribeEngage.current();
     };
-  }, [userProfileRef, isUserLoading, user]);
+  }, [userProfileRef, isUserLoading, user, !!firestore]);
 
   return {
     user,
     profile,
+    isEngaged,
+    engagementType,
     pulseStatus,
     userProfileRef,
     isLoading: pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED',

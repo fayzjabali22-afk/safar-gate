@@ -27,6 +27,7 @@ import { arSA, enUS } from 'date-fns/locale';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/components/app-layout';
 import { useSearchParams } from 'next/navigation';
+import { useUserProfile } from '@/hooks/use-user-profile';
 
 const getTierWeight = (tier?: string) => {
     switch (tier) {
@@ -44,10 +45,12 @@ type TripDisplayResult = {
 
 /**
  * @page DashboardPage
- * @description ARTERIAL RESILIENCE VERSION (TIME SYNC - SC-517)
+ * @description SOVEREIGN PULSE VERSION (SC-521)
+ * Enforces forced redirection via the centralized Pulse Sensor.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
+  const { isEngaged, isLoading: isProfileLoading } = useUserProfile();
   const firestore = useFirestore();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -55,7 +58,6 @@ export default function DashboardPage() {
   const t = useTranslations('dashboard');
   const locale = useLocale();
   
-  // SOVEREIGN ord-517: Standardized Session Marker
   const [sessionNowISO] = useState(new Date().toISOString());
 
   // Arterial State: Initializing from URL
@@ -88,6 +90,13 @@ export default function DashboardPage() {
     window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, '', newUrl);
   }, [searchOriginCountry, searchOriginCity, searchDestinationCountry, searchDestinationCity, searchDate, searchSeats, searchVehicleType]);
 
+  // [SC-521] FORCED REDIRECT: Centralized Pulse Enforcement
+  useEffect(() => {
+    if (!isProfileLoading && isEngaged) {
+      router.replace('/history');
+    }
+  }, [isEngaged, isProfileLoading, router]);
+
   const [searchMode, setSearchMode] = useState<'all-carriers' | 'specific-carrier'>('all-carriers');
   const [selectedCarrier, setSelectedCarrier] = useState<UserProfile | null>(null);
   const [rescueMode, setRescueMode] = useState<'none' | 'time' | 'location'>('none');
@@ -96,38 +105,6 @@ export default function DashboardPage() {
   const [openCarrier, setOpenCarrier] = useState(false);
   const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [isAuthRedirectOpen, setIsAuthRedirectOpen] = useState(false);
-
-  // [SC-494] Optimized Sensor
-  const activeBookingsQuery = useMemo(() => {
-    if (!firestore || !user?.uid) return null;
-    return query(collection(firestore, 'bookings'), 
-      where('userId', '==', user.uid), 
-      where('status', 'in', ['Pending-Payment', 'Pending-Carrier-Confirmation', 'Confirmed']),
-      limit(1)
-    );
-  }, [firestore, user?.uid]);
-
-  const activeRequestsQuery = useMemo(() => {
-    if (!firestore || !user?.uid) return null;
-    return query(collection(firestore, 'trips'), 
-      where('userId', '==', user.uid), 
-      where('status', '==', 'Awaiting-Offers'),
-      limit(1)
-    );
-  }, [firestore, user?.uid]);
-
-  const { data: activeBookings, isLoading: isLoadingBookings } = useCollection(activeBookingsQuery);
-  const { data: activeRequests, isLoading: isLoadingActiveRequests } = useCollection(activeRequestsQuery);
-
-  useEffect(() => {
-    if (isUserLoading || isLoadingBookings || isLoadingActiveRequests) return;
-    if (!user) return; 
-
-    const hasActiveEngagement = (activeBookings && activeBookings.length > 0) || (activeRequests && activeRequests.length > 0);
-    if (hasActiveEngagement) {
-      router.replace('/history');
-    }
-  }, [activeBookings, activeRequests, isLoadingBookings, isLoadingActiveRequests, isUserLoading, user, router]);
 
   const tripsQuery = useMemo(() => {
     if (!firestore) return null;
@@ -157,7 +134,7 @@ export default function DashboardPage() {
         dynamicConstraints.push(where('departureDate', '>=', start.toISOString()));
         dynamicConstraints.push(where('departureDate', '<=', end.toISOString()));
       } else {
-        dynamicConstraints.push(where('departureDate', '>=', sessionNowISO)); // Standardized Now
+        dynamicConstraints.push(where('departureDate', '>=', sessionNowISO));
       }
       if (searchDestinationCity) dynamicConstraints.push(where('destination', '==', searchDestinationCity));
       if (searchVehicleType !== 'any') dynamicConstraints.push(where('vehicleCategory', '==', searchVehicleType));
@@ -240,7 +217,7 @@ export default function DashboardPage() {
     router.push('/history');
   };
 
-  const isLoadingScreen = isUserLoading || isLoadingBookings || isLoadingActiveRequests;
+  const isLoadingScreen = isUserLoading || isProfileLoading;
   if (isLoadingScreen) {
     return (
       <AppLayout>
