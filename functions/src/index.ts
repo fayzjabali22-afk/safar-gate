@@ -5,8 +5,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE PURE SOVEREIGN CLOUD BRAIN (REVERTED - SC-511 State)
- * All temporal buffer and auto-release logic has been purged.
+ * @description THE PURE SOVEREIGN CLOUD BRAIN (SC-514 Version)
+ * Implements +4 hour safety buffer for auto-release of carrier locks.
  */
 
 if (!admin.apps.length) {
@@ -119,9 +119,9 @@ export const sendChatMessageNotification = onDocumentCreated(
       if (!chat?.participants) return;
       const recipients = chat.participants.filter((uid: string) => uid !== message.senderId);
       if (recipients.length === 0) return;
-      const usersSnap = await db.collection('users').where(admin.firestore.FieldPath.documentId(), 'in', recipients).get();
+      const recipientsDataSnap = await db.collection('users').where(admin.firestore.FieldPath.documentId(), 'in', recipients).get();
       const allTokens: string[] = [];
-      usersSnap.forEach(userDoc => {
+      recipientsDataSnap.forEach(userDoc => {
         const data = userDoc.data();
         if (data.fcmTokens) allTokens.push(...data.fcmTokens);
       });
@@ -132,7 +132,7 @@ export const sendChatMessageNotification = onDocumentCreated(
   }
 );
 
-// 4. THE ATOMIC HANDOVER ENGINE
+// 4. THE ATOMIC HANDOVER ENGINE (SC-512 Refined)
 export const acceptTransferSovereign = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   
@@ -171,6 +171,7 @@ export const acceptTransferSovereign = onCall(async (request) => {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
+    // SYNCHRONOUS SWAP: Atomic release of original and locking of substitute
     t.update(oldCarrierRef, { currentActiveTripId: null, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     t.update(newCarrierRef, { currentActiveTripId: tripId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     t.update(reqRef, { status: 'accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
@@ -195,7 +196,7 @@ export const acceptTransferSovereign = onCall(async (request) => {
   });
 });
 
-// 5. THE TRAVELER RELEASE PULSE
+// 5. THE TRAVELER RELEASE PULSE (SC-513)
 export const confirmArrivalSovereign = onCall(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Login required.');
   const { tripId } = request.data;
@@ -267,6 +268,51 @@ export const createSovereignTrip = onCall(async (request) => {
     t.update(carrierRef, { currentActiveTripId: tripRef.id });
     return { success: true, tripId: tripRef.id };
   });
+});
+
+/**
+ * @function autoReleaseStaleTrips
+ * @description THE TEMPORAL REAPER (SC-514 Logic)
+ * Analyzes trips that have exceeded (Departure + Duration + 4 hours) and releases the carrier lock.
+ */
+export const releaseStaleTripsSovereign = onCall(async (request) => {
+    if (request.auth?.token.role !== 'admin' && request.auth?.token.role !== 'owner') throw new HttpsError('permission-denied', 'Admin only.');
+    
+    const now = new Date();
+    const tripsSnap = await db.collection('trips')
+        .where('status', 'in', ['Planned', 'In-Transit'])
+        .get();
+
+    const results = [];
+    for (const doc of tripsSnap.docs) {
+        const data = doc.data();
+        if (!data.departureDate || !data.estimatedDurationHours) continue;
+
+        const departure = new Date(data.departureDate);
+        const bufferHours = (data.estimatedDurationHours || 3) + 4;
+        const expiry = new Date(departure.getTime() + (bufferHours * 3600000));
+
+        if (now > expiry) {
+            await db.runTransaction(async (t) => {
+                const tripRef = doc.ref;
+                const carrierRef = db.collection('users').doc(data.carrierId);
+                
+                t.update(tripRef, { status: 'Completed', completedBy: 'SYSTEM_TIMEOUT', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+                t.update(carrierRef, { currentActiveTripId: null, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+                
+                const logRef = db.collection('admin_logs').doc();
+                t.set(logRef, {
+                    action: 'STALE_TRIP_AUTO_RELEASE',
+                    targetUserId: data.carrierId,
+                    adminId: 'SYSTEM',
+                    reason: `Temporal Expiry: ${bufferHours}h exceeded.`,
+                    timestamp: admin.firestore.FieldValue.serverTimestamp()
+                });
+            });
+            results.push(doc.id);
+        }
+    }
+    return { releasedCount: results.length, tripIds: results };
 });
 
 export const deleteTravelerAccount = onCall(async (request) => {

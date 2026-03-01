@@ -60,8 +60,8 @@ import { useLocale } from 'next-intl';
 
 /**
  * @file src/app/[locale]/carrier/add-trip-dialog.tsx
- * @description THE REVERTED FORM (SC-511 State)
- * Estimated duration is back to being an optional/descriptive field.
+ * @description THE TEMPORAL MANDATE VERSION (SC-514)
+ * Estimated duration is now mandatory to ensure auto-release buffer integrity.
  */
 
 const addTripSchema = z.object({
@@ -74,7 +74,7 @@ const addTripSchema = z.object({
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
   meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
-  estimatedDurationHours: z.coerce.number().int().optional(),
+  estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إجبارية لضمان تحرير المسار آلياً'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
 });
 
@@ -118,7 +118,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       meetingPoint: '',
       meetingPointLink: '',
       availableSeats: 4,
-      estimatedDurationHours: undefined,
+      estimatedDurationHours: 3,
       conditions: '',
     }
   });
@@ -131,7 +131,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       form.reset({
         origin: '',
         destination: '',
-        estimatedDurationHours: undefined,
+        estimatedDurationHours: 3,
         departureTime: '',
         meetingPoint: '',
         meetingPointLink: '',
@@ -193,7 +193,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>تأسيس رحلة جديدة</DialogTitle>
-          <DialogDescription>أدخل تفاصيل رحلتك لجعلها متاحة للحجز.</DialogDescription>
+          <DialogDescription>أدخل تفاصيل رحلتك. تحديد المدة إلزامي لضمان دقة مواعيد الوصول والتحرير الآلي.</DialogDescription>
         </DialogHeader>
         {hasActiveTrip ? (
           <div className="p-8 text-center space-y-4">
@@ -233,7 +233,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                   <div className='space-y-2'>
                     <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
                     <Select onValueChange={setDestinationCountry} value={destinationCountry}>
-                      <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الوصول" /></SelectTrigger>
+                      <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الوصول" /></SelectValue>
                       <SelectContent>
                         {Object.entries(CITIES).filter(([key]) => key !== originCountry).map(([key, {name}]) => (
                           <SelectItem key={key} value={key}>{name}</SelectItem>
@@ -287,7 +287,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                         <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
                       )}/>
                       <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                        <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4"/>المدة التقديرية (ساعة)</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold"/>مدة الرحلة التقديرية (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><p className="text-[10px] text-muted-foreground">سيراها المسافر على تذكرته كعهد بالوصول.</p><FormMessage /></FormItem>
                       )}/>
                     </div>
                     <FormField control={form.control} name="meetingPoint" render={({ field }) => (
