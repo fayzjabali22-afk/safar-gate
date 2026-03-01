@@ -8,9 +8,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
  * Implements: 
  * 1. Capacity Guard (Atomic Transfer)
  * 2. Self-Healing Engine (+4h Buffer Release)
- * 3. Neutral Broker Notifications
- * 4. Duration Mandate Enforcement
- * 5. Sovereign Time Sync (Backend-First Cancellation)
+ * 3. Neutral Broker Notifications (Article 1)
+ * 4. Universal Time Sync (24h Financial Decision)
  */
 
 if (!admin.apps.length) {
@@ -33,15 +32,15 @@ function isTripStale(tripData: any): boolean {
 
 /**
  * @helper sendNeutralNotification
- * @description Injects the Neutral Broker mandate into the passenger's inbox.
+ * @description Injects the Neutral Broker mandate into the user's inbox.
  */
-async function sendNeutralNotification(userId: string, tripId: string, title?: string, message?: string) {
+async function sendNeutralNotification(userId: string, tripId: string, title: string, message: string) {
     const notifRef = db.collection('users').doc(userId).collection('notifications').doc();
     await notifRef.set({
         id: notifRef.id,
         type: 'trip_update',
-        title: title || '⚖️ سفريات - إشعار إغلاق الرحلة',
-        message: message || 'عزيزي المسافر، بناءً على السجل الزمني، تم إغلاق الرحلة. بصفتنا وسيطاً محايداً، رأيك هو الضامن لجودة المنصة. نرجو توثيق تجربتك وتقييم الناقل بإنصاف.',
+        title: title,
+        message: message,
         isRead: false,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         link: '/history',
@@ -83,7 +82,7 @@ export const onNewOffer = onDocumentCreated("trips/{tripId}/offers/{offerId}", a
     } catch (e) { console.error('[onNewOffer]', e); }
 });
 
-// 2. TRIP LIFECYCLE HUB (SELF-HEALING & NOTIFICATIONS)
+// 2. TRIP LIFECYCLE HUB (STERILIZED SSOT)
 export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) => {
     const before = event.data?.before.data();
     const after = event.data?.after.data();
@@ -101,10 +100,12 @@ export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) =
         }
     }
 
-    // TRIGGER NEUTRAL NOTIFICATION ON COMPLETION
+    // TRIGGER NEUTRAL NOTIFICATION ON COMPLETION (MANUAL OR AUTO)
     if (after.status === 'Completed') {
         const bookingsSnap = await db.collection('bookings').where('tripId', '==', event.params.tripId).where('status', '==', 'Confirmed').get();
-        await Promise.all(bookingsSnap.docs.map(doc => sendNeutralNotification(doc.data().userId, event.params.tripId)));
+        const title = '⚖️ سفريات - إشعار إغلاق الرحلة';
+        const message = 'عزيزي المسافر، بناءً على السجل الزمني، تم إغلاق الرحلة. بصفتنا وسيطاً محايداً، رأيك هو الضامن لجودة المنصة. نرجو توثيق تجربتك وتقييم الناقل بإنصاف.';
+        await Promise.all(bookingsSnap.docs.map(doc => sendNeutralNotification(doc.data().userId, event.params.tripId, title, message)));
     }
 });
 
@@ -190,7 +191,7 @@ export const createSovereignTrip = onCall(async (request) => {
     });
 });
 
-// 5. ARRIVAL CONFIRMATION (SC-513)
+// 5. ARRIVAL CONFIRMATION (TRAVELER PULSE)
 export const confirmArrivalSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { tripId } = request.data;
@@ -201,13 +202,12 @@ export const confirmArrivalSovereign = onCall(async (request) => {
         if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
 
         t.update(tripRef, { status: 'Completed', completedBy: 'traveler', actualArrivalTime: admin.firestore.FieldValue.serverTimestamp() });
-        t.update(db.collection('users').doc(tripSnap.data()?.carrierId), { currentActiveTripId: null });
-
+        // The onTripUpdated trigger will clear the carrier lock.
         return { success: true };
     });
 });
 
-// 6. SOVEREIGN CANCELLATION (TIME SYNC - SC-517)
+// 6. SOVEREIGN CANCELLATION (UNIVERSAL TIME SYNC)
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { bookingId, reason, cancelledBy } = request.data;
@@ -225,7 +225,7 @@ export const cancelBookingSovereign = onCall(async (request) => {
         const tripSnap = await t.get(tripRef);
         const trip = tripSnap.data()!;
 
-        // 24H RULE - SOVEREIGN CALCULATION
+        // SOVEREIGN TIME CALCULATION
         const now = admin.firestore.Timestamp.now().toMillis();
         const departure = new Date(trip.departureDate).getTime();
         const hoursLeft = (departure - now) / 3600000;
@@ -254,23 +254,20 @@ export const cancelBookingSovereign = onCall(async (request) => {
         const chatRef = db.collection('chats').doc(bookingId);
         t.update(chatRef, { isClosed: true });
 
-        // System Message
+        // Neutral Broker System Message
         const messageRef = chatRef.collection('messages').doc();
         t.set(messageRef, {
-            content: `⚠️ تم إلغاء الحجز. حالة العربون الموثقة: ${payload.refundStatus === 'Non-Refundable (Late)' ? 'غير مسترد (إلغاء متأخر)' : 'قابل للاسترداد (إلغاء مبكر)'}.`,
+            content: `⚠️ تم إلغاء الحجز. حالة العربون الموثقة زمنياً: ${payload.refundStatus === 'Non-Refundable (Late)' ? 'غير مسترد (إلغاء متأخر)' : 'قابل للاسترداد (إلغاء مبكر)'}.`,
             senderId: 'system',
             type: 'system',
             timestamp: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // Notify Other Party
+        // Notify Recipient
         const recipientId = (uid === booking.userId) ? booking.carrierId : booking.userId;
-        await sendNeutralNotification(
-            recipientId, 
-            booking.tripId, 
-            '⚠️ تنبيه إلغاء حجز', 
-            `تم إلغاء الحجز رقم ${bookingId.slice(-6).toUpperCase()}. حالة العربون: ${payload.refundStatus}.`
-        );
+        const notifTitle = '⚠️ تنبيه إلغاء حجز';
+        const notifMsg = `تم إلغاء الحجز رقم ${bookingId.slice(-6).toUpperCase()}. حالة العربون: ${payload.refundStatus}.`;
+        await sendNeutralNotification(recipientId, booking.tripId, notifTitle, notifMsg);
 
         return { success: true, refundStatus: payload.refundStatus };
     });

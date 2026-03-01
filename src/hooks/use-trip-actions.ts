@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useFirestore, useFunctions } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { doc, serverTimestamp, runTransaction, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { Trip, Booking } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
@@ -13,8 +13,8 @@ import { useTranslations } from 'next-intl';
 /**
  * @hook useTripActions
  * @description THE OPERATIONAL ENGINE (STERILIZED - SC-517)
- * Centralizes trip lifecycle management. Optimized for Protocol 88 ($0 Latency).
- * SSOT: Delegates complex logic to Sovereign Cloud Brain.
+ * Centralizes trip lifecycle management. Proxy to Sovereign Cloud Brain.
+ * SSOT: Delegates complex logic and locks to Backend.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -24,24 +24,23 @@ export function useTripActions() {
     const { user } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
+    /**
+     * @function completeTrip
+     * @description Carrier manually finishes the trip. Relying on trigger for lock release.
+     */
     const completeTrip = async (trip: Trip) => {
         if (!firestore || !user || trip.status === 'Completed') return;
         setIsProcessing(`complete-${trip.id}`);
         try {
-            await runTransaction(firestore, async (transaction) => {
-                const tripRef = doc(firestore, 'trips', trip.id);
-                const carrierRef = doc(firestore, 'users', user.uid);
-                
-                transaction.update(tripRef, { 
-                    status: 'Completed', 
-                    completedBy: 'carrier',
-                    actualArrivalTime: serverTimestamp(),
-                    updatedAt: serverTimestamp() 
-                });
-                
-                transaction.update(carrierRef, { currentActiveTripId: null });
+            const tripRef = doc(firestore, 'trips', trip.id);
+            await updateDoc(tripRef, { 
+                status: 'Completed', 
+                completedBy: 'carrier',
+                actualArrivalTime: serverTimestamp(),
+                updatedAt: serverTimestamp() 
             });
-            toast({ title: t('common.success'), description: "تم إنهاء الرحلة وتصفير القفل الجغرافي بنجاح! ✅" });
+            // TRIGGER onTripUpdated handles currentActiveTripId cleanup.
+            toast({ title: t('common.success'), description: "تم إنهاء الرحلة بنجاح! ✅" });
         } catch (error) {
             toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
         } finally {
@@ -49,6 +48,10 @@ export function useTripActions() {
         }
     };
 
+    /**
+     * @function travelerConfirmArrival
+     * @description Traveler verifies arrival. Atomic release.
+     */
     const travelerConfirmArrival = async (tripId: string) => {
         if (!functions) return;
         setIsProcessing(`traveler-confirm-${tripId}`);
@@ -65,23 +68,23 @@ export function useTripActions() {
 
     /**
      * @function cancelTrip
-     * @description SOVEREIGN-ord-517: Atomic Cloud Cancellation
+     * @description Universal Cancellation Pulse (Carrier or Traveler).
      */
     const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'cancelled' | 'error'> => {
         if (!functions || !user) return 'error';
         
-        const bookingId = booking?.id || (trip as any).id; // Fallback for various data shapes
+        const bookingId = booking?.id || (trip as any).id;
         setIsProcessing(`cancel-${bookingId}`);
         
         try {
             const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
             await cancelFn({ 
                 bookingId, 
-                reason: 'Cancelled by User (Arterial Sync)',
-                cancelledBy: 'traveler' 
+                reason: 'User Cancellation (Arterial Sync)',
+                cancelledBy: 'user' 
             });
             
-            toast({ title: t('common.success'), description: t('history.toasts.cancelledTitle') });
+            toast({ title: t('common.success'), description: "تم توثيق الإلغاء سيادياً." });
             return 'cancelled';
         } catch (error: any) {
             console.error('[cancelTrip]', error);
@@ -101,7 +104,7 @@ export function useTripActions() {
                 departureDate: data.departureDate.toISOString(),
                 updatedAt: serverTimestamp()
             });
-            toast({ title: t('common.success'), description: t('carrier.tripUpdatedDesc') });
+            toast({ title: t('common.success'), description: "تم تحديث بيانات الرحلة." });
             return true;
         } catch (error) {
             toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
