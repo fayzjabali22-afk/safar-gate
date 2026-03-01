@@ -1,7 +1,12 @@
-
 import * as admin from "firebase-admin";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+
+/**
+ * @file functions/src/index.ts
+ * @description THE PURE SOVEREIGN CLOUD BRAIN (DIAMOND STERILIZED - SC-507)
+ * مصدر الحقيقة الوحيد (SSOT) لكافة العمليات السحابية.
+ */
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -9,11 +14,6 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 const messaging = admin.messaging();
-
-/**
- * @file functions/src/index.ts
- * @description THE SOVEREIGN CLOUD BRAIN (DIAMOND STERILIZED - SC-507)
- */
 
 async function sendPush(tokens: string[], title: string, body: string, data: any) {
   if (!tokens || tokens.length === 0) return;
@@ -28,9 +28,7 @@ async function sendPush(tokens: string[], title: string, body: string, data: any
   }
 }
 
-// ---------------------------------------------------------------------
 // 1. New Offer Notification
-// ---------------------------------------------------------------------
 export const onNewOffer = onDocumentCreated(
   "trips/{tripId}/offers/{offerId}",
   async (event) => {
@@ -62,9 +60,7 @@ export const onNewOffer = onDocumentCreated(
   }
 );
 
-// ---------------------------------------------------------------------
 // 2. Trip Lifecycle Hub (Completion & Auto-Cleanup)
-// ---------------------------------------------------------------------
 export const onTripUpdated = onDocumentUpdated(
   'trips/{tripId}',
   async (event) => {
@@ -98,9 +94,7 @@ export const onTripUpdated = onDocumentUpdated(
   }
 );
 
-// ---------------------------------------------------------------------
 // 3. Chat Notifications (Cross-Linked)
-// ---------------------------------------------------------------------
 export const sendChatMessageNotification = onDocumentCreated(
   'chats/{chatId}/messages/{messageId}',
   async (event) => {
@@ -130,9 +124,41 @@ export const sendChatMessageNotification = onDocumentCreated(
   }
 );
 
-// ---------------------------------------------------------------------
-// 4. Booking Status Control (SSOT)
-// ---------------------------------------------------------------------
+// 4. Rating & Verdict Engine
+export const onRatingCreated = onDocumentCreated(
+  'ratings/{ratingId}',
+  async (event) => {
+    const rating = event.data?.data();
+    if (!rating || !rating.carrierId) return;
+
+    try {
+      const carrierRef = db.collection('users').doc(rating.carrierId);
+      await db.runTransaction(async (t) => {
+        const carrierSnap = await t.get(carrierRef);
+        if (!carrierSnap.exists) return;
+
+        const details = rating.details || {};
+        let score = (details.priceAdherence ? 2.5 : 0) + (details.vehicleMatch ? 1.5 : 0) + (details.serviceStars / 5);
+        const finalScore = parseFloat(score.toFixed(2));
+
+        const stats = carrierSnap.data()?.ratingStats || { average: 0, count: 0 };
+        const newCount = stats.count + 1;
+        const newAvg = parseFloat(((stats.average * stats.count + finalScore) / newCount).toFixed(2));
+
+        let tier = 'BRONZE';
+        if (newAvg >= 4.8 && newCount > 50) tier = 'PLATINUM';
+        else if (newAvg >= 4.5 && newCount > 20) tier = 'GOLD';
+        else if (newAvg >= 4.0 && newCount > 10) tier = 'SILVER';
+
+        t.update(carrierRef, { ratingStats: { average: newAvg, count: newCount, tier } });
+      });
+    } catch (error) {
+      console.error('Verdict Engine Error:', error);
+    }
+  }
+);
+
+// 5. Booking Status Control (SSOT)
 export const onBookingStatusChange = onDocumentUpdated(
   'bookings/{bookingId}',
   async (event) => {
@@ -147,91 +173,50 @@ export const onBookingStatusChange = onDocumentUpdated(
   }
 );
 
-// ---------------------------------------------------------------------
-// 5. Atomic Trip Locking (THE PRIME DIRECTIVE)
-// ---------------------------------------------------------------------
-export const acceptBookingSafe = onCall(async (request) => {
-  if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
-  const { bookingId } = request.data;
-  const carrierId = request.auth.uid;
-
-  return db.runTransaction(async (t) => {
-    const bookingRef = db.collection('bookings').doc(bookingId);
-    const carrierRef = db.collection('users').doc(carrierId);
-    
-    const bookingSnap = await t.get(bookingRef);
-    if (!bookingSnap.exists || bookingSnap.data()?.status !== 'Pending-Carrier-Confirmation') {
-      throw new HttpsError('failed-precondition', 'Invalid booking state.');
-    }
-
-    const activeTrips = await db.collection('trips')
-      .where('carrierId', '==', carrierId)
-      .where('status', 'in', ['Planned', 'In-Transit'])
-      .limit(1).get();
-
-    if (!activeTrips.empty) throw new HttpsError('already-exists', 'CARRIER_BUSY');
-
-    t.update(bookingRef, { status: 'Pending-Payment', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    t.update(carrierRef, { currentActiveTripId: bookingSnap.data()?.tripId });
-    return { success: true };
-  });
-});
-
-// ---------------------------------------------------------------------
 // 6. Sovereign Trip Factory (THE MIRROR PROTOCOL - SC-507)
-// ---------------------------------------------------------------------
 export const createSovereignTrip = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
-  
   const tripData = request.data;
   const carrierId = request.auth.uid;
 
   return db.runTransaction(async (t) => {
     const carrierRef = db.collection('users').doc(carrierId);
     const carrierSnap = await t.get(carrierRef);
-    
     if (!carrierSnap.exists) throw new HttpsError('not-found', 'Profile not found.');
-    const profile = carrierSnap.data();
-    const jurisdiction = profile?.jurisdiction || {};
-
-    // 1. Mirroring Validation (The Border Guard - SC-507)
+    
+    const jurisdiction = carrierSnap.data()?.jurisdiction || {};
     const isReturn = !!tripData.isReturnTrip;
-    const profileOrigin = jurisdiction.origin;
-    const profileDest = jurisdiction.destination;
 
-    if (isReturn) {
-      if (tripData.originCountry !== profileDest || tripData.destinationCountry !== profileOrigin) {
-        throw new HttpsError('failed-precondition', 'UNAUTHORIZED_ROUTE');
-      }
-    } else {
-      if (tripData.originCountry !== profileOrigin || tripData.destinationCountry !== profileDest) {
-        throw new HttpsError('failed-precondition', 'UNAUTHORIZED_ROUTE');
-      }
-    }
+    const validRoute = isReturn 
+      ? (tripData.originCountry === jurisdiction.destination && tripData.destinationCountry === jurisdiction.origin)
+      : (tripData.originCountry === jurisdiction.origin && tripData.destinationCountry === jurisdiction.destination);
 
-    // 2. Atomic Anti-Collision Check
-    const activeTrips = await db.collection('trips')
-      .where('carrierId', '==', carrierId)
-      .where('status', 'in', ['Planned', 'In-Transit'])
-      .limit(1).get();
+    if (!validRoute) throw new HttpsError('failed-precondition', 'UNAUTHORIZED_ROUTE');
 
+    const activeTrips = await db.collection('trips').where('carrierId', '==', carrierId).where('status', 'in', ['Planned', 'In-Transit']).limit(1).get();
     if (!activeTrips.empty) throw new HttpsError('already-exists', 'CARRIER_BUSY');
 
-    // 3. Sovereign Creation
     const tripRef = db.collection('trips').doc();
     const serverTime = admin.firestore.FieldValue.serverTimestamp();
     
-    t.set(tripRef, {
-      ...tripData,
-      carrierId,
-      carrierName: profile?.firstName || 'Carrier',
-      createdAt: serverTime,
-      updatedAt: serverTime,
-    });
-
-    // 4. Update Profile Link
+    t.set(tripRef, { ...tripData, carrierId, carrierName: carrierSnap.data()?.firstName || 'Carrier', createdAt: serverTime, updatedAt: serverTime });
     t.update(carrierRef, { currentActiveTripId: tripRef.id });
 
     return { success: true, tripId: tripRef.id };
   });
+});
+
+// 7. Sovereign Admin & Account Lifecycle
+export const deleteTravelerAccount = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Login required.');
+  const uid = request.auth.uid;
+  const userRef = db.collection('users').doc(uid);
+  const snap = await userRef.get();
+  if (snap.data()?.role !== 'traveler') throw new HttpsError('permission-denied', 'Travelers only.');
+
+  await userRef.update({
+    firstName: 'Deleted User', lastName: 'Anonymized',
+    isDeactivated: true, deletedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+  return { success: true };
 });
