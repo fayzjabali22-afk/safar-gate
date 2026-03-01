@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -12,15 +11,22 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (DIAMOND STERILIZED - SC-511)
+ * @description THE OPERATIONAL ENGINE (STERILIZED - SC-512)
  * يدير العمليات الميدانية للناقل مع الحفاظ على القواعد السيادية للوساطة المحايدة.
  */
 export function useTripActions() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const t = useTranslations();
-    const { user, profile } = useUserProfile();
+    const { user } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
+
+    // [SC-512] Centralized Lock Release Logic (Client-Side Trigger)
+    const releaseCarrierLock = async (tripId: string) => {
+        if (!firestore || !user?.uid) return;
+        const carrierRef = doc(firestore, 'users', user.uid);
+        await updateDoc(carrierRef, { currentActiveTripId: null, updatedAt: serverTimestamp() });
+    };
 
     const completeTrip = async (trip: Trip) => {
         if (!firestore || !user || trip.status === 'Completed') return;
@@ -36,10 +42,8 @@ export function useTripActions() {
                     updatedAt: serverTimestamp() 
                 });
                 
-                const carrierSnap = await transaction.get(carrierRef);
-                if (carrierSnap.exists() && carrierSnap.data().currentActiveTripId === trip.id) {
-                    transaction.update(carrierRef, { currentActiveTripId: null });
-                }
+                // Atomic Lock Release
+                transaction.update(carrierRef, { currentActiveTripId: null });
             });
             toast({ title: t('common.success'), description: t('myTripsList.completeTrip') });
         } catch (error) {
@@ -50,10 +54,10 @@ export function useTripActions() {
     };
 
     const cancelTrip = async (trip: Trip): Promise<'transfer' | 'cancelled' | 'error'> => {
-        if (!firestore || !user || !profile) return 'error';
+        if (!firestore || !user) return 'error';
         setIsProcessing(`cancel-${trip.id}`);
         try {
-            // [SC-511] Check for confirmed passengers before allowing simple cancellation
+            // Check for confirmed passengers before allowing simple cancellation
             const bookingsSnap = await getDocs(query(
                 collection(firestore, 'bookings'), 
                 where('tripId', '==', trip.id), 
@@ -61,7 +65,6 @@ export function useTripActions() {
             ));
 
             if (!bookingsSnap.empty) {
-                // Return 'transfer' to signal UI to open TransferRequestDialog
                 return 'transfer';
             }
 
@@ -70,10 +73,8 @@ export function useTripActions() {
                 const carrierRef = doc(firestore, 'users', user.uid);
                 tRef.update(tripRef, { status: 'Cancelled', updatedAt: serverTimestamp() });
                 
-                const carrierSnap = await tRef.get(carrierRef);
-                if (carrierSnap.exists() && carrierSnap.data().currentActiveTripId === trip.id) {
-                    tRef.update(carrierRef, { currentActiveTripId: null });
-                }
+                // Atomic Lock Release
+                tRef.update(carrierRef, { currentActiveTripId: null });
             });
             toast({ title: t('common.success'), description: t('history.toasts.cancelledTitle') });
             return 'cancelled';
@@ -86,7 +87,7 @@ export function useTripActions() {
     };
 
     const changeSeats = async (trip: Trip, change: number) => {
-        if (!firestore || !user || !profile) return;
+        if (!firestore || !user) return;
         setIsProcessing(`seat-${trip.id}`);
         try {
             const tripRef = doc(firestore, 'trips', trip.id);
@@ -117,5 +118,5 @@ export function useTripActions() {
         }
     };
 
-    return { isProcessing, completeTrip, changeSeats, cancelTrip, editTrip };
+    return { isProcessing, completeTrip, changeSeats, cancelTrip, editTrip, releaseCarrierLock };
 }

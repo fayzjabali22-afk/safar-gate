@@ -60,7 +60,7 @@ export const onNewOffer = onDocumentCreated(
   }
 );
 
-// 2. Trip Lifecycle Hub (Completion & Time Audit)
+// 2. Trip Lifecycle Hub (Completion & Lock Release)
 export const onTripUpdated = onDocumentUpdated(
   'trips/{tripId}',
   async (event) => {
@@ -68,18 +68,22 @@ export const onTripUpdated = onDocumentUpdated(
     const after = event.data?.after.data();
     if (!before || !after || before.status === after.status) return;
 
-    // RELEASE LOCK ON COMPLETION/CANCELLATION IF NOT DONE BY CLIENT
+    // RELEASE LOCK ON COMPLETION/CANCELLATION (STERILIZED SSOT)
     if (after.status === 'Completed' || after.status === 'Cancelled') {
         const carrierId = after.carrierId;
         if (carrierId) {
             const carrierRef = db.collection('users').doc(carrierId);
             const carrierSnap = await carrierRef.get();
             if (carrierSnap.exists() && carrierSnap.data()?.currentActiveTripId === event.params.tripId) {
-                await carrierRef.update({ currentActiveTripId: null, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+                await carrierRef.update({ 
+                  currentActiveTripId: null, 
+                  updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+                });
             }
         }
     }
 
+    // Completion Logic: Rating Requests & Time Audit
     if (after.status === 'Completed') {
       const departure = after.departureDate ? new Date(after.departureDate) : null;
       const arrival = after.actualArrivalTime ? after.actualArrivalTime.toDate() : new Date();
@@ -143,6 +147,7 @@ export const sendChatMessageNotification = onDocumentCreated(
 );
 
 // 4. THE ATOMIC HANDOVER ENGINE (SC-512 UPDATED)
+// Handles Passenger Transfer and Lock Swapping in a single Pulse.
 export const acceptTransferSovereign = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   
@@ -207,7 +212,7 @@ export const acceptTransferSovereign = onCall(async (request) => {
   });
 });
 
-// 5. Sovereign Trip Factory
+// 5. Sovereign Trip Factory (Enforces One-Trip Policy)
 export const createSovereignTrip = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   const tripData = request.data;
