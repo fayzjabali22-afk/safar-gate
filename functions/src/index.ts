@@ -5,8 +5,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE PURE SOVEREIGN CLOUD BRAIN (SC-514 FINAL ENFORCEMENT)
- * Implements "Self-Healing Temporal Release" to prevent Ghost Locks.
+ * @description THE PURE SOVEREIGN CLOUD BRAIN (SC-515 FINAL ENFORCEMENT)
+ * Implements "Self-Healing Temporal Release" and "Atomic Capacity Guard".
  */
 
 if (!admin.apps.length) {
@@ -36,7 +36,7 @@ async function sendPush(tokens: string[], title: string, body: string, data: any
 function isTripStale(tripData: any): boolean {
     if (!tripData.departureDate || !tripData.estimatedDurationHours) return false;
     const departure = new Date(tripData.departureDate);
-    const bufferHours = (tripData.estimatedDurationHours || 3) + 4; // The Sovereign +4 Buffer
+    const bufferHours = Number(tripData.estimatedDurationHours) + 4; // The Sovereign +4 Buffer
     const expiry = new Date(departure.getTime() + (bufferHours * 3600000));
     return new Date() > expiry;
 }
@@ -58,7 +58,7 @@ export const onNewOffer = onDocumentCreated(
       await db.collection('users').doc(trip.userId).collection('notifications').add({
         type: 'new_offer',
         title: 'عرض سعر جديد! 🏷️',
-        message: `لقد تلقيت عرضاً بقيمة ${offer.price} ${offer.currency} لرحلتك.`,
+        message: `لقد تلقيت عرضاً بقيمة ${offer.price} ${offer.currency} لرحلك.`,
         isRead: false,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         link: '/history',
@@ -118,7 +118,7 @@ export const onTripUpdated = onDocumentUpdated(
   }
 );
 
-// 3. THE ATOMIC HANDOVER (With Self-Healing Guard)
+// 3. THE ATOMIC HANDOVER (With Capacity Guard & Self-Healing)
 export const acceptTransferSovereign = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   
@@ -134,13 +134,21 @@ export const acceptTransferSovereign = onCall(async (request) => {
 
     const newCarrierRef = db.collection('users').doc(newCarrierId);
     const newCarrierSnap = await t.get(newCarrierRef);
-    const activeTripId = newCarrierSnap.data()?.currentActiveTripId;
+    const newCarrierProfile = newCarrierSnap.data()!;
+    
+    // ATOMIC CAPACITY GUARD
+    const substituteCapacity = newCarrierProfile.vehicleCapacity || 0;
+    const transferredPassengers = reqData.tripDetails.passengerCount || 0;
+    if (substituteCapacity < transferredPassengers) {
+        throw new HttpsError('failed-precondition', 'INSUFFICIENT_CAPACITY');
+    }
+
+    const activeTripId = newCarrierProfile.currentActiveTripId;
 
     // SELF-HEALING GUARD: Check if existing lock is stale
     if (activeTripId) {
         const activeTripSnap = await t.get(db.collection('trips').doc(activeTripId));
         if (activeTripSnap.exists() && isTripStale(activeTripSnap.data())) {
-            // Auto-heal: Release stale trip before accepting new transfer
             t.update(db.collection('trips').doc(activeTripId), { status: 'Completed', completedBy: 'SYSTEM_AUTO_RELEASE' });
         } else {
             throw new HttpsError('failed-precondition', 'CARRIER_BUSY_WITH_ANOTHER_TRIP');
@@ -176,7 +184,6 @@ export const acceptTransferSovereign = onCall(async (request) => {
 export const confirmArrivalSovereign = onCall(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Login required.');
   const { tripId } = request.data;
-  const userId = request.auth.uid;
 
   return db.runTransaction(async (t) => {
     const tripRef = db.collection('trips').doc(tripId);
@@ -197,11 +204,16 @@ export const confirmArrivalSovereign = onCall(async (request) => {
   });
 });
 
-// 5. CREATE TRIP (With Self-Healing Guard)
+// 5. CREATE TRIP (With Mandatory Duration & Self-Healing)
 export const createSovereignTrip = onCall(async (request) => {
   if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
   const tripData = request.data;
   const carrierId = request.auth.uid;
+
+  // TEMPORAL MANDATE ENFORCEMENT
+  if (!tripData.estimatedDurationHours || Number(tripData.estimatedDurationHours) < 1) {
+      throw new HttpsError('invalid-argument', 'DURATION_REQUIRED');
+  }
 
   return db.runTransaction(async (t) => {
     const carrierRef = db.collection('users').doc(carrierId);
@@ -238,7 +250,6 @@ export const createSovereignTrip = onCall(async (request) => {
 export const releaseStaleTripsSovereign = onCall(async (request) => {
     if (request.auth?.token.role !== 'admin' && request.auth?.token.role !== 'owner') throw new HttpsError('permission-denied', 'Admin only.');
     
-    const now = new Date();
     const tripsSnap = await db.collection('trips')
         .where('status', 'in', ['Planned', 'In-Transit'])
         .get();
