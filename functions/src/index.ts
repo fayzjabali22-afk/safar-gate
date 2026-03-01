@@ -4,13 +4,14 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-518)
+ * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-520)
  * 
  * 1. Capacity Guard (Atomic Transfer Verification)
  * 2. Self-Healing Engine (Auto-release of carrier locks after trip duration + 4h)
  * 3. Neutral Broker Protocol (Article 1: Platform neutrality in financial disputes)
  * 4. Universal Time Sync (Decision logic strictly server-side)
  * 5. Individual Carrier Cancellation (Seat Release & Documentation)
+ * 6. Intent Engine (One Active Trip Rule Enforcement)
  */
 
 if (!admin.apps.length) {
@@ -20,10 +21,6 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 const messaging = admin.messaging();
 
-/**
- * @helper isTripStale
- * @description Checks if a trip has exceeded its temporal mandate (+4h buffer).
- */
 function isTripStale(tripData: any): boolean {
     if (!tripData.departureDate || !tripData.estimatedDurationHours) return false;
     const departure = new Date(tripData.departureDate).getTime();
@@ -31,10 +28,6 @@ function isTripStale(tripData: any): boolean {
     return Date.now() > (departure + bufferMs);
 }
 
-/**
- * @helper sendNeutralNotification
- * @description Injects the Neutral Broker mandate into the user's inbox.
- */
 async function sendNeutralNotification(userId: string, tripId: string, title: string, message: string) {
     const notifRef = db.collection('users').doc(userId).collection('notifications').doc();
     await notifRef.set({
@@ -83,13 +76,12 @@ export const onNewOffer = onDocumentCreated("trips/{tripId}/offers/{offerId}", a
     } catch (e) { console.error('[onNewOffer]', e); }
 });
 
-// 2. TRIP LIFECYCLE HUB (STERILIZED SSOT)
+// 2. TRIP LIFECYCLE HUB
 export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) => {
     const before = event.data?.before.data();
     const after = event.data?.after.data();
     if (!before || !after || before.status === after.status) return;
 
-    // RELEASE LOCK ON TERMINATION
     if (after.status === 'Completed' || after.status === 'Cancelled') {
         const carrierId = after.carrierId;
         if (carrierId) {
@@ -101,7 +93,6 @@ export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) =
         }
     }
 
-    // TRIGGER NEUTRAL NOTIFICATION ON COMPLETION
     if (after.status === 'Completed') {
         const bookingsSnap = await db.collection('bookings').where('tripId', '==', event.params.tripId).where('status', '==', 'Confirmed').get();
         const title = '⚖️ سفريات - إشعار إغلاق الرحلة';
@@ -110,7 +101,7 @@ export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) =
     }
 });
 
-// 3. ATOMIC HANDOVER (CAPACITY GUARD & SELF-HEALING)
+// 3. ATOMIC HANDOVER
 export const acceptTransferSovereign = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
     const { transferRequestId } = request.data;
@@ -126,12 +117,10 @@ export const acceptTransferSovereign = onCall(async (request) => {
         const newCarrierSnap = await t.get(newCarrierRef);
         const newProfile = newCarrierSnap.data()!;
 
-        // CAPACITY GUARD
         if ((newProfile.vehicleCapacity || 0) < (reqData.tripDetails.passengerCount || 0)) {
             throw new HttpsError('failed-precondition', 'INSUFFICIENT_CAPACITY');
         }
 
-        // SELF-HEALING LOCK RELEASE
         if (newProfile.currentActiveTripId) {
             const activeTripSnap = await t.get(db.collection('trips').doc(newProfile.currentActiveTripId));
             if (activeTripSnap.exists() && isTripStale(activeTripSnap.data())) {
@@ -160,7 +149,7 @@ export const acceptTransferSovereign = onCall(async (request) => {
     });
 });
 
-// 4. CREATE TRIP (SELF-HEALING & MANDATE)
+// 4. CREATE TRIP
 export const createSovereignTrip = onCall(async (request) => {
     if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
     const tripData = request.data;
@@ -192,7 +181,7 @@ export const createSovereignTrip = onCall(async (request) => {
     });
 });
 
-// 5. ARRIVAL CONFIRMATION (TRAVELER PULSE)
+// 5. ARRIVAL CONFIRMATION
 export const confirmArrivalSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { tripId } = request.data;
@@ -207,7 +196,7 @@ export const confirmArrivalSovereign = onCall(async (request) => {
     });
 });
 
-// 6. SOVEREIGN CANCELLATION (UNIVERSAL TIME SYNC & INDIVIDUAL EXIT)
+// 6. SOVEREIGN CANCELLATION
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { bookingId, reason, cancelledBy } = request.data;
@@ -224,7 +213,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
         const tripSnap = await t.get(tripRef);
         const trip = tripSnap.data()!;
 
-        // SOVEREIGN TIME CALCULATION
         const now = admin.firestore.Timestamp.now().toMillis();
         const departure = new Date(trip.departureDate).getTime();
         const hoursLeft = (departure - now) / 3600000;
@@ -249,7 +237,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // Close Chat and Notify
         const chatRef = db.collection('chats').doc(bookingId);
         t.update(chatRef, { isClosed: true });
 
@@ -266,5 +253,48 @@ export const cancelBookingSovereign = onCall(async (request) => {
             cancelledBy === 'carrier' ? `نعتذر، قام الناقل بإلغاء حجزك. السبب: ${reason}` : `قام المسافر بإلغاء حجز رقم ${bookingId.slice(-6).toUpperCase()}.`);
 
         return { success: true, refundStatus: payload.refundStatus };
+    });
+});
+
+/**
+ * 7. INTENT ENGINE (SOVEREIGN - SC-520)
+ * Atomic creation of traveler trip requests with strict One-Active-Trip enforcement.
+ */
+export const publishIntentSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    if (request.auth.token.role !== 'traveler') throw new HttpsError('permission-denied', 'TRAVELER_ONLY');
+    
+    const intentData = request.data;
+    const userId = request.auth.uid;
+
+    return db.runTransaction(async (t) => {
+        // 1. Engagement Check (One Active Trip Rule)
+        const bookingsQuery = db.collection('bookings')
+            .where('userId', '==', userId)
+            .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation']);
+        
+        const requestsQuery = db.collection('trips')
+            .where('userId', '==', userId)
+            .where('status', '==', 'Awaiting-Offers');
+
+        const [bookingsSnap, requestsSnap] = await Promise.all([t.get(bookingsQuery), t.get(requestsQuery)]);
+
+        if (!bookingsSnap.empty || !requestsSnap.empty) {
+            throw new HttpsError('already-exists', 'ACTIVE_ENGAGEMENT_EXISTS');
+        }
+
+        // 2. Publish Intent
+        const intentRef = db.collection('trips').doc();
+        t.set(intentRef, {
+            ...intentData,
+            id: intentRef.id,
+            userId,
+            status: 'Awaiting-Offers',
+            requestType: 'General',
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        return { success: true, intentId: intentRef.id };
     });
 });

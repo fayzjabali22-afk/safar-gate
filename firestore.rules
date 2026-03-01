@@ -21,12 +21,10 @@ service cloud.firestore {
 
     // 2. USERS: Identity Protection
     match /users/{userId} {
-      // Admins read all. Users read themselves. Involved parties read public parts (visual handshake).
       allow read: if isAuthenticated(); 
       allow write: if isSelf(userId) || isOwner();
       
       match /notifications/{notifId} {
-        // [SC-505] RESTORED: Strict individual privacy for notifications.
         allow read: if isSelf(userId) || isAdmin();
         allow write: if isSelf(userId) || isAdmin();
       }
@@ -34,11 +32,10 @@ service cloud.firestore {
 
     // 3. TRIPS: Logistics Sovereignty
     match /trips/{tripId} {
-      // Anyone can search/read active trips.
       allow read: if isAuthenticated();
-      // Only carriers create trips.
-      allow create: if isCarrier();
-      // Only the creator or owner can modify.
+      // Travelers create "Intents" (Awaiting-Offers) via Cloud Function primarily, 
+      // but rules allow creation if it's their own request.
+      allow create: if isAuthenticated() && (isCarrier() || (isTraveler() && request.resource.data.status == 'Awaiting-Offers'));
       allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isOwner());
 
       match /offers/{offerId} {
@@ -50,15 +47,12 @@ service cloud.firestore {
 
     // 4. BOOKINGS: Transactional Integrity
     match /bookings/{bookingId} {
-      // Parties involved and admins read.
       allow read: if isAuthenticated() && (
         request.auth.uid == resource.data.userId || 
         request.auth.uid == resource.data.carrierId || 
         isAdmin()
       );
-      // Travelers create bookings.
       allow create: if isAuthenticated();
-      // Only systems or involved parties (via specific logic) update. 
       allow update: if isAuthenticated() && (
         request.auth.uid == resource.data.userId || 
         request.auth.uid == resource.data.carrierId || 
@@ -81,7 +75,6 @@ service cloud.firestore {
     // 6. FINANCE & LOGS: The Vault
     match /pricing_rules/{ruleId} {
       allow read: if isAuthenticated();
-      // [SC-505] FREEDOM: Carriers can edit pricing and currency globally for cross-border operations.
       allow write: if isAdmin() || isCarrier();
     }
 
