@@ -87,7 +87,7 @@ export default function AdminFinancePage() {
       <div className="flex justify-between items-center">
         <div>
             <h1 className="text-3xl font-bold text-slate-900">الخزينة المركزية</h1>
-            <p className="text-slate-500 mt-1">مراجعة واعتماد طلبات الشحن المالي</p>
+            <p className="text-slate-500 mt-1">مراجعة واعتماد طلبات شحن مالي</p>
         </div>
         <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
@@ -193,7 +193,7 @@ export default function AdminFinancePage() {
                         <CheckCircle className="w-8 h-8 text-slate-300" />
                     </div>
                     <h3 className="text-lg font-medium text-slate-900">لا توجد طلبات معلقة</h3>
-                    <p className="text-slate-500">الخزينة مستقرة، وجميع الطلبات تمت معالجتها.</p>
+                    <p className="text-slate-500">الخزينة مستقرة، وجميع طلبات تمت معالجتها.</p>
                 </div>
             )}
         </CardContent>

@@ -50,10 +50,12 @@ export default function middleware(request: NextRequest) {
       const isHittingAdminZone = pathname.includes('/admin');
       const isHittingLogin = pathname.includes('/login');
 
+      // Admin Lock-in: Admins are forced to stay in /admin
       if (isAdmin && !isHittingAdminZone && !isHittingLogin && isProtectedRoute) {
         return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       }
 
+      // Guest Repulsion: Travelers/Carriers cannot hit /admin
       if (!isAdmin && isHittingAdminZone && !isHittingLogin) {
         return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
       }
