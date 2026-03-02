@@ -16,38 +16,43 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = request.cookies.get('__session')?.value;
 
-  // 1. BYPASS STATIC ASSETS IMMEDIATELY (Prevents hidden background loops & resource waste)
+  // 1. BYPASS STATIC ASSETS IMMEDIATELY
   // Following Protocol 88: Zero Network/Hardware Chatter for non-page requests.
   if (
     pathname.startsWith('/_next') || 
     pathname.startsWith('/api') || 
-    pathname.startsWith('/static') ||
     pathname.includes('.')
   ) {
     return NextResponse.next();
   }
 
-  const segments = pathname.split('/');
-  const locale = (segments[1] === 'en' || segments[1] === 'ar') ? segments[1] : 'ar';
+  const segments = pathname.split('/').filter(Boolean);
+  const locale = routing.locales.includes(segments[0] as any) ? segments[0] : routing.defaultLocale;
+  
+  // Normalize path by removing locale for clean logic checks
+  const pathWithoutLocale = routing.locales.includes(segments[0] as any) 
+    ? '/' + segments.slice(1).join('/') 
+    : pathname;
 
   const isProtectedRoute = 
-    pathname.includes('/carrier') || 
-    pathname.includes('/dashboard') || 
-    pathname.includes('/admin') || 
-    pathname.includes('/history') || 
-    pathname.includes('/chats') ||
-    pathname.includes('/profile');
+    pathWithoutLocale.startsWith('/carrier') || 
+    pathWithoutLocale.startsWith('/dashboard') || 
+    pathWithoutLocale.startsWith('/admin') || 
+    pathWithoutLocale.startsWith('/history') || 
+    pathWithoutLocale.startsWith('/chats') ||
+    pathWithoutLocale.startsWith('/profile');
 
-  const isLoginRoute = pathname.includes('/login');
+  // Specific check for Admin Zone vs login
+  const isAdminZone = pathWithoutLocale.startsWith('/admin');
+  const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
 
   // 2. UNAUTHENTICATED GUARD (Default Deny)
   if (!session) {
-    if (isProtectedRoute) {
-      const isSovereignAdminZone = pathname.includes('/admin');
-      const targetLogin = isSovereignAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
+    if (isProtectedRoute && !isLoginRoute) {
+      const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
       
       // ANTI-LOOP: Only redirect if NOT already on the target login page
-      if (pathname !== targetLogin) {
+      if (pathWithoutLocale !== (isAdminZone ? '/admin/login' : '/login')) {
         const loginUrl = new URL(targetLogin, request.url);
         loginUrl.searchParams.set('returnTo', pathname);
         return NextResponse.redirect(loginUrl);
@@ -59,8 +64,8 @@ export default function middleware(request: NextRequest) {
   // 3. AUTHENTICATED ROLE GUARD (RBAC)
   if (session) {
     try {
-      // Protocol 30: Validation check for JWT structure before decoding
-      if (!session.includes('.') || session.split('.').length !== 3) {
+      // Protocol 30: Validation check for JWT structure
+      if (session.split('.').length !== 3) {
         throw new Error("INVALID_JWT_STRUCTURE");
       }
 
@@ -73,46 +78,36 @@ export default function middleware(request: NextRequest) {
 
       // --- SOVEREIGN RBAC ANCHORING ---
 
-      // Rule A: Owner & Admin Anchoring (Admin Citadel)
+      // Rule A: Admin & Owner (Admin Citadel)
       if (role === 'admin' || role === 'owner') {
-        // If hitting a protected field route or login while being an admin, anchor to /admin
-        if (!pathname.startsWith(adminBase) && isProtectedRoute && !isLoginRoute) {
-          return NextResponse.redirect(new URL(adminBase, request.url));
-        }
-        // Redirect away from login pages if already authenticated as Admin
-        if (isLoginRoute) {
-          return NextResponse.redirect(new URL(adminBase, request.url));
+        if (isLoginRoute) return NextResponse.redirect(new URL(adminBase, request.url));
+        if (isProtectedRoute && !isAdminZone) {
+           return NextResponse.redirect(new URL(adminBase, request.url));
         }
       }
 
-      // Rule B: Carrier Anchoring (Field Operations)
+      // Rule B: Carrier (Field Operations)
       if (role === 'carrier') {
-        const isHittingWrongZone = pathname.startsWith(adminBase) || pathname.startsWith(travelerBase) || isLoginRoute;
-        if (isHittingWrongZone) {
-          // ANTI-LOOP: Check if already there before redirecting
-          if (pathname !== carrierBase && !pathname.startsWith(`${carrierBase}/`)) {
-            return NextResponse.redirect(new URL(carrierBase, request.url));
-          }
+        if (isLoginRoute || (isProtectedRoute && !pathWithoutLocale.startsWith('/carrier') && !pathWithoutLocale.startsWith('/chats') && !pathWithoutLocale.startsWith('/profile'))) {
+           if (pathWithoutLocale !== '/carrier') {
+             return NextResponse.redirect(new URL(carrierBase, request.url));
+           }
         }
       }
 
-      // Rule C: Traveler Anchoring (Passenger Hub)
+      // Rule C: Traveler (Passenger Hub)
       if (role === 'traveler') {
-        const isHittingWrongZone = pathname.startsWith(adminBase) || pathname.startsWith(carrierBase) || isLoginRoute;
-        if (isHittingWrongZone) {
-          // ANTI-LOOP: Check if already there before redirecting
-          if (pathname !== travelerBase && !pathname.startsWith(`${travelerBase}/`)) {
-            return NextResponse.redirect(new URL(travelerBase, request.url));
-          }
+        if (isLoginRoute || (isProtectedRoute && !pathWithoutLocale.startsWith('/dashboard') && !pathWithoutLocale.startsWith('/history') && !pathWithoutLocale.startsWith('/chats') && !pathWithoutLocale.startsWith('/profile'))) {
+           if (pathWithoutLocale !== '/dashboard') {
+             return NextResponse.redirect(new URL(travelerBase, request.url));
+           }
         }
       }
 
     } catch (error) {
-      // Protocol 20: No swallowed exceptions. Logging for forensic audit.
       console.error("[Sovereign Middleware] Session Rupture (JWT Error):", error);
-      
       // ANTI-LOOP: If session is corrupted, purge and redirect to login ONLY if not already there
-      if (isProtectedRoute && !isLoginRoute) {
+      if (!isLoginRoute) {
         const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
         response.cookies.delete('__session');
         return response;
@@ -124,9 +119,5 @@ export default function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/',
-    '/(ar|en)/:path*',
-    '/((?!api|_next|_vercel|.*\\..*).*)'
-  ]
+  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)']
 };

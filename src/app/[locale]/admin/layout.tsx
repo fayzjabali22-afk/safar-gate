@@ -3,31 +3,16 @@
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
 import {
-  Bell,
   Home,
   Users,
-  Ship,
-  Package,
-  LineChart,
-  Settings,
   CircleUser,
   Menu,
   ShieldCheck,
-  ArrowRightLeft,
-  Loader2,
-  FileCheck,
   LogOut,
   Coins,
+  FileCheck,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,9 +24,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { Logo } from '@/components/logo';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
@@ -60,13 +43,12 @@ function AdminLoadingScreen() {
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED CITADEL (DEADLOCK BREAKER - SC-549)
- * Fixes the infinite loading screen by purging corrupted sessions and enforcing redirects.
+ * @description THE REINFORCED CITADEL (LOOP IMMUNE - SC-550)
+ * UI reflects whatever the Middleware enforces. Trusting Middleware for RBAC.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  const { isLoading: isAdminLoading, isAdmin } = useAdmin();
-  const { profile, user } = useUserProfile();
-  const router = useRouter();
+  const { isAdmin, isLoading: isAdminLoading } = useAdmin();
+  const { profile } = useUserProfile();
   const auth = useAuth();
   const { toast } = useToast();
   const locale = useLocale();
@@ -75,21 +57,21 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  // 1. Show loading ONLY while actually mounting or actively checking backend
+  // Show loading while mounting or checking Firestore profile
   if (!mounted || isAdminLoading) {
     return <AdminLoadingScreen />;
   }
 
-  // 2. THE DEADLOCK BREAKER [SC-549]: If loading finished but user is NOT admin
-  // This handles the state mismatch between Cookie (Middleware) and Client-side Firebase state.
+  // If Admin check finished but failed, we rely on the Middleware to kick the user.
+  // We do NOT redirect here to avoid fighting the Middleware's anchoring.
   if (!isAdmin) {
-     if (typeof window !== 'undefined') {
-         console.error("[Sovereign Guard] Access Mismatch: Redirecting to login.");
-         // Clear corrupted session cookie to prevent loops
-         document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-         window.location.href = `/${locale}/admin/login`; 
-     }
-     return <AdminLoadingScreen />; 
+     return (
+       <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center">
+          <ShieldCheck className="h-12 w-12 text-destructive" />
+          <h1 className="text-xl font-bold">وصول غير مصرح به</h1>
+          <p className="text-muted-foreground max-w-sm">سيقوم حرس الحدود بنقلك إلى بوابة الدخول فوراً.</p>
+       </div>
+     );
   }
   
   const handleSignOut = async () => {
@@ -97,14 +79,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     try {
       await signOut(auth);
       
-      // [SC-544-SYNC-STERILIZED] Sovereign Cache Purge
+      // [SC-544-SYNC] Purge cookie manually to notify Middleware
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-      if ('serviceWorker' in navigator) {
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        for (const registration of registrations) {
-          await registration.unregister();
-        }
-      }
       
       toast({ title: 'تم تسجيل الخروج بنجاح' });
       window.location.href = `/${locale}/admin/login`; 
@@ -133,7 +109,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               </Link>
               <Link
                 href="/admin/users"
-                className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-primary transition-all hover:text-primary"
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
               >
                 <Users className="h-4 w-4" />
                 إدارة المستخدمين
@@ -159,6 +135,34 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-col">
         <header className="flex h-16 items-center justify-between gap-4 border-b bg-card px-4 lg:px-6">
           <div className='flex items-center gap-4'>
+            <div className="md:hidden">
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button variant="outline" size="icon" className="shrink-0">
+                      <Menu className="h-5 w-5" />
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="right" className="flex flex-col">
+                    <nav className="grid gap-2 text-lg font-medium">
+                      <div className="text-xl font-black text-primary mb-4 border-b pb-4 uppercase tracking-widest">
+                        القيادة العليا
+                      </div>
+                      <Link href="/admin" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <Home className="h-5 w-5" /> لوحة التحكم
+                      </Link>
+                      <Link href="/admin/users" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <Users className="h-5 w-5" /> إدارة المستخدمين
+                      </Link>
+                      <Link href="/admin/audit-logs" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <FileCheck className="h-5 w-5" /> السجل القانوني
+                      </Link>
+                      <Link href="/admin/settings/pricing" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <Coins className="h-5 w-5" /> الإعدادات المالية
+                      </Link>
+                    </nav>
+                  </SheetContent>
+                </Sheet>
+            </div>
             <div className="hidden md:flex items-center">
               <h1 className="text-lg font-black tracking-tight text-foreground/80 border-l pl-4 ml-4">
                 غرفة العمليات <span className="text-primary font-mono ml-1">ADMIN</span>
