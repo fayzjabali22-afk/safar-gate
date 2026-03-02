@@ -8,8 +8,8 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Logo } from '@/components/logo';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuth, useFirestore } from '@/firebase';
+import { signInWithEmail } from '@/lib/simple-auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +17,11 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { LanguageSwitcher } from './language-switcher';
 
+/**
+ * @file src/components/landing-screen.tsx
+ * @description THE REINFORCED SECRET ENTRANCE (SC-544-SYNC-FIX)
+ * Upgraded admin login to use Sovereign helper and force hard reload for cookie sync.
+ */
 export default function LandingScreen() {
   const t = useTranslations();
   const locale = useLocale();
@@ -24,6 +29,7 @@ export default function LandingScreen() {
   
   const router = useRouter();
   const auth = useAuth();
+  const firestore = useFirestore();
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,14 +41,20 @@ export default function LandingScreen() {
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) {
+    if (!auth || !firestore) {
         setError(t('errors.unauthorized'));
         return;
     }
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      setShowAdminModal(false);
-      router.push(`/${locale}/admin`); 
+      // [FIX]: Use the Sovereign helper to ensure owner auto-creation if needed
+      const result = await signInWithEmail(auth, firestore, email, password);
+      if (result) {
+        setShowAdminModal(false);
+        // [FIX]: Use hard reload to ensure the Middleware sees the newly set session cookie
+        window.location.href = `/${locale}/admin`;
+      } else {
+        setError(t('errors.loginFailed'));
+      }
     } catch (err) {
       setError(t('errors.loginFailed'));
     }
@@ -53,8 +65,8 @@ export default function LandingScreen() {
       <div className="relative flex min-h-screen w-full flex-col items-center justify-center p-4 overflow-hidden" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
         
        <div className="flex justify-end p-4">
-  <LanguageSwitcher />
-</div>
+          <LanguageSwitcher />
+        </div>
 
 
         {bgImage && (
@@ -136,7 +148,7 @@ export default function LandingScreen() {
         </div>
       </div>
       
-      {/* نافذة البوابة السرية */}
+      {/* Secret Portal Modal */}
       <Dialog open={showAdminModal} onOpenChange={setShowAdminModal}>
         <DialogContent className="sm:max-w-md bg-card border-primary">
           <form onSubmit={handleAdminLogin}>

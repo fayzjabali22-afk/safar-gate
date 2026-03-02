@@ -27,6 +27,7 @@ import { signInWithEmail } from '@/lib/simple-auth';
 import { useToast } from '@/hooks/use-toast';
 import { Shield, ArrowRight } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
+import { useLocale } from 'next-intl';
 
 const adminLoginSchema = z.object({
   email: z.string().email('البريد الإلكتروني غير صالح.'),
@@ -35,11 +36,17 @@ const adminLoginSchema = z.object({
 
 type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 
+/**
+ * @page AdminLoginPage
+ * @description THE REINFORCED ADMIN PORTAL (SC-544-SYNC-FIX)
+ * Enforces hard-reloads to ensure cookie sync with Middleware.
+ */
 export default function AdminLoginPage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const locale = useLocale();
 
   const form = useForm<AdminLoginFormValues>({
     resolver: zodResolver(adminLoginSchema),
@@ -74,12 +81,12 @@ export default function AdminLoginPage() {
                         title: 'أهلاً بعودتك أيها المدير',
                         description: 'سيتم توجيهك إلى لوحة التحكم.',
                     });
-                    router.push('/admin');
+                    // [FIX]: Force a hard reload to ensure the Middleware picks up the __session cookie
+                    window.location.href = `/${locale}/admin`;
                 } else {
                     // --- GHOST PROTOCOL INJECTION START ---
-                    // تفعيل بروتوكول الشبح: طرد صامت للمتطفلين دون إعطاء معلومات
-                    await auth.signOut(); // تسجيل خروج فوري
-                    router.push('/'); // العودة للرئيسية وكأن الرابط لم يعمل
+                    await auth.signOut();
+                    window.location.href = `/${locale}/login`; 
                     return;
                     // --- GHOST PROTOCOL INJECTION END ---
                 }
@@ -92,15 +99,13 @@ export default function AdminLoginPage() {
                  await auth.signOut();
             }
         } catch (err: any) {
-            // This is the critical fix.
-            // If getDoc fails due to permissions, create and emit a contextual error.
             if (err.code === 'permission-denied') {
                 const permissionError = new FirestorePermissionError({
                   path: userRef.path,
                   operation: 'get',
                 });
                 errorEmitter.emit('permission-error', permissionError);
-            } else { // For other errors, show a generic toast.
+            } else {
                  toast({
                     variant: 'destructive',
                     title: 'فشل التحقق من الصلاحيات',
@@ -110,7 +115,6 @@ export default function AdminLoginPage() {
             await auth.signOut();
         }
     }
-    // If userCredential is null, signInWithEmail already showed a toast.
   };
 
   return (
@@ -167,7 +171,7 @@ export default function AdminLoginPage() {
             <p className="text-xs text-muted-foreground text-center px-4">
                 ملاحظة: هذا حساب مالك تجريبي. إذا لم يكن موجوداً، سيتم إنشاؤه تلقائياً.
             </p>
-            <Button variant="ghost" onClick={() => router.push('/')}>
+            <Button variant="ghost" onClick={() => window.location.href = '/'}>
               <ArrowRight className="ml-2 h-4 w-4" />
               العودة إلى الرئيسية
             </Button>

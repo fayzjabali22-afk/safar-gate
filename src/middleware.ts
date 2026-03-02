@@ -6,6 +6,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  * @file src/middleware.ts
  * @description THE SOVEREIGN BORDER GUARD (PROTOCOL 30 - SC-544-SYNC)
  * Enforces session verification via cookies before allowing access to protected routes.
+ * [FIX]: Added smart redirection for Admin vs User login zones.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -27,11 +28,14 @@ export default function middleware(request: NextRequest) {
 
   if (isProtectedRoute && !session) {
     // Protocol 30: Default Deny. If no session cookie, kick to login immediately.
-    // Determine locale for clean redirection
     const segments = pathname.split('/');
     const locale = segments[1] === 'en' ? 'en' : 'ar';
     
-    const loginUrl = new URL(`/${locale}/login`, request.url);
+    // [FIX]: Determine the correct login portal based on the target zone
+    const isSovereignAdminZone = pathname.includes('/admin');
+    const targetLogin = isSovereignAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
+    
+    const loginUrl = new URL(targetLogin, request.url);
     // Preserving return path for better UX after login
     loginUrl.searchParams.set('returnTo', pathname);
     
