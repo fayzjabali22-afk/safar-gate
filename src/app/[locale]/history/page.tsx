@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking } from '@/lib/data';
 import { PackageOpen, MessageSquare, LayoutGrid, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { doc, serverTimestamp, collection, query, where, runTransaction, increment, orderBy, deleteDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, collection, query, where, runTransaction, increment, orderBy, deleteDoc, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { OfferDecisionRoom } from '@/components/offer-decision-room';
 import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
@@ -24,9 +24,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @component AwaitingOffersWrapper
- * @description THE INTELLIGENT RADAR (STERILIZED - SC-531)
- * Handles real-time offer counts and reverse radar matching for intents.
- * Protocol 88: Conditional activation based on trip existence.
+ * @description THE INTELLIGENT RADAR (STERILIZED - SC-531-SYNC)
+ * Synchronized with Session ISO to ensure temporal matching.
  */
 function AwaitingOffersWrapper({ 
     trip, 
@@ -49,22 +48,23 @@ function AwaitingOffersWrapper({
     // 2. Reverse Radar Pulse (Matching Scheduled Trips)
     const radarQuery = useMemo(() => {
         if (!firestore) return null;
-        // Search for Planned trips on same route/day with enough seats
-        const startOfDay = new Date(trip.departureDate);
-        startOfDay.setHours(0,0,0,0);
-        const endOfDay = new Date(trip.departureDate);
-        endOfDay.setHours(23,59,59,999);
+        // Search for Planned trips on same route with enough seats
+        // Strict same-day matching based on ISO prefix (YYYY-MM-DD)
+        const tripDateDay = trip.departureDate.split('T')[0];
+        const nextDay = new Date(new Date(tripDateDay).getTime() + 86400000).toISOString().split('T')[0];
 
         return query(
             collection(firestore, 'trips'),
             where('status', '==', 'Planned'),
             where('origin', '==', trip.origin),
             where('destination', '==', trip.destination),
-            where('departureDate', '>=', startOfDay.toISOString()),
-            where('departureDate', '<=', endOfDay.toISOString()),
-            where('availableSeats', '>=', trip.passengers || 1)
+            where('departureDate', '>=', tripDateDay),
+            where('departureDate', '<', nextDay),
+            where('availableSeats', '>=', trip.passengers || 1),
+            limit(5)
         );
-    }, [firestore, trip]);
+    }, [firestore, trip.id, trip.origin, trip.destination, trip.departureDate, trip.passengers]);
+    
     const { data: matches } = useCollection(radarQuery);
 
     return (
@@ -80,8 +80,7 @@ function AwaitingOffersWrapper({
 
 /**
  * @page HistoryPage
- * @description THE SOVEREIGN OPERATIONS ROOM (STERILIZED - SC-531)
- * Centralized viewing logic for all traveler engagements.
+ * @description THE SOVEREIGN OPERATIONS ROOM (STERILIZED - SC-531-SYNC)
  */
 export default function HistoryPage() {
   const { toast } = useToast();

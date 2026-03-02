@@ -12,7 +12,7 @@ import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 import { doc } from 'firebase/firestore';
 import { useMemo, useState, useEffect } from 'react';
-import { isPast, addHours } from 'date-fns';
+import { isPast, addHours, isValid } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { QRDialog } from './qr-dialog';
 import { PrintableTicket } from './printable-ticket';
@@ -31,9 +31,8 @@ type TicketState = 'scheduled' | 'active' | 'archived';
 
 /**
  * @component HeroTicket
- * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-529)
- * Acts as the arterial entrance to the Printable Sovereign Ticket.
- * Now includes ETA injection for temporal certainty.
+ * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-529-FINAL)
+ * ETA calculation is guarded to prevent invalid date rendering.
  */
 export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
     const firestore = useFirestore();
@@ -68,8 +67,12 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
     const depositAmount = (currentTotalPrice * ((trip.depositPercentage || 20) / 100));
     const remainingAmount = currentTotalPrice - depositAmount;
 
-    // [SC-529-ETA] Sovereign Temporal Pulse: Zero network cost calculation
-    const arrivalDate = trip.estimatedDurationHours ? addHours(new Date(trip.departureDate), trip.estimatedDurationHours) : null;
+    // [SC-529-ETA] Sovereign Temporal Pulse with Safety Guard
+    const arrivalDate = useMemo(() => {
+        if (!trip.estimatedDurationHours || !trip.departureDate) return null;
+        const calc = addHours(new Date(trip.departureDate), trip.estimatedDurationHours);
+        return isValid(calc) ? calc : null;
+    }, [trip.departureDate, trip.estimatedDurationHours]);
 
     const stateStyles = {
         scheduled: { card: "border-primary", header: "from-blue-600 to-blue-800", badge: "bg-primary", badgeText: "تذكرة مؤكدة" },
