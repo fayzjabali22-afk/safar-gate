@@ -10,11 +10,12 @@ import { getCityName, CITIES } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { triggerHaptic } from '@/lib/utils';
 
 export const PendingPaymentCard = ({ booking, trip, onClick }: { booking: Booking, trip?: Trip | null, onClick: () => void }) => {
     const locale = useLocale();
     return (
-        <Card className="border-orange-500 border-2 bg-orange-500/5 cursor-pointer hover:bg-orange-500/10 mb-4" onClick={onClick}>
+        <Card className="border-orange-500 border-2 bg-orange-500/5 cursor-pointer hover:bg-orange-500/10 mb-4" onClick={() => { triggerHaptic('light'); onClick(); }}>
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
@@ -78,22 +79,17 @@ export const AwaitingOffersCard = ({
     const router = useRouter();
     const locale = useLocale();
 
-    /**
-     * @function findCountryByCity
-     * @description THE ARTERIAL SENSOR
-     * Determines the country ID based on the city key to ensure precise redirection.
-     */
     const findCountryByCity = (cityKey: string) => {
         return Object.keys(CITIES).find(countryKey => (CITIES as any)[countryKey].cities.includes(cityKey));
     };
 
     const handleRadarRedirect = (e: React.MouseEvent) => {
         e.stopPropagation();
+        triggerHaptic('light'); // Native feel on click
         const oc = findCountryByCity(trip.origin);
         const dc = findCountryByCity(trip.destination);
         const date = trip.departureDate.split('T')[0];
         
-        // ARTERIAL SYNC: Transmit search context to Dashboard via URL Artery
         router.push(`/dashboard?o=${trip.origin}&d=${trip.destination}&oc=${oc || ''}&dc=${dc || ''}&dt=${date}&s=${trip.passengers || 1}`);
     };
 
@@ -119,7 +115,7 @@ export const AwaitingOffersCard = ({
                 </div>
             )}
             
-            <div className="cursor-pointer hover:bg-primary/10 transition-colors" onClick={onClick}>
+            <div className="cursor-pointer hover:bg-primary/10 transition-colors" onClick={() => { triggerHaptic('light'); onClick(); }}>
                 <CardHeader>
                     <div className="flex justify-between items-start">
                         <div>
@@ -174,6 +170,7 @@ export const AwaitingOffersCard = ({
                         className="w-full h-10 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-t-none transition-colors gap-2"
                         onClick={(e) => {
                             e.stopPropagation();
+                            triggerHaptic('heavy'); // Warning pulse for destructive action
                             onWithdraw();
                         }}
                     >

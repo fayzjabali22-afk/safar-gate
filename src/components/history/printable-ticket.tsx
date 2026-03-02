@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -22,15 +21,16 @@ interface PrintableTicketProps {
   trip: Trip;
   booking: Booking;
   carrier: UserProfile | null;
+  isAdminView?: boolean; // [SC-533] Audit Watermark Prop
 }
 
 /**
  * @component PrintableTicket
  * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-529)
  * High-contrast, sterile document for physical evidence.
- * Injected with ETA logic for temporal certainty.
+ * [SC-533] Injected: Sovereign Audit Watermark for admin views.
  */
-export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }: PrintableTicketProps) {
+export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, isAdminView }: PrintableTicketProps) {
   const locale = useLocale();
 
   const handlePrint = () => {
@@ -43,7 +43,6 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
   const depositAmount = (booking.totalPrice * (depositPercentage / 100)).toFixed(2);
   const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
 
-  // [SC-529-ETA] Sovereign Temporal Calculation
   const arrivalDate = trip.estimatedDurationHours ? addHours(new Date(trip.departureDate), trip.estimatedDurationHours) : null;
 
   return (
@@ -70,8 +69,15 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier }
             </div>
         </div>
 
-        <div className="flex-1 min-h-0 bg-white dark:bg-slate-950 overflow-y-auto print-manifest-container">
-            <div className="p-8 space-y-8 max-w-2xl mx-auto text-black smart-ticket-print">
+        <div className="flex-1 min-h-0 bg-white dark:bg-slate-950 overflow-y-auto print-manifest-container relative">
+            {/* [SC-533] Sovereign Audit Watermark */}
+            {isAdminView && (
+                <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] dark:opacity-[0.05] pointer-events-none z-0">
+                    <span className="text-9xl font-black rotate-[-45deg] uppercase tracking-widest text-red-600">AUDIT COPY</span>
+                </div>
+            )}
+            
+            <div className="p-8 space-y-8 max-w-2xl mx-auto text-black smart-ticket-print relative z-10">
                 
                 <div className="flex justify-between items-start border-b-4 border-black pb-4">
                     <div className="space-y-1 text-right">
