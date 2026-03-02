@@ -29,6 +29,7 @@ import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useLocale } from 'next-intl';
+import { usePathname } from 'next/navigation';
 
 function AdminLoadingScreen() {
     return (
@@ -43,33 +44,46 @@ function AdminLoadingScreen() {
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED CITADEL (LOOP IMMUNE - SC-553)
- * UI reflects whatever the Middleware enforces. Trusting Middleware for RBAC.
+ * @description THE REINFORCED CITADEL (BYPASS FIXED - SC-554)
+ * Exempts the login page from access checks to prevent the "Unauthorized" loop.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
-  const { profile, user } = useUserProfile();
+  const { profile, user, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
   const { toast } = useToast();
   const locale = useLocale();
+  const pathname = usePathname();
 
   // [SC-547] Hydration Shield
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  // Show loading while mounting or checking Firestore profile
-  if (!mounted || isAdminLoading) {
+  // [SC-554] EXEMPTION: Do not guard the login page itself
+  const isLoginPage = pathname.includes('/admin/login');
+
+  if (!mounted) return null;
+
+  // If it's the login page, render children directly without further checks
+  if (isLoginPage) {
+    return <>{children}</>;
+  }
+
+  // Show loading while checking Firestore profile for non-login pages
+  if (isAdminLoading || isProfileLoading) {
     return <AdminLoadingScreen />;
   }
 
-  // [SC-554-FIX] Enhanced Guard: Ensure we check both the profile role and the special owner email
+  // [SC-554-FIX] Enhanced Guard: Identify by Email (Sovereign Passport) OR Role
   const isSovereignOwner = user?.email === 'owner@safar.com';
   const hasAccess = isAdmin || isSovereignOwner;
 
   if (!hasAccess) {
      return (
-       <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center">
-          <ShieldCheck className="h-12 w-12 text-destructive" />
+       <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
+          <div className="p-4 bg-destructive/10 rounded-full">
+            <ShieldCheck className="h-12 w-12 text-destructive" />
+          </div>
           <h1 className="text-xl font-bold">وصول غير مصرح به</h1>
           <p className="text-muted-foreground max-w-sm">سيقوم حرس الحدود بنقلك إلى بوابة الدخول فوراً.</p>
           <Button variant="outline" onClick={() => window.location.href = `/${locale}/admin/login`}>
@@ -83,10 +97,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     if (!auth) return;
     try {
       await signOut(auth);
-      
-      // [SC-544-SYNC] Purge cookie manually to notify Middleware
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-      
       toast({ title: 'تم تسجيل الخروج بنجاح' });
       window.location.href = `/${locale}/admin/login`; 
     } catch (error) {
