@@ -98,6 +98,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <aside className="hidden border-l bg-card md:block">
         <div className="flex h-full max-h-screen flex-col gap-2">
           <div className="flex h-16 items-center border-b px-4 lg:px-6">
+            {/* Sidebar Logo Kept for Desktop Side Navigation Context */}
             <Link href="/admin" className="flex items-center gap-2 font-semibold">
               <Logo />
             </Link>
@@ -166,8 +167,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="flex flex-col">
+        {/* [SC-546] PURIFIED ADMIN HEADER (Sovereign Isolation) */}
         <header className="flex h-16 items-center justify-between gap-4 border-b bg-card px-4 lg:px-6">
           
+          {/* Right Side (Sidebar Toggle & Title) */}
           <div className='flex items-center gap-4'>
             <div className="md:hidden">
                 <Sheet>
@@ -183,72 +186,53 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   </SheetTrigger>
                   <SheetContent side="right" className="flex flex-col">
                     <nav className="grid gap-2 text-lg font-medium">
-                      <Link
-                        href="/admin"
-                        className="flex items-center gap-2 text-lg font-semibold mb-4"
-                      >
-                        <Logo />
+                      {/* Purged Logo, Replaced with Sovereign Title */}
+                      <div className="flex items-center gap-2 text-xl font-black text-primary mb-4 border-b pb-4 uppercase tracking-widest">
+                        القيادة العليا
+                      </div>
+                      
+                      <Link href="/admin" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <Home className="h-5 w-5" /> لوحة التحكم
                       </Link>
-                      <Link
-                        href="/admin"
-                        className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                      >
-                        <Home className="h-5 w-5" />
-                        لوحة التحكم
+                      <Link href="/admin/users" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <Users className="h-5 w-5" /> إدارة المستخدمين
                       </Link>
-                      <Link
-                        href="/admin/users"
-                        className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                      >
-                        <Users className="h-5 w-5" />
-                        إدارة المستخدمين
+                      <Link href="/admin/audit-logs" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <FileCheck className="h-5 w-5" /> السجل القانوني
                       </Link>
-                      <Link
-                        href="/admin/audit-logs"
-                        className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                      >
-                        <FileCheck className="h-5 w-5" />
-                        السجل القانوني
-                      </Link>
-                      <Link
-                        href="/admin/settings/pricing"
-                        className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                      >
-                        <Coins className="h-5 w-5" />
-                        الإعدادات المالية
+                      <Link href="/admin/settings/pricing" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <Coins className="h-5 w-5" /> الإعدادات المالية
                       </Link>
                     </nav>
                   </SheetContent>
                 </Sheet>
             </div>
-             <div className="hidden md:flex">
-              <Link href="/admin">
-                <Logo />
-              </Link>
+            
+            {/* Desktop Title (Replaced Logo) */}
+            <div className="hidden md:flex items-center">
+              <h1 className="text-lg font-black tracking-tight text-foreground/80 border-l pl-4 ml-4">
+                غرفة العمليات <span className="text-primary font-mono ml-1">ADMIN</span>
+              </h1>
             </div>
           </div>
           
+          {/* Left Side (Profile Only - Field switches purged) */}
           <div className='flex items-center gap-4'>
-            {isDevUser && (
-                <Button variant="outline" size="icon" onClick={() => router.push('/dashboard')}>
-                    <ArrowRightLeft className="h-4 w-4"/>
-                </Button>
-            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="secondary" size="icon" className="rounded-full">
+                <Button variant="secondary" size="icon" className="rounded-full ring-2 ring-primary/20 hover:ring-primary/50 transition-all">
                   <CircleUser className="h-5 w-5" />
                   <span className="sr-only">Toggle user menu</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>مرحباً، {profile?.firstName || 'أيها المدير'}</DropdownMenuLabel>
+                <DropdownMenuLabel>مرحباً، {profile?.firstName || 'أيها المشرف'}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>الإعدادات</DropdownMenuItem>
+                <DropdownMenuItem>إعدادات النظام</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
                    <LogOut className="ml-2 h-4 w-4" />
-                   تسجيل الخروج
+                   إخلاء الموقع (تسجيل الخروج)
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
