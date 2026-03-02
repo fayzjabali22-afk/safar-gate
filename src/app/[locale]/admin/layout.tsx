@@ -58,6 +58,11 @@ function AdminLoadingScreen() {
     );
 }
 
+/**
+ * @layout AdminLayout
+ * @description THE REINFORCED CITADEL (DEADLOCK BREAKER - SC-549)
+ * Fixes the infinite loading screen by purging corrupted sessions and enforcing redirects.
+ */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isLoading: isAdminLoading, isAdmin } = useAdmin();
   const { profile, user } = useUserProfile();
@@ -66,8 +71,25 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const locale = useLocale();
 
-  if (isAdminLoading || !isAdmin) {
+  // [SC-547] Hydration Shield
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  // 1. Show loading ONLY while actually mounting or actively checking backend
+  if (!mounted || isAdminLoading) {
     return <AdminLoadingScreen />;
+  }
+
+  // 2. THE DEADLOCK BREAKER [SC-549]: If loading finished but user is NOT admin
+  // This handles the state mismatch between Cookie (Middleware) and Client-side Firebase state.
+  if (!isAdmin) {
+     if (typeof window !== 'undefined') {
+         console.error("[Sovereign Guard] Access Mismatch: Redirecting to login.");
+         // Clear corrupted session cookie to prevent loops
+         document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
+         window.location.href = `/${locale}/admin/login`; 
+     }
+     return <AdminLoadingScreen />; 
   }
   
   const handleSignOut = async () => {
@@ -98,7 +120,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <aside className="hidden border-l bg-card md:block">
         <div className="flex h-full max-h-screen flex-col gap-2">
           <div className="flex h-16 items-center border-b px-4 lg:px-6">
-            {/* Sidebar Logo Kept for Desktop Side Navigation Context */}
             <Link href="/admin" className="flex items-center gap-2 font-semibold">
               <Logo />
             </Link>
