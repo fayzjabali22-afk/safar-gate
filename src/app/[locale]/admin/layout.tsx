@@ -48,7 +48,7 @@ function AdminLoadingScreen() {
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
-  const { profile } = useUserProfile();
+  const { profile, user } = useUserProfile();
   const auth = useAuth();
   const { toast } = useToast();
   const locale = useLocale();
@@ -62,14 +62,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return <AdminLoadingScreen />;
   }
 
-  // If Admin check finished but failed, we rely on the Middleware to kick the user.
-  // We do NOT redirect here to avoid fighting the Middleware's anchoring.
-  if (!isAdmin) {
+  // [SC-554-FIX] Enhanced Guard: Ensure we check both the profile role and the special owner email
+  const isSovereignOwner = user?.email === 'owner@safar.com';
+  const hasAccess = isAdmin || isSovereignOwner;
+
+  if (!hasAccess) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center">
           <ShieldCheck className="h-12 w-12 text-destructive" />
           <h1 className="text-xl font-bold">وصول غير مصرح به</h1>
           <p className="text-muted-foreground max-w-sm">سيقوم حرس الحدود بنقلك إلى بوابة الدخول فوراً.</p>
+          <Button variant="outline" onClick={() => window.location.href = `/${locale}/admin/login`}>
+            العودة للدخول
+          </Button>
        </div>
      );
   }

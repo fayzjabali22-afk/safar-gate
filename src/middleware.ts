@@ -7,6 +7,7 @@ import { decodeJwt } from 'jose';
  * @file src/middleware.ts
  * @description THE SOVEREIGN BORDER GUARD (ULTIMATE STABILITY - SC-554)
  * Hardened to handle manual path entry and strict RBAC enforcement.
+ * [SC-554-FIX]: Explicit fallback for the root owner email to prevent lockouts.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -67,19 +68,28 @@ export default function middleware(request: NextRequest) {
 
       const payload = decodeJwt(session);
       const role = payload.role as string | undefined;
+      const email = payload.email as string | undefined;
 
       const adminBase = `/${locale}/admin`;
       const carrierBase = `/${locale}/carrier`;
       const travelerBase = `/${locale}/dashboard`;
 
-      if (role) {
+      // [SC-554-FIX] SOVEREIGN OVERRIDE: The root owner always has access to Admin Zone
+      const isRootOwner = email === 'owner@safar.com';
+
+      if (role || isRootOwner) {
         // Rule A: Admin & Owner (The Citadel)
-        if (role === 'admin' || role === 'owner') {
+        if (role === 'admin' || role === 'owner' || isRootOwner) {
           if (isLoginRoute) return NextResponse.redirect(new URL(adminBase, request.url));
           // If admin is outside admin zone, pull them back to safety
           if (isProtectedRoute && !isAdminZone) {
+             // Exception for profile/chats
+             if (pathWithoutLocale.startsWith('/profile') || pathWithoutLocale.startsWith('/chats')) {
+                return intlMiddleware(request);
+             }
              return NextResponse.redirect(new URL(adminBase, request.url));
           }
+          return intlMiddleware(request);
         }
 
         // Rule B: Carrier (The Field)
