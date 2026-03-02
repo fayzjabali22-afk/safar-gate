@@ -89,7 +89,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       }
       
       toast({ title: 'تم تسجيل الخروج بنجاح' });
-      window.location.href = '/admin/login'; // Hard reload for clean state
+      window.location.href = `/${locale}/admin/login`; // Hard reload for clean state
     } catch (error) {
       console.error("[Sovereign Admin] Logout failed:", error);
       toast({ variant: 'destructive', title: 'فشل تسجيل الخروج', description: 'حدث خطأ ما.' });
