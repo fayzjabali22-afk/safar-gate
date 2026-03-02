@@ -5,8 +5,9 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (JWT VISION - SC-548-REMEDY)
+ * @description THE SOVEREIGN BORDER GUARD (JWT VISION - SC-548-REMEDY-HOTFIX)
  * Enforces session verification and Role-Based Access Control (RBAC) via JWT decoding.
+ * [FIX]: Explicitly defines zones for Owner, Carrier, and Traveler to prevent redirect loops.
  * [FIX]: Added robustness against malformed/truncated JWTs to prevent JSON parsing crashes.
  */
 
@@ -36,34 +37,48 @@ export default function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 2. Authenticated Role Guard
+  // 2. Authenticated Role Guard (RBAC)
   if (session) {
     try {
-      // [FIX]: Ensure JWT structure is valid (3 segments) before decoding to prevent 'Unexpected end of JSON input'
+      // [FIX]: Ensure JWT structure is valid before decoding
       if (!session.includes('.') || session.split('.').length !== 3) {
           throw new Error("INVALID_JWT_STRUCTURE");
       }
 
       const payload = decodeJwt(session);
       const role = (payload.role as string) || 'traveler';
-      const isAdmin = role === 'admin' || role === 'owner';
+      
       const isHittingAdminZone = pathname.includes('/admin');
+      const isHittingCarrierZone = pathname.includes('/carrier');
+      const isHittingTravelerZone = pathname.includes('/dashboard') || pathname.includes('/history');
       const isHittingLogin = pathname.includes('/login');
 
-      // Admin Lock-in: Admins are forced to stay in /admin
-      if (isAdmin && !isHittingAdminZone && !isHittingLogin && isProtectedRoute) {
+      // Let login flows proceed to be handled by the UI Logic
+      if (isHittingLogin) return intlMiddleware(request);
+
+      // --- SOVEREIGN RBAC ENFORCEMENT ---
+      
+      // Rule 1: Admins/Owners are anchored to the Admin Citadel
+      const isAdmin = role === 'admin' || role === 'owner';
+      if (isAdmin && !isHittingAdminZone && isProtectedRoute) {
         return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       }
 
-      // Guest Repulsion: Travelers/Carriers cannot hit /admin
-      if (!isAdmin && isHittingAdminZone && !isHittingLogin) {
+      // Rule 2: Carriers are anchored to the Carrier Field Operations
+      if (role === 'carrier' && !isHittingCarrierZone && isProtectedRoute) {
+        return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+      }
+
+      // Rule 3: Travelers are anchored to the Traveler Dashboard
+      if (role === 'traveler' && (isHittingAdminZone || isHittingCarrierZone)) {
         return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
       }
+
     } catch (error) {
-      console.error("[Sovereign Middleware] JWT Vision Rupture (Possible Truncation):", error);
+      console.error("[Sovereign Middleware] JWT Vision Rupture:", error);
       if (isProtectedRoute) {
         const redirectUrl = new URL(`/${locale}/login`, request.url);
-        // [FIX]: Clear corrupted cookie to allow clean re-login
+        // Clear corrupted cookie to allow clean re-login
         const response = NextResponse.redirect(redirectUrl);
         response.cookies.set('__session', '', { maxAge: 0 });
         return response;
