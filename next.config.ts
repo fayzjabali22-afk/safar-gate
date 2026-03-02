@@ -9,21 +9,21 @@ const withPWA = require('next-pwa')({
 const nextConfig = {
   reactStrictMode: true,
   images: {
-    // SSRF Protection: STRICT WHITELIST
+    // SSRF Protection: STRICT WHITELIST (SC-532-FINAL)
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'firebasestorage.googleapis.com', // Official Storage
+        hostname: 'firebasestorage.googleapis.com',
         pathname: '**',
       },
       {
         protocol: 'https',
-        hostname: 'lh3.googleusercontent.com', // Google Auth Avatars
+        hostname: 'lh3.googleusercontent.com',
         pathname: '**',
       },
       {
         protocol: 'https',
-        hostname: 'images.unsplash.com', // System UI Assets
+        hostname: 'images.unsplash.com',
         pathname: '**',
       }
     ],

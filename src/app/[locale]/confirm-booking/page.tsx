@@ -2,20 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { doc, getDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { useUser } from '@/firebase';
 import { Loader2, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BookingDialog } from '@/components/booking-dialog';
 import type { Trip, PassengerDetails } from '@/lib/data';
 import { useLocale } from 'next-intl';
-import { addDocumentNonBlocking } from '@/firebase';
 
 /**
- * @file page.tsx
- * @description THE STERILIZED BOOKING CONFIRMATION (SC-539)
- * Legacy ghost logic and commented code have been purged to enforce SSOT.
+ * @file src/app/[locale]/confirm-booking/page.tsx
+ * @description THE STERILIZED BOOKING CONFIRMATION (DIAMOND VERSION - SC-539)
+ * All ghost logic and dead code have been purged. Enforces SSOT.
  */
 
 type Status = 'loading' | 'ready' | 'confirming' | 'success' | 'error' | 'expired';
@@ -77,9 +75,9 @@ export default function ConfirmBookingPage() {
         setStatus('ready');
         setIsDialogOpen(true);
       } catch (err) {
-        console.error(err);
+        console.error('[VerifyToken Error]', err);
         setStatus('error');
-        setErrorMsg('حدث خطأ، حاول مرة أخرى');
+        setErrorMsg('حدث خطأ أثناء التحقق، حاول مرة أخرى');
       }
     };
 
@@ -87,7 +85,7 @@ export default function ConfirmBookingPage() {
   }, [token, firestore]);
 
   const handleConfirmBooking = async (passengers: PassengerDetails[]) => {
-    if (!firestore || !tokenData || !trip || !token) throw new Error('Missing data');
+    if (!firestore || !tokenData || !trip || !token) throw new Error('Missing sovereign data');
 
     setStatus('confirming');
     try {
@@ -113,9 +111,9 @@ export default function ConfirmBookingPage() {
       setIsDialogOpen(false);
       setStatus('success');
     } catch (err) {
-      console.error(err);
+      console.error('[ConfirmBooking Error]', err);
       setStatus('error');
-      setErrorMsg('فشل تأكيد الحجز، حاول مرة أخرى');
+      setErrorMsg('فشل تأكيد الحجز سيادياً، حاول مرة أخرى');
       throw err;
     }
   };
@@ -126,52 +124,42 @@ export default function ConfirmBookingPage() {
       {status === 'loading' && (
         <div className="text-center space-y-4">
           <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-          <p className="text-muted-foreground">جاري التحقق من الرابط...</p>
+          <p className="text-muted-foreground">جاري فحص الختم الرقمي...</p>
         </div>
       )}
 
       {(status === 'ready' || status === 'confirming') && trip && (
         <div className="text-center space-y-4">
           <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
-          <p className="text-muted-foreground">جاري تحميل تفاصيل الحجز...</p>
+          <p className="text-muted-foreground">جاري استرجاع بيانات الرحلة...</p>
         </div>
       )}
 
       {status === 'success' && (
         <div className="text-center space-y-6 max-w-md animate-in zoom-in duration-500">
           <CheckCircle2 className="h-20 w-20 text-green-500 mx-auto" />
-          <h1 className="text-2xl font-bold text-white">تم تأكيد الحجز بنجاح! 🎉</h1>
-          <p className="text-muted-foreground">
-            تم إرسال طلبك للناقل وسيتم التواصل معك قريباً.
-          </p>
-          <Button className="w-full" onClick={() => router.push(`/${locale}/history`)}>
-            عرض حجوزاتي
-          </Button>
-          <Button variant="outline" className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>
-            العودة للرئيسية
-          </Button>
+          <h1 className="text-2xl font-bold text-white">تم توثيق الحجز بنجاح! 🎉</h1>
+          <p className="text-muted-foreground">تم إرسال طلبك للناقل. يمكنك متابعة الحالة في لوحة التحكم.</p>
+          <Button className="w-full" onClick={() => router.push(`/${locale}/history`)}>عرض حجوزاتي</Button>
+          <Button variant="outline" className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>العودة للرئيسية</Button>
         </div>
       )}
 
       {status === 'expired' && (
         <div className="text-center space-y-6 max-w-md">
           <AlertCircle className="h-20 w-20 text-amber-500 mx-auto" />
-          <h1 className="text-2xl font-bold">انتهت صلاحية الرابط</h1>
-          <p className="text-muted-foreground">الرابط صالح لمدة 30 دقيقة فقط. ارجع وأعد الحجز مرة أخرى.</p>
-          <Button className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>
-            العودة للرئيسية
-          </Button>
+          <h1 className="text-2xl font-bold">انتهت صلاحية الجلسة</h1>
+          <p className="text-muted-foreground">رابط التحقق صالح لمدة 30 دقيقة فقط للأمان.</p>
+          <Button className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>العودة للرئيسية</Button>
         </div>
       )}
 
       {status === 'error' && (
         <div className="text-center space-y-6 max-w-md">
           <XCircle className="h-20 w-20 text-red-500 mx-auto" />
-          <h1 className="text-2xl font-bold">حدث خطأ</h1>
+          <h1 className="text-2xl font-bold">تنبيه سيادي</h1>
           <p className="text-muted-foreground">{errorMsg}</p>
-          <Button className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>
-            العودة للرئيسية
-          </Button>
+          <Button className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>العودة للرئيسية</Button>
         </div>
       )}
 
