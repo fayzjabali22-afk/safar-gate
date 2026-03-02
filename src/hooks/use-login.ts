@@ -7,14 +7,14 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
 import type { UserProfile } from '@/lib/data';
 import { signInAnonymously } from 'firebase/auth';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
 /**
  * @hook useLogin
- * @description THE ARTERIAL-RESILIENT LOGIN ENGINE (Audit SC-535 - TRUTH SYNC)
- * Ensures returning users land exactly where the Sovereign Pulse Engine expects them.
+ * @description THE ARTERIAL-RESILIENT LOGIN ENGINE (SC-551 - FINAL SYNC)
+ * Ensures returning users land exactly where they should by forcing Token Sync.
  */
 export function useLogin() {
   const router = useRouter();
@@ -46,20 +46,13 @@ export function useLogin() {
 
   const handleCheckPhone = async () => {
     if (!formData.phone || formData.phone.length < 9 || !db) {
-      toast({ 
-        variant: "destructive", 
-        title: t('common.error'), 
-        description: t('errors.invalidPhone') 
-      });
+      toast({ variant: "destructive", title: t('common.error'), description: t('errors.invalidPhone') });
       return { success: false, isReturningUser: false };
     }
-
     setLoading(true);
-    
     try {
       const checkResult = await checkUserExistence(db, formData.phone);
       setLoading(false);
-
       if (checkResult.exists && checkResult.data) {
         setReturningUser(checkResult.data as UserProfile);
         setStep('authenticate');
@@ -69,40 +62,26 @@ export function useLogin() {
         return { success: true, isReturningUser: false };
       }
     } catch (error) {
-      console.error('Check Error:', error);
       setLoading(false);
-      toast({ 
-        variant: "destructive", 
-        title: t('common.error'), 
-        description: t('errors.serverError') 
-      });
+      toast({ variant: "destructive", title: t('common.error'), description: t('errors.serverError') });
       return { success: false, isReturningUser: false };
     }
   };
 
   const handleRegister = async () => {
-    if (!formData.agreed) {
-      toast({ variant: "destructive", title: t('common.error'), description: t('errors.required') });
-      return;
-    }
-    if (!db || !auth) {
-      toast({ variant: "destructive", title: t('common.error'), description: t('errors.networkError') });
-      return;
-    }
-    
+    if (!formData.agreed || !db || !auth) return;
     setLoading(true);
-
     try {
       const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
       if (result.success) {
-        const destination = returnPath || (formData.role === 'carrier' ? '/carrier' : '/dashboard');
-        router.push(destination);
+        // [SC-551] FORCE SYNC
+        if (result.user) await result.user.getIdToken(true);
+        window.location.href = returnPath || (formData.role === 'carrier' ? '/carrier' : '/dashboard');
       } else {
         toast({ variant: "destructive", title: t('common.error'), description: t('errors.signupFailed') });
         setLoading(false);
       }
     } catch (error) {
-      console.error('Registration Error:', error);
       toast({ variant: "destructive", title: t('common.error'), description: t('errors.signupFailed') });
       setLoading(false);
     }
@@ -111,49 +90,41 @@ export function useLogin() {
   const handleReturningUserLogin = async () => {
     if (!returningUser?.role || !auth || !db) return;
     setLoading(true);
-    
     try {
-      let uid = auth.currentUser?.uid;
-      if (!auth.currentUser) {
+      let user = auth.currentUser;
+      if (!user) {
         const result = await signInAnonymously(auth);
-        uid = result.user.uid;
+        user = result.user;
       }
 
+      // [SC-551] SOVEREIGN SYNC: Force token update before redirection
+      if (user) await user.getIdToken(true);
+
       if (returningUser.role === 'carrier') {
-        router.push('/carrier');
+        window.location.href = '/carrier';
         return;
       }
 
-      // [SC-535] TRUTH SYNC: Match engagement criteria used in Pulse Engine
-      const checkUid = uid || (returningUser as any).id || (returningUser as any).uid;
+      const checkUid = user?.uid;
       if (checkUid) {
         const bookingsQuery = query(
           collection(db, 'bookings'),
           where('userId', '==', checkUid),
           where('status', 'in', ['Pending-Payment', 'Pending-Carrier-Confirmation', 'Confirmed'])
         );
-
         const intentsQuery = query(
           collection(db, 'trips'),
           where('userId', '==', checkUid),
           where('status', '==', 'Awaiting-Offers')
         );
-
-        const [bookingsSnap, intentsSnap] = await Promise.all([
-          getDocs(bookingsQuery),
-          getDocs(intentsQuery)
-        ]);
-
+        const [bookingsSnap, intentsSnap] = await Promise.all([getDocs(bookingsQuery), getDocs(intentsQuery)]);
         if (!bookingsSnap.empty || !intentsSnap.empty) {
-          router.push('/history');
+          window.location.href = '/history';
           return;
         }
       }
-
-      router.push(returnPath || '/dashboard');
-
+      window.location.href = returnPath || '/dashboard';
     } catch (error) {
-      console.error('Login Error:', error);
       toast({ variant: "destructive", title: t('common.error'), description: t('errors.loginFailed') });
       setLoading(false);
     }
@@ -162,23 +133,8 @@ export function useLogin() {
   const resetToPhoneStep = () => {
     setStep('phone');
     setReturningUser(null);
-    setFormData(prev => ({
-      ...prev,
-      phone: '',
-      firstName: '',
-      agreed: false,
-    }));
+    setFormData(prev => ({ ...prev, phone: '', firstName: '', agreed: false }));
   };
 
-  return {
-    step,
-    loading,
-    returningUser,
-    formData,
-    setFormData,
-    handleCheckPhone,
-    handleRegister,
-    handleReturningUserLogin,
-    resetToPhoneStep,
-  };
+  return { step, loading, returningUser, formData, setFormData, handleCheckPhone, handleRegister, handleReturningUserLogin, resetToPhoneStep };
 }

@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { signInWithEmail } from '@/lib/simple-auth';
 import { useToast } from '@/hooks/use-toast';
-import { Shield, ArrowRight } from 'lucide-react';
+import { Shield, ArrowRight, Loader2 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { useLocale } from 'next-intl';
 
@@ -38,13 +38,12 @@ type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED ADMIN PORTAL (SC-544-SYNC-FIX)
- * Enforces hard-reloads to ensure cookie sync with Middleware.
+ * @description THE REINFORCED ADMIN PORTAL (SC-551-FINAL)
+ * Enforces Hard Token Sync to ensure custom claims are baked into the cookie.
  */
 export default function AdminLoginPage() {
   const auth = useAuth();
   const firestore = useFirestore();
-  const router = useRouter();
   const { toast } = useToast();
   const locale = useLocale();
 
@@ -67,53 +66,35 @@ export default function AdminLoginPage() {
       description: 'الرجاء الانتظار.',
     });
 
-    const userCredential = await signInWithEmail(auth, firestore, data.email, data.password);
-    
-    if (userCredential?.user) {
-        const userRef = doc(firestore, 'users', userCredential.user.uid);
-        try {
+    try {
+        const userCredential = await signInWithEmail(auth, firestore, data.email, data.password);
+        
+        if (userCredential?.user) {
+            // [SC-551] FORCE TOKEN REFRESH: Mandatory wait for custom claims to bake in
+            await userCredential.user.getIdToken(true);
+
+            const userRef = doc(firestore, 'users', userCredential.user.uid);
             const userDoc = await getDoc(userRef);
 
             if (userDoc.exists()) {
                 const userData = userDoc.data();
                 if (userData.role === 'admin' || userData.role === 'owner') {
-                    toast({
-                        title: 'أهلاً بعودتك أيها المدير',
-                        description: 'سيتم توجيهك إلى لوحة التحكم.',
-                    });
-                    // [FIX]: Force a hard reload to ensure the Middleware picks up the __session cookie
+                    toast({ title: 'أهلاً بعودتك أيها المدير' });
+                    // Hard reload to ensure Middleware picks up the newly synchronized __session cookie
                     window.location.href = `/${locale}/admin`;
                 } else {
-                    // --- GHOST PROTOCOL INJECTION START ---
                     await auth.signOut();
                     window.location.href = `/${locale}/login`; 
-                    return;
-                    // --- GHOST PROTOCOL INJECTION END ---
                 }
             } else {
-                toast({
-                    variant: "destructive",
-                    title: "فشل تسجيل الدخول",
-                    description: "لم يتم العثور على ملف تعريف المستخدم.",
-                });
-                 await auth.signOut();
+                toast({ variant: "destructive", title: "فشل الدخول", description: "الملف غير موجود." });
+                await auth.signOut();
             }
-        } catch (err: any) {
-            if (err.code === 'permission-denied') {
-                const permissionError = new FirestorePermissionError({
-                  path: userRef.path,
-                  operation: 'get',
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            } else {
-                 toast({
-                    variant: 'destructive',
-                    title: 'فشل التحقق من الصلاحيات',
-                    description: err.message || 'حدث خطأ أثناء قراءة بيانات المستخدم.'
-                });
-            }
-            await auth.signOut();
         }
+    } catch (err: any) {
+        console.error("[Sovereign Login Error]", err);
+        toast({ variant: 'destructive', title: 'فشل الدخول', description: err.message });
+        await auth.signOut();
     }
   };
 
@@ -139,11 +120,7 @@ export default function AdminLoginPage() {
                   <FormItem>
                     <FormLabel>البريد الإلكتروني</FormLabel>
                     <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="admin@example.com"
-                        {...field}
-                      />
+                      <Input type="email" placeholder="admin@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -162,15 +139,12 @@ export default function AdminLoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full">
-                الدخول إلى لوحة التحكم
+              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : "الدخول إلى لوحة التحكم"}
               </Button>
             </form>
           </Form>
           <CardFooter className="flex flex-col items-center justify-center pt-6 pb-0 gap-2">
-            <p className="text-xs text-muted-foreground text-center px-4">
-                ملاحظة: هذا حساب مالك تجريبي. إذا لم يكن موجوداً، سيتم إنشاؤه تلقائياً.
-            </p>
             <Button variant="ghost" onClick={() => window.location.href = '/'}>
               <ArrowRight className="ml-2 h-4 w-4" />
               العودة إلى الرئيسية
