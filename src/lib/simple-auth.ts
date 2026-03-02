@@ -1,3 +1,4 @@
+
 'use client';
 import { 
   type Firestore, 
@@ -26,14 +27,12 @@ import type { UserProfile } from '@/lib/data';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE STERILIZED AUTH GATEWAY (PROTOCOL 16 - SC-533-FINAL)
- * All test bypasses, ghost logic, and debug logs have been purged.
- * This is the pure entry point for all sovereign identity operations.
+ * @description THE REINFORCED AUTH GATEWAY (SC-552-PROMOTION)
+ * Injected Sovereign Auto-Promotion for the root owner account.
  */
 
 /**
  * 1. الرادار السحابي (Unified Search)
- * يبحث عن المستخدم في السجل الرسمي حصراً.
  */
 export async function checkUserExistence(db: Firestore, phone: string) {
   try {
@@ -88,12 +87,31 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
   }
 }
 
+/**
+ * 3. الدخول بالبريد الإلكتروني (Admin/Owner Portal)
+ * [SC-552] Injected: Hard Auto-Promotion for the root account.
+ */
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   try {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    const user = userCredential.user;
+
+    // [SC-552] SOVEREIGN AUTO-PROMOTION: Ensure the root owner always has their role in Firestore
+    if (email === 'owner@safar.com') {
+        await setDoc(doc(firestore, 'users', user.uid), {
+            uid: user.uid,
+            firstName: 'Safar',
+            lastName: 'Owner',
+            email: email,
+            role: 'owner',
+            isAdmin: true,
+            updatedAt: serverTimestamp()
+        }, { merge: true });
+    }
+
     return userCredential;
   } catch (error: any) {
-    // If not found, attempt to create initial owner if email matches root admin pattern (for first launch)
+    // If not found, attempt to create initial owner if email matches root admin pattern
     if (error.code === 'auth/user-not-found' && email === 'owner@safar.com') {
         try {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -104,6 +122,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
                 lastName: 'Owner',
                 email: email,
                 role: 'owner',
+                isAdmin: true,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             });

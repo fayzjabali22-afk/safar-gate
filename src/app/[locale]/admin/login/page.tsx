@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -22,7 +23,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmail } from '@/lib/simple-auth';
 import { useToast } from '@/hooks/use-toast';
 import { Shield, ArrowRight, Loader2 } from 'lucide-react';
@@ -38,8 +39,8 @@ type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED ADMIN PORTAL (SC-551-FINAL)
- * Enforces Hard Token Sync to ensure custom claims are baked into the cookie.
+ * @description THE REINFORCED ADMIN PORTAL (SC-552-REPAIR)
+ * Enforces hard re-sync and auto-promotion checks.
  */
 export default function AdminLoginPage() {
   const auth = useAuth();
@@ -62,38 +63,42 @@ export default function AdminLoginPage() {
     };
     
     toast({
-      title: 'جاري التحقق من الهوية...',
-      description: 'الرجاء الانتظار.',
+      title: 'جاري فحص الختم السيادي...',
+      description: 'الرجاء الانتظار قليلاً.',
     });
 
     try {
+        // [SC-552] Use the promoted helper which ensures role existence in Firestore
         const userCredential = await signInWithEmail(auth, firestore, data.email, data.password);
         
         if (userCredential?.user) {
-            // [SC-551] FORCE TOKEN REFRESH: Mandatory wait for custom claims to bake in
+            // [SC-551] FORCE TOKEN REFRESH
             await userCredential.user.getIdToken(true);
 
+            // Fetch the freshly promoted profile
             const userRef = doc(firestore, 'users', userCredential.user.uid);
             const userDoc = await getDoc(userRef);
 
             if (userDoc.exists()) {
                 const userData = userDoc.data();
                 if (userData.role === 'admin' || userData.role === 'owner') {
-                    toast({ title: 'أهلاً بعودتك أيها المدير' });
-                    // Hard reload to ensure Middleware picks up the newly synchronized __session cookie
+                    toast({ title: 'تم التحقق من الهوية ✅', description: 'أهلاً بك في غرفة القيادة.' });
+                    // Hard reload to anchor the cookie before the Middleware checks the Edge
                     window.location.href = `/${locale}/admin`;
                 } else {
+                    toast({ variant: "destructive", title: "وصول مرفوض", description: "هذا الحساب لا يملك رتبة إدارية." });
                     await auth.signOut();
-                    window.location.href = `/${locale}/login`; 
                 }
             } else {
-                toast({ variant: "destructive", title: "فشل الدخول", description: "الملف غير موجود." });
+                toast({ variant: "destructive", title: "خطأ في السجل", description: "لم يتم العثور على ملف المستخدم." });
                 await auth.signOut();
             }
+        } else {
+            toast({ variant: 'destructive', title: 'فشل الدخول', description: 'البريد أو كلمة المرور غير صحيحة.' });
         }
     } catch (err: any) {
         console.error("[Sovereign Login Error]", err);
-        toast({ variant: 'destructive', title: 'فشل الدخول', description: err.message });
+        toast({ variant: 'destructive', title: 'خطأ تقني', description: err.message });
         await auth.signOut();
     }
   };
