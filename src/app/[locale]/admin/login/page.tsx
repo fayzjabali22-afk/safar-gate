@@ -1,10 +1,8 @@
-
 'use client';
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -40,7 +38,7 @@ type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 /**
  * @page AdminLoginPage
  * @description THE REINFORCED ADMIN PORTAL (SC-552-REPAIR)
- * Enforces hard re-sync and auto-promotion checks.
+ * Enforces hard re-sync and auto-promotion checks for the root owner.
  */
 export default function AdminLoginPage() {
   const auth = useAuth();
@@ -72,10 +70,10 @@ export default function AdminLoginPage() {
         const userCredential = await signInWithEmail(auth, firestore, data.email, data.password);
         
         if (userCredential?.user) {
-            // [SC-551] FORCE TOKEN REFRESH
+            // [SC-551] FORCE TOKEN REFRESH to sync with session cookie
             await userCredential.user.getIdToken(true);
 
-            // Fetch the freshly promoted profile
+            // Fetch the freshly promoted profile from SSOT (Firestore)
             const userRef = doc(firestore, 'users', userCredential.user.uid);
             const userDoc = await getDoc(userRef);
 
@@ -83,14 +81,14 @@ export default function AdminLoginPage() {
                 const userData = userDoc.data();
                 if (userData.role === 'admin' || userData.role === 'owner') {
                     toast({ title: 'تم التحقق من الهوية ✅', description: 'أهلاً بك في غرفة القيادة.' });
-                    // Hard reload to anchor the cookie before the Middleware checks the Edge
+                    // Hard reload to ensure Middleware recognizes the updated session cookie
                     window.location.href = `/${locale}/admin`;
                 } else {
-                    toast({ variant: "destructive", title: "وصول مرفوض", description: "هذا الحساب لا يملك رتبة إدارية." });
+                    toast({ variant: "destructive", title: "وصول مرفوض", description: "هذا الحساب لا يملك رتبة إدارية في السجل." });
                     await auth.signOut();
                 }
             } else {
-                toast({ variant: "destructive", title: "خطأ في السجل", description: "لم يتم العثور على ملف المستخدم." });
+                toast({ variant: "destructive", title: "خطأ في السجل", description: "لم يتم العثور على ملف المستخدم سحابياً." });
                 await auth.signOut();
             }
         } else {

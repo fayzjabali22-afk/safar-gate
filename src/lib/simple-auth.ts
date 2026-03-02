@@ -1,4 +1,3 @@
-
 'use client';
 import { 
   type Firestore, 
@@ -27,12 +26,12 @@ import type { UserProfile } from '@/lib/data';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (SC-552-PROMOTION)
- * Injected Sovereign Auto-Promotion for the root owner account.
+ * @description THE REINFORCED AUTH GATEWAY (SC-552-REPAIR)
+ * Hardened to handle newer Firebase error codes and ensure owner account integrity.
  */
 
 /**
- * 1. الرادار السحابي (Unified Search)
+ * 1. Unified Cloud Radar Search
  */
 export async function checkUserExistence(db: Firestore, phone: string) {
   try {
@@ -53,7 +52,7 @@ export async function checkUserExistence(db: Firestore, phone: string) {
 }
 
 /**
- * 2. التسجيل السيادي (Execution)
+ * 2. Sovereign Registration Execution
  */
 export async function registerNewUser(db: Firestore, auth: Auth, phone: string, name: string, role: string) {
   try {
@@ -88,8 +87,8 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 }
 
 /**
- * 3. الدخول بالبريد الإلكتروني (Admin/Owner Portal)
- * [SC-552] Injected: Hard Auto-Promotion for the root account.
+ * 3. Email Authentication (Admin/Owner Portal)
+ * [SC-552] Injected: Hard Auto-Promotion and error code hardening for the root account.
  */
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   try {
@@ -111,9 +110,14 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
     return userCredential;
   } catch (error: any) {
-    // If not found, attempt to create initial owner if email matches root admin pattern
-    if (error.code === 'auth/user-not-found' && email === 'owner@safar.com') {
+    console.warn("[Sovereign Auth] Login attempt failed:", error.code);
+    
+    // Modern SDKs often group 'user-not-found' under 'invalid-credential' for security
+    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
+
+    if (isUserNotFound && email === 'owner@safar.com') {
         try {
+            console.log("[Sovereign Auth] Attempting to initialize root owner...");
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
             await setDoc(doc(firestore, 'users', user.uid), {
@@ -127,7 +131,9 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
                 updatedAt: serverTimestamp(),
             });
             return userCredential;
-        } catch {
+        } catch (createError: any) {
+            console.error("[Sovereign Auth] Root owner initialization failed:", createError.message);
+            // If creation fails due to existing user, it means the password was actually wrong
             return null;
         }
     }
