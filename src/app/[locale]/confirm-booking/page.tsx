@@ -1,25 +1,3 @@
-// import { Suspense } from 'react';
-// import ConfirmBookingClient from './confirm-booking-client';
-// import { Loader2 } from 'lucide-react';
-
-// export default function ConfirmBookingPage() {
-//   return (
-//     <Suspense fallback={
-//       <div className="min-h-screen flex items-center justify-center">
-//         <div className="text-center space-y-4">
-//           <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-//           <p className="text-muted-foreground">جاري التحقق من الرابط...</p>
-//         </div>
-//       </div>
-//     }>
-//       <ConfirmBookingClient />
-//     </Suspense>
-//   );
-// }
-
-
-
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -33,6 +11,12 @@ import { BookingDialog } from '@/components/booking-dialog';
 import type { Trip, PassengerDetails } from '@/lib/data';
 import { useLocale } from 'next-intl';
 import { addDocumentNonBlocking } from '@/firebase';
+
+/**
+ * @file page.tsx
+ * @description THE STERILIZED BOOKING CONFIRMATION (SC-539)
+ * Legacy ghost logic and commented code have been purged to enforce SSOT.
+ */
 
 type Status = 'loading' | 'ready' | 'confirming' | 'success' | 'error' | 'expired';
 
@@ -91,8 +75,6 @@ export default function ConfirmBookingPage() {
         setTokenData(data);
         setTrip({ id: tripSnap.id, ...tripSnap.data() } as Trip);
         setStatus('ready');
-
-        // ✅ افتح BookingDialog عشان يملأ بيانات الركاب
         setIsDialogOpen(true);
       } catch (err) {
         console.error(err);
@@ -104,7 +86,6 @@ export default function ConfirmBookingPage() {
     verifyToken();
   }, [token, firestore]);
 
-  // ✅ الزرار "تأكيد الحجز" في BookingDialog → بيبعت الطلب للناقل
   const handleConfirmBooking = async (passengers: PassengerDetails[]) => {
     if (!firestore || !tokenData || !trip || !token) throw new Error('Missing data');
 
@@ -140,9 +121,8 @@ export default function ConfirmBookingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-background">
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-background" dir="rtl">
       
-      {/* Loading */}
       {status === 'loading' && (
         <div className="text-center space-y-4">
           <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
@@ -150,7 +130,6 @@ export default function ConfirmBookingPage() {
         </div>
       )}
 
-      {/* Ready / Confirming */}
       {(status === 'ready' || status === 'confirming') && trip && (
         <div className="text-center space-y-4">
           <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
@@ -158,13 +137,12 @@ export default function ConfirmBookingPage() {
         </div>
       )}
 
-      {/* Success */}
       {status === 'success' && (
-        <div className="text-center space-y-6 max-w-md">
+        <div className="text-center space-y-6 max-w-md animate-in zoom-in duration-500">
           <CheckCircle2 className="h-20 w-20 text-green-500 mx-auto" />
-          <h1 className="text-2xl font-bold">تم تأكيد الحجز بنجاح! 🎉</h1>
+          <h1 className="text-2xl font-bold text-white">تم تأكيد الحجز بنجاح! 🎉</h1>
           <p className="text-muted-foreground">
-            تم إرسال طلبك للناقل وسيتم التواصل معك قريباً
+            تم إرسال طلبك للناقل وسيتم التواصل معك قريباً.
           </p>
           <Button className="w-full" onClick={() => router.push(`/${locale}/history`)}>
             عرض حجوزاتي
@@ -175,7 +153,6 @@ export default function ConfirmBookingPage() {
         </div>
       )}
 
-      {/* Expired */}
       {status === 'expired' && (
         <div className="text-center space-y-6 max-w-md">
           <AlertCircle className="h-20 w-20 text-amber-500 mx-auto" />
@@ -187,7 +164,6 @@ export default function ConfirmBookingPage() {
         </div>
       )}
 
-      {/* Error */}
       {status === 'error' && (
         <div className="text-center space-y-6 max-w-md">
           <XCircle className="h-20 w-20 text-red-500 mx-auto" />
@@ -199,7 +175,6 @@ export default function ConfirmBookingPage() {
         </div>
       )}
 
-      {/* ✅ BookingDialog يظهر بس هنا — المستخدم يملأ بياناته ويضغط "تأكيد الحجز" */}
       {trip && isDialogOpen && (
         <BookingDialog
           isOpen={isDialogOpen}
