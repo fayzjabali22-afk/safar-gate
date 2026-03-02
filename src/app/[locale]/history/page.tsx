@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { useUser, useFirestore, useCollection, useDoc, useFunctions } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking } from '@/lib/data';
-import { PackageOpen, MessageSquare, LayoutGrid, ArrowRight } from 'lucide-react';
+import { PackageOpen, MessageSquare, LayoutGrid } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { doc, serverTimestamp, collection, query, where, runTransaction, increment, orderBy, deleteDoc, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';

@@ -2,10 +2,10 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, documentId, limit } from 'firebase/firestore';
+import { collection, query, where, limit } from 'firebase/firestore';
 import { useRouter } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search, ShipWheel, Filter, Car, Bus, LayoutGrid, Calendar as CalendarIcon, Send, ChevronsUpDown, Check, PlaneTakeoff, PlaneLanding } from 'lucide-react';
+import { Search, ShipWheel, Filter, Calendar as CalendarIcon, Send, ChevronsUpDown, Check, PlaneTakeoff, PlaneLanding } from 'lucide-react';
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,10 +14,8 @@ import { Badge } from '@/components/ui/badge';
 import { RequestDialog } from '@/components/requests/request-dialog';
 import { AuthRedirectDialog } from '@/components/auth-redirect-dialog';
 import { CITIES, getCityName } from '@/lib/constants';
-import type { Trip, UserProfile, CarrierTier } from '@/lib/data';
+import type { Trip, UserProfile } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
-import { ToastAction } from "@/components/ui/toast";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from "@/components/ui/calendar"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -29,15 +27,10 @@ import { AppLayout } from '@/components/app-layout';
 import { useSearchParams } from 'next/navigation';
 import { useUserProfile } from '@/hooks/use-user-profile';
 
-type TripDisplayResult = {
-  filtered: Trip[];
-  showNoResultsMessage: boolean;
-};
-
 /**
  * @page DashboardPage
- * @description ARTERIAL SYNC VERSION [SC-537]
- * Ensures full state survival via URL parameters to prevent context loss.
+ * @description THE STERILIZED ARTERIAL VERSION [SC-537-FINAL]
+ * Ensures Single Source of Truth (SSOT) via URL Artery.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -51,7 +44,7 @@ export default function DashboardPage() {
   
   const [sessionNowISO] = useState(new Date().toISOString());
 
-  // 1. Arterial State Initialization (From URL Artery)
+  // 1. Arterial State Initialization (Sterilized)
   const [searchOriginCountry, setSearchOriginCountry] = useState(searchParams.get('oc') || '');
   const [searchOriginCity, setSearchOriginCity] = useState(searchParams.get('o') || '');
   const [searchDestinationCountry, setSearchDestinationCountry] = useState(searchParams.get('dc') || '');
@@ -67,7 +60,7 @@ export default function DashboardPage() {
     (searchParams.get('v') as any) || 'any'
   );
 
-  // 2. Arterial Heartbeat: Sync state to URL without reload
+  // 2. Arterial Heartbeat: Sync state to URL Artery
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchOriginCountry) params.set('oc', searchOriginCountry);
@@ -82,109 +75,74 @@ export default function DashboardPage() {
     const currentPath = window.location.pathname;
     const newUrl = queryString ? `${currentPath}?${queryString}` : currentPath;
     
-    // Smooth replace to avoid session fragmentation
     window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, '', newUrl);
   }, [searchOriginCountry, searchOriginCity, searchDestinationCountry, searchDestinationCity, searchDate, searchSeats, searchVehicleType]);
 
-  // 3. Pulse Enforcement: Redirect if engaged
+  // 3. Pulse Protection: Redirect engaged users to Ops Room
   useEffect(() => {
     if (!isProfileLoading && isEngaged) {
       router.replace('/history');
     }
   }, [isEngaged, isProfileLoading, router]);
 
-  const [searchMode, setSearchMode] = useState<'all-carriers' | 'specific-carrier'>('all-carriers');
-  const [selectedCarrier, setSelectedCarrier] = useState<UserProfile | null>(null);
-  const [rescueMode, setRescueMode] = useState<'none' | 'time' | 'location'>('none');
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
-  const [openCarrier, setOpenCarrier] = useState(false);
   const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [isAuthRedirectOpen, setIsAuthRedirectOpen] = useState(false);
 
-  // 4. Cloud Logic: Filtering Engine
+  // 4. Cloud Filtering Engine (Protocol 88)
   const tripsQuery = useMemo(() => {
     if (!firestore) return null;
     let constraints: any[] = [where('status', '==', 'Planned')];
 
-    if (rescueMode === 'time' && searchDate) {
-      const startOfDay = new Date(searchDate); startOfDay.setHours(0, 0, 0, 0);
-      const endOfRange = new Date(searchDate); endOfRange.setDate(endOfRange.getDate() + 3); endOfRange.setHours(23, 59, 59, 999);
-      constraints.push(where('departureDate', '>=', startOfDay.toISOString()));
-      constraints.push(where('departureDate', '<=', endOfRange.toISOString()));
-      if (searchDestinationCity) constraints.push(where('destination', '==', searchDestinationCity));
-    } else if (rescueMode === 'location' && searchDestinationCity) {
-      const targetCountryKey = Object.keys(CITIES).find(key => (CITIES as any)[key]?.cities.includes(searchDestinationCity));
-      if (targetCountryKey) {
-        constraints.push(where('destination', 'in', (CITIES as any)[targetCountryKey].cities.slice(0, 10)));
-        if (searchDate) {
-          const start = new Date(searchDate); start.setHours(0,0,0,0);
-          const end = new Date(searchDate); end.setHours(23,59,59,999);
-          constraints.push(where('departureDate', '>=', start.toISOString()));
-          constraints.push(where('departureDate', '<=', end.toISOString()));
-        }
-      }
+    if (searchDate) {
+      const start = new Date(searchDate); start.setHours(0,0,0,0);
+      const end = new Date(searchDate); end.setHours(23,59,59,999);
+      constraints.push(where('departureDate', '>=', start.toISOString()));
+      constraints.push(where('departureDate', '<=', end.toISOString()));
     } else {
-      if (searchDate) {
-        const start = new Date(searchDate); start.setHours(0,0,0,0);
-        const end = new Date(searchDate); end.setHours(23,59,59,999);
-        constraints.push(where('departureDate', '>=', start.toISOString()));
-        constraints.push(where('departureDate', '<=', end.toISOString()));
-      } else {
-        constraints.push(where('departureDate', '>=', sessionNowISO));
-      }
-      if (searchDestinationCity) constraints.push(where('destination', '==', searchDestinationCity));
-      if (searchVehicleType !== 'any') constraints.push(where('vehicleCategory', '==', searchVehicleType));
+      constraints.push(where('departureDate', '>=', sessionNowISO));
     }
 
     if (searchOriginCity) constraints.push(where('origin', '==', searchOriginCity));
+    if (searchDestinationCity) constraints.push(where('destination', '==', searchDestinationCity));
     if (searchSeats > 1) constraints.push(where('availableSeats', '>=', searchSeats));
-    if (searchMode === 'specific-carrier' && selectedCarrier) constraints.push(where('carrierId', '==', selectedCarrier.id));
+    if (searchVehicleType !== 'any') constraints.push(where('vehicleCategory', '==', searchVehicleType));
 
     return query(collection(firestore, 'trips'), ...constraints, limit(10));
-  }, [firestore, searchOriginCity, searchDestinationCity, searchDate, searchVehicleType, searchMode, selectedCarrier, searchSeats, rescueMode, sessionNowISO]);
+  }, [firestore, searchOriginCity, searchDestinationCity, searchDate, searchVehicleType, searchSeats, sessionNowISO]);
 
   const { data: allTrips, isLoading: isLoadingTrips } = useCollection<Trip>(tripsQuery);
 
-  const carriersQuery = useMemo(() => {
-    if (!firestore || searchMode !== 'specific-carrier') return null;
-    return query(collection(firestore, 'users'), where('role', '==', 'carrier'));
-  }, [firestore, searchMode]);
-
-  const { data: allCarriersData, isLoading: isLoadingCarriers } = useCollection<UserProfile>(carriersQuery);
-  const allCarriers = useMemo(() => allCarriersData?.filter(carrier => !carrier.isDeactivated) || [], [allCarriersData]);
-
-  useEffect(() => { if (!isUserLoading && !user) router.replace('/login'); }, [user, isUserLoading, router]);
-  useEffect(() => { setRescueMode('none'); }, [searchOriginCity, searchDestinationCity, searchDate, searchVehicleType]);
-  
-  const tripDisplayResult = useMemo((): TripDisplayResult => {
-    const isSearching = !!(searchOriginCity || searchDestinationCity || searchDate || (searchMode === 'specific-carrier' && selectedCarrier));
-    return { filtered: allTrips || [], showNoResultsMessage: isSearching && (!allTrips || allTrips.length === 0) };
-  }, [allTrips, searchOriginCity, searchDestinationCity, searchDate, searchMode, selectedCarrier]);
-
   const sortedTrips = useMemo(() => {
-    if (!tripDisplayResult?.filtered) return [];
-    return [...tripDisplayResult.filtered].sort((a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime());
-  }, [tripDisplayResult.filtered]);
+    if (!allTrips) return [];
+    return [...allTrips].sort((a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime());
+  }, [allTrips]);
 
   const handleRequestAction = () => {
     if (!user) { setIsAuthRedirectOpen(true); return; }
     setIsRequestOpen(true);
   };
 
-  const isLoadingScreen = isUserLoading || isProfileLoading;
-  if (isLoadingScreen) return <AppLayout><div className="flex h-[70vh] items-center justify-center animate-pulse">{t('securingPath')}</div></AppLayout>;
+  const isInitialLoading = isUserLoading || isProfileLoading;
+  if (isInitialLoading) return <AppLayout><div className="flex h-[70vh] items-center justify-center animate-pulse">{t('securingPath')}</div></AppLayout>;
 
   const dateLocale = locale === 'ar' ? arSA : enUS;
 
   return (
     <AppLayout>
       <div className="space-y-4">
-        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border shadow-sm" defaultValue={!tripDisplayResult.filtered?.length ? 'search-filter' : undefined}>
+        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border shadow-sm" defaultValue={!sortedTrips.length ? 'search-filter' : undefined}>
           <AccordionItem value="search-filter" className="border-none">
             <AccordionTrigger className="p-4 hover:no-underline font-semibold text-sm">
               <div className="flex items-center gap-2"><Filter className="w-4 h-4 text-primary"/><span>{t('searchFilter')}</span></div>
-              {(searchOriginCity || searchDestinationCity) && (<Badge variant="secondary" className="mr-auto text-[10px] font-normal">{getCityName(searchOriginCity, locale) || t('all')} <span className="mx-1">→</span> {getCityName(searchDestinationCity, locale) || t('all')}</Badge>)}
+              {(searchOriginCity || searchDestinationCity) && (
+                <Badge variant="secondary" className="mr-auto text-[10px] font-normal">
+                  {getCityName(searchOriginCity, locale) || t('all')} 
+                  <span className="mx-1">→</span> 
+                  {getCityName(searchDestinationCity, locale) || t('all')}
+                </Badge>
+              )}
             </AccordionTrigger>
             <AccordionContent className="p-4 pt-0 border-t">
               <div className="grid grid-cols-1 gap-4 pt-4">
@@ -293,19 +251,12 @@ export default function DashboardPage() {
         <div className="space-y-6">
           {isLoadingTrips ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{[1,2,3].map(i => <Skeleton key={i} className="h-48 w-full rounded-lg" />)}</div>
-          ) : tripDisplayResult.showNoResultsMessage ? (
+          ) : sortedTrips.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center py-10 px-4 border-2 border-dashed rounded-lg bg-secondary/5">
               <ShipWheel className="h-10 w-10 text-primary/40 mb-4" />
-              <h3 className="text-lg font-bold mb-2">{t('noTripsExact')}</h3>
+              <h3 className="text-lg font-bold mb-2">{t('noScheduledTrips')}</h3>
               <p className="text-xs text-muted-foreground mb-6 max-w-xs">{t('tryFlexible')}</p>
               <Button onClick={handleRequestAction} className="gap-2"><Send className="h-4 w-4" /> {t('createSpecialRequest')}</Button>
-            </div>
-          ) : sortedTrips.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center border-2 border-dashed rounded-lg">
-              <PlaneTakeoff className="h-12 w-12 opacity-20 mb-4" />
-              <h3 className="font-bold text-xl">{t('marketWaiting')}</h3>
-              <p className="text-sm text-muted-foreground mb-6">{t('noScheduledTrips')}</p>
-              <Button size="lg" onClick={handleRequestAction}>{t('createFirstRequest')}</Button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
