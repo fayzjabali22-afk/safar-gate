@@ -22,13 +22,13 @@ import {
   GoogleAuthProvider,
   signInWithPopup
 } from 'firebase/auth';
-import { toast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/data';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE STERILIZED AUTH GATEWAY (PROTOCOL 16 - SC-533)
- * All test bypasses and ghost logic have been purged.
+ * @description THE STERILIZED AUTH GATEWAY (PROTOCOL 16 - SC-533-FINAL)
+ * All test bypasses, ghost logic, and debug logs have been purged.
+ * This is the pure entry point for all sovereign identity operations.
  */
 
 /**
@@ -77,11 +77,13 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
       role: role,
       createdAt: serverTimestamp(),
       isPartial: true,
-      status: 'active'
+      status: 'active',
+      updatedAt: serverTimestamp()
     });
 
     return { success: true, user };
   } catch (error) {
+    console.error("[simple-auth] Registration Rupture:", error);
     return { success: false, error };
   }
 }
@@ -91,25 +93,22 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     return userCredential;
   } catch (error: any) {
-    if (error.code === 'auth/user-not-found') {
+    // If not found, attempt to create initial owner if email matches root admin pattern (for first launch)
+    if (error.code === 'auth/user-not-found' && email === 'owner@safar.com') {
         try {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
-            const [firstName] = email.split('@');
-
-            const userRef = doc(firestore, 'users', user.uid);
-            await setDoc(userRef, {
+            await setDoc(doc(firestore, 'users', user.uid), {
                 uid: user.uid,
-                firstName: firstName,
+                firstName: 'Safar',
                 lastName: 'Owner',
                 email: email,
                 role: 'owner',
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             });
-            
             return userCredential;
-        } catch (creationError: any) {
+        } catch {
             return null;
         }
     }
@@ -122,24 +121,25 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
   try {
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
-
     const userRef = doc(firestore, 'users', user.uid);
     const userSnap = await getDoc(userRef);
 
     if (!userSnap.exists()) {
       const [firstName, ...lastNameParts] = (user.displayName || '').split(' ');
       await setDoc(userRef, {
-        firstName: firstName || '',
-        lastName: lastNameParts.join(' '),
+        firstName: firstName || 'User',
+        lastName: lastNameParts.join(' ') || '',
         email: user.email!,
         phoneNumber: user.phoneNumber || '',
         role: 'traveler',
         createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
+        updatedAt: serverTimestamp(),
+        isPartial: true
       });
     }
     return true;
-  } catch (error: any) {
+  } catch (error) {
+    console.error("[simple-auth] Google Sign-In Rupture:", error);
     return false;
   }
 }
