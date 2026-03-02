@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/routing';
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,7 +23,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @component AwaitingOffersWrapper
- * @description THE INTELLIGENT RADAR (STERILIZED - SC-531-SYNC)
+ * @description THE INTELLIGENT RADAR (STERILIZED - SC-535-TRUTH)
  * Synchronized with Session ISO to ensure temporal matching.
  */
 function AwaitingOffersWrapper({ 
@@ -38,18 +37,14 @@ function AwaitingOffersWrapper({
 }) {
     const firestore = useFirestore();
     
-    // 1. Offer Counter Pulse
     const offersQuery = useMemo(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'trips', trip.id, 'offers'));
     }, [firestore, trip.id]);
     const { data: offers } = useCollection(offersQuery);
 
-    // 2. Reverse Radar Pulse (Matching Scheduled Trips)
     const radarQuery = useMemo(() => {
         if (!firestore) return null;
-        // Search for Planned trips on same route with enough seats
-        // Strict same-day matching based on ISO prefix (YYYY-MM-DD)
         const tripDateDay = trip.departureDate.split('T')[0];
         const nextDay = new Date(new Date(tripDateDay).getTime() + 86400000).toISOString().split('T')[0];
 
@@ -63,7 +58,7 @@ function AwaitingOffersWrapper({
             where('availableSeats', '>=', trip.passengers || 1),
             limit(5)
         );
-    }, [firestore, trip.id, trip.origin, trip.destination, trip.departureDate, trip.passengers]);
+    }, [firestore, trip.origin, trip.destination, trip.departureDate, trip.passengers]);
     
     const { data: matches } = useCollection(radarQuery);
 
@@ -80,7 +75,7 @@ function AwaitingOffersWrapper({
 
 /**
  * @page HistoryPage
- * @description THE SOVEREIGN OPERATIONS ROOM (STERILIZED - SC-531-SYNC)
+ * @description THE SOVEREIGN OPERATIONS ROOM (STERILIZED - SC-535-FINAL)
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -274,7 +269,6 @@ export default function HistoryPage() {
                     </CardHeader>
                 </Card>
 
-                {/* State A: Awaiting Offers (Intents) with REVERSE RADAR WRAPPER */}
                 {allRequests?.map(t => (
                     <AwaitingOffersWrapper 
                         key={t.id} 
@@ -284,7 +278,6 @@ export default function HistoryPage() {
                     />
                 ))}
 
-                {/* State B: Pending Actions */}
                 {pendingPayment.map(b => (
                     <PendingPaymentCard 
                         key={b.id} 
@@ -296,7 +289,6 @@ export default function HistoryPage() {
                     <PendingConfirmationCard key={b.id} booking={b} />
                 ))}
 
-                {/* State C: Active/Confirmed Tickets */}
                 {confirmed.map(b => (
                     <ConfirmedTripWrapper key={b.id} booking={b} />
                 ))}

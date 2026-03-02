@@ -13,7 +13,8 @@ import { useSearchParams } from 'next/navigation';
 
 /**
  * @hook useLogin
- * @description THE ARTERIAL-RESILIENT LOGIN ENGINE (Audit SC-498)
+ * @description THE ARTERIAL-RESILIENT LOGIN ENGINE (Audit SC-535 - TRUTH SYNC)
+ * Ensures returning users land exactly where the Sovereign Pulse Engine expects them.
  */
 export function useLogin() {
   const router = useRouter();
@@ -27,7 +28,6 @@ export function useLogin() {
   const [loading, setLoading] = useState(false);
   const [returningUser, setReturningUser] = useState<Partial<UserProfile> | null>(null);
   
-  // Arterial State: Capture return path to prevent "State Loss"
   const returnPath = searchParams.get('returnTo');
 
   const [formData, setFormData] = useState({
@@ -37,7 +37,6 @@ export function useLogin() {
     agreed: false,
   });
 
-  // Keep role in sync with URL arterial
   useEffect(() => {
     const role = searchParams.get('role');
     if (role === 'carrier' || role === 'traveler') {
@@ -96,7 +95,6 @@ export function useLogin() {
     try {
       const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
       if (result.success) {
-        // Arterial Flow: Return to original intent or default dashboard
         const destination = returnPath || (formData.role === 'carrier' ? '/carrier' : '/dashboard');
         router.push(destination);
       } else {
@@ -121,33 +119,37 @@ export function useLogin() {
         uid = result.user.uid;
       }
 
-      // Preserve Artery: Redirect based on role and active engagements
       if (returningUser.role === 'carrier') {
         router.push('/carrier');
         return;
       }
 
-      const checkUid = uid || (returningUser as any).id;
+      // [SC-535] TRUTH SYNC: Match engagement criteria used in Pulse Engine
+      const checkUid = uid || (returningUser as any).id || (returningUser as any).uid;
       if (checkUid) {
-        const bookingsSnap = await getDocs(query(
+        const bookingsQuery = query(
           collection(db, 'bookings'),
           where('userId', '==', checkUid),
           where('status', 'in', ['Pending-Payment', 'Pending-Carrier-Confirmation', 'Confirmed'])
-        ));
+        );
 
-        const requestsSnap = await getDocs(query(
+        const intentsQuery = query(
           collection(db, 'trips'),
           where('userId', '==', checkUid),
           where('status', '==', 'Awaiting-Offers')
-        ));
+        );
 
-        if (!bookingsSnap.empty || !requestsSnap.empty) {
+        const [bookingsSnap, intentsSnap] = await Promise.all([
+          getDocs(bookingsQuery),
+          getDocs(intentsQuery)
+        ]);
+
+        if (!bookingsSnap.empty || !intentsSnap.empty) {
           router.push('/history');
           return;
         }
       }
 
-      // Default Artery
       router.push(returnPath || '/dashboard');
 
     } catch (error) {
