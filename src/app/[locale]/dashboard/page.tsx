@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -32,6 +33,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
  * @page DashboardPage
  * @description THE PULSE-AWARE SEARCH CENTER [SC-538]
  * Respects the Sovereign Pulse: Redirects engaged users immediately.
+ * [SC-547-FIX] Defer sessionNowISO to prevent Hydration mismatch.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -42,7 +44,12 @@ export default function DashboardPage() {
   const t = useTranslations('dashboard');
   const locale = useLocale();
   
-  const [sessionNowISO] = useState(new Date().toISOString());
+  // [SC-547-FIX] Initialized as null to prevent server/client mismatch
+  const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSessionNowISO(new Date().toISOString());
+  }, []);
 
   // 1. Pulse Protection: Instant Artery Redirection
   useEffect(() => {
@@ -80,7 +87,9 @@ export default function DashboardPage() {
     const queryString = params.toString();
     const currentPath = window.location.pathname;
     const newUrl = queryString ? `${currentPath}?${queryString}` : currentPath;
-    window.history.replaceState({}, '', newUrl);
+    if (typeof window !== 'undefined') {
+        window.history.replaceState({}, '', newUrl);
+    }
   }, [searchOriginCountry, searchOriginCity, searchDestinationCountry, searchDestinationCity, searchDate, searchSeats, searchVehicleType]);
 
   const [openOrigin, setOpenOrigin] = useState(false);
@@ -89,7 +98,7 @@ export default function DashboardPage() {
   const [isAuthRedirectOpen, setIsAuthRedirectOpen] = useState(false);
 
   const tripsQuery = useMemo(() => {
-    if (!firestore) return null;
+    if (!firestore || !sessionNowISO) return null;
     let constraints: any[] = [where('status', '==', 'Planned')];
 
     if (searchDate) {
@@ -116,7 +125,7 @@ export default function DashboardPage() {
     return [...allTrips].sort((a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime());
   }, [allTrips]);
 
-  const isInitialLoading = isUserLoading || isProfileLoading;
+  const isInitialLoading = isUserLoading || isProfileLoading || !sessionNowISO;
   if (isInitialLoading) return <AppLayout><div className="flex h-[70vh] items-center justify-center">{t('securingPath')}</div></AppLayout>;
 
   return (

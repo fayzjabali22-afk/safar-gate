@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -24,6 +25,7 @@ import { useTranslations, useLocale } from 'next-intl';
  * @file src/app/[locale]/carrier/opportunities/page.tsx
  * @description THE TRUTH-DRIVEN MARKET (TIME SYNC - SC-517)
  * Uses a fixed ISO marker for queries to ensure synchronization.
+ * [SC-547-FIX] Defer sessionNowISO to prevent Hydration mismatch.
  */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
@@ -33,8 +35,12 @@ export default function OpportunitiesPage() {
   const router = useRouter();
   const { profile, isLoading: isLoadingProfile } = useUserProfile();
   
-  // SOVEREIGN ord-517: Standardized Session Marker
-  const [sessionNowISO] = useState(new Date().toISOString());
+  // [SC-547-FIX] Initialized as null to prevent server/client mismatch
+  const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSessionNowISO(new Date().toISOString());
+  }, []);
 
   // [SC-496] Sovereign Guard: Fetch active trip directly from source of truth
   const activeTripsQuery = useMemo(() => {
@@ -73,7 +79,7 @@ export default function OpportunitiesPage() {
   } = useOfferDialog();
 
   const opportunitiesQuery = useMemo(() => {
-    if (!firestore || !user || !profile || !profile.vehicleCapacity) return null;
+    if (!firestore || !user || !profile || !profile.vehicleCapacity || !sessionNowISO) return null;
 
     const constraints: any[] = [
       where('status', '==', 'Awaiting-Offers'),
@@ -123,7 +129,7 @@ export default function OpportunitiesPage() {
     });
   }, [rawOpportunities, user, profile, myCategory, carrierPlannedTrips]);
 
-  if (isLoadingProfile || isFetching || isLoadingActiveCheck) {
+  if (isLoadingProfile || isFetching || isLoadingActiveCheck || !sessionNowISO) {
     return (
       <div className="space-y-4 p-4">
         <Skeleton className="h-24 w-full rounded-lg" />

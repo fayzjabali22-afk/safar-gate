@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useCollection, useFunctions } from '@/firebase';
+import { useCollection, useFunctions, useFirestore } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,20 +14,30 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/formatters';
 import type { TopupRequest } from '@/lib/data';
 import { useLocale } from 'next-intl';
+
+/**
+ * @page AdminFinancePage
+ * @description THE REINFORCED TREASURY (SC-548-FIX)
+ * Standardized Firestore access to prevent JSON parsing errors and hydration crashes.
+ */
 export default function AdminFinancePage() {
-  const { data: requests, isLoading } = useCollection(
-    query(
-        collection(useFunctions() ? (useFunctions() as any).app.firestore() : null as any, 'topup_requests'), // Fallback handled by hook usually
-        where('status', '==', 'PENDING'),
-        orderBy('createdAt', 'desc')
-    )
-  );
-  
+  const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
+  const locale = useLocale();
+  
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [processingRejectId, setProcessingRejectId] = useState<string | null>(null);
-const locale = useLocale();
+
+  // [FIX]: Direct Firestore usage via useFirestore() to ensure SSOT and avoid JSON errors
+  const { data: requests, isLoading } = useCollection(
+    firestore ? query(
+        collection(firestore, 'topup_requests'),
+        where('status', '==', 'PENDING'),
+        orderBy('createdAt', 'desc')
+    ) : null
+  );
+  
   const handleApprove = async (request: TopupRequest) => {
     if (!functions) return;
     if (!confirm(`هل أنت متأكد من الموافقة على شحن ${request.amount} د.أ للناقل ${request.carrierName}؟`)) return;

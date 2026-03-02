@@ -5,10 +5,9 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (JWT VISION - SC-544-REMEDY)
+ * @description THE SOVEREIGN BORDER GUARD (JWT VISION - SC-548-REMEDY)
  * Enforces session verification and Role-Based Access Control (RBAC) via JWT decoding.
- * Prevents "Admin Slip" by forcing admins into the /admin zone and non-admins out of it.
- * Adheres to Protocol 30: Backend-First Security.
+ * [FIX]: Added robustness against malformed/truncated JWTs to prevent JSON parsing crashes.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -17,7 +16,6 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = request.cookies.get('__session')?.value;
   
-  // Determine locale for redirections
   const segments = pathname.split('/');
   const locale = (segments[1] === 'en' || segments[1] === 'ar') ? segments[1] : 'ar';
 
@@ -38,44 +36,43 @@ export default function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 2. Authenticated Role Guard [SC-544-REMEDY]
+  // 2. Authenticated Role Guard
   if (session) {
     try {
-      // JWT Payload Extraction (Protocol 30 Vision)
+      // [FIX]: Ensure JWT structure is valid (3 segments) before decoding to prevent 'Unexpected end of JSON input'
+      if (!session.includes('.') || session.split('.').length !== 3) {
+          throw new Error("INVALID_JWT_STRUCTURE");
+      }
+
       const payload = decodeJwt(session);
       const role = (payload.role as string) || 'traveler';
       const isAdmin = role === 'admin' || role === 'owner';
       const isHittingAdminZone = pathname.includes('/admin');
       const isHittingLogin = pathname.includes('/login');
 
-      // PREVENT ADMIN SLIP: If Admin hits traveler/carrier routes, pull them back to the Citadel
       if (isAdmin && !isHittingAdminZone && !isHittingLogin && isProtectedRoute) {
-        console.log(`[Sovereign Middleware] Admin Slip Intercepted. Redirecting to /admin.`);
         return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       }
 
-      // REVERSE GUARD: If non-admin hits the Citadel, kick them to the field
       if (!isAdmin && isHittingAdminZone && !isHittingLogin) {
-        console.log(`[Sovereign Middleware] Unauthorized Admin Access. Kicking to /dashboard.`);
         return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
       }
     } catch (error) {
-      // Protocol 20: Corrupted token protection
-      console.error("[Sovereign Middleware] JWT Vision Rupture:", error);
-      // If token is invalid, treat as logged out for safety
+      console.error("[Sovereign Middleware] JWT Vision Rupture (Possible Truncation):", error);
       if (isProtectedRoute) {
         const redirectUrl = new URL(`/${locale}/login`, request.url);
-        return NextResponse.redirect(redirectUrl);
+        // [FIX]: Clear corrupted cookie to allow clean re-login
+        const response = NextResponse.redirect(redirectUrl);
+        response.cookies.set('__session', '', { maxAge: 0 });
+        return response;
       }
     }
   }
 
-  // Pass through to Internationalization Middleware
   return intlMiddleware(request);
 }
 
 export const config = {
-  // Match only internationalized pathnames and logical routes
   matcher: [
     '/',
     '/(ar|en)/:path*',

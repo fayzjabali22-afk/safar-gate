@@ -33,11 +33,17 @@ import { Badge } from '../ui/badge';
 import { updateDoc } from 'firebase/firestore';
 import { useCountryPricing } from '@/hooks/use-country-pricing';
 
+/**
+ * @file src/components/carrier/offer-dialog.tsx
+ * @description REINFORCED OFFER HANDLER (SC-548-FIX)
+ * Hardened JSON parsing for templates to prevent 'Unexpected end of JSON input' crashes.
+ */
+
 const offerFormSchema = z.object({
   price: z.coerce.number().positive('يجب أن يكون السعر رقماً موجباً'),
   currency: z.string().min(1, "العملة مطلوبة").max(10, "رمز العملة طويل جداً"),
   vehicleType: z.string().min(3, 'نوع المركبة مطلوب'),
-  depositPercentage: z.coerce.number().min(0, "العربون لا يمكن أن يكون سالباً"), // Free Market: No Max Limit
+  depositPercentage: z.coerce.number().min(0, "العربون لا يمكن أن يكون سالباً"),
   notes: z.string().optional(),
   conditions: z.string().max(200, "الشروط يجب ألا تتجاوز 200 حرف").optional(),
   estimatedDurationHours: z.coerce.number().min(1, "يجب تحديد مدة ساعة واحدة على الأقل").max(48, "المدة طويلة جداً"),
@@ -81,7 +87,6 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
   const conditionsValue = form.watch('conditions');
   const depositPercentageValue = form.watch('depositPercentage');
 
-  // [SC-216] Injected: Carrier Sovereignty Currency Lock
   const countryCodeMap: { [key: string]: string } = {
       jordan: 'JO', lebanon: 'LB', ksa: 'SA', syria: 'SY', iraq: 'IQ',
       kuwait: 'KW', bahrain: 'BH', qatar: 'QA', uae: 'AE', oman: 'OM',
@@ -101,14 +106,20 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
     if (isOpen) {
         try {
             const localSaved = localStorage.getItem('carrier_offer_templates_v1');
-            if (localSaved) {
-                setTemplates(JSON.parse(localSaved));
+            // [FIX]: Secure JSON.parse with integrity checks to prevent 'Unexpected end of JSON input'
+            if (localSaved && localSaved.trim().startsWith('[')) {
+                try {
+                    const parsed = JSON.parse(localSaved);
+                    if (Array.isArray(parsed)) setTemplates(parsed);
+                } catch (jsonErr) {
+                    console.error("[Sovereign JSON Guard] Malformed templates detected.", jsonErr);
+                }
             } else if (profile?.savedTemplates) {
                 setTemplates(profile.savedTemplates);
                 localStorage.setItem('carrier_offer_templates_v1', JSON.stringify(profile.savedTemplates));
             }
         } catch (e) {
-            console.error("Template load error", e);
+            console.warn("Template load warning (Storage inaccessible?)", e);
         }
     }
   }, [isOpen, profile]);
@@ -179,7 +190,6 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
         return;
     }
     
-    // [SC-133 FIX] The Financial Shield (Mirroring Add Trip Logic)
     if (data.depositPercentage > 0 && (!profile.paymentInformation || profile.paymentInformation.trim().length < 5)) {
         toast({
             variant: "destructive",

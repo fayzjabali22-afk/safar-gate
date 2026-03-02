@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -14,6 +15,7 @@ import { useLocale } from 'next-intl';
 import { formatDate } from '@/lib/formatters';
 import { addHours } from 'date-fns';
 import QRCode from "react-qr-code";
+import { useState, useEffect } from 'react';
 
 interface PrintableTicketProps {
   isOpen: boolean;
@@ -29,9 +31,17 @@ interface PrintableTicketProps {
  * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-529)
  * High-contrast, sterile document for physical evidence.
  * [SC-533] Injected: Sovereign Audit Watermark for admin views.
+ * [SC-547-FIX] Defer timestamp to prevent Hydration mismatch.
  */
 export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, isAdminView }: PrintableTicketProps) {
   const locale = useLocale();
+  const [mounted, setMounted] = useState(false);
+  const [currentTimestamp, setCurrentTimestamp] = useState('');
+
+  useEffect(() => {
+    setMounted(true);
+    setCurrentTimestamp(new Date().toISOString());
+  }, []);
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
@@ -184,7 +194,7 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, 
                                 Safar Gate<br/>Sovereign Verified
                             </div>
                         </div>
-                        <p className="text-[7px] font-mono">TIMESTAMP: {new Date().toISOString()}</p>
+                        <p className="text-[7px] font-mono">TIMESTAMP: {mounted ? currentTimestamp : '...'}</p>
                     </div>
                 </div>
 
