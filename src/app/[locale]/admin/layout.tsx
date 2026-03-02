@@ -43,7 +43,7 @@ function AdminLoadingScreen() {
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED CITADEL (LOOP IMMUNE - SC-550)
+ * @description THE REINFORCED CITADEL (LOOP IMMUNE - SC-553)
  * UI reflects whatever the Middleware enforces. Trusting Middleware for RBAC.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {

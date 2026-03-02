@@ -6,7 +6,7 @@ import { decodeJwt } from 'jose';
 /**
  * @file src/middleware.ts
  * @description THE SOVEREIGN BORDER GUARD (LOOP-IMMUNE RBAC)
- * SC-551: Mathematically immune to ERR_TOO_MANY_REDIRECTS.
+ * SC-553: Mathematically immune to ERR_TOO_MANY_REDIRECTS.
  * Enforces session verification and Role-Based Access Control (RBAC) via JWT decoding.
  */
 
@@ -16,7 +16,7 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = request.cookies.get('__session')?.value;
 
-  // 1. BYPASS STATIC ASSETS IMMEDIATELY
+  // 1. BYPASS STATIC ASSETS IMMEDIATELY (Prevents background loops)
   if (
     pathname.startsWith('/_next') || 
     pathname.startsWith('/api') || 
@@ -67,8 +67,6 @@ export default function middleware(request: NextRequest) {
       }
 
       const payload = decodeJwt(session);
-      // [SC-551] FIX: Don't default to 'traveler' if role is missing yet.
-      // Let the Pulse Hook handle the initial load if the token hasn't synced custom claims.
       const role = payload.role as string | undefined;
 
       const adminBase = `/${locale}/admin`;
