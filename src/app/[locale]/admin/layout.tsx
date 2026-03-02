@@ -45,7 +45,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-
+import { useLocale } from 'next-intl';
 
 function AdminLoadingScreen() {
     return (
@@ -58,28 +58,24 @@ function AdminLoadingScreen() {
     );
 }
 
-
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isLoading: isAdminLoading, isAdmin } = useAdmin();
   const { profile, user } = useUserProfile();
   const router = useRouter();
   const auth = useAuth();
   const { toast } = useToast();
-  const locale = useUserProfile().user?.uid ? 'ar' : 'ar'; // Placeholder for locale determination
+  const locale = useLocale();
 
   if (isAdminLoading || !isAdmin) {
     return <AdminLoadingScreen />;
   }
   
   const handleSignOut = async () => {
-    if (!auth) {
-      toast({ variant: 'destructive', title: 'خطأ', description: 'خدمة المصادقة غير متاحة.' });
-      return;
-    }
+    if (!auth) return;
     try {
       await signOut(auth);
       
-      // [SC-544-SYNC] Sovereign Cache Purge for Admins
+      // [SC-544-SYNC-STERILIZED] Sovereign Cache Purge
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
@@ -89,13 +85,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       }
       
       toast({ title: 'تم تسجيل الخروج بنجاح' });
-      window.location.href = `/${locale}/admin/login`; // Hard reload for clean state
+      window.location.href = `/${locale}/admin/login`; 
     } catch (error) {
-      console.error("[Sovereign Admin] Logout failed:", error);
-      toast({ variant: 'destructive', title: 'فشل تسجيل الخروج', description: 'حدث خطأ ما.' });
+      console.error("[Sovereign Admin] Logout failure:", error);
     }
   };
-
 
   const isDevUser = user?.email === 'dev@safar.com';
 
