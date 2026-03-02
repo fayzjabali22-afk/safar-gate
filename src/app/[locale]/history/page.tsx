@@ -26,6 +26,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
  * @component AwaitingOffersWrapper
  * @description THE INTELLIGENT RADAR (STERILIZED - SC-531)
  * Handles real-time offer counts and reverse radar matching for intents.
+ * Protocol 88: Conditional activation based on trip existence.
  */
 function AwaitingOffersWrapper({ 
     trip, 
@@ -214,10 +215,10 @@ export default function HistoryPage() {
 
   const handleWithdrawRequest = async (trip: Trip) => {
     if (!firestore) return;
-    if (!confirm('هل أنت متأكد من رغبتك في سحب هذا الطلب من السوق؟')) return;
+    if (!confirm('هل أنت متأكد من رغبتك في سحب هذا الطلب من السوق؟ سيساعدنا هذا في إبقاء السوق منظماً.')) return;
     try {
         await deleteDoc(doc(firestore, 'trips', trip.id));
-        toast({ title: "تم سحب الطلب بنجاح ✅" });
+        toast({ title: "تم سحب الطلب بنجاح ✅", description: "لقد قمت بإزالة طلبك من السوق." });
     } catch {
         toast({ variant: "destructive", title: "فشل سحب الطلب" });
     }

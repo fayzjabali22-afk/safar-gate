@@ -7,9 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Badge } from '@/components/ui/badge';
 import { CreditCard, Hourglass, Radar, AlertTriangle, RefreshCcw, XCircle, Search } from 'lucide-react';
 import type { Trip, Booking } from '@/lib/data';
-import { getCityName } from '@/lib/constants';
+import { getCityName, CITIES } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
 import { useLocale } from 'next-intl';
+import { cn } from '@/lib/utils';
 
 export const PendingPaymentCard = ({ booking, trip, onClick }: { booking: Booking, trip?: Trip | null, onClick: () => void }) => {
     const locale = useLocale();
@@ -62,9 +63,33 @@ export const PendingConfirmationCard = ({ booking, trip }: { booking: Booking, t
     );
 };
 
-export const AwaitingOffersCard = ({ trip, offerCount, matchingTripCount, onClick, onWithdraw }: { trip: Trip, offerCount: number, matchingTripCount?: number, onClick: () => void, onWithdraw?: () => void }) => {
+export const AwaitingOffersCard = ({ 
+    trip, 
+    offerCount, 
+    matchingTripCount, 
+    onClick, 
+    onWithdraw 
+}: { 
+    trip: Trip, 
+    offerCount: number, 
+    matchingTripCount?: number, 
+    onClick: () => void, 
+    onWithdraw?: () => void 
+}) => {
     const router = useRouter();
     const locale = useLocale();
+
+    const findCountryByCity = (cityKey: string) => {
+        return Object.keys(CITIES).find(countryKey => (CITIES as any)[countryKey].cities.includes(cityKey));
+    };
+
+    const handleRadarRedirect = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        const oc = findCountryByCity(trip.origin);
+        const dc = findCountryByCity(trip.destination);
+        const date = trip.departureDate.split('T')[0];
+        router.push(`/dashboard?o=${trip.origin}&d=${trip.destination}&oc=${oc || ''}&dc=${dc || ''}&dt=${date}`);
+    };
 
     const isStagnant = useMemo(() => {
         if (!trip.createdAt || offerCount > 0) return false;
@@ -75,14 +100,17 @@ export const AwaitingOffersCard = ({ trip, offerCount, matchingTripCount, onClic
 
     return (
         <Card className="border-primary border-2 bg-primary/5 transition-colors mb-4 overflow-hidden shadow-md">
-            {/* REVERSE RADAR ALERT */}
+            {/* REVERSE RADAR ALERT (Magnetic Pulse) */}
             {matchingTripCount && matchingTripCount > 0 && (
                 <div 
-                    onClick={() => router.push(`/dashboard?oc=${trip.origin}&dc=${trip.destination}&dt=${trip.departureDate.split('T')[0]}`)} 
-                    className="bg-green-600 p-2 text-center text-xs font-bold text-white border-b border-green-700 cursor-pointer hover:bg-green-700 transition-all flex items-center justify-center gap-2"
+                    onClick={handleRadarRedirect} 
+                    className={cn(
+                        "bg-green-600 p-2 text-center text-xs font-bold text-white border-b border-green-700 cursor-pointer hover:bg-green-700 transition-all flex items-center justify-center gap-2",
+                        "animate-pulse"
+                    )}
                 >
                     <Search className="h-3 w-3" />
-                    🚀 وجدنا {matchingTripCount} رحلة مجدولة تطابق طلبك تماماً! احجز الآن ووفر وقتك.
+                    🚀 لا داعي للانتظار! وجدنا {matchingTripCount} رحلة مجدولة تطابق طلبك تماماً. احجز الآن.
                 </div>
             )}
             
@@ -99,10 +127,10 @@ export const AwaitingOffersCard = ({ trip, offerCount, matchingTripCount, onClic
                         </Badge>
                     </div>
                 </CardHeader>
-                <CardContent className="pb-4">
-                    <div className="flex flex-col items-center justify-center py-2">
-                        <span className="text-3xl font-black text-primary">{offerCount}</span>
-                        <span className="text-xs text-muted-foreground font-bold">عروض مستلمة حتى الآن</span>
+                <CardContent className="pb-4 text-center">
+                    <div className="inline-flex flex-col items-center justify-center p-4 bg-background/50 rounded-full border border-primary/10 shadow-inner">
+                        <span className="text-4xl font-black text-primary leading-none">{offerCount}</span>
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">عروض مستلمة</span>
                     </div>
                 </CardContent>
             </div>
@@ -122,7 +150,7 @@ export const AwaitingOffersCard = ({ trip, offerCount, matchingTripCount, onClic
                                         variant="outline" 
                                         size="sm" 
                                         className="h-8 text-xs bg-white dark:bg-black border-amber-300 hover:bg-amber-100 text-amber-900"
-                                        onClick={() => router.push(`/dashboard?oc=${trip.origin}&dc=${trip.destination}`)}
+                                        onClick={handleRadarRedirect}
                                     >
                                         <RefreshCcw className="h-3 w-3 mr-1" />
                                         بحث في المجدول
