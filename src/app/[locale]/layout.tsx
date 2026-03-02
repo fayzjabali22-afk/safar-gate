@@ -18,7 +18,7 @@ export default async function LocaleLayout({
 }) {
   const {locale} = await params;
   
-  // Ensure that the incoming `locale` is valid
+  // Ensure that a valid locale is used
   if (!routing.locales.includes(locale as any)) {
     notFound();
   }
@@ -35,14 +35,20 @@ export default async function LocaleLayout({
         <title>Safar Gate - بوابة سفر</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
         <meta name="description" content="Smart Travel Brokerage - وساطة سفر ذكية" />
-        <meta name="theme-color" content="#10b981" />
+        <meta name="theme-color" content="#321118" />
         <link rel="icon" href="/favicon.ico" />
         <link rel="manifest" href="/manifest.json" />
         {logoImage && <link rel="apple-touch-icon" href={logoImage.imageUrl} />}
+        
+        {/* [SC-532-PART1] Sovereign PWA & Apple Ecosystem Armor */}
+        <meta name="application-name" content="Safar Gate" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="SafarGate" />
+        <meta name="apple-mobile-web-app-title" content="Safar Gate" />
         <meta name="format-detection" content="telephone=no" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-touch-fullscreen" content="yes" />
+        
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -53,8 +59,6 @@ export default async function LocaleLayout({
       <body className="font-body antialiased">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <AppProviders>
-             {/* زرار تغيير اللغة في كل الصفحات */}
-
             {children}
           </AppProviders>
         </NextIntlClientProvider>
