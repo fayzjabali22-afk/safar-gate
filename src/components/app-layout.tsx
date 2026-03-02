@@ -99,10 +99,22 @@ export function AppLayout({ children }: AppLayoutProps) {
   ];
 
   const handleLogout = async () => {
-    if (auth) {
-      await signOut(auth);
+    try {
+      if (auth) await signOut(auth);
+      
+      // [SC-544-SYNC] Sovereign Cache Purge for Travelers
+      document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        for (const registration of registrations) {
+          await registration.unregister();
+        }
+      }
+      
+      window.location.href = `/${locale}/login`; 
+    } catch (error) {
+      console.error("[Sovereign App] Logout failed:", error);
     }
-    router.push("/login");
   };
 
   const handleDeleteAccount = async () => {
@@ -127,16 +139,16 @@ export function AppLayout({ children }: AppLayoutProps) {
             : "Removing your data from the system.",
       });
       await deleteFn();
+      
+      // Post-delete cleanup
+      await handleLogout();
+      
       toast({
         title:
           locale === "ar"
             ? "تم حذف الحساب بنجاح"
             : "Account deleted successfully",
       });
-      if (auth) {
-        await signOut(auth);
-      }
-      window.location.href = "/";
     } catch (error: any) {
       console.error(error);
       toast({

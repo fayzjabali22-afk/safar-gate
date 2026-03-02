@@ -32,7 +32,7 @@ import { collection, query, where, doc, onSnapshot } from "firebase/firestore";
 import { CarrierMobileMenu } from "@/components/carrier/carrier-mobile-menu";
 import { CarrierBottomNav } from "@/components/carrier/carrier-bottom-nav";
 import { NotificationBell } from "@/components/notification-bell";
-import { AddTripDialog } from "@/components/carrier/add-trip-dialog"; // SC-543: SYNCED TO CENTRAL COMPONENT
+import { AddTripDialog } from "@/components/carrier/add-trip-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useUnreadChats } from "@/hooks/use-unread-chats";
 import Image from "next/image";
@@ -40,8 +40,8 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 
 /**
  * @file src/app/[locale]/carrier/layout.tsx
- * @description THE STERILIZED CARRIER SHELL (SC-543-MAS)
- * Finalized component imports to centralize logic and enforce SSOT.
+ * @description THE STERILIZED CARRIER SHELL (SC-544-SYNC)
+ * Finalized logout logic to purge PWA ghost caches and cookies.
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -85,8 +85,27 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
   };
 
   const handleLogout = async () => {
-    if (auth) await signOut(auth);
-    router.push("/login");
+    try {
+      if (auth) await signOut(auth);
+      
+      // [SC-544-SYNC] Sovereign Cache Purge
+      // 1. Manually expire the session cookie as a fallback
+      document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
+
+      // 2. Protocol 13: Unregister Service Workers to clear ghost caches from the PWA shell
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        for (const registration of registrations) {
+          await registration.unregister();
+        }
+      }
+      
+      // 3. Force a hard reload to clear all states and redirect to login via Middleware
+      window.location.href = `/${locale}/login`; 
+    } catch (error) {
+      // Protocol 20: No silent errors
+      console.error("[Sovereign Auth] Logout execution failed:", error);
+    }
   };
 
   const navLinks = [

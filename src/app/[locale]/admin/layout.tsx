@@ -60,17 +60,13 @@ function AdminLoadingScreen() {
 
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  // The layout uses the hook's state to conditionally render content.
-  // This is safer than relying on useEffect for redirection during the initial render.
   const { isLoading: isAdminLoading, isAdmin } = useAdmin();
   const { profile, user } = useUserProfile();
   const router = useRouter();
   const auth = useAuth();
   const { toast } = useToast();
+  const locale = useUserProfile().user?.uid ? 'ar' : 'ar'; // Placeholder for locale determination
 
-  // While the admin status is being determined, show a loading screen.
-  // Also, if the check is complete and the user is NOT an admin, continue showing the loading/access screen.
-  // The hook's useEffect will handle the eventual redirection.
   if (isAdminLoading || !isAdmin) {
     return <AdminLoadingScreen />;
   }
@@ -82,9 +78,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }
     try {
       await signOut(auth);
+      
+      // [SC-544-SYNC] Sovereign Cache Purge for Admins
+      document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        for (const registration of registrations) {
+          await registration.unregister();
+        }
+      }
+      
       toast({ title: 'تم تسجيل الخروج بنجاح' });
-      router.push('/admin/login');
+      window.location.href = '/admin/login'; // Hard reload for clean state
     } catch (error) {
+      console.error("[Sovereign Admin] Logout failed:", error);
       toast({ variant: 'destructive', title: 'فشل تسجيل الخروج', description: 'حدث خطأ ما.' });
     }
   };
@@ -92,7 +99,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isDevUser = user?.email === 'dev@safar.com';
 
-  // Only if loading is false AND the user is an admin, render the actual layout.
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" dir="rtl">
       <aside className="hidden border-l bg-card md:block">
@@ -168,7 +174,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-col">
         <header className="flex h-16 items-center justify-between gap-4 border-b bg-card px-4 lg:px-6">
           
-          {/* Right Section: Mobile nav and Logo */}
           <div className='flex items-center gap-4'>
             <div className="md:hidden">
                 <Sheet>
@@ -229,7 +234,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           
-          {/* Left Section: Controls */}
           <div className='flex items-center gap-4'>
             {isDevUser && (
                 <Button variant="outline" size="icon" onClick={() => router.push('/dashboard')}>
