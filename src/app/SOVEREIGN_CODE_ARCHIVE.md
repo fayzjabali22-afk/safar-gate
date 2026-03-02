@@ -1,19 +1,4 @@
 
-# 🏛️ الأرشيف السيادي لنظام سفريات (SOVEREIGN CODE ARCHIVE)
-**الحالة:** مُحدث ومُختوم كلياً | **آخر تحديث:** 2026-03-01
-
----
-
-## [SC-501 to SC-537] MILESTONES: COMPLETED & SEALED
-- **Status:** ✅ **STERILIZED & DIAMOND SEALED**
-
----
-
-## [SC-538] MILESTONE: PULSE LIFE CYCLE UNIFICATION
-- **Date:** 2026-03-01
-- **Status:** 💎 **STERILIZED & DIAMOND SEALED**
-- **Mission:** توحيد المحرك العصبي للهوية والانشغال.
-- **Outcome:** تفعيل `useUserProfile` كمدير وحيد لدورة حياة المستخدم؛ النظام الآن يكتشف "حالة الانشغال" لحظياً ويوجه المسافر تلقائياً لغرفة العمليات، مع منع تضارب الحالات في الساحة والتحصين الشرياني للنبض المعلوماتي.
-
----
-**نهاية السجل السيادي المحدث. القلعة في حالة استقرار ماسي مطلق ونقاء وظيفي شامل.** 💎🛡️🚀🫡⚖️🔐
+# [SC-540] DECOMMISSIONED DUPLICATE
+This document has been merged into the root `/SOVEREIGN_CODE_ARCHIVE.md` to maintain the Single Source of Truth (SSOT).
+Please refer to the root directory for the sovereign logs.
