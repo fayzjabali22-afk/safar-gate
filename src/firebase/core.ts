@@ -17,6 +17,7 @@ import { firebaseConfig } from './config';
  * @file src/firebase/core.ts
  * @description THE ABSOLUTE LOGICAL ROOT (LEAF NODE - SC-532-FINAL)
  * Sterilized initialization. Enforces Offline Persistence for Protocol 88.
+ * [SC-542-FIX] Synchronized Functions region with firebase.json (us-central1).
  */
 
 const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp();
@@ -25,12 +26,11 @@ let db: Firestore;
 
 try {
     // [SC-532-FINAL] Sovereign Initialization with Offline Persistence (Protocol 88 & Offline-First)
-    // Essential for PWA consistency across browser tabs and field operation stability.
     db = initializeFirestore(app, {
         localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
     });
 } catch (error: any) {
-    // Protocol 20: Fallback to default if persistence fails (e.g., private browsing).
+    // Protocol 20: Fallback to default if persistence fails.
     console.warn("[Firestore Persistence Warning]: Falling back to default initialization.", error);
     db = getFirestore(app); 
 }
