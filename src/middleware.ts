@@ -5,9 +5,8 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (LOOP-IMMUNE RBAC)
- * SC-553: Mathematically immune to ERR_TOO_MANY_REDIRECTS.
- * Enforces session verification and Role-Based Access Control (RBAC) via JWT decoding.
+ * @description THE SOVEREIGN BORDER GUARD (ULTIMATE STABILITY - SC-554)
+ * Hardened to handle manual path entry and strict RBAC enforcement.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -16,7 +15,7 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = request.cookies.get('__session')?.value;
 
-  // 1. BYPASS STATIC ASSETS IMMEDIATELY (Prevents background loops)
+  // 1. BYPASS STATIC ASSETS IMMEDIATELY
   if (
     pathname.startsWith('/_next') || 
     pathname.startsWith('/api') || 
@@ -33,18 +32,18 @@ export default function middleware(request: NextRequest) {
     ? '/' + segments.slice(1).join('/') 
     : pathname;
 
+  const isAdminZone = pathWithoutLocale.startsWith('/admin');
+  const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
+  
   const isProtectedRoute = 
+    isAdminZone || 
     pathWithoutLocale.startsWith('/carrier') || 
     pathWithoutLocale.startsWith('/dashboard') || 
-    pathWithoutLocale.startsWith('/admin') || 
     pathWithoutLocale.startsWith('/history') || 
     pathWithoutLocale.startsWith('/chats') ||
     pathWithoutLocale.startsWith('/profile');
 
-  const isAdminZone = pathWithoutLocale.startsWith('/admin');
-  const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
-
-  // 2. UNAUTHENTICATED GUARD (Default Deny)
+  // --- 1. UNAUTHENTICATED GUARD (Default Deny) ---
   if (!session) {
     if (isProtectedRoute && !isLoginRoute) {
       const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
@@ -59,7 +58,7 @@ export default function middleware(request: NextRequest) {
     return intlMiddleware(request);
   }
 
-  // 3. AUTHENTICATED ROLE GUARD (RBAC)
+  // --- 2. AUTHENTICATED ROLE GUARD (RBAC) ---
   if (session) {
     try {
       if (session.split('.').length !== 3) {
@@ -74,15 +73,16 @@ export default function middleware(request: NextRequest) {
       const travelerBase = `/${locale}/dashboard`;
 
       if (role) {
-        // Rule A: Admin & Owner (Admin Citadel)
+        // Rule A: Admin & Owner (The Citadel)
         if (role === 'admin' || role === 'owner') {
           if (isLoginRoute) return NextResponse.redirect(new URL(adminBase, request.url));
+          // If admin is outside admin zone, pull them back to safety
           if (isProtectedRoute && !isAdminZone) {
              return NextResponse.redirect(new URL(adminBase, request.url));
           }
         }
 
-        // Rule B: Carrier (Field Operations)
+        // Rule B: Carrier (The Field)
         if (role === 'carrier') {
           if (isLoginRoute || (isProtectedRoute && !pathWithoutLocale.startsWith('/carrier') && !pathWithoutLocale.startsWith('/chats') && !pathWithoutLocale.startsWith('/profile'))) {
              if (pathWithoutLocale !== '/carrier') {
@@ -91,7 +91,7 @@ export default function middleware(request: NextRequest) {
           }
         }
 
-        // Rule C: Traveler (Passenger Hub)
+        // Rule C: Traveler (The Hub)
         if (role === 'traveler') {
           if (isLoginRoute || (isProtectedRoute && !pathWithoutLocale.startsWith('/dashboard') && !pathWithoutLocale.startsWith('/history') && !pathWithoutLocale.startsWith('/chats') && !pathWithoutLocale.startsWith('/profile'))) {
              if (pathWithoutLocale !== '/dashboard') {
@@ -102,8 +102,7 @@ export default function middleware(request: NextRequest) {
       }
 
     } catch (error) {
-      console.error("[Sovereign Middleware] Session Rupture (JWT Error):", error);
-      // ANTI-LOOP: If session is corrupted, purge and redirect to login ONLY if not already there
+      console.error("[Sovereign Middleware] JWT Error:", error);
       if (!isLoginRoute) {
         const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
         response.cookies.delete('__session');
