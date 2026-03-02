@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { RequestDialog } from '@/components/requests/request-dialog';
 import { AuthRedirectDialog } from '@/components/auth-redirect-dialog';
 import { CITIES, getCityName } from '@/lib/constants';
-import type { Trip, UserProfile } from '@/lib/data';
+import type { Trip } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from "@/components/ui/calendar"
@@ -26,11 +26,12 @@ import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/components/app-layout';
 import { useSearchParams } from 'next/navigation';
 import { useUserProfile } from '@/hooks/use-user-profile';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 /**
  * @page DashboardPage
- * @description THE STERILIZED ARTERIAL VERSION [SC-537-FINAL]
- * Ensures Single Source of Truth (SSOT) via URL Artery.
+ * @description THE PULSE-AWARE SEARCH CENTER [SC-538]
+ * Respects the Sovereign Pulse: Redirects engaged users immediately.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -38,13 +39,18 @@ export default function DashboardPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { toast } = useToast();
   const t = useTranslations('dashboard');
   const locale = useLocale();
   
   const [sessionNowISO] = useState(new Date().toISOString());
 
-  // 1. Arterial State Initialization (Sterilized)
+  // 1. Pulse Protection: Instant Artery Redirection
+  useEffect(() => {
+    if (!isProfileLoading && isEngaged) {
+      router.replace('/history');
+    }
+  }, [isEngaged, isProfileLoading, router]);
+
   const [searchOriginCountry, setSearchOriginCountry] = useState(searchParams.get('oc') || '');
   const [searchOriginCity, setSearchOriginCity] = useState(searchParams.get('o') || '');
   const [searchDestinationCountry, setSearchDestinationCountry] = useState(searchParams.get('dc') || '');
@@ -60,7 +66,7 @@ export default function DashboardPage() {
     (searchParams.get('v') as any) || 'any'
   );
 
-  // 2. Arterial Heartbeat: Sync state to URL Artery
+  // Arterial State Sync
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchOriginCountry) params.set('oc', searchOriginCountry);
@@ -74,23 +80,14 @@ export default function DashboardPage() {
     const queryString = params.toString();
     const currentPath = window.location.pathname;
     const newUrl = queryString ? `${currentPath}?${queryString}` : currentPath;
-    
-    window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, '', newUrl);
+    window.history.replaceState({}, '', newUrl);
   }, [searchOriginCountry, searchOriginCity, searchDestinationCountry, searchDestinationCity, searchDate, searchSeats, searchVehicleType]);
-
-  // 3. Pulse Protection: Redirect engaged users to Ops Room
-  useEffect(() => {
-    if (!isProfileLoading && isEngaged) {
-      router.replace('/history');
-    }
-  }, [isEngaged, isProfileLoading, router]);
 
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
   const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [isAuthRedirectOpen, setIsAuthRedirectOpen] = useState(false);
 
-  // 4. Cloud Filtering Engine (Protocol 88)
   const tripsQuery = useMemo(() => {
     if (!firestore) return null;
     let constraints: any[] = [where('status', '==', 'Planned')];
@@ -119,15 +116,8 @@ export default function DashboardPage() {
     return [...allTrips].sort((a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime());
   }, [allTrips]);
 
-  const handleRequestAction = () => {
-    if (!user) { setIsAuthRedirectOpen(true); return; }
-    setIsRequestOpen(true);
-  };
-
   const isInitialLoading = isUserLoading || isProfileLoading;
-  if (isInitialLoading) return <AppLayout><div className="flex h-[70vh] items-center justify-center animate-pulse">{t('securingPath')}</div></AppLayout>;
-
-  const dateLocale = locale === 'ar' ? arSA : enUS;
+  if (isInitialLoading) return <AppLayout><div className="flex h-[70vh] items-center justify-center">{t('securingPath')}</div></AppLayout>;
 
   return (
     <AppLayout>
@@ -136,13 +126,6 @@ export default function DashboardPage() {
           <AccordionItem value="search-filter" className="border-none">
             <AccordionTrigger className="p-4 hover:no-underline font-semibold text-sm">
               <div className="flex items-center gap-2"><Filter className="w-4 h-4 text-primary"/><span>{t('searchFilter')}</span></div>
-              {(searchOriginCity || searchDestinationCity) && (
-                <Badge variant="secondary" className="mr-auto text-[10px] font-normal">
-                  {getCityName(searchOriginCity, locale) || t('all')} 
-                  <span className="mx-1">→</span> 
-                  {getCityName(searchDestinationCity, locale) || t('all')}
-                </Badge>
-              )}
             </AccordionTrigger>
             <AccordionContent className="p-4 pt-0 border-t">
               <div className="grid grid-cols-1 gap-4 pt-4">
@@ -233,10 +216,10 @@ export default function DashboardPage() {
                     <PopoverTrigger asChild>
                       <Button variant="outline" className={cn("w-full justify-start text-left h-12 bg-card/50", !searchDate && "text-muted-foreground")}>
                         <CalendarIcon className="ml-2 h-4 w-4" />
-                        {searchDate ? format(searchDate, "PPP", { locale: dateLocale }) : t('travelDate')}
+                        {searchDate ? format(searchDate, "PPP", { locale: locale === 'ar' ? arSA : enUS }) : t('travelDate')}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start"><CalendarPicker mode="single" selected={searchDate} onSelect={setSearchDate} locale={dateLocale} /></PopoverContent>
+                    <PopoverContent className="w-auto p-0" align="start"><CalendarPicker mode="single" selected={searchDate} onSelect={setSearchDate} locale={locale === 'ar' ? arSA : enUS} /></PopoverContent>
                   </Popover>
                   <Select onValueChange={(v) => setSearchSeats(parseInt(v))} value={String(searchSeats)}>
                     <SelectTrigger className="h-12 bg-card/50"><SelectValue placeholder={t('seatCount')} /></SelectTrigger>
@@ -255,11 +238,10 @@ export default function DashboardPage() {
             <div className="flex flex-col items-center justify-center text-center py-10 px-4 border-2 border-dashed rounded-lg bg-secondary/5">
               <ShipWheel className="h-10 w-10 text-primary/40 mb-4" />
               <h3 className="text-lg font-bold mb-2">{t('noScheduledTrips')}</h3>
-              <p className="text-xs text-muted-foreground mb-6 max-w-xs">{t('tryFlexible')}</p>
-              <Button onClick={handleRequestAction} className="gap-2"><Send className="h-4 w-4" /> {t('createSpecialRequest')}</Button>
+              <Button onClick={() => user ? setIsRequestOpen(true) : setIsAuthRedirectOpen(true)} className="gap-2"><Send className="h-4 w-4" /> {t('createSpecialRequest')}</Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-2">
               {sortedTrips.map(trip => <ScheduledTripCard key={trip.id} trip={trip} />)}
             </div>
           )}

@@ -3,19 +3,19 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
 import { doc, onSnapshot, collection, query, where, type DocumentReference, type DocumentData } from 'firebase/firestore';
-import type { UserProfile, Booking, Trip } from '@/lib/data';
+import type { UserProfile } from '@/lib/data';
 
 /**
  * @type PulseStatus
- * @description تعريف حالات دورة حياة النبضة السيادية
+ * @description حالات دورة حياة النبضة السيادية
  */
 export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'ERR_RUPTURE';
 
 /**
  * @hook useUserProfile
- * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-523)
+ * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-538)
  * المحرك المركزي لإدارة هوية المستخدم واستقرار النبض البرمجي واللوجستي.
- * يراقب الآن تفاصيل "الانشغال" (Engagement) لتقديم بيانات دقيقة للواجهة.
+ * يراقب الانشغال (Engagement) لحظياً لضمان "وحدة الحقيقة" في كامل النظام.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -31,7 +31,6 @@ export function useUserProfile() {
   const unsubscribeProfile = useRef<(() => void) | null>(null);
   const unsubscribeEngage = useRef<(() => void) | null>(null);
 
-  // Arterial Reference Protection
   const userProfileRef = useMemo<DocumentReference<DocumentData> | null>(() => {
     if (user?.uid && firestore) {
       return doc(firestore, 'users', user.uid);
@@ -52,14 +51,13 @@ export function useUserProfile() {
       setProfile(null);
       setIsEngaged(false);
       setEngagementType('NONE');
-      setActiveEngagement(null);
       setPulseStatus('ANONYMOUS');
       return;
     }
 
     setPulseStatus('IDENTIFIED');
 
-    // -- IDENTITY PULSE --
+    // 1. نبضة الهوية (Identity Pulse)
     unsubscribeProfile.current = onSnapshot(
       userProfileRef!,
       (docSnapshot) => {
@@ -73,17 +71,13 @@ export function useUserProfile() {
       },
       (error) => {
         if (error.code !== 'permission-denied') {
-          console.error("[useUserProfile] Profile Rupture:", error);
           setProfileError(error);
           setPulseStatus('ERR_RUPTURE');
-        } else {
-          setPulseStatus('ANONYMOUS');
         }
       }
     );
 
-    // -- ENGAGEMENT SENSOR (PULSE) --
-    // [SC-523] Enhanced Monitoring with specific IDs and Statuses
+    // 2. مستشعر الانشغال (Engagement Pulse)
     const bookingsQuery = query(
       collection(firestore!, 'bookings'),
       where('userId', '==', user.uid),
@@ -97,20 +91,18 @@ export function useUserProfile() {
     );
 
     const updateEngageStatus = (bookingSnap: any, intentSnap: any) => {
-      const hasBooking = !bookingSnap.empty;
-      const hasIntent = !intentSnap.empty;
-      
-      setIsEngaged(hasBooking || hasIntent);
-      
-      if (hasBooking) {
+      if (!bookingSnap.empty) {
         const b = bookingSnap.docs[0].data();
+        setIsEngaged(true);
         setEngagementType('BOOKING');
         setActiveEngagement({ id: bookingSnap.docs[0].id, status: b.status });
-      } else if (hasIntent) {
+      } else if (!intentSnap.empty) {
         const i = intentSnap.docs[0].data();
+        setIsEngaged(true);
         setEngagementType('INTENT');
         setActiveEngagement({ id: intentSnap.docs[0].id, status: i.status });
       } else {
+        setIsEngaged(false);
         setEngagementType('NONE');
         setActiveEngagement(null);
       }
@@ -129,10 +121,7 @@ export function useUserProfile() {
       updateEngageStatus(lastBookingSnap, lastIntentSnap);
     });
 
-    unsubscribeEngage.current = () => {
-      unsubB();
-      unsubI();
-    };
+    unsubscribeEngage.current = () => { unsubB(); unsubI(); };
 
     return () => {
       if (unsubscribeProfile.current) unsubscribeProfile.current();
@@ -147,9 +136,7 @@ export function useUserProfile() {
     engagementType,
     activeEngagement,
     pulseStatus,
-    userProfileRef,
     isLoading: pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED',
-    isStable: pulseStatus === 'STABLE',
     error: userError || profileError,
   };
 }
