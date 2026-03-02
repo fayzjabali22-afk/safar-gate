@@ -24,30 +24,23 @@ import {
 } from 'firebase/auth';
 import { toast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/data';
-import { errorEmitter, FirestorePermissionError } from '@/firebase';
 
 /**
- * 1. الرادار (Check Only)
+ * @file src/lib/simple-auth.ts
+ * @description THE STERILIZED AUTH GATEWAY (PROTOCOL 16 - SC-533)
+ * All test bypasses and ghost logic have been purged.
+ */
+
+/**
+ * 1. الرادار السحابي (Unified Search)
+ * يبحث عن المستخدم في السجل الرسمي حصراً.
  */
 export async function checkUserExistence(db: Firestore, phone: string) {
-  // Bypass for test traveler
-  if (phone === '0790000000') {
-    return {
-      exists: true,
-      data: {
-        firstName: "مسافر تجريبي",
-        lastName: "مؤقت",
-        role: "traveler",
-        id: "test-traveler-id-001"
-      }
-    };
-  }
   try {
     const q = query(collection(db, 'users'), where('phoneNumber', '==', phone), limit(1));
     const snapshot = await getDocs(q);
 
     if (!snapshot.empty) {
-      // ✅ مهم: نرجع الـ id مع البيانات عشان نقدر نربط الـ uid الجديد بالـ document القديم
       return { 
         exists: true, 
         data: { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } 
@@ -55,13 +48,13 @@ export async function checkUserExistence(db: Firestore, phone: string) {
     }
     return { exists: false, data: null };
   } catch (error) {
-    console.error("Check Error:", error);
+    console.error("[simple-auth] Check Rupture:", error);
     return { exists: false, data: null };
   }
 }
 
 /**
- * 2. التسجيل الفعلي (Execution)
+ * 2. التسجيل السيادي (Execution)
  */
 export async function registerNewUser(db: Firestore, auth: Auth, phone: string, name: string, role: string) {
   try {
@@ -72,7 +65,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
     }
 
     if (!user) {
-        throw new Error("Authentication failed: Could not get or create a user session.");
+        throw new Error("Authentication failure: Pulse lost.");
     }
     
     await updateProfile(user, { displayName: name });
@@ -93,71 +86,12 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
   }
 }
 
-
-// [SC-145] Inject: Email & Password Logic (Unified Gateway)
-type UserProfileCreation = Omit<UserProfile, 'id' | 'createdAt' | 'updatedAt'>;
-
-export async function initiateEmailSignUp(
-    auth: Auth, 
-    firestore: Firestore,
-    email: string, 
-    password: string,
-    profileData: UserProfileCreation
-): Promise<UserCredential | null> {
-    try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-
-        if (!user) {
-             console.error('[Signup Error] User credential created but user is null');
-             toast({
-                variant: "destructive",
-                title: "فشل إنشاء الحساب",
-                description: "لم يتم إرجاع بيانات المستخدم بعد الإنشاء.",
-            });
-            return null;
-        }
-        
-        const userRef = doc(firestore, 'users', user.uid);
-        
-        const finalProfileData = { 
-            ...profileData,
-            role: profileData.role || 'traveler',
-            createdAt: serverTimestamp(), 
-            updatedAt: serverTimestamp() 
-        };
-        
-        await setDoc(userRef, finalProfileData);
-        
-        return userCredential;
-
-    } catch (error: any) {
-        console.error('[Signup Error]', error);
-        
-        let description = "حدث خطأ غير متوقع أثناء إنشاء الحساب.";
-        if (error.code === 'auth/email-already-in-use') {
-            description = "هذا البريد الإلكتروني مسجل بالفعل. الرجاء تسجيل الدخول بدلاً من ذلك.";
-        } else if (error.code === 'auth/weak-password') {
-            description = "كلمة المرور ضعيفة جدًا. يجب أن تتكون من 6 أحرف على الأقل.";
-        }
-        
-        toast({
-            variant: "destructive",
-            title: "فشل إنشاء الحساب",
-            description: description,
-        });
-        return null;
-    }
-}
-
-
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   try {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     return userCredential;
   } catch (error: any) {
     if (error.code === 'auth/user-not-found') {
-        toast({ title: "المستخدم غير موجود", description: "جاري إنشاء حساب مالك جديد..." });
         try {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
@@ -174,31 +108,10 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
                 updatedAt: serverTimestamp(),
             });
             
-            toast({ title: "تم إنشاء حساب المالك بنجاح", description: "جاري تسجيل الدخول..." });
             return userCredential;
-
         } catch (creationError: any) {
-             toast({
-                variant: "destructive",
-                title: "فشل إنشاء الحساب",
-                description: creationError.message,
-            });
             return null;
         }
-    }
-
-    if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-         toast({
-            variant: "destructive",
-            title: "فشل تسجيل الدخول",
-            description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-        });
-    } else {
-        toast({
-            variant: "destructive",
-            title: "فشل تسجيل الدخول",
-            description: "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
-        });
     }
     return null;
   }
@@ -215,37 +128,18 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
 
     if (!userSnap.exists()) {
       const [firstName, ...lastNameParts] = (user.displayName || '').split(' ');
-      const newUserProfile: UserProfileCreation = {
+      await setDoc(userRef, {
         firstName: firstName || '',
         lastName: lastNameParts.join(' '),
         email: user.email!,
         phoneNumber: user.phoneNumber || '',
         role: 'traveler',
-        fullName: '',
-        conditions: '',
-        price: undefined,
-        depositPercentage: 0,
-        currency: '',
-        vehicleCategory: ''
-      };
-      await setDoc(userRef, { ...newUserProfile, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
     }
-    
     return true;
   } catch (error: any) {
-    if (error.code === 'auth/operation-not-allowed') {
-        toast({
-            variant: 'destructive',
-            title: 'Configuration Error',
-            description: 'Google Sign-In is not enabled. Please check Firebase settings.',
-        });
-    } else {
-        toast({
-          variant: 'destructive',
-          title: 'Google Sign-In Failed',
-          description: error.message || 'An unexpected error occurred. Please try again.',
-        });
-    }
     return false;
   }
 }
