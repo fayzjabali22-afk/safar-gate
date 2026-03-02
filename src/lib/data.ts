@@ -3,15 +3,32 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION
- * [SC-527] Added nationalId to UserProfile for secure identification.
+ * [SC-536] Expanded Error Dictionary for SSOT Enforcement.
  */
 
 export const SOVEREIGN_ERRORS = {
-  ACTIVE_ENGAGEMENT_EXISTS: 'ACTIVE_ENGAGEMENT_EXISTS',
+  // Auth & Identity
+  AUTH_REQUIRED: 'AUTH_REQUIRED',
+  TRAVELER_ONLY: 'TRAVELER_ONLY',
+  CARRIER_ONLY: 'CARRIER_ONLY',
+  UNAUTHORIZED_ACCESS: 'UNAUTHORIZED_ACCESS',
+  
+  // Trip Lifecycle
+  TRIP_NOT_FOUND: 'TRIP_NOT_FOUND',
+  STALE_TRIP: 'STALE_TRIP',
+  ALREADY_CANCELLED: 'ALREADY_CANCELLED',
   DURATION_REQUIRED: 'DURATION_REQUIRED',
+  
+  // Capacity & Logistics
   INSUFFICIENT_CAPACITY: 'INSUFFICIENT_CAPACITY',
   CARRIER_BUSY: 'CARRIER_BUSY',
-  INTENT_LIMIT_REACHED: 'INTENT_LIMIT_REACHED',
+  ACTIVE_TRIP_EXISTS: 'ACTIVE_TRIP_EXISTS',
+  ACTIVE_ENGAGEMENT_EXISTS: 'ACTIVE_ENGAGEMENT_EXISTS',
+  
+  // Transfers & System
+  INVALID_REQUEST: 'INVALID_REQUEST',
+  MANIFEST_FAILED: 'MANIFEST_FAILED',
+  SYSTEM_OVERRIDE: 'SYSTEM_OVERRIDE',
 };
 
 export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
@@ -79,7 +96,7 @@ export type UserProfile = {
   baseCity?: string;
   jurisdictionType?: string;
   hasUsedEmergencyCredit?: boolean;
-  nationalId?: string; // [SC-527] Sovereign Identity
+  nationalId?: string; 
 };
 
 export type Trip = {

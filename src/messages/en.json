@@ -1,4 +1,3 @@
-
 {
   "common": {
     "appName": "Your gateway to overland travel",
@@ -19,6 +18,23 @@
     "close": "Close",
     "viewDetails": "View Details",
     "noData": "No data available"
+  },
+  "errorDictionary": {
+    "AUTH_REQUIRED": "Please log in to continue.",
+    "TRAVELER_ONLY": "This feature is restricted to travelers.",
+    "CARRIER_ONLY": "This feature is restricted to carriers.",
+    "UNAUTHORIZED_ACCESS": "You do not have permission to access this section.",
+    "TRIP_NOT_FOUND": "Sorry, the requested trip was not found.",
+    "STALE_TRIP": "This trip is too old for this operation.",
+    "ALREADY_CANCELLED": "This booking is already cancelled.",
+    "DURATION_REQUIRED": "Please specify the estimated trip duration.",
+    "INSUFFICIENT_CAPACITY": "Your vehicle capacity is insufficient for this request.",
+    "CARRIER_BUSY": "Sorry, you have another trip scheduled at this time.",
+    "ACTIVE_TRIP_EXISTS": "You currently have an active trip. Please complete it first.",
+    "ACTIVE_ENGAGEMENT_EXISTS": "You already have an active booking or request in the system.",
+    "INVALID_REQUEST": "The request is invalid or has expired.",
+    "MANIFEST_FAILED": "Failed to generate the passenger list. Please try again later.",
+    "DEFAULT": "An unexpected error occurred. Please try again."
   },
   "nav": {
     "home": "Home",

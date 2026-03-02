@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useMemo, useState } from 'react';
 import { useUser, useFirestore, useCollection, useFunctions, useDoc } from '@/firebase';
-import { collection, query, where, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,6 +49,7 @@ export default function BookingRequestsPage() {
   const functions = useFunctions();
   const { toast } = useToast();
   const t = useTranslations('bookingRequests');
+  const tError = useTranslations('errorDictionary');
   const locale = useLocale();
   const [isProcessingTransfer, setIsProcessingTransfer] = useState<string | null>(null);
 
@@ -85,7 +85,7 @@ export default function BookingRequestsPage() {
 
   const isLoading = loadBookings || loadDirect || loadTransfers;
 
-  // [SC-511] REFACTORED: Atomic Cloud Handover
+  // [SC-536] Injected: Sovereign Error Dictionary Mapping for Transfers
   const handleAcceptTransfer = async (request: TransferRequest) => {
       if (!functions) return;
       setIsProcessingTransfer(request.id);
@@ -96,7 +96,13 @@ export default function BookingRequestsPage() {
           toast({ title: t('transferSuccess'), description: t('transferSuccessDesc') });
       } catch (error: any) {
           console.error(error);
-          toast({ variant: "destructive", title: t('transferFailed'), description: error.message || t('transferFailedDesc') });
+          let description = t('transferFailedDesc');
+          try {
+              description = tError(error.message);
+          } catch {
+              // fallback to generic description
+          }
+          toast({ variant: "destructive", title: t('transferFailed'), description });
       } finally {
           setIsProcessingTransfer(null);
       }

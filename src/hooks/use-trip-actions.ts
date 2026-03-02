@@ -12,16 +12,29 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (STERILIZED - SC-518)
- * Centralizes trip lifecycle management. All critical logic is delegated to Cloud Functions.
+ * @description THE OPERATIONAL ENGINE (STERILIZED - SC-536)
+ * Centralizes trip lifecycle management.
+ * [SC-536] Injected: Sovereign Error Dictionary Mapping.
  */
 export function useTripActions() {
     const firestore = useFirestore();
     const functions = useFunctions();
     const { toast } = useToast();
     const t = useTranslations();
+    const tError = useTranslations('errorDictionary');
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
+
+    /**
+     * Maps raw technical error codes to localized sovereign guidance messages.
+     */
+    const getSovereignMessage = (code: string) => {
+        try {
+            return tError(code);
+        } catch {
+            return tError('DEFAULT');
+        }
+    };
 
     const completeTrip = async (trip: Trip) => {
         if (!firestore || trip.status === 'Completed') return;
@@ -50,7 +63,8 @@ export function useTripActions() {
             await confirmFn({ tripId });
             toast({ title: t('common.success'), description: "تم توثيق وصولك وتحرير المسار بنجاح! ✅" });
         } catch (error: any) {
-            toast({ variant: "destructive", title: t('common.error'), description: error.message || t('errors.operationFailed') });
+            const msg = getSovereignMessage(error.message);
+            toast({ variant: "destructive", title: t('common.error'), description: msg });
         } finally {
             setIsProcessing(null);
         }
@@ -72,7 +86,8 @@ export function useTripActions() {
             return 'cancelled';
         } catch (error: any) {
             console.error('[cancelTrip]', error);
-            toast({ variant: "destructive", title: t('common.error'), description: error.message || t('errors.operationFailed') });
+            const msg = getSovereignMessage(error.message);
+            toast({ variant: "destructive", title: t('common.error'), description: msg });
             return 'error';
         } finally {
             setIsProcessing(null);
