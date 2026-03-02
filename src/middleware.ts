@@ -20,6 +20,7 @@ export default function middleware(request: NextRequest) {
   const segments = pathname.split('/');
   const locale = (segments[1] === 'en' || segments[1] === 'ar') ? segments[1] : 'ar';
 
+  // [SC-548-FIX]: Define strictly protected zones
   const isProtectedRoute = 
     pathname.includes('/carrier') || 
     pathname.includes('/dashboard') || 
@@ -28,8 +29,11 @@ export default function middleware(request: NextRequest) {
     pathname.includes('/chats') ||
     pathname.includes('/profile');
 
+  // [SC-548-FIX]: Define public auth zones to break redirect loops
+  const isHittingLogin = pathname.includes('/login');
+
   // 1. Unauthenticated Guard
-  if (isProtectedRoute && !session) {
+  if (isProtectedRoute && !session && !isHittingLogin) {
     const isSovereignAdminZone = pathname.includes('/admin');
     const targetLogin = isSovereignAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
     const loginUrl = new URL(targetLogin, request.url);
@@ -40,7 +44,6 @@ export default function middleware(request: NextRequest) {
   // 2. Authenticated Role Guard (RBAC)
   if (session) {
     try {
-      // [FIX]: Ensure JWT structure is valid before decoding
       if (!session.includes('.') || session.split('.').length !== 3) {
           throw new Error("INVALID_JWT_STRUCTURE");
       }
@@ -51,9 +54,8 @@ export default function middleware(request: NextRequest) {
       const isHittingAdminZone = pathname.includes('/admin');
       const isHittingCarrierZone = pathname.includes('/carrier');
       const isHittingTravelerZone = pathname.includes('/dashboard') || pathname.includes('/history');
-      const isHittingLogin = pathname.includes('/login');
 
-      // Let login flows proceed to be handled by the UI Logic
+      // Let login flows proceed to be handled by the UI Logic (fixes loops during auth setup)
       if (isHittingLogin) return intlMiddleware(request);
 
       // --- SOVEREIGN RBAC ENFORCEMENT ---
@@ -78,7 +80,6 @@ export default function middleware(request: NextRequest) {
       console.error("[Sovereign Middleware] JWT Vision Rupture:", error);
       if (isProtectedRoute) {
         const redirectUrl = new URL(`/${locale}/login`, request.url);
-        // Clear corrupted cookie to allow clean re-login
         const response = NextResponse.redirect(redirectUrl);
         response.cookies.set('__session', '', { maxAge: 0 });
         return response;
