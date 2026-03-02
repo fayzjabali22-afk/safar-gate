@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useRouter } from '@/i18n/routing'; // [SC-535] Fixed Locale Desync risk
+import { useRouter } from '@/i18n/routing'; 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CreditCard, Hourglass, Radar, AlertTriangle, RefreshCcw, XCircle, Search } from 'lucide-react';
@@ -78,6 +78,11 @@ export const AwaitingOffersCard = ({
     const router = useRouter();
     const locale = useLocale();
 
+    /**
+     * @function findCountryByCity
+     * @description THE ARTERIAL SENSOR
+     * Determines the country ID based on the city key to ensure precise redirection.
+     */
     const findCountryByCity = (cityKey: string) => {
         return Object.keys(CITIES).find(countryKey => (CITIES as any)[countryKey].cities.includes(cityKey));
     };
@@ -87,8 +92,9 @@ export const AwaitingOffersCard = ({
         const oc = findCountryByCity(trip.origin);
         const dc = findCountryByCity(trip.destination);
         const date = trip.departureDate.split('T')[0];
-        // [SC-535] Use Localized Router
-        router.push(`/dashboard?o=${trip.origin}&d=${trip.destination}&oc=${oc || ''}&dc=${dc || ''}&dt=${date}`);
+        
+        // ARTERIAL SYNC: Transmit search context to Dashboard via URL Artery
+        router.push(`/dashboard?o=${trip.origin}&d=${trip.destination}&oc=${oc || ''}&dc=${dc || ''}&dt=${date}&s=${trip.passengers || 1}`);
     };
 
     const isStagnant = useMemo(() => {

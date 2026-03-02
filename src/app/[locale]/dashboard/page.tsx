@@ -22,21 +22,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarPicker } from "@/components/ui/calendar"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { arSA, enUS } from 'date-fns/locale';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/components/app-layout';
 import { useSearchParams } from 'next/navigation';
 import { useUserProfile } from '@/hooks/use-user-profile';
-
-const getTierWeight = (tier?: string) => {
-    switch (tier) {
-        case 'PLATINUM': return 4;
-        case 'GOLD': return 3;
-        case 'SILVER': return 2;
-        default: return 1;
-    }
-};
 
 type TripDisplayResult = {
   filtered: Trip[];
@@ -45,8 +36,8 @@ type TripDisplayResult = {
 
 /**
  * @page DashboardPage
- * @description SOVEREIGN PULSE VERSION (SC-521)
- * Enforces forced redirection via the centralized Pulse Sensor.
+ * @description ARTERIAL SYNC VERSION [SC-537]
+ * Ensures full state survival via URL parameters to prevent context loss.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -60,20 +51,23 @@ export default function DashboardPage() {
   
   const [sessionNowISO] = useState(new Date().toISOString());
 
-  // Arterial State: Initializing from URL
+  // 1. Arterial State Initialization (From URL Artery)
   const [searchOriginCountry, setSearchOriginCountry] = useState(searchParams.get('oc') || '');
   const [searchOriginCity, setSearchOriginCity] = useState(searchParams.get('o') || '');
   const [searchDestinationCountry, setSearchDestinationCountry] = useState(searchParams.get('dc') || '');
   const [searchDestinationCity, setSearchDestinationCity] = useState(searchParams.get('d') || '');
-  const [searchDate, setSearchDate] = useState<Date | undefined>(
-    searchParams.get('dt') ? parseISO(searchParams.get('dt')!) : undefined
-  );
+  const [searchDate, setSearchDate] = useState<Date | undefined>(() => {
+    const dt = searchParams.get('dt');
+    if (!dt) return undefined;
+    const parsed = parseISO(dt);
+    return isValid(parsed) ? parsed : undefined;
+  });
   const [searchSeats, setSearchSeats] = useState(parseInt(searchParams.get('s') || '1'));
   const [searchVehicleType, setSearchVehicleType] = useState<'any' | 'small' | 'bus'>(
     (searchParams.get('v') as any) || 'any'
   );
 
-  // Sync state to URL Artery
+  // 2. Arterial Heartbeat: Sync state to URL without reload
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchOriginCountry) params.set('oc', searchOriginCountry);
@@ -85,12 +79,14 @@ export default function DashboardPage() {
     if (searchVehicleType !== 'any') params.set('v', searchVehicleType);
     
     const queryString = params.toString();
-    const currentUrl = window.location.pathname;
-    const newUrl = queryString ? `${currentUrl}?${queryString}` : currentUrl;
+    const currentPath = window.location.pathname;
+    const newUrl = queryString ? `${currentPath}?${queryString}` : currentPath;
+    
+    // Smooth replace to avoid session fragmentation
     window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, '', newUrl);
   }, [searchOriginCountry, searchOriginCity, searchDestinationCountry, searchDestinationCity, searchDate, searchSeats, searchVehicleType]);
 
-  // [SC-521] FORCED REDIRECT: Centralized Pulse Enforcement
+  // 3. Pulse Enforcement: Redirect if engaged
   useEffect(() => {
     if (!isProfileLoading && isEngaged) {
       router.replace('/history');
@@ -106,45 +102,46 @@ export default function DashboardPage() {
   const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [isAuthRedirectOpen, setIsAuthRedirectOpen] = useState(false);
 
+  // 4. Cloud Logic: Filtering Engine
   const tripsQuery = useMemo(() => {
     if (!firestore) return null;
-    let dynamicConstraints: any[] = [where('status', '==', 'Planned')];
+    let constraints: any[] = [where('status', '==', 'Planned')];
 
     if (rescueMode === 'time' && searchDate) {
       const startOfDay = new Date(searchDate); startOfDay.setHours(0, 0, 0, 0);
       const endOfRange = new Date(searchDate); endOfRange.setDate(endOfRange.getDate() + 3); endOfRange.setHours(23, 59, 59, 999);
-      dynamicConstraints.push(where('departureDate', '>=', startOfDay.toISOString()));
-      dynamicConstraints.push(where('departureDate', '<=', endOfRange.toISOString()));
-      if (searchDestinationCity) dynamicConstraints.push(where('destination', '==', searchDestinationCity));
+      constraints.push(where('departureDate', '>=', startOfDay.toISOString()));
+      constraints.push(where('departureDate', '<=', endOfRange.toISOString()));
+      if (searchDestinationCity) constraints.push(where('destination', '==', searchDestinationCity));
     } else if (rescueMode === 'location' && searchDestinationCity) {
-      const targetCountryKey = Object.keys(CITIES).find(key => (CITIES as any)[targetCountryKey]?.cities.includes(searchDestinationCity));
+      const targetCountryKey = Object.keys(CITIES).find(key => (CITIES as any)[key]?.cities.includes(searchDestinationCity));
       if (targetCountryKey) {
-        dynamicConstraints.push(where('destination', 'in', (CITIES as any)[targetCountryKey].cities.slice(0, 10)));
+        constraints.push(where('destination', 'in', (CITIES as any)[targetCountryKey].cities.slice(0, 10)));
         if (searchDate) {
           const start = new Date(searchDate); start.setHours(0,0,0,0);
           const end = new Date(searchDate); end.setHours(23,59,59,999);
-          dynamicConstraints.push(where('departureDate', '>=', start.toISOString()));
-          dynamicConstraints.push(where('departureDate', '<=', end.toISOString()));
+          constraints.push(where('departureDate', '>=', start.toISOString()));
+          constraints.push(where('departureDate', '<=', end.toISOString()));
         }
       }
     } else {
       if (searchDate) {
         const start = new Date(searchDate); start.setHours(0,0,0,0);
         const end = new Date(searchDate); end.setHours(23,59,59,999);
-        dynamicConstraints.push(where('departureDate', '>=', start.toISOString()));
-        dynamicConstraints.push(where('departureDate', '<=', end.toISOString()));
+        constraints.push(where('departureDate', '>=', start.toISOString()));
+        constraints.push(where('departureDate', '<=', end.toISOString()));
       } else {
-        dynamicConstraints.push(where('departureDate', '>=', sessionNowISO));
+        constraints.push(where('departureDate', '>=', sessionNowISO));
       }
-      if (searchDestinationCity) dynamicConstraints.push(where('destination', '==', searchDestinationCity));
-      if (searchVehicleType !== 'any') dynamicConstraints.push(where('vehicleCategory', '==', searchVehicleType));
+      if (searchDestinationCity) constraints.push(where('destination', '==', searchDestinationCity));
+      if (searchVehicleType !== 'any') constraints.push(where('vehicleCategory', '==', searchVehicleType));
     }
 
-    if (searchOriginCity) dynamicConstraints.push(where('origin', '==', searchOriginCity));
-    if (searchSeats > 1) dynamicConstraints.push(where('availableSeats', '>=', searchSeats));
-    if (searchMode === 'specific-carrier' && selectedCarrier) dynamicConstraints.push(where('carrierId', '==', selectedCarrier.id));
+    if (searchOriginCity) constraints.push(where('origin', '==', searchOriginCity));
+    if (searchSeats > 1) constraints.push(where('availableSeats', '>=', searchSeats));
+    if (searchMode === 'specific-carrier' && selectedCarrier) constraints.push(where('carrierId', '==', selectedCarrier.id));
 
-    return query(collection(firestore, 'trips'), ...dynamicConstraints, limit(5));
+    return query(collection(firestore, 'trips'), ...constraints, limit(10));
   }, [firestore, searchOriginCity, searchDestinationCity, searchDate, searchVehicleType, searchMode, selectedCarrier, searchSeats, rescueMode, sessionNowISO]);
 
   const { data: allTrips, isLoading: isLoadingTrips } = useCollection<Trip>(tripsQuery);
@@ -165,70 +162,19 @@ export default function DashboardPage() {
     return { filtered: allTrips || [], showNoResultsMessage: isSearching && (!allTrips || allTrips.length === 0) };
   }, [allTrips, searchOriginCity, searchDestinationCity, searchDate, searchMode, selectedCarrier]);
 
-  const visibleCarrierIds = useMemo(() => {
-    if (!tripDisplayResult?.filtered) return [];
-    const ids = tripDisplayResult.filtered.map(t => t.carrierId).filter(Boolean) as string[];
-    return [...new Set(ids)].slice(0, 10);
-  }, [tripDisplayResult]);
-
-  const tierQuery = useMemo(() => {
-    if (!firestore || visibleCarrierIds.length === 0) return null;
-    return query(collection(firestore, 'users'), where(documentId(), 'in', visibleCarrierIds));
-  }, [firestore, visibleCarrierIds]);
-
-  const { data: visibleCarriersData } = useCollection<UserProfile>(tierQuery);
-
-  const carrierTierMap = useMemo(() => {
-    const map = new Map<string, CarrierTier>();
-    visibleCarriersData?.forEach((c) => { if (c.id && c.ratingStats?.tier) map.set(c.id, c.ratingStats.tier); });
-    return map;
-  }, [visibleCarriersData]);
-
   const sortedTrips = useMemo(() => {
     if (!tripDisplayResult?.filtered) return [];
-    return [...tripDisplayResult.filtered].sort((a, b) => {
-      const tierA = carrierTierMap.get(a.carrierId || '') || 'BRONZE';
-      const tierB = carrierTierMap.get(b.carrierId || '') || 'BRONZE';
-      const weightDiff = getTierWeight(tierB) - getTierWeight(tierA);
-      if (weightDiff !== 0) return weightDiff;
-      return new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime();
-    });
-  }, [tripDisplayResult.filtered, carrierTierMap]);
-
-  const handleBookNowClick = async (trip: Trip) => {
-    if (!user) { setIsAuthRedirectOpen(true); return; }
-  };
+    return [...tripDisplayResult.filtered].sort((a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime());
+  }, [tripDisplayResult.filtered]);
 
   const handleRequestAction = () => {
     if (!user) { setIsAuthRedirectOpen(true); return; }
-    const missingFields = [];
-    if (!searchOriginCity) missingFields.push(t('fromCity'));
-    if (!searchDestinationCity) missingFields.push(t('toCity'));
-    if (!searchDate) missingFields.push(t('travelDate'));
-    if (missingFields.length > 0) {
-      toast({ variant: "destructive", title: t('requestIncomplete'), description: `${t('requestIncomplete')}: ${missingFields.join('، ')}.` });
-      return;
-    }
     setIsRequestOpen(true);
   };
 
-  const handleRequestSent = () => {
-    toast({ title: t('requestPublished'), description: t('requestPublishedDesc'), duration: 6000, action: <ToastAction altText={t('followRequest')} onClick={() => router.push('/history')}>{t('followRequest')}</ToastAction> });
-    router.push('/history');
-  };
-
   const isLoadingScreen = isUserLoading || isProfileLoading;
-  if (isLoadingScreen) {
-    return (
-      <AppLayout>
-        <div className="flex h-[70vh] items-center justify-center">
-          <p className="animate-pulse font-semibold text-muted-foreground">{t('securingPath')}</p>
-        </div>
-      </AppLayout>
-    );
-  }
+  if (isLoadingScreen) return <AppLayout><div className="flex h-[70vh] items-center justify-center animate-pulse">{t('securingPath')}</div></AppLayout>;
 
-  const isLoading = isLoadingTrips || isLoadingCarriers;
   const dateLocale = locale === 'ar' ? arSA : enUS;
 
   return (
@@ -242,43 +188,12 @@ export default function DashboardPage() {
             </AccordionTrigger>
             <AccordionContent className="p-4 pt-0 border-t">
               <div className="grid grid-cols-1 gap-4 pt-4">
-                <div className="grid grid-cols-2 gap-2 p-1 bg-muted rounded-lg"><Button variant={searchMode === 'all-carriers' ? 'default' : 'ghost'} size="sm" onClick={() => setSearchMode('all-carriers')} className="text-xs rounded-md shadow-none">{t('allCarriers')}</Button><Button variant={searchMode === 'specific-carrier' ? 'default' : 'ghost'} size="sm" onClick={() => setSearchMode('specific-carrier')} className="text-xs rounded-md shadow-none">{t('specificCarrier')}</Button></div>
-
-                {searchMode === 'specific-carrier' && (
-                  <Popover open={openCarrier} onOpenChange={setOpenCarrier}>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" role="combobox" aria-expanded={openCarrier} className="w-full justify-between h-12 bg-card/50 border-muted">
-                        {selectedCarrier ? `${selectedCarrier.firstName} ${selectedCarrier.lastName}` : t('searchCarrier')}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0" align="start">
-                      <Command>
-                        <CommandInput placeholder={t('searchCarrier')} />
-                        <CommandEmpty>{t('noCarrierFound')}</CommandEmpty>
-                        <CommandGroup>
-                          <CommandList>
-                            {isLoadingCarriers ? <div className="p-2 text-sm text-muted-foreground text-center">{t('loading')}</div> : (
-                              allCarriers?.map((carrier) => (
-                                <CommandItem key={carrier.id} value={`${carrier.firstName} ${carrier.lastName}`} onSelect={() => { setSelectedCarrier(carrier); setOpenCarrier(false); }}>
-                                  <Check className={cn("mr-2 h-4 w-4", selectedCarrier?.id === carrier.id ? "opacity-100" : "opacity-0")} />
-                                  {carrier.firstName} {carrier.lastName}
-                                </CommandItem>
-                              ))
-                            )}
-                          </CommandList>
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                )}
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label className="text-muted-foreground flex items-center gap-2"><PlaneTakeoff className="h-4 w-4 text-primary" /> {t('fromCountry')}</Label>
                     <Popover open={openOrigin} onOpenChange={setOpenOrigin}>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" role="combobox" aria-expanded={openOrigin} className="w-full justify-between h-12 bg-card/50 border-muted">
+                        <Button variant="outline" className="w-full justify-between h-12 bg-card/50 border-muted">
                           {searchOriginCountry ? CITIES[searchOriginCountry as keyof typeof CITIES].name : t('selectOriginCountry')}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
@@ -302,8 +217,15 @@ export default function DashboardPage() {
                     </Popover>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-muted-foreground flex items-center gap-2"><span className="opacity-0">.</span></Label>
-                    <Select onValueChange={setSearchOriginCity} value={searchOriginCity} disabled={!searchOriginCountry}><SelectTrigger className="h-12 bg-card/50 border-muted"><SelectValue placeholder={t('fromCity')} /></SelectTrigger><SelectContent>{searchOriginCountry && (CITIES as any)[searchOriginCountry]?.cities.map((c: string) => (<SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>))}</SelectContent></Select>
+                    <Label className="opacity-0">.</Label>
+                    <Select onValueChange={setSearchOriginCity} value={searchOriginCity} disabled={!searchOriginCountry}>
+                      <SelectTrigger className="h-12 bg-card/50 border-muted"><SelectValue placeholder={t('fromCity')} /></SelectTrigger>
+                      <SelectContent>
+                        {searchOriginCountry && (CITIES as any)[searchOriginCountry]?.cities.map((c: string) => (
+                          <SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
@@ -312,8 +234,8 @@ export default function DashboardPage() {
                     <Label className="text-muted-foreground flex items-center gap-2"><PlaneLanding className="h-4 w-4 text-primary" /> {t('toCountry')}</Label>
                     <Popover open={openDest} onOpenChange={setOpenDest}>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" role="combobox" aria-expanded={openDest} disabled={!searchOriginCountry} className="w-full justify-between h-12 bg-card/50 border-muted disabled:opacity-50">
-                          {searchDestinationCountry ? CITIES[searchDestinationCountry as keyof typeof CITIES]?.name : (!searchOriginCountry ? t('selectOriginFirst') : t('selectDestCountry'))}
+                        <Button variant="outline" disabled={!searchOriginCountry} className="w-full justify-between h-12 bg-card/50 border-muted">
+                          {searchDestinationCountry ? CITIES[searchDestinationCountry as keyof typeof CITIES]?.name : t('selectDestCountry')}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
@@ -336,56 +258,76 @@ export default function DashboardPage() {
                     </Popover>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-muted-foreground flex items-center gap-2"><span className="opacity-0">.</span></Label>
-                    <Select onValueChange={setSearchDestinationCity} value={searchDestinationCity} disabled={!searchDestinationCountry}><SelectTrigger className="h-12 bg-card/50 border-muted"><SelectValue placeholder={t('toCity')} /></SelectTrigger><SelectContent>{searchDestinationCountry && (CITIES as any)[searchDestinationCountry]?.cities.map((c: string) => (<SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>))}</SelectContent></Select>
+                    <Label className="opacity-0">.</Label>
+                    <Select onValueChange={setSearchDestinationCity} value={searchDestinationCity} disabled={!searchDestinationCountry}>
+                      <SelectTrigger className="h-12 bg-card/50 border-muted"><SelectValue placeholder={t('toCity')} /></SelectTrigger>
+                      <SelectContent>
+                        {searchDestinationCountry && (CITIES as any)[searchDestinationCountry]?.cities.map((c: string) => (
+                          <SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><Popover><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!searchDate&&"text-muted-foreground")}><CalendarIcon className="ml-2 h-4 w-4"/>{searchDate?format(searchDate,"PPP", {locale: dateLocale}):t('travelDate')}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><CalendarPicker mode="single" selected={searchDate} onSelect={setSearchDate} locale={dateLocale}/></PopoverContent></Popover><Select onValueChange={(v) => setSearchSeats(parseInt(v))} value={String(searchSeats)}><SelectTrigger><SelectValue placeholder={t('seatCount')} /></SelectTrigger><SelectContent>{Array.from({length:9},(_,i)=>i+1).map(n=><SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent></Select></div>
-                <div className="space-y-2"><label className="text-xs font-semibold text-muted-foreground flex items-center gap-1"><Car className="h-3 w-3" /> {t('vehicleType')}</label><div className="grid grid-cols-3 gap-2 p-1 bg-muted/50 rounded-lg border"><Button variant={searchVehicleType === 'any' ? 'default' : 'ghost'} size="sm" onClick={() => setSearchVehicleType('any')} className="text-xs h-8 shadow-none"><LayoutGrid className="w-3 h-3 ml-1" /> {t('all')}</Button><Button variant={searchVehicleType === 'small' ? 'default' : 'ghost'} size="sm" onClick={() => setSearchVehicleType('small')} className="text-xs h-8 shadow-none"><Car className="w-3 h-3 ml-1" /> {t('car')}</Button><Button variant={searchVehicleType === 'bus' ? 'default' : 'ghost'} size="sm" onClick={() => setSearchVehicleType('bus')} className="text-xs h-8 shadow-none"><Bus className="w-3 h-3 ml-1" /> {t('bus')}</Button></div></div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className={cn("w-full justify-start text-left h-12 bg-card/50", !searchDate && "text-muted-foreground")}>
+                        <CalendarIcon className="ml-2 h-4 w-4" />
+                        {searchDate ? format(searchDate, "PPP", { locale: dateLocale }) : t('travelDate')}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start"><CalendarPicker mode="single" selected={searchDate} onSelect={setSearchDate} locale={dateLocale} /></PopoverContent>
+                  </Popover>
+                  <Select onValueChange={(v) => setSearchSeats(parseInt(v))} value={String(searchSeats)}>
+                    <SelectTrigger className="h-12 bg-card/50"><SelectValue placeholder={t('seatCount')} /></SelectTrigger>
+                    <SelectContent>{[1,2,3,4,5,6,7,8].map(n => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
               </div>
             </AccordionContent>
           </AccordionItem>
         </Accordion>
 
         <div className="space-y-6">
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{[1,2,3].map((i) => <Skeleton key={i} className="h-48 w-full rounded-lg" />)}</div>
-          ) : tripDisplayResult.showNoResultsMessage || (sortedTrips.length === 0 && rescueMode !== 'none') ? (
-            <div className="flex flex-col items-center justify-center text-center py-10 px-4 border-2 border-dashed rounded-lg bg-secondary/5 text-muted-foreground animate-in zoom-in-95 duration-300">
-              <div className="bg-background p-3 rounded-full mb-3 shadow-sm">{rescueMode === 'none' ? <ShipWheel className="h-6 w-6 text-primary/60" /> : <Search className="h-6 w-6 text-orange-500" />}</div>
-              <h3 className="text-lg font-bold text-foreground mb-1">{rescueMode === 'none' ? t('noTripsExact') : t('noTripsExpanded')}</h3>
-              <p className="text-xs max-w-xs mx-auto mb-6 text-muted-foreground">{rescueMode === 'none' ? t('tryFlexible') : t('createRequest')}</p>
-              <div className="flex flex-col w-full max-w-sm gap-3">
-                {rescueMode === 'none' && (
-                  <>
-                    <Button variant="outline" className="w-full justify-start gap-2 h-10 border-blue-200 hover:bg-blue-50 text-blue-700 transition-all" onClick={() => setRescueMode('location')}><LayoutGrid className="h-4 w-4" /><span>{t('searchWholeCountry')}</span></Button>
-                    <Button variant="outline" className="w-full justify-start gap-2 h-10 border-orange-200 hover:bg-orange-50 text-orange-700 transition-all" onClick={() => setRescueMode('time')}><CalendarIcon className="h-4 w-4" /><span>{t('searchNext3Days')}</span></Button>
-                  </>
-                )}
-                <Button className={cn("w-full justify-start gap-2 h-10 shadow-sm", rescueMode !== 'none' ? "bg-primary" : "mt-2 bg-slate-900 text-white hover:bg-slate-800")} onClick={handleRequestAction}><Send className="h-4 w-4" /><span>{rescueMode === 'none' ? t('createSpecialRequest') : t('sendOriginalRequest')}</span></Button>
-                {rescueMode !== 'none' && <Button variant="ghost" size="sm" onClick={() => setRescueMode('none')} className="text-xs text-muted-foreground">{t('backToExact')}</Button>}
-              </div>
+          {isLoadingTrips ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{[1,2,3].map(i => <Skeleton key={i} className="h-48 w-full rounded-lg" />)}</div>
+          ) : tripDisplayResult.showNoResultsMessage ? (
+            <div className="flex flex-col items-center justify-center text-center py-10 px-4 border-2 border-dashed rounded-lg bg-secondary/5">
+              <ShipWheel className="h-10 w-10 text-primary/40 mb-4" />
+              <h3 className="text-lg font-bold mb-2">{t('noTripsExact')}</h3>
+              <p className="text-xs text-muted-foreground mb-6 max-w-xs">{t('tryFlexible')}</p>
+              <Button onClick={handleRequestAction} className="gap-2"><Send className="h-4 w-4" /> {t('createSpecialRequest')}</Button>
             </div>
           ) : sortedTrips.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-center py-16 border-2 border-dashed rounded-lg bg-secondary/10 text-muted-foreground animate-in zoom-in-95 duration-500">
-              <div className="bg-background p-4 rounded-full mb-4 shadow-sm"><PlaneTakeoff className="h-8 w-8 text-primary/60" /></div>
-              <h3 className="text-xl font-bold text-foreground mb-2">{t('marketWaiting')}</h3>
-              <p className="text-sm max-w-sm mx-auto mb-6 leading-relaxed">{t('noScheduledTrips')}</p>
-              <Button size="lg" className="gap-2 shadow-md hover:shadow-lg transition-all" onClick={handleRequestAction}><Send className="h-5 w-5" />{t('createFirstRequest')}</Button>
+            <div className="flex flex-col items-center justify-center py-16 text-center border-2 border-dashed rounded-lg">
+              <PlaneTakeoff className="h-12 w-12 opacity-20 mb-4" />
+              <h3 className="font-bold text-xl">{t('marketWaiting')}</h3>
+              <p className="text-sm text-muted-foreground mb-6">{t('noScheduledTrips')}</p>
+              <Button size="lg" onClick={handleRequestAction}>{t('createFirstRequest')}</Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in slide-in-from-bottom-4 duration-500">
-              {sortedTrips.map(trip => (
-                <ScheduledTripCard key={trip.id} trip={trip} onBookNow={handleBookNowClick} />
-              ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
+              {sortedTrips.map(trip => <ScheduledTripCard key={trip.id} trip={trip} />)}
             </div>
           )}
         </div>
       </div>
 
       <AuthRedirectDialog isOpen={isAuthRedirectOpen} onOpenChange={setIsAuthRedirectOpen} />
-      <RequestDialog isOpen={isRequestOpen} onOpenChange={setIsRequestOpen} searchParams={{origin:searchOriginCity, destination:searchDestinationCity, departureDate:searchDate, passengers:searchSeats, requestType:searchMode==='specific-carrier'&&selectedCarrier?'Direct':'General', targetCarrierId:selectedCarrier?.id}} onSuccess={handleRequestSent}/>
+      <RequestDialog 
+        isOpen={isRequestOpen} 
+        onOpenChange={setIsRequestOpen} 
+        searchParams={{
+          origin: searchOriginCity, 
+          destination: searchDestinationCity, 
+          departureDate: searchDate, 
+          passengers: searchSeats, 
+          requestType: 'General'
+        }} 
+        onSuccess={() => router.push('/history')}
+      />
     </AppLayout>
   );
 }

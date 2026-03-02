@@ -23,8 +23,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @component AwaitingOffersWrapper
- * @description THE INTELLIGENT RADAR (STERILIZED - SC-535-TRUTH)
- * Synchronized with Session ISO to ensure temporal matching.
+ * @description THE ARTERIAL MATCHER [SC-537]
+ * Provides real-time matching between user intent and scheduled supply.
  */
 function AwaitingOffersWrapper({ 
     trip, 
@@ -37,17 +37,20 @@ function AwaitingOffersWrapper({
 }) {
     const firestore = useFirestore();
     
+    // Pulse 1: Offers Monitor
     const offersQuery = useMemo(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'trips', trip.id, 'offers'));
     }, [firestore, trip.id]);
     const { data: offers } = useCollection(offersQuery);
 
+    // Pulse 2: Reverse Radar (Supply Matcher)
     const radarQuery = useMemo(() => {
         if (!firestore) return null;
         const tripDateDay = trip.departureDate.split('T')[0];
         const nextDay = new Date(new Date(tripDateDay).getTime() + 86400000).toISOString().split('T')[0];
 
+        // Arterial Match: Same route, same day, sufficient seats
         return query(
             collection(firestore, 'trips'),
             where('status', '==', 'Planned'),
@@ -56,7 +59,7 @@ function AwaitingOffersWrapper({
             where('departureDate', '>=', tripDateDay),
             where('departureDate', '<', nextDay),
             where('availableSeats', '>=', trip.passengers || 1),
-            limit(5)
+            limit(10)
         );
     }, [firestore, trip.origin, trip.destination, trip.departureDate, trip.passengers]);
     
@@ -75,7 +78,7 @@ function AwaitingOffersWrapper({
 
 /**
  * @page HistoryPage
- * @description THE SOVEREIGN OPERATIONS ROOM (STERILIZED - SC-535-FINAL)
+ * @description THE SOVEREIGN OPERATIONS ROOM [SC-537-FINAL]
  */
 export default function HistoryPage() {
   const { toast } = useToast();
