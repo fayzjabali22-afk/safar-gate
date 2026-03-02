@@ -1,4 +1,3 @@
-
 /**
  * @file src/app/[locale]/carrier/my-trips-list.tsx
  * @description NEUTRALIZED (SC-543)

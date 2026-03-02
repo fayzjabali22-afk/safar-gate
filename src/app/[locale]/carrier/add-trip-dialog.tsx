@@ -1,4 +1,3 @@
-
 /**
  * @file src/app/[locale]/carrier/add-trip-dialog.tsx
  * @description NEUTRALIZED (SC-543)
