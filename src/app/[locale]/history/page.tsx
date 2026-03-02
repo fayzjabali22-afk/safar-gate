@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -22,9 +23,64 @@ import { HeroTicket } from '@/components/history/hero-ticket';
 import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
+ * @component AwaitingOffersWrapper
+ * @description THE INTELLIGENT RADAR (STERILIZED - SC-531)
+ * Handles real-time offer counts and reverse radar matching for intents.
+ */
+function AwaitingOffersWrapper({ 
+    trip, 
+    onClick, 
+    onWithdraw 
+}: { 
+    trip: Trip, 
+    onClick: () => void, 
+    onWithdraw: () => void 
+}) {
+    const firestore = useFirestore();
+    
+    // 1. Offer Counter Pulse
+    const offersQuery = useMemo(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'trips', trip.id, 'offers'));
+    }, [firestore, trip.id]);
+    const { data: offers } = useCollection(offersQuery);
+
+    // 2. Reverse Radar Pulse (Matching Scheduled Trips)
+    const radarQuery = useMemo(() => {
+        if (!firestore) return null;
+        // Search for Planned trips on same route/day with enough seats
+        const startOfDay = new Date(trip.departureDate);
+        startOfDay.setHours(0,0,0,0);
+        const endOfDay = new Date(trip.departureDate);
+        endOfDay.setHours(23,59,59,999);
+
+        return query(
+            collection(firestore, 'trips'),
+            where('status', '==', 'Planned'),
+            where('origin', '==', trip.origin),
+            where('destination', '==', trip.destination),
+            where('departureDate', '>=', startOfDay.toISOString()),
+            where('departureDate', '<=', endOfDay.toISOString()),
+            where('availableSeats', '>=', trip.passengers || 1)
+        );
+    }, [firestore, trip]);
+    const { data: matches } = useCollection(radarQuery);
+
+    return (
+        <AwaitingOffersCard 
+            trip={trip} 
+            offerCount={offers?.length || 0}
+            matchingTripCount={matches?.length || 0}
+            onClick={onClick} 
+            onWithdraw={onWithdraw} 
+        />
+    );
+}
+
+/**
  * @page HistoryPage
- * @description THE SOVEREIGN OPERATIONS ROOM (STERILIZED - SC-521)
- * Centralized viewing logic for all traveler engagements (Intents, Bookings, Active Trips).
+ * @description THE SOVEREIGN OPERATIONS ROOM (STERILIZED - SC-531)
+ * Centralized viewing logic for all traveler engagements.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -34,7 +90,6 @@ export default function HistoryPage() {
   const functions = useFunctions();
   const router = useRouter();
 
-  // Dialog and Active State Management
   const [activeTripRequest, setActiveTripRequest] = useState<Trip | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isRatingDialogOpen, setIsRatingDialogOpen] = useState(false);
@@ -48,8 +103,6 @@ export default function HistoryPage() {
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [selectedBookingForPayment, setSelectedBookingForPayment] = useState<Booking | null>(null);
 
-  // --- Secure, Independent Data Queries (Protocol 88 Compliant) ---
-  
   const allBookingsQuery = useMemo(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -70,12 +123,10 @@ export default function HistoryPage() {
   }, [firestore, user]);
   const { data: allRequests, isLoading: isRequestsLoading } = useCollection<Trip>(requestsQuery);
 
-  // --- In-Memory Data Segregation (Efficient) ---
   const { confirmed, pendingConfirmation, pendingPayment } = useMemo(() => {
     const confirmedB: Booking[] = [], pendingConfirmB: Booking[] = [], pendingPaymentB: Booking[] = [];
     allBookings?.forEach(b => {
         if (b.status === 'Confirmed' || b.status === 'Completed' || b.status === 'Rated' || b.status === 'Cancelled') {
-            // Filter only non-cancelled confirmed/completed for the Hero section
             if (b.status !== 'Cancelled') confirmedB.push(b);
         }
         else if (b.status === 'Pending-Carrier-Confirmation') pendingConfirmB.push(b);
@@ -84,7 +135,6 @@ export default function HistoryPage() {
     return { confirmed: confirmedB, pendingConfirmation: pendingConfirmB, pendingPayment: pendingPaymentB };
   }, [allBookings]);
 
-  // --- Handlers ---
   const handleAcceptOffer = async (trip: Trip, offer: Offer) => {
     if (!firestore || !user) return;
     setIsProcessing(true);
@@ -164,9 +214,10 @@ export default function HistoryPage() {
 
   const handleWithdrawRequest = async (trip: Trip) => {
     if (!firestore) return;
+    if (!confirm('هل أنت متأكد من رغبتك في سحب هذا الطلب من السوق؟')) return;
     try {
         await deleteDoc(doc(firestore, 'trips', trip.id));
-        toast({ title: "تم سحب الطلب" });
+        toast({ title: "تم سحب الطلب بنجاح ✅" });
     } catch {
         toast({ variant: "destructive", title: "فشل سحب الطلب" });
     }
@@ -177,7 +228,6 @@ export default function HistoryPage() {
     setIsChatOpen(true);
   };
 
-  // --- Sub-components ---
   const ConfirmedTripWrapper = ({ booking }: { booking: Booking }) => {
     const tripRef = useMemo(() => firestore ? doc(firestore, 'trips', booking.tripId) : null, [booking.tripId]);
     const { data: trip } = useDoc<Trip>(tripRef);
@@ -201,7 +251,7 @@ export default function HistoryPage() {
         {activeTripRequest ? (
             <OfferDecisionRoom 
                 trip={activeTripRequest} 
-                offers={[]} // Offers will be fetched in DecisionRoom if needed or passed from here
+                offers={[]} 
                 onAcceptOffer={handleAcceptOffer} 
                 isProcessing={isProcessing} 
                 onBack={() => setActiveTripRequest(null)} 
@@ -224,12 +274,11 @@ export default function HistoryPage() {
                     </CardHeader>
                 </Card>
 
-                {/* State A: Awaiting Offers (Intents) */}
+                {/* State A: Awaiting Offers (Intents) with REVERSE RADAR WRAPPER */}
                 {allRequests?.map(t => (
-                    <AwaitingOffersCard 
+                    <AwaitingOffersWrapper 
                         key={t.id} 
                         trip={t} 
-                        offerCount={0} // Counter should be fetched or passed
                         onClick={() => setActiveTripRequest(t)} 
                         onWithdraw={() => handleWithdrawRequest(t)} 
                     />
@@ -252,7 +301,6 @@ export default function HistoryPage() {
                     <ConfirmedTripWrapper key={b.id} booking={b} />
                 ))}
 
-                {/* Empty State */}
                 {!isEngaged && confirmed.length === 0 && (
                     <div className="text-center py-16 text-muted-foreground border-2 border-dashed border-primary/50 rounded-lg">
                         <PackageOpen className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4"/>
@@ -264,7 +312,6 @@ export default function HistoryPage() {
         )}
       </div>
 
-      {/* Global Navigation Bottom Bar */}
       <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border p-2 z-50 shadow-up">
         <div className="container max-w-md mx-auto flex justify-around items-center">
             <Button variant="ghost" className="flex flex-col gap-1 h-auto py-3 px-6" onClick={() => router.push('/dashboard')}>
@@ -278,7 +325,6 @@ export default function HistoryPage() {
         </div>
       </div>
 
-      {/* Shared Dialogs */}
       <RateTripDialog isOpen={isRatingDialogOpen} onOpenChange={setIsRatingDialogOpen} trip={selectedTripForClosure} onConfirm={() => {}} />
       <CancellationDialog 
         isOpen={isCancellationDialogOpen} 
@@ -300,7 +346,7 @@ export default function HistoryPage() {
         <BookingPaymentDialog 
             isOpen={isPaymentDialogOpen} 
             onOpenChange={setIsPaymentDialogOpen} 
-            trip={{} as Trip} // Trip will be fetched inside dialog or passed
+            trip={{} as Trip} 
             booking={selectedBookingForPayment} 
             onConfirm={handleConfirmPayment} 
             isProcessing={isConfirmingPayment} 
