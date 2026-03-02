@@ -2,9 +2,10 @@
 
 /**
  * @file src/lib/constants.ts
- * "The Constants Vault" - Sovereign Version
+ * @description THE GEOGRAPHIC CONSTITUTION (STERILIZED - SC-543)
  * Geographic Order: Jordan > Lebanon > KSA > Syria > Iraq > GCC > Yemen > Iran > Turkey.
  * Egypt is EXCLUDED.
+ * Enforces Protocol 20: No silent failures for unknown keys.
  */
 
 export const CITIES: { [key: string]: { name: string; cities: string[] } } = {
@@ -53,8 +54,20 @@ const CITY_NAMES: { [key: string]: string } = {
   istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
 };
 
+/**
+ * Returns the localized name for a city key.
+ * Protocol 20: Hardened with diagnostic logging for missing keys.
+ */
 export function getCityName(cityKey: string, locale: string): string {
   if (!cityKey) return 'غير محدد';
   const lowerKey = cityKey.toLowerCase().trim();
-  return CITY_NAMES[lowerKey] || cityKey;
+  const name = CITY_NAMES[lowerKey];
+  
+  if (!name) {
+    // Protocol 20 Enforcement: Log the "Silent Ghost" key for criminal investigation
+    console.error(`[GEOGRAPHIC_DESYNC] Missing name for city key: "${cityKey}". Update CITY_NAMES in constants.ts.`);
+    return cityKey;
+  }
+  
+  return name;
 }

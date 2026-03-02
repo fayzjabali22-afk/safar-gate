@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
@@ -33,7 +32,7 @@ import { collection, query, where, doc, onSnapshot } from "firebase/firestore";
 import { CarrierMobileMenu } from "@/components/carrier/carrier-mobile-menu";
 import { CarrierBottomNav } from "@/components/carrier/carrier-bottom-nav";
 import { NotificationBell } from "@/components/notification-bell";
-import { AddTripDialog } from "./add-trip-dialog";
+import { AddTripDialog } from "@/components/carrier/add-trip-dialog"; // SC-543: SYNCED TO CENTRAL COMPONENT
 import { useToast } from "@/hooks/use-toast";
 import { useUnreadChats } from "@/hooks/use-unread-chats";
 import Image from "next/image";
@@ -41,7 +40,8 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 
 /**
  * @file src/app/[locale]/carrier/layout.tsx
- * @description THE STERILIZED CARRIER SHELL (SC-495)
+ * @description THE STERILIZED CARRIER SHELL (SC-543-MAS)
+ * Finalized component imports to centralize logic and enforce SSOT.
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
