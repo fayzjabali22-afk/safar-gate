@@ -5,7 +5,7 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (STERILIZED - SC-555-FINAL)
+ * @description THE SOVEREIGN BORDER GUARD (DIAMOND STERILIZED - SC-555-FINAL)
  * Hardened RBAC logic with Sovereign Immunity for the Root Owner.
  * Protocol 30: Backend-First Security.
  */
@@ -34,7 +34,7 @@ export default function middleware(request: NextRequest) {
     if (isProtectedRoute && !isLoginRoute) {
       const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
       const loginUrl = new URL(targetLogin, request.url);
-      loginUrl.setSearchParams && loginUrl.searchParams.set('returnTo', pathname);
+      loginUrl.searchParams.set('returnTo', pathname);
       return NextResponse.redirect(loginUrl);
     }
     return intlMiddleware(request);
