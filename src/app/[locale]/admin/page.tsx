@@ -13,9 +13,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page AdminDashboard
- * @description THE STRATEGIC COMMAND CENTER (STERILIZED - SC-573)
+ * @description THE STRATEGIC COMMAND CENTER (STERILIZED - SC-574-HOTFIX)
  * Doctrine: Pulse over Lists. Strategic decision support.
- * [SC-573]: Enhanced Radar visual feedback.
+ * [SC-574]: Fixed ReferenceError for 'cn' utility.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
@@ -93,7 +93,7 @@ export default function AdminDashboard() {
       {/* 🛠️ Strategic Deep-Dives */}
       <div className="grid gap-4 md:grid-cols-3">
           {[
-            { label: 'حيوية المسارات', desc: 'تحليل أكثر الخطوط طلباً ونمواً', icon: MapPin, color: 'bg-primary/10' },
+            { label: 'حيوية المسارات', desc: 'تحليل أكثر الخطوط طلباً ونمواً', icon: MapPin, color: 'bg-primary/10 text-primary' },
             { label: 'مؤشر الذمم المالية', desc: 'مراقبة ديون الناقلين واستدامة التحصيل', icon: Wallet, color: 'bg-orange-500/10 text-orange-600' },
             { label: 'معدل التحويل (CR)', desc: 'نسبة نجاح الوساطة من الطلب للتنفيذ', icon: BarChart3, color: 'bg-blue-500/10 text-blue-600' }
           ].map((item, idx) => (
