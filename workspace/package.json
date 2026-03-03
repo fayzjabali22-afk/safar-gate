@@ -1,6 +1,1 @@
-{
-  "name": "obsolete-legacy-purged",
-  "version": "0.0.0",
-  "private": true,
-  "description": "[SC-563] This entire workspace tree is Structural Waste and has been neutralized."
-}
+{ "name": "purged", "version": "0.0.0", "private": true, "description": "[SC-580] Structural Waste Neutralized." }

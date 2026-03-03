@@ -1,3 +1,1 @@
-// [SC-556] GHOST TWIN NEUTRALIZED
-// Production manifest lives in: src/app/[locale]/carrier/trip-manifest-dialog.tsx
-export const TripManifestDialog = () => null;
+// [SC-580] PURGED: Shadow Duplicate. SSOT moved to src/app/[locale]/carrier/trip-manifest-dialog.tsx

@@ -1,2 +1,1 @@
-# [SC-563] PURGED
-Legacy installation guide neutralized. Refer to root README.md.
+# [SC-580] PURGED: Unified in Root directory.

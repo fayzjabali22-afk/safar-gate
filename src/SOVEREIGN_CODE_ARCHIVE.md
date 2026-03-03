@@ -1,2 +1,1 @@
-# [SC-563] DECOMMISSIONED
-Ghost archive neutralized. SSOT moved to root directory.
+# [SC-580] PURGED: Unified in Root directory.

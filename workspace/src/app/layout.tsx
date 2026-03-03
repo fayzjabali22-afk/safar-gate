@@ -1,2 +1,1 @@
-// [SC-563] STRUCTURAL WASTE PURGED
-export default function Layout() { return null; }
+// [SC-580] STRUCTURAL WASTE PURGED.

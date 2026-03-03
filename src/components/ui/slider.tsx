@@ -1,2 +1,1 @@
-// [SC-501] DECOMMISSIONED: Redundant component purged to maintain system agility.
-export const Slider = () => null;
+// [SC-580] DECOMMISSIONED: Structural Waste.

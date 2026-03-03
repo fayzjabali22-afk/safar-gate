@@ -1,3 +1,1 @@
-// [SC-556] OBSOLETE DUPLICATE PURGED
-// Official Closure logic: src/components/trip-closure/rate-trip-dialog.tsx
-export const RateTripDialog = () => null;
+// [SC-580] PURGED: Shadow Duplicate. SSOT moved to src/components/trip-closure/rate-trip-dialog.tsx

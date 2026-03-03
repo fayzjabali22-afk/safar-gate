@@ -1,2 +1,1 @@
-# [SC-563] PURGED
-Redundant archive reference neutralized.
+# [SC-580] PURGED: Ghost Archive.
