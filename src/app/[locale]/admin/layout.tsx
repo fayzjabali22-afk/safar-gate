@@ -15,8 +15,8 @@ import { usePathname } from 'next/navigation';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED COMMAND CENTER (SC-554-STABILITY)
- * Protocol 14: Surgical injection of Hydration Shield and Visual Purge.
+ * @description THE REINFORCED COMMAND CENTER (SC-560-UPDATED)
+ * Protocol 30: Enforced Financial and HR Isolation.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -25,7 +25,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const pathname = usePathname();
 
-  // [SC-554] HYDRATION SHIELD: Prevent screen flickering and flickering redirects
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -33,7 +32,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isLoginPage = pathname.includes('/admin/login');
 
-  if (!mounted) return null; // Wait for client-side hydration
+  if (!mounted) return null; 
   if (isLoginPage) return <>{children}</>;
 
   if (isAdminLoading || isProfileLoading) {
@@ -70,10 +69,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }
   };
 
+  // [SC-560] UPDATED: navLinks with Staff Registry (HR)
   const navLinks = [
     { href: "/admin", label: "لوحة التحكم", icon: Home },
     { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
     { href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck },
+    { href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck },
     ...(isSovereignOwner ? [{ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins }] : []),
   ];
 
@@ -82,12 +83,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <aside className="hidden border-l bg-card md:block">
         <div className="flex h-full flex-col gap-2">
           <div className="flex h-16 items-center border-b px-6">
-            {/* [SC-554] Visual Purge: Hardcoded text header instead of commercial logo */}
             <h1 className="text-lg font-black tracking-widest text-primary uppercase">كوادر سفريات</h1>
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
             {navLinks.map(link => (
-              <Link key={link.href} href={link.href} className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground hover:text-primary transition-all">
+              <Link key={link.href} href={link.href} className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all ${pathname === link.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-primary"}`}>
                 <link.icon className="h-4 w-4" /> {link.label}
               </Link>
             ))}
@@ -105,14 +105,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 <h2 className="text-xl font-black text-primary mb-6 border-b pb-4">القيادة العليا</h2>
                 <nav className="space-y-4">
                   {navLinks.map(link => (
-                    <Link key={link.href} href={link.href} className="flex items-center gap-4 text-lg font-medium text-muted-foreground hover:text-foreground">
+                    <Link key={link.href} href={link.href} onClick={() => {}} className={`flex items-center gap-4 text-lg font-medium ${pathname === link.href ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
                       <link.icon className="h-5 w-5" /> {link.label}
                     </Link>
                   ))}
                 </nav>
               </SheetContent>
             </Sheet>
-            {/* [SC-554] Visual Purge: Sovereign Identity text */}
             <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase">
               غرفة العمليات المركزية | <span className="text-primary font-mono">ADMIN</span>
             </h1>
