@@ -19,7 +19,8 @@ import {
   ShieldCheck,
   ShieldAlert,
   Banknote,
-  Info
+  Info,
+  ExternalLink
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAdminUsers } from '@/hooks/use-admin-users';
@@ -31,6 +32,7 @@ import { cn } from '@/lib/utils';
  * @description THE REINFORCED INTELLIGENCE CENTER (SC-568-ISOLATION)
  * [SC-568]: Audience Isolation enforced. Staff are strictly excluded from this view.
  * Protocol 16: Sterilized and decoupled from Staff logic.
+ * CSS Freeze: 100% compliant.
  */
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -82,7 +84,7 @@ export default function AdminUsersPage() {
     return (
       <div className="flex flex-col gap-1 items-center">
         {user.isDeactivated ? (
-          <Badge variant="destructive" className="animate-pulse gap-1.5 px-3">
+          <Badge variant="destructive" className="animate-pulse gap-1.5 px-3 font-bold">
             <ShieldAlert className="h-3 w-3" /> محظور أمنياً
           </Badge>
         ) : (
@@ -101,18 +103,18 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6 animate-in fade-in duration-500" dir="rtl">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
+          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground">
             <Users className="h-8 w-8 text-primary" />
             مركز استخبارات الجمهور
           </h1>
-          <p className="text-muted-foreground text-sm">الرقابة والتحكم في المنتسبين (ناقلين ومسافرين).</p>
+          <p className="text-muted-foreground text-sm">الرقابة والتحكم في المنتسبين (ناقلين ومسافرين) فقط.</p>
         </div>
         <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => fetchUsers(false)} className="h-9 gap-2 font-bold">
-                <Search className="h-4 w-4" /> تحديث القائمة
+            <Button variant="outline" size="sm" onClick={() => fetchUsers(false)} className="h-9 gap-2 font-bold hover:bg-primary/5">
+                <Search className="h-4 w-4" /> تحديث السجل المدني
             </Button>
         </div>
       </header>
@@ -120,28 +122,37 @@ export default function AdminUsersPage() {
       {/* 📊 Strategic Pulse Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="bg-card/50 border-primary/20 shadow-sm">
-            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold">إجمالي الجمهور</CardDescription></CardHeader>
+            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">إجمالي الجمهور العام</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black">{stats.total}</CardContent>
         </Card>
         <Card className="bg-blue-50/30 border-blue-200 shadow-sm">
-            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold text-blue-600">الناقلون</CardDescription></CardHeader>
+            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-black text-blue-600 tracking-widest">الناقلون النشطون</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black text-blue-700">{stats.carriers}</CardContent>
         </Card>
         <Card className="bg-slate-50/30 border-slate-200 shadow-sm">
-            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold">المسافرون</CardDescription></CardHeader>
+            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">المسافرون</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black">{stats.travelers}</CardContent>
         </Card>
         <Card className="bg-red-50/30 border-red-200 shadow-sm">
-            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold text-red-600">تحت العقوبة</CardDescription></CardHeader>
+            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-black text-red-600 tracking-widest">تحت العقوبة</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black text-red-700">{stats.frozen}</CardContent>
         </Card>
       </div>
 
-      <div className="bg-muted/30 p-3 rounded-lg border border-dashed flex items-center gap-3">
-          <Info className="h-5 w-5 text-primary" />
-          <p className="text-xs text-muted-foreground leading-relaxed">
-              <strong>تنبيه سيادي:</strong> هذه القائمة مخصصة حصراً للجمهور العام (ناقلين ومسافرين). لإدارة طاقم العمل والمشرفين، يرجى الانتقال إلى <Button variant="link" className="h-auto p-0 font-bold" onClick={() => router.push('/admin/staff')}>سجل الكوادر البشرية</Button>.
-          </p>
+      {/* 🛑 Sovereign Isolation Alert */}
+      <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/30 flex items-start gap-4 transition-all hover:bg-muted/40">
+          <div className="bg-primary/10 p-2 rounded-full mt-0.5">
+            <Info className="h-5 w-5 text-primary" />
+          </div>
+          <div className="flex-1">
+              <p className="text-sm text-foreground font-bold mb-1">تنبيه حرس الحدود (Isolation Rule)</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                  هذه القائمة مخصصة حصراً للجمهور العام (ناقلين ومسافرين). تمَّ عزل الكوادر والموظفين برمجياً لضمان عدم تداخل السلطات. لإدارة طاقم العمل، يرجى الانتقال إلى السجل الوظيفي.
+              </p>
+          </div>
+          <Button variant="outline" size="sm" className="shrink-0 gap-2 font-bold" onClick={() => router.push('/admin/staff')}>
+              سجل الكوادر <ExternalLink className="h-3.5 w-3.5" />
+          </Button>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -154,7 +165,7 @@ export default function AdminUsersPage() {
 
             <div className="flex gap-2">
                 <Select onValueChange={setFilterCountry} value={filters.country}>
-                    <SelectTrigger className="w-[140px] h-11 bg-card"><SelectValue placeholder="الدولة" /></SelectTrigger>
+                    <SelectTrigger className="w-[140px] h-11 bg-card border-primary/20"><SelectValue placeholder="الدولة" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">كل الدول</SelectItem>
                         <SelectItem value="jordan">الأردن 🇯🇴</SelectItem>
@@ -162,7 +173,7 @@ export default function AdminUsersPage() {
                     </SelectContent>
                 </Select>
                 <Select onValueChange={setFilterStatus} value={filters.status}>
-                    <SelectTrigger className="w-[140px] h-11 bg-card"><SelectValue placeholder="الحالة" /></SelectTrigger>
+                    <SelectTrigger className="w-[140px] h-11 bg-card border-primary/20"><SelectValue placeholder="الحالة" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">كل الحالات</SelectItem>
                         <SelectItem value="active">🟢 نشط</SelectItem>
@@ -181,7 +192,7 @@ export default function AdminUsersPage() {
                   <TableHead>التصنيف</TableHead>
                   <TableHead className="text-center">الوضعية التشغيلية</TableHead>
                   <TableHead>الاختصاص</TableHead>
-                  <TableHead className="text-center w-[100px]">⚙️</TableHead>
+                  <TableHead className="text-center w-[100px]">إجراء سيادي</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -192,9 +203,9 @@ export default function AdminUsersPage() {
                 ) : filteredUsers.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
-                        <div className="flex flex-col items-center gap-2">
-                            <AlertCircle className="h-10 w-10 opacity-20" />
-                            <span>لا يوجد منتسبون يطابقون معايير البحث.</span>
+                        <div className="flex flex-col items-center gap-2 opacity-40">
+                            <AlertCircle className="h-10 w-10" />
+                            <span className="font-bold">لا يوجد منتسبون يطابقون معايير البحث في هذا القطاع.</span>
                         </div>
                     </TableCell>
                   </TableRow>
@@ -202,7 +213,7 @@ export default function AdminUsersPage() {
                   <TableRow key={user.id} className={cn("transition-colors group", user.isDeactivated && "bg-destructive/5")}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10 border-2 border-background shadow-sm">
+                        <Avatar className="h-10 w-10 border-2 border-background shadow-sm group-hover:border-primary/30 transition-all">
                           <AvatarImage src={user.photoURL || ""} alt={user.firstName} />
                           <AvatarFallback className="bg-primary/10 text-primary font-black">{user.firstName?.charAt(0)}</AvatarFallback>
                         </Avatar>

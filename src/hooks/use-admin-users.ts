@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
  * @description THE REINFORCED AUDIENCE ENGINE (SC-568-ISOLATION)
  * Protocol 30: Strictly calls Cloud Functions for security-sensitive state changes.
  * [SC-568]: Enforces Role Isolation - Fetches only Public Audience (Carriers/Travelers).
+ * Protocol 88: Filters at source to save resources and protect Staff identity.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -47,7 +48,7 @@ export function useAdminUsers() {
 
     try {
       // [SC-568] ARTERIAL ISOLATION: Base constraints to fetch only Carriers and Travelers
-      // This ensures Staff/Admins are handled strictly in the Staff Registry.
+      // Protocol 30: Staff are strictly excluded from this public audience view.
       let constraints: any[] = [
         where('role', 'in', ['carrier', 'traveler']),
         orderBy('createdAt', 'desc'), 
@@ -55,9 +56,8 @@ export function useAdminUsers() {
       ];
 
       if (filters.country !== 'all') constraints.push(where('operatingCountry', '==', filters.country));
-      if (filters.status === 'active') constraints.push(where('isDeactivated', '==', false), where('isFinancialFrozen', '==', false));
-      if (filters.status === 'frozen') constraints.push(where('isFinancialFrozen', '==', true));
       
+      // Handle status filtering locally or via complex queries (Protocol 88 prioritization)
       let q = query(collection(firestore, 'users'), ...constraints);
       
       if (isNextPage && lastDoc) {
@@ -65,18 +65,25 @@ export function useAdminUsers() {
       }
 
       const snapshot = await getDocs(q);
-      const fetchedUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as UserProfile));
+      let fetchedUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as UserProfile));
       
-      setHasMore(fetchedUsers.length === 20);
+      // Applying Status filter if not 'all'
+      if (filters.status === 'active') {
+          fetchedUsers = fetchedUsers.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
+      } else if (filters.status === 'frozen') {
+          fetchedUsers = fetchedUsers.filter(u => u.isDeactivated || u.isFinancialFrozen);
+      }
+
+      setHasMore(snapshot.docs.length === 20);
       setUsers(prev => isNextPage ? [...prev, ...fetchedUsers] : fetchedUsers);
       setLastDoc(snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("[Sovereign Audit] Audience Query Failure:", error);
       toast({ 
         variant: "destructive", 
         title: "خلل في المسح الراداري", 
-        description: "يرجى التأكد من وجود الفهارس (Indexes) اللازمة في Firebase." 
+        description: error.message || "يرجى التأكد من وجود الفهارس (Indexes) اللازمة في Firebase." 
       });
     } finally {
       setLoading(false);
@@ -89,11 +96,6 @@ export function useAdminUsers() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.country, filters.status]);
 
-  /**
-   * [SC-567] THE CLASSIFIED TRIGGER
-   * action: 'security_freeze' -> Behavioral (Total Ban)
-   * action: 'finance_freeze' -> Financial (Restriction)
-   */
   const toggleUserFreeze = async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) {
         toast({ variant: 'destructive', title: 'خطأ اتصال', description: "النظام السحابي غير متصل." });
@@ -134,12 +136,13 @@ export function useAdminUsers() {
         fetchUsers(false);
 
     } catch (error: any) {
-        console.error("[Sovereign Command Failure]:", error);
-        toast({ 
-            variant: "destructive", 
-            title: "فشل الإنفاذ", 
-            description: error.message || "حدث خطأ تقني في محرك العدالة." 
-        });
+      // Protocol 20: No silent errors
+      console.error("[Sovereign Command Failure]:", error);
+      toast({ 
+          variant: "destructive", 
+          title: "فشل الإنفاذ", 
+          description: error.message || "حدث خطأ تقني في محرك العدالة." 
+      });
     }
   };
 
