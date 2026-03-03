@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AdminDashboardStats } from '@/components/admin/admin-dashboard-stats';
 import { AdminStrategicVisualizer } from '@/components/admin/admin-strategic-visualizer';
 import { useAdmin } from '@/hooks/use-admin';
@@ -14,18 +14,23 @@ import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 
 /**
  * @page AdminDashboard
- * @description THE STRATEGIC BROKERAGE COMMAND (RESTORATION - SC-578)
- * Full restoration of charts and strategic pulse after import failure.
+ * @description THE STRATEGIC BROKERAGE COMMAND (REVIVAL - SC-579)
+ * Full restoration of operational visuals with client-side mounting protection.
  * Respects CSS Freeze and Sovereign Doctrine.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
   const [selectedCountry, setSelectedCountry] = useState<string>('all');
+  const [mounted, setMounted] = useState(false);
   
   // [SC-576]: Injected - Live Intelligence for Deep-Dives
   const { metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
-  if (isAdminLoading) {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (isAdminLoading || !mounted) {
     return (
         <div className="space-y-6">
             <header className="flex justify-between items-end">

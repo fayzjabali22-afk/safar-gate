@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
@@ -12,21 +13,27 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE STRATEGIC ANALYTICS ENGINE (STERILIZED - SC-576)
- * Separation of Concerns: Visuals only. Logic moved to useStrategicIntelligence.
+ * @description THE STRATEGIC ANALYTICS ENGINE (REINFORCED - SC-579)
+ * [SC-579]: Injected 'mounted' guard to prevent grey placeholders and Hydration crashes.
  * CSS Freeze: 100% Compliant.
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
   const { growth, routes, dailyVolume, isLoading } = useStrategicIntelligence(country);
+  const [mounted, setMounted] = useState(false);
+
+  // [PROTOCOL 13]: Ensure client-side only rendering for Recharts to prevent blank boxes
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const COLORS = ['#beae77', '#632139', '#321118', '#463661'];
 
-  if (isLoading) {
+  if (isLoading || !mounted) {
       return (
-          <Card className="border-primary/10 shadow-lg h-[500px] flex items-center justify-center">
+          <Card className="border-primary/10 shadow-lg h-[500px] flex items-center justify-center bg-card/50">
               <div className="flex flex-col items-center gap-4 opacity-40">
                   <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                  <p className="font-black text-xs uppercase tracking-widest">تجميع الاستخبارات الميدانية...</p>
+                  <p className="font-black text-xs uppercase tracking-widest">تحضير الرادار الإستراتيجي...</p>
               </div>
           </Card>
       );
@@ -41,7 +48,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                 <CardDescription>تحليل كثافة التدفق، حيوية المسارات، والنبض اليومي: {country === 'all' ? 'عالمي' : country}</CardDescription>
             </div>
             <div className="bg-primary/10 px-3 py-1 rounded-full text-[10px] font-bold text-primary flex items-center gap-2">
-                <Info className="h-3 w-3" /> بيانات محدثة من السحابة
+                <Info className="h-3 w-3" /> بيانات حية من النخاع السحابي
             </div>
         </div>
       </CardHeader>
@@ -104,12 +111,12 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                                 <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                             ))}
                         </Pie>
-                        <Tooltip />
+                        <Tooltip contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77' }} />
                     </PieChart>
                 </ResponsiveContainer>
             </div>
             <div className="space-y-4">
-                <h4 className="font-bold text-sm border-b pb-2">المسارات التشغيلية الأكثر كثافة</h4>
+                <h4 className="font-bold text-sm border-b pb-2">المسارات التشغيلية الأكثر نشاطاً</h4>
                 {routes.length > 0 ? routes.map((route, i) => (
                     <div key={i} className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -130,7 +137,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
                             <XAxis dataKey="name" stroke="#888" fontSize={10} tickLine={false} axisLine={false} />
                             <YAxis stroke="#888" fontSize={10} tickLine={false} axisLine={false} />
-                            <Tooltip contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77' }} />
+                            <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77' }} />
                             <Bar dataKey="trips" fill="#beae77" radius={[4, 4, 0, 0]} barSize={30} />
                         </BarChart>
                     </ResponsiveContainer>
@@ -140,7 +147,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                         <BarChart3 className="h-4 w-4" /> مؤشر التدفق الأسبوعي
                     </h4>
                     <p className="text-[10px] text-muted-foreground leading-relaxed">
-                        يراقب هذا المؤشر حجم الرحلات المجدولة على مدار أيام الأسبوع. يساعدك في تحديد "أيام الذروة" وتوجيه الكوادر لزيادة الرقابة في تلك الفترات.
+                        يراقب حجم الرحلات المجدولة على مدار أيام الأسبوع، مما يساعد في تحديد "أيام الذروة" وتوجيه الكوادر لزيادة الرقابة.
                     </p>
                     <div className="space-y-2">
                         <div className="p-3 bg-primary/10 rounded border border-primary/20">
