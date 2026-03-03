@@ -9,11 +9,13 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ShieldAlert, Activity, Globe, TrendingUp, Wallet, BarChart3, MapPin } from 'lucide-react';
 import { CITIES } from '@/lib/constants';
+import { cn } from '@/lib/utils';
 
 /**
  * @page AdminDashboard
- * @description THE STRATEGIC COMMAND CENTER (SC-571-STERILIZED)
+ * @description THE STRATEGIC COMMAND CENTER (STERILIZED - SC-573)
  * Doctrine: Pulse over Lists. Strategic decision support.
+ * [SC-573]: Enhanced Radar visual feedback.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
@@ -64,15 +66,18 @@ export default function AdminDashboard() {
       {/* 📊 Strategic Metrics */}
       <AdminDashboardStats countryFilter={selectedCountry} />
 
-      {/* 🚨 Exception Radar */}
+      {/* 🚨 Exception Radar (Enhanced Visual - SC-573) */}
       <Card className="border-destructive/20 bg-destructive/5 shadow-none overflow-hidden relative">
           <div className="absolute top-0 left-0 w-1 h-full bg-destructive animate-pulse" />
           <CardHeader className="p-4 flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
-                  <ShieldAlert className="h-5 w-5 text-destructive animate-bounce" />
+                  <div className="relative">
+                    <ShieldAlert className="h-5 w-5 text-destructive" />
+                    <span className="absolute -top-1 -right-1 h-2 w-2 bg-destructive rounded-full animate-ping" />
+                  </div>
                   <div>
                       <CardTitle className="text-sm font-black text-destructive uppercase tracking-widest">رادار الاستثناءات والذكاء التشغيلي</CardTitle>
-                      <CardDescription className="text-[10px]">مسح حي للرحلات المتعثرة، النزاعات التوثيقية، وتأخر ذمم الاشتراكات.</CardDescription>
+                      <CardDescription className="text-[10px]">تحليل حي لتعطل المسارات والنزاعات في نطاق: {selectedCountry === 'all' ? 'العالم' : selectedCountry}</CardDescription>
                   </div>
               </div>
               <div className="flex items-center gap-2">
@@ -82,7 +87,7 @@ export default function AdminDashboard() {
           </CardHeader>
       </Card>
 
-      {/* 📈 Strategic Visualizer */}
+      {/* 📈 Strategic Visualizer (Activated Radar - SC-573) */}
       <AdminStrategicVisualizer country={selectedCountry} />
 
       {/* 🛠️ Strategic Deep-Dives */}

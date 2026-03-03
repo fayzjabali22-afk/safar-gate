@@ -2,8 +2,8 @@
 
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, Ship, Wallet, CreditCard, ArrowUpRight, ArrowDownRight } from 'lucide-react';
-import { collection, query, where, getCountFromServer } from 'firebase/firestore';
+import { Users, Ship, Wallet, CreditCard, ArrowUpRight, ArrowDownRight, AlertTriangle } from 'lucide-react';
+import { collection, query, where, getCountFromServer, Timestamp } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Skeleton } from '../ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -14,8 +14,9 @@ interface AdminDashboardStatsProps {
 
 /**
  * @component AdminDashboardStats
- * @description THE UNIFIED PULSE SENSOR (SC-571-STERILIZED)
- * Doctrine: High-performance strategic metrics.
+ * @description THE UNIFIED PULSE SENSOR (REINFORCED - SC-573)
+ * Doctrine: High-performance strategic metrics with Exception Tracking.
+ * [SC-573]: Added Stale Trips sensor for the visual radar.
  */
 export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps) {
   const firestore = useFirestore();
@@ -23,7 +24,8 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     totalUsers: 0, 
     activeTrips: 0,
     pendingTreasury: 0,
-    arrearsCount: 0 
+    arrearsCount: 0,
+    staleTrips: 0 // [SC-573]: New Exception metric
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -33,28 +35,40 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     const fetchStrategicPulse = async () => {
       setIsLoading(true);
       try {
+        const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
+        
         let usersQuery = collection(firestore, 'users');
         let tripsQuery = query(collection(firestore, 'trips'), where('status', 'in', ['Planned', 'In-Transit']));
         let treasuryQuery = query(collection(firestore, 'topup_requests'), where('status', '==', 'PENDING'));
         let arrearsQuery = query(collection(firestore, 'users'), where('walletBalance', '<', 0));
+        
+        // [SC-573]: Exception Sensor - Trips that should have started by now
+        let staleQuery = query(
+            collection(firestore, 'trips'), 
+            where('status', '==', 'Planned'),
+            where('departureDate', '<', oneHourAgo)
+        );
 
         if (countryFilter !== 'all') {
             usersQuery = query(usersQuery, where('operatingCountry', '==', countryFilter));
+            staleQuery = query(staleQuery, where('origin', '==', countryFilter)); // Contextual exception
         }
         
         // Protocol 88: Atomic Batch Request
-        const [usersSnap, tripsSnap, treasurySnap, arrearsSnap] = await Promise.all([
+        const [usersSnap, tripsSnap, treasurySnap, arrearsSnap, staleSnap] = await Promise.all([
           getCountFromServer(usersQuery),
           getCountFromServer(tripsQuery),
           getCountFromServer(treasuryQuery),
           getCountFromServer(arrearsQuery),
+          getCountFromServer(staleQuery),
         ]);
 
         setCounts({
           totalUsers: usersSnap.data().count,
           activeTrips: tripsSnap.data().count,
           pendingTreasury: treasurySnap.data().count,
-          arrearsCount: arrearsSnap.data().count
+          arrearsCount: arrearsSnap.data().count,
+          staleTrips: staleSnap.data().count
         });
 
       } catch (error) {
@@ -71,7 +85,7 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     { title: 'إجمالي الجمهور', value: counts.totalUsers, desc: 'مواطنون نشطون', icon: Users, color: "text-blue-600", trend: "up" },
     { title: 'نبض العمليات', value: counts.activeTrips, desc: 'رحلات جارية ومجدولة', icon: Ship, color: "text-primary", trend: "up" },
     { title: 'الخزينة (معلق)', value: counts.pendingTreasury, desc: 'طلبات شحن تنتظر التوثيق', icon: Wallet, color: counts.pendingTreasury > 0 ? "text-orange-600" : "text-green-600", trend: "stable" },
-    { title: 'ذمم الاشتراك', value: counts.arrearsCount, desc: 'ناقلون برصيد سالب', icon: CreditCard, color: counts.arrearsCount > 0 ? "text-destructive" : "text-muted-foreground", trend: "down" },
+    { title: 'رحلات متعثرة', value: counts.staleTrips, desc: 'تجاوزت وقت الانطلاق', icon: AlertTriangle, color: counts.staleTrips > 0 ? "text-destructive animate-pulse" : "text-muted-foreground", trend: "none" },
   ];
 
   if (isLoading) {
