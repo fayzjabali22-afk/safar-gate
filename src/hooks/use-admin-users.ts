@@ -9,9 +9,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED ADMIN USER ENGINE (SC-566-REVISED)
+ * @description THE REINFORCED ADMIN USER ENGINE (SC-567-UI)
  * Protocol 30: Strictly calls Cloud Functions for security-sensitive state changes.
- * Supports split 'behavioral' vs 'financial' freeze logic.
+ * Supports split 'behavioral' vs 'financial' freeze logic with mandatory reasoning.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -79,26 +79,33 @@ export function useAdminUsers() {
   }, [filters.country, filters.status]);
 
   /**
-   * [SC-566-REVISED] THE CLASSIFIED TOGGLE: behavioral (Ban) vs financial (Freeze).
+   * [SC-567-UI] THE CLASSIFIED TRIGGER
+   * action: 'security_freeze' -> Behavioral (Total Ban)
+   * action: 'finance_freeze' -> Financial (Restriction)
    */
-  const toggleUserFreeze = async (action: 'finance_freeze' | 'security_freeze', id: string) => {
+  const toggleUserFreeze = async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) {
-        toast({ variant: 'destructive', title: 'خطأ', description: "النظام السحابي غير متصل." });
+        toast({ variant: 'destructive', title: 'خطأ اتصال', description: "النظام السحابي غير متصل." });
         return;
     }
 
-    const freezeType = action === 'finance_freeze' ? 'financial' : 'behavioral';
-    const actionName = action === 'finance_freeze' ? 'تجميد مالي (اشتراك)' : 'حظر أمني (طرد)';
+    // 1. Determine Type and Label
+    const freezeType = action === 'security_freeze' ? 'behavioral' : 'financial';
+    const isFreezing = !currentStatus;
+    const actionLabel = action === 'security_freeze' 
+        ? (isFreezing ? '⛔ حظر أمني (طرد نهائي)' : '🔓 رفع الحظر الأمني') 
+        : (isFreezing ? '❄️ تجميد مالي (تقييد)' : '💸 فك التجميد المالي');
 
-    const reason = prompt(`⚠️ تأكيد إجراء: ${actionName}\n\nيرجى كتابة سبب الإجراء للتوثيق في السجل القانوني:`);
+    // 2. Mandatory Reasoning Protocol
+    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\n\nيرجى كتابة سبب الإجراء لتوثيقه في السجل الجنائي:`);
     
-    if (reason === null) return; 
+    if (reason === null) return; // Cancelled by admin
     if (reason.trim().length < 5) {
         toast({ variant: "destructive", title: "بيان السبب ناقص", description: "يجب كتابة سبب واضح (5 أحرف على الأقل)." });
         return;
     }
 
-    toast({ title: "جاري تنفيذ الأمر السيادي...", description: "يتم تحديث الهوية سحابياً..." });
+    toast({ title: "جاري التنفيذ...", description: "يتم تحديث الهوية سحابياً..." });
 
     try {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
@@ -111,11 +118,11 @@ export function useAdminUsers() {
         
         toast({ 
             title: "تم الإنفاذ بنجاح ✅", 
-            description: "تم تحديث حالة المستخدم وتعميم الحظر سحابياً.",
+            description: `تم تطبيق الإجراء: ${actionLabel}`,
             className: "bg-green-50 text-green-900 border-green-200"
         });
         
-        // Refresh to get fresh SSOT data
+        // Refresh to get fresh SSOT data from the cloud
         fetchUsers(false);
 
     } catch (error: any) {

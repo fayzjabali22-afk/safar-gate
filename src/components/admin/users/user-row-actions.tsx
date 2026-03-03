@@ -1,6 +1,6 @@
 'use client';
 
-import { MoreHorizontal, ShieldAlert, DollarSign, Eye, ShieldCheck, UserCheck } from 'lucide-react';
+import { MoreHorizontal, ShieldAlert, DollarSign, Eye, ShieldCheck, UserCheck, Unlock, Ban, Banknote } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,13 +16,13 @@ interface UserRowActionsProps {
   userId: string;
   isFinancialFrozen: boolean;
   isSecurityFrozen: boolean;
-  onAction: (action: 'view' | 'finance_freeze' | 'security_freeze', id: string) => void;
+  onAction: (action: 'view' | 'finance_freeze' | 'security_freeze', id: string, currentStatus?: boolean) => void;
 }
 
 /**
  * @component UserRowActions
- * @description THE REINFORCED COMMAND MENU (SC-566-UI)
- * Labels standardized to match Sovereign Terminology.
+ * @description THE REINFORCED COMMAND MENU (SC-567-UI)
+ * Labels and icons standardized to match Sovereign Classified Terminology.
  */
 export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, onAction }: UserRowActionsProps) => {
   return (
@@ -42,28 +42,35 @@ export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, on
         
         <DropdownMenuSeparator />
         
-        {/* Financial Action */}
+        {/* Financial Action (Classified) */}
         <DropdownMenuItem
-          onClick={() => onAction('finance_freeze', userId)}
+          onClick={() => onAction('finance_freeze', userId, isFinancialFrozen)}
           className={cn(
             "cursor-pointer font-bold",
-            isFinancialFrozen ? "text-green-600 focus:text-green-600" : "text-orange-600 focus:text-orange-600"
+            "text-orange-600 focus:text-orange-700"
           )}
         >
-          <DollarSign className="ml-2 h-4 w-4" />
-          {isFinancialFrozen ? 'فك التجميد المالي (تفعيل)' : 'تجميد مالي (اشتراك)'}
+          <Banknote className="ml-2 h-4 w-4" />
+          {isFinancialFrozen ? 'فك التجميد المالي (تفعيل)' : 'تجميد مالي (تقييد)'}
         </DropdownMenuItem>
 
         {/* Security Action (THE DOUBLE-KILL) */}
         <DropdownMenuItem
-          onClick={() => onAction('security_freeze', userId)}
+          onClick={() => onAction('security_freeze', userId, isSecurityFrozen)}
           className={cn(
             "cursor-pointer font-bold",
-            isSecurityFrozen ? "text-blue-600 focus:text-blue-600" : "text-destructive focus:text-destructive"
+            isSecurityFrozen ? "text-green-600 focus:text-green-700" : "text-destructive focus:text-destructive"
           )}
         >
-          {isSecurityFrozen ? <UserCheck className="ml-2 h-4 w-4" /> : <ShieldAlert className="ml-2 h-4 w-4" />}
-          {isSecurityFrozen ? 'إعادة المطرود (فك الحظر)' : 'حظر أمني (طرد من القلعة)'}
+          {isSecurityFrozen ? <Unlock className="ml-2 h-4 w-4" /> : <Ban className="ml-2 h-4 w-4" />}
+          {isSecurityFrozen ? 'إلغاء الحظر (إعادة المطرود)' : 'حظر أمني (طرد نهائي)'}
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => {
+            navigator.clipboard.writeText(userId);
+        }} className="text-[10px] text-muted-foreground">
+            نسخ المعرف الرقمي (UID)
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

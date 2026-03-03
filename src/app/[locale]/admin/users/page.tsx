@@ -18,7 +18,9 @@ import {
   Search, 
   AlertCircle,
   ShieldCheck,
-  Ban
+  ShieldAlert,
+  Ban,
+  Banknote
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAdminUsers } from '@/hooks/use-admin-users';
@@ -27,8 +29,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page AdminUsersIntelligence
- * @description THE REINFORCED INTELLIGENCE CENTER (SC-566-UI)
- * Enhanced status visualization for Security and Financial freezes.
+ * @description THE REINFORCED INTELLIGENCE CENTER (SC-567-UI)
+ * Enhanced status visualization for Security (Behavioral) and Financial freezes.
  * [SC-562]: Purged Staff creation button - Decoupled logic.
  */
 export default function AdminUsersPage() {
@@ -61,11 +63,14 @@ export default function AdminUsersPage() {
     };
   }, [users]);
 
-  const handleActionBridge = (action: 'view' | 'finance_freeze' | 'security_freeze', id: string) => {
+  /**
+   * [SC-567-UI] Bridge update: Now passes current status for smart labels.
+   */
+  const handleActionBridge = (action: 'view' | 'finance_freeze' | 'security_freeze', id: string, currentStatus?: boolean) => {
     if (action === 'view') {
         router.push(`/admin/users/${id}`);
     } else {
-        toggleUserFreeze(action, id);
+        toggleUserFreeze(action, id, currentStatus || false);
     }
   };
 
@@ -77,28 +82,28 @@ export default function AdminUsersPage() {
     }
   };
   
+  /**
+   * [SC-567-UI] Refined Visual Indicators for Sovereign Classification.
+   */
   const getStatusIndicator = (user: UserProfile) => {
-    if (user.isDeactivated) {
-        return (
-            <Badge variant="destructive" className="animate-pulse gap-1.5 px-3">
-                <Ban className="h-3 w-3" />
-                محظور أمنياً
-            </Badge>
-        );
-    }
-    if (user.isFinancialFrozen) {
-        return (
-            <Badge className="bg-orange-100 text-orange-800 border-orange-300 gap-1.5 px-3">
-                <DollarSign className="h-3 w-3" />
-                مجمد مالياً
-            </Badge>
-        );
-    }
     return (
-        <Badge className="bg-green-100 text-green-800 border-green-200 gap-1.5 px-3">
-            <ShieldCheck className="h-3 w-3" />
-            نشط
-        </Badge>
+      <div className="flex flex-col gap-1 items-center">
+        {user.isDeactivated ? (
+          <Badge variant="destructive" className="animate-pulse gap-1.5 px-3">
+            <ShieldAlert className="h-3 w-3" /> محظور أمنياً
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50 gap-1.5 px-3">
+            <ShieldCheck className="h-3 w-3" /> آمن
+          </Badge>
+        )}
+
+        {user.isFinancialFrozen && (
+          <Badge variant="secondary" className="gap-1.5 px-3 bg-orange-100 text-orange-800 border-orange-200">
+            <Banknote className="h-3 w-3" /> مجمد مالياً
+          </Badge>
+        )}
+      </div>
     );
   };
 
@@ -174,7 +179,7 @@ export default function AdminUsersPage() {
                 <TableRow>
                   <TableHead className="w-[300px] py-4">المنتسب</TableHead>
                   <TableHead>التصنيف</TableHead>
-                  <TableHead>الوضعية التشغيلية</TableHead>
+                  <TableHead className="text-center">الوضعية التشغيلية</TableHead>
                   <TableHead>الاختصاص</TableHead>
                   <TableHead className="text-center w-[100px]">⚙️</TableHead>
                 </TableRow>
@@ -208,7 +213,7 @@ export default function AdminUsersPage() {
                       </div>
                     </TableCell>
                     <TableCell>{getRoleBadge(user.role)}</TableCell>
-                    <TableCell>{getStatusIndicator(user)}</TableCell>
+                    <TableCell className="text-center">{getStatusIndicator(user)}</TableCell>
                     <TableCell className="text-xs font-bold text-muted-foreground">
                       {user.jurisdiction?.origin ? `${user.jurisdiction.origin} ⟷ ${user.jurisdiction.destination}` : '-'}
                     </TableCell>
