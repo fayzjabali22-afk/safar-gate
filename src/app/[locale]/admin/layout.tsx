@@ -31,7 +31,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isLoginPage = pathname.includes('/admin/login');
 
-  // [SC-555] Hydration Shield: Prevent visual flickering
+  // [SC-555] Hydration Shield: Prevent visual flickering and CLS
   if (!mounted) return null;
   if (isLoginPage) return <>{children}</>;
 
@@ -105,23 +105,25 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </nav>
               </SheetContent>
             </Sheet>
-            {/* [SC-555] PURIFIED SOVEREIGN HEADER: No Logos, No Field Switchers */}
+            {/* [SC-555] PURIFIED SOVEREIGN HEADER: Zero Commercial Logos. Pure Authority. */}
             <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase">
               غرفة العمليات المركزية | <span className="text-primary font-mono">ADMIN</span>
             </h1>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="icon" className="rounded-full ring-2 ring-primary/20"><CircleUser className="h-5 w-5" /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>مرحباً، {profile?.firstName || 'أيها المشرف'}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleSignOut} className="text-destructive font-bold">
-                <LogOut className="ml-2 h-4 w-4" /> إخلاء الموقع
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" className="rounded-full ring-2 ring-primary/20"><CircleUser className="h-5 w-5" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>مرحباً، {profile?.firstName || 'أيها المشرف'}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleSignOut} className="text-destructive font-bold">
+                  <LogOut className="ml-2 h-4 w-4" /> إخلاء الموقع
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </header>
         <main className="flex-1 p-6 bg-background">{children}</main>
       </div>

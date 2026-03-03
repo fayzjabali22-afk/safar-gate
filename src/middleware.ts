@@ -46,7 +46,10 @@ export default function middleware(request: NextRequest) {
     const role = payload.role as string | undefined;
     const email = payload.email as string | undefined;
 
-    // [SC-555] SOVEREIGN IMMUNITY: Hardened check for root owner
+    /**
+     * [SC-555] SOVEREIGN IMMUNITY: 
+     * Diplomatic immunity for the Root Owner email to bypass delayed token claims.
+     */
     const isRootOwner = email === 'owner@safar.com';
 
     if (isRootOwner || role === 'owner' || role === 'admin') {

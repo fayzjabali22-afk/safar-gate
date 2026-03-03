@@ -22,8 +22,9 @@ type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED ADMIN PORTAL (STERILIZED - SC-555-FINAL)
- * Protocol 30: Hardened Token Refresh and Location Sync.
+ * @description THE REINFORCED ADMIN PORTAL (GOLD STANDARD - SC-555-FINAL)
+ * Protocol 30: Sovereign Welding - Hardened Token Refresh and Location Sync.
+ * This file is designated as the definitive reference for Admin Authentication.
  */
 export default function AdminLoginPage() {
   const auth = useAuth();
@@ -42,15 +43,23 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            // [SC-555] HARD SYNC: Force cloud to stamp the token immediately.
-            // This ensures Custom Claims (role: owner/admin) are embedded in the JWT.
+            /**
+             * 🏛️ SOVEREIGN WELDING PROTOCOL [SC-555]:
+             * 1. FORCE TOKEN REFRESH: We manually trigger getIdToken(true) to force Firebase 
+             * to pull the latest Custom Claims (role: owner/admin) from the backend. 
+             * This prevents the "Unstamped Passport" error where the JWT lacks roles.
+             */
             await result.user.getIdToken(true);
             
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
             
-            // [PROTOCOL 30]: Hard Reload via window.location.href.
-            // Why not router.push? Because soft navigation might not send the new cookie pulse 
-            // to the Middleware, causing a 403 redirect loop. Hard reload guarantees sync.
+            /**
+             * 2. ARTERIAL RELOAD (window.location.href):
+             * Unlike router.push (Soft Navigation), window.location.href triggers a full network request.
+             * CRITICAL REASON: This ensures that the newly set Cookie (__session) is included in the 
+             * very next request headers sent to the Middleware (src/middleware.ts). 
+             * Soft navigation often fails to sync the cookie jar in time, causing 403 redirect loops.
+             */
             window.location.href = `/${locale}/admin`;
         } else {
             toast({ variant: 'destructive', title: 'فشل الدخول', description: 'البيانات غير صحيحة.' });
