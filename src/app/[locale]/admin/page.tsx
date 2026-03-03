@@ -66,7 +66,7 @@ export default function AdminDashboard() {
       {/* 📊 Strategic Metrics (Daily Flow Focus) */}
       <AdminDashboardStats countryFilter={selectedCountry} />
 
-      {/* ⚡ Market Vitality Pulse (Corrected Focus - SC-575) */}
+      {/* ⚡ Market Vitality Pulse (Sovereign Flow - SC-575) */}
       <Card className="border-primary/20 bg-primary/5 shadow-none overflow-hidden relative">
           <div className="absolute top-0 left-0 w-1 h-full bg-primary animate-pulse" />
           <CardHeader className="p-4 flex flex-row items-center justify-between">

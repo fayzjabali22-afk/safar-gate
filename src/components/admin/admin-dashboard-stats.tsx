@@ -2,7 +2,7 @@
 
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, Ship, Wallet, ArrowUpRight, ArrowDownRight, TrendingUp, Handshake } from 'lucide-react';
+import { Users, Ship, TrendingUp, Handshake, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { collection, query, where, getCountFromServer } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Skeleton } from '../ui/skeleton';
@@ -16,15 +16,15 @@ interface AdminDashboardStatsProps {
  * @component AdminDashboardStats
  * @description THE REINFORCED BROKERAGE SENSOR (SC-575-FIX)
  * Doctrine: Daily Flow and Market Vitality metrics.
- * Replaced stale trip sensors with Today's Volume and Brokerage Efficiency.
+ * Focus: Today's Volume and Brokerage Efficiency.
  */
 export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps) {
   const firestore = useFirestore();
   const [counts, setCounts] = useState({ 
     totalUsers: 0, 
     activeTrips: 0,
-    dailyBrokerageFlow: 0, // New: Bookings created today
-    todayTrips: 0 // New: Trips departing today
+    dailyBrokerageFlow: 0, 
+    todayTrips: 0 
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -41,7 +41,7 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
         let usersQuery = collection(firestore, 'users');
         let tripsQuery = query(collection(firestore, 'trips'), where('status', 'in', ['Planned', 'In-Transit']));
         
-        // [SC-575]: Brokerage Pulse - Bookings created/active today
+        // [SC-575]: Brokerage Pulse - Active confirmed bookings
         let flowQuery = query(
             collection(firestore, 'bookings'), 
             where('status', 'in', ['Confirmed', 'Pending-Payment'])
