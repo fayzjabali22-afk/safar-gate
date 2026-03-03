@@ -2,41 +2,61 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ShieldAlert, FileText, User, Loader2, ShieldCheck, Mail, Fingerprint, Activity } from 'lucide-react';
+import { ShieldAlert, User, Loader2, ShieldCheck, Mail, Fingerprint, Activity, Ban, CheckCircle2 } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 import { useFirestore } from '@/firebase';
 import { StaffService } from '@/services/staff-service';
-import { type Staff } from '@/types/staff';
+import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 /**
  * @page StaffRegistry
- * @description THE LIVE CIVIL RECORD (SC-560-PHASE-4)
- * Protocol 88: Single optimized fetch.
+ * @description THE REINFORCED CIVIL RECORD (SC-560-PHASE-4-SYNC)
+ * Protocol 88: State-based list management.
  */
 export default function StaffPage() {
   const firestore = useFirestore();
+  const { toast } = useToast();
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+
+  const fetchRegistry = async () => {
+    if (!firestore) return;
+    setLoading(true);
+    try {
+      const data = await StaffService.getRegistry(firestore);
+      setStaffList(data);
+    } catch (error) {
+      console.error("Registry Pulse Lost:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (!firestore) return;
-    
-    const fetchRegistry = async () => {
-      try {
-        // [SC-560-PHASE-4] ARTERIAL SYNC
-        const data = await StaffService.getRegistry(firestore);
-        setStaffList(data);
-      } catch (error) {
-        console.error("Registry Pulse Lost:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchRegistry();
   }, [firestore]);
+
+  const handleToggleStatus = async (staff: Staff) => {
+    if (!firestore) return;
+    setProcessingId(staff.id);
+    try {
+      await StaffService.toggleStaffStatus(firestore, staff.id, staff.isActive);
+      toast({ 
+        title: staff.isActive ? "تم تجميد الصلاحية 🛑" : "تم تفعيل الصلاحية ✅",
+        description: `تم تحديث حالة الموظف ${staff.fullName} بنجاح.`
+      });
+      fetchRegistry(); // نبضة تحديث
+    } catch (error) {
+      toast({ variant: "destructive", title: "فشلت العملية", description: "حدث خطأ في الاتصال السحابي." });
+    } finally {
+      setProcessingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -48,7 +68,7 @@ export default function StaffPage() {
           </h1>
           <p className="text-muted-foreground text-sm">القيد المدني والوظيفي لموظفي القلعة (HR Sovereign Record).</p>
         </div>
-        <AddStaffDialog />
+        <AddStaffDialog onSuccess={fetchRegistry} />
       </div>
 
       <Card className="border-0 shadow-md">
@@ -65,19 +85,13 @@ export default function StaffPage() {
           {loading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <p className="font-bold text-muted-foreground animate-pulse">جاري استحضار السجل المدني من السحابة...</p>
+              <p className="font-bold text-muted-foreground animate-pulse">جاري استحضار السجل المدني...</p>
             </div>
           ) : staffList.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
-              <div className="bg-muted p-6 rounded-full">
-                  <FileText className="h-12 w-12 text-muted-foreground opacity-20" />
-              </div>
-              <div className="space-y-1">
-                  <h3 className="text-lg font-bold">السجل خالي حالياً</h3>
-                  <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                      لم يتم تجنيد أي كادر حتى الآن. استخدم زر الإضافة لبدء بناء القوة البشرية للقلعة.
-                  </p>
-              </div>
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <User className="h-12 w-12 text-muted-foreground opacity-20 mb-4" />
+              <h3 className="text-lg font-bold">السجل خالي حالياً</h3>
+              <p className="text-sm text-muted-foreground">لم يتم تجنيد أي كادر حتى الآن.</p>
             </div>
           ) : (
             <Table>
@@ -87,6 +101,7 @@ export default function StaffPage() {
                   <TableHead className="text-right">الهوية السيادية</TableHead>
                   <TableHead className="text-center">الصلاحيات</TableHead>
                   <TableHead className="text-center">الحالة</TableHead>
+                  <TableHead className="text-center">الإجراء</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -115,23 +130,30 @@ export default function StaffPage() {
                     </TableCell>
                     <TableCell className="text-center">
                       <div className="flex justify-center gap-1 flex-wrap max-w-[220px] mx-auto">
-                        {Object.entries(staff.permissions)
-                          .filter(([_, value]) => value === true)
-                          .map(([key]) => (
-                            <Badge key={key} variant="secondary" className="text-[9px] px-1.5 h-5 bg-primary/10 text-primary border-primary/20">
-                              <Activity className="h-2 w-2 ml-1" />
-                              {key === 'fieldControl' ? 'الميدان' : 
-                               key === 'treasury' ? 'الخزينة' : 
-                               key === 'sovereignComm' ? 'التواصل' : 
-                               key === 'securityAdmin' ? 'الهوية' : 'سلطة'}
-                            </Badge>
-                          ))}
+                        {PERMISSION_MATRIX.map((p) => staff.permissions[p.id as keyof typeof staff.permissions] && (
+                          <Badge key={p.id} variant="secondary" className="text-[9px] px-1.5 h-5 bg-primary/10 text-primary border-primary/20">
+                            <Activity className="h-2 w-2 ml-1" />
+                            {p.label}
+                          </Badge>
+                        ))}
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge variant={staff.isActive ? "default" : "destructive"} className="h-6">
                         {staff.isActive ? "نشط" : "مجمد"}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        className={staff.isActive ? "text-destructive hover:bg-destructive/10" : "text-green-600 hover:bg-green-50"}
+                        onClick={() => handleToggleStatus(staff)}
+                        disabled={processingId === staff.id}
+                      >
+                        {processingId === staff.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 
+                         staff.isActive ? <Ban className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}

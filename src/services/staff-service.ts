@@ -11,6 +11,8 @@ import {
   query, 
   orderBy, 
   serverTimestamp, 
+  doc, 
+  updateDoc,
   type Firestore 
 } from 'firebase/firestore';
 import { type Staff } from '@/types/staff';
@@ -27,10 +29,9 @@ export const StaffService = {
       createdBy: adminEmail,
       createdAt: serverTimestamp(),
       isActive: true,
-      role: 'support', // الافتراضي السيادي
+      role: 'support', 
     };
     
-    // [PROTOCOL 30]: Secure write operation
     const docRef = await addDoc(collection(db, COLLECTION_NAME), payload);
     return docRef.id;
   },
@@ -45,5 +46,16 @@ export const StaffService = {
       id: doc.id,
       ...doc.data()
     })) as Staff[];
+  },
+
+  /**
+   * تجميد أو تفعيل كادر (Security Override).
+   */
+  async toggleStaffStatus(db: Firestore, staffId: string, currentStatus: boolean) {
+    const staffRef = doc(db, COLLECTION_NAME, staffId);
+    await updateDoc(staffRef, {
+      isActive: !currentStatus,
+      updatedAt: serverTimestamp()
+    });
   }
 };

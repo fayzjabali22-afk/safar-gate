@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { StaffSchema, type Staff } from '@/types/staff';
+import { StaffSchema, type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -25,22 +25,18 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ShieldCheck, MessageSquare, Activity, Lock, Share2, Shield, RefreshCcw, Copy, UserPlus, Loader2, Banknote } from 'lucide-react';
+import { ShieldCheck, Activity, RefreshCcw, Copy, UserPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
 import { useFirestore, useUser } from '@/firebase';
 import { StaffService } from '@/services/staff-service';
 
-const PERMISSION_MATRIX = [
-  { id: 'fieldControl', label: 'إدارة الميدان', desc: 'تجميد/تفعيل (ناقل/مسافر)', icon: Shield },
-  { id: 'sovereignComm', label: 'التواصل السيادي', desc: 'إرسال إشعارات رسمية', icon: MessageSquare },
-  { id: 'liveMonitoring', label: 'محرك النبض', desc: 'مراقبة الدردشات الحية', icon: Activity },
-  { id: 'socialMedia', label: 'الإعلام الرقمي', desc: 'الرد على السوشيال ميديا', icon: Share2 },
-  { id: 'treasury', label: 'الخزينة', desc: 'اعتماد شحن الأرصدة', icon: Banknote },
-  { id: 'securityAdmin', label: 'إدارة الهوية', desc: 'تصفير كلمات المرور', icon: Lock },
-] as const;
-
-export function AddStaffDialog() {
+/**
+ * @component AddStaffDialog
+ * @description THE ARTERIAL RECRUITER (SC-560-PHASE-4-SYNC)
+ * Protocol 14: Surgical injection of Success Callback to prevent hard reloads.
+ */
+export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -90,7 +86,6 @@ export function AddStaffDialog() {
 
     setIsSubmitting(true);
     try {
-      // [SC-560-PHASE-4] CLOUD BINDING: Commit to Firestore
       await StaffService.recruitStaff(firestore, data as any, user.email);
       
       toast({ 
@@ -102,8 +97,8 @@ export function AddStaffDialog() {
       form.reset();
       setTempPin('');
       
-      // Protocol 30: Hard Refresh to sync the list view
-      window.location.reload();
+      // [SYNC]: Use the callback for a smooth pulse update
+      if (onSuccess) onSuccess();
       
     } catch (error: any) {
       console.error("Recruitment Rupture:", error);

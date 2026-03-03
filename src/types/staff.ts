@@ -1,10 +1,21 @@
 import { z } from 'zod';
+import { Shield, MessageSquare, Activity, Share2, Banknote, Lock } from 'lucide-react';
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - PHASE 3 UPDATED
- * Protocol 30: Strict Typing for Backend Validation and Hard Welding.
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - PHASE 4 REINFORCED
+ * Protocol 30: Unified Matrix and Strict Typing.
  */
+
+// مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات)
+export const PERMISSION_MATRIX = [
+  { id: 'fieldControl', label: 'إدارة الميدان', desc: 'تجميد/تفعيل (ناقل/مسافر)', icon: Shield },
+  { id: 'sovereignComm', label: 'التواصل السيادي', desc: 'إرسال إشعارات رسمية', icon: MessageSquare },
+  { id: 'liveMonitoring', label: 'محرك النبض', desc: 'مراقبة الدردشات الحية', icon: Activity },
+  { id: 'socialMedia', label: 'الإعلام الرقمي', desc: 'الرد على السوشيال ميديا', icon: Share2 },
+  { id: 'treasury', label: 'الخزينة', desc: 'اعتماد شحن الأرصدة', icon: Banknote },
+  { id: 'securityAdmin', label: 'إدارة الهوية', desc: 'تصفير كلمات المرور', icon: Lock },
+] as const;
 
 export const StaffPermissionsSchema = z.object({
   fieldControl: z.boolean().default(false),
@@ -20,13 +31,11 @@ export const StaffSchema = z.object({
   nationalId: z.string().length(10, "الرقم الوطني يجب أن يتكون من 10 خانات").regex(/^\d+$/, "أرقام فقط"),
   phoneNumber: z.string().optional(),
   email: z.string().email(),
-  // Authority Matrix
   permissions: StaffPermissionsSchema,
   role: z.enum(['admin', 'moderator', 'support']).default('support'),
   createdAt: z.any(),
   createdBy: z.string(),
   isActive: z.boolean().default(true),
-  // [SC-560-PHASE-3] Hard Welding Fields
   tempPassword: z.string().optional(),
   isFirstLogin: z.boolean().default(true),
   trustedDeviceId: z.string().optional(),
