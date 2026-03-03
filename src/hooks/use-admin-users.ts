@@ -9,10 +9,10 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useAdminUsers
- * @description THE STERILIZED AUDIENCE ENGINE (SC-568-FINAL)
+ * @description THE STERILIZED AUDIENCE ENGINE (DYNAMIC GEO-READY - SC-569-GEO)
  * Protocol 30: Strictly fetches Public Audience (Carriers/Travelers) only.
  * Protocol 88: Server-side filtering to prevent resource leakage.
- * Protocol 16: Purged redundant local filters and spaghetti logic.
+ * [SC-569]: Added atomicity to filter changes by resetting pagination state.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -30,8 +30,16 @@ export function useAdminUsers() {
     status: 'all',
   });
 
-  const setFilterCountry = (val: string) => setFilters(prev => ({ ...prev, country: val }));
-  const setFilterStatus = (val: string) => setFilters(prev => ({ ...prev, status: val }));
+  const setFilterCountry = (val: string) => {
+    // [SC-569] Atomic Filter Reset: Clean state when context changes
+    setLastDoc(null);
+    setFilters(prev => ({ ...prev, country: val }));
+  };
+
+  const setFilterStatus = (val: string) => {
+    setLastDoc(null);
+    setFilters(prev => ({ ...prev, status: val }));
+  };
 
   const fetchUsers = useCallback(async (isNextPage = false) => {
     if (!firestore) return;
@@ -51,6 +59,7 @@ export function useAdminUsers() {
         limit(20)
       ];
 
+      // [SC-569] Dynamic Country Support
       if (filters.country !== 'all') constraints.push(where('operatingCountry', '==', filters.country));
       
       let q = query(collection(firestore, 'users'), ...constraints);

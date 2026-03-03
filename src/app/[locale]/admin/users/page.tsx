@@ -20,18 +20,20 @@ import {
   ShieldAlert,
   Banknote,
   Info,
-  ExternalLink
+  ExternalLink,
+  Globe
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAdminUsers } from '@/hooks/use-admin-users';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { CITIES } from '@/lib/constants';
 
 /**
  * @page AdminUsersIntelligence
- * @description THE REINFORCED INTELLIGENCE CENTER (STERILIZED - SC-568-FINAL)
- * [SC-568]: Audience Isolation enforced. Staff are strictly excluded from this view.
- * Protocol 16: Purged all spaghetti filtering and technical debt.
+ * @description THE REINFORCED INTELLIGENCE CENTER (DYNAMIC GEO-SYNC - SC-569-GEO)
+ * [SC-569]: Implemented Dynamic Global Filtering from SSOT constants.
+ * Protocol 16: Purged static country list.
  * CSS Freeze: 100% compliant.
  */
 export default function AdminUsersPage() {
@@ -144,11 +146,20 @@ export default function AdminUsersPage() {
 
             <div className="flex gap-2">
                 <Select onValueChange={setFilterCountry} value={filters.country}>
-                    <SelectTrigger className="w-[140px] h-11 bg-card border-primary/20"><SelectValue placeholder="الدولة" /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">كل الدول</SelectItem>
-                        <SelectItem value="jordan">الأردن 🇯🇴</SelectItem>
-                        <SelectItem value="ksa">السعودية 🇸🇦</SelectItem>
+                    <SelectTrigger className="w-[160px] h-11 bg-card border-primary/20">
+                      <div className="flex items-center gap-2">
+                        <Globe className="h-4 w-4 text-primary" />
+                        <SelectValue placeholder="تصفية الدولة" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                        <SelectItem value="all" className="font-bold">🌍 كافة الدول</SelectItem>
+                        <div className="h-px bg-muted my-1" />
+                        {Object.entries(CITIES).map(([key, { name }]) => (
+                          <SelectItem key={key} value={key}>
+                            {name}
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                 </Select>
                 <Select onValueChange={setFilterStatus} value={filters.status}>
