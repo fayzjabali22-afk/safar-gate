@@ -1,2 +1,2 @@
-# [SC-556] DECOMMISSIONED
+# [SC-563] DECOMMISSIONED
 Ghost archive neutralized. SSOT moved to root directory.

@@ -1,2 +1,2 @@
-# [SC-556] DECOMMISSIONED
-Ghost archive neutralized. SSOT moved to root directory.
+# [SC-563] PURGED
+Redundant archive reference neutralized.

@@ -1,2 +1,2 @@
-# [SC-556] PURGED
-Redundant localization documentation neutralized.
+# [SC-563] PURGED
+Redundant documentation neutralized. SSOT moved to root directory.
