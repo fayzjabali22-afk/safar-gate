@@ -14,7 +14,6 @@ import {
   Users, 
   Car, 
   User as UserIcon, 
-  ShieldAlert, 
   DollarSign, 
   Search, 
   AlertCircle,
@@ -30,6 +29,7 @@ import { cn } from '@/lib/utils';
  * @page AdminUsersIntelligence
  * @description THE REINFORCED INTELLIGENCE CENTER (SC-566-UI)
  * Enhanced status visualization for Security and Financial freezes.
+ * [SC-562]: Purged Staff creation button - Decoupled logic.
  */
 export default function AdminUsersPage() {
   const router = useRouter();

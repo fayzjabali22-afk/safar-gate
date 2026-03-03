@@ -19,6 +19,7 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
  * @description THE REINFORCED COMMAND CENTER (STERILIZED - SC-565-FINAL)
  * Protocol 30: Role-Based Access Control (RBAC) implementation.
  * [SC-565]: Injected Sovereign Omni-Search in Header.
+ * [SC-561-FIX]: Hook Canopy unified to prevent hydration errors.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   // 1. Hooks Canopy (Sovereign Order: Hooks first)
@@ -130,7 +131,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </h1>
           </div>
 
-          {/* [SC-565] THE SOVEREIGN OMNI-SEARCH INJECTION */}
           <AdminSearchBar />
 
           <div className="flex items-center gap-4">

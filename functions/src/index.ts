@@ -97,56 +97,9 @@ export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) =
     }
 });
 
-// 3. ATOMIC HANDOVER
-export const acceptTransferSovereign = onCall(async (request) => {
-    if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
-    const { transferRequestId } = request.data;
-    const newCarrierId = request.auth.uid;
-
-    return db.runTransaction(async (t) => {
-        const reqRef = db.collection('transferRequests').doc(transferRequestId);
-        const reqSnap = await t.get(reqRef);
-        if (!reqSnap.exists || reqSnap.data()?.status !== 'pending') throw new HttpsError('failed-precondition', 'INVALID_REQUEST');
-
-        const reqData = reqSnap.data()!;
-        const newCarrierRef = db.collection('users').doc(newCarrierId);
-        const newCarrierSnap = await t.get(newCarrierRef);
-        const newProfile = newCarrierSnap.data()!;
-
-        if ((newProfile.vehicleCapacity || 0) < (reqData.tripDetails.passengerCount || 0)) {
-            throw new HttpsError('failed-precondition', 'INSUFFICIENT_CAPACITY');
-        }
-
-        if (newProfile.currentActiveTripId) {
-            const activeTripSnap = await t.get(db.collection('trips').doc(newProfile.currentActiveTripId));
-            if (activeTripSnap.exists() && isTripStale(activeTripSnap.data())) {
-                t.update(activeTripSnap.ref, { status: 'Completed', autoClosed: true, completedBy: 'SYSTEM_OVERRIDE' });
-            } else {
-                throw new HttpsError('failed-precondition', 'CARRIER_BUSY');
-            }
-        }
-
-        const tripId = reqData.originalTripId;
-        t.update(db.collection('trips').doc(tripId), { 
-            carrierId: newCarrierId, 
-            transferStatus: 'Transferred',
-            originalCarrierId: reqData.fromCarrierId,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        t.update(db.collection('users').doc(reqData.fromCarrierId), { currentActiveTripId: null });
-        t.update(newCarrierRef, { currentActiveTripId: tripId });
-        t.update(reqRef, { status: 'accepted' });
-
-        const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).get();
-        bookingsSnap.forEach(d => t.update(d.ref, { carrierId: newCarrierId }));
-
-        return { success: true };
-    });
-});
-
 /**
  * 9. SOVEREIGN SECURITY FREEZE (CLASSIFIED DOUBLE-KILL) [SC-566-REVISED]
+ * Supports: 'behavioral' (Total Ejection) vs 'financial' (Operational Restriction).
  */
 export const toggleUserFreezeStatus = onCall(async (request) => {
     if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
