@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,14 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { ShieldAlert, FileText } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 
-/**
- * @page StaffRegistry
- * @description THE REINFORCED CIVIL RECORD (SC-560-PHASE-2)
- * Integrated the AddStaffDialog with Radar Vision matrix.
- * Protocol 88: Prepared for single-pulse data loading.
- */
 export default function StaffPage() {
-  // Reserved for Phase 3: Firestore Collection Hook
   const [staffList] = useState([]); 
 
   return (
@@ -20,9 +14,8 @@ export default function StaffPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight">سجل الكوادر البشرية</h1>
-          <p className="text-muted-foreground">القيد المدني والوظيفي لموظفي القلعة (HR Control).</p>
+          <p className="text-muted-foreground text-sm">القيد المدني والوظيفي لموظفي القلعة (HR Control).</p>
         </div>
-        {/* SC-560: Injected the Radar Vision Dialog */}
         <AddStaffDialog />
       </div>
 

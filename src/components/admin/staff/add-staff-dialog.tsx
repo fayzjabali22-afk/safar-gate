@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -25,14 +26,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Shield, ShieldCheck, Banknote, MessageSquare, Activity, Lock, Share2 } from 'lucide-react';
+import { Plus, ShieldCheck, Banknote, MessageSquare, Activity, Lock, Share2, Shield } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-
-/**
- * @component AddStaffDialog
- * @description THE RECRUITMENT ROOM (SC-560-PHASE-2)
- * Combines civil data entry with the Radar Authority Matrix.
- */
 
 const PERMISSION_MATRIX = [
   { id: 'fieldControl', label: 'إدارة الميدان', desc: 'تجميد/تفعيل (ناقل/مسافر)', icon: Shield },
@@ -66,8 +61,6 @@ export function AddStaffDialog() {
   });
 
   const onSubmit = async (data: Partial<Staff>) => {
-    // Phase 3: Cloud Binding
-    console.log("Sovereign Staff Data Captured:", data);
     toast({ 
       title: "تم تسجيل القيد المبدئي", 
       description: "تم استيعاب البيانات برمجياً، بانتظار الربط السحابي في المرحلة القادمة." 
@@ -79,7 +72,7 @@ export function AddStaffDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2 font-bold bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button className="gap-2 font-bold">
           <Plus className="h-4 w-4" /> إضافة موظف جديد
         </Button>
       </DialogTrigger>
@@ -88,15 +81,13 @@ export function AddStaffDialog() {
           <DialogTitle className="flex items-center gap-2 text-xl font-black text-primary">
             <ShieldCheck className="h-6 w-6" /> تجنيد كادر جديد
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs">
             أدخل القيد المدني وخصص مفاتيح السلطة (الرؤية الرادارية).
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            
-            {/* 1. القيد المدني */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-b border-dashed pb-6">
               <FormField control={form.control} name="fullName" render={({ field }) => (
                 <FormItem>
@@ -128,7 +119,6 @@ export function AddStaffDialog() {
               )} />
             </div>
 
-            {/* 2. مصفوفة الصلاحيات (Radar Matrix) */}
             <div className="space-y-4">
               <h3 className="font-bold text-sm text-muted-foreground flex items-center gap-2">
                 <Activity className="h-4 w-4" /> مصفوفة الصلاحيات (Authority Matrix)
@@ -145,10 +135,10 @@ export function AddStaffDialog() {
                           <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                         </FormControl>
                         <div className="space-y-1 leading-none mr-2">
-                          <FormLabel className="font-bold flex items-center gap-2 cursor-pointer">
-                            <perm.icon className="h-4 w-4 text-primary" /> {perm.label}
+                          <FormLabel className="font-bold flex items-center gap-2 cursor-pointer text-xs">
+                            <perm.icon className="h-3.5 w-3.5 text-primary" /> {perm.label}
                           </FormLabel>
-                          <FormDescription className="text-[10px]">{perm.desc}</FormDescription>
+                          <FormDescription className="text-[10px] leading-tight">{perm.desc}</FormDescription>
                         </div>
                       </FormItem>
                     )}
