@@ -3,7 +3,8 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
-import { TrendingUp, MapPin, BarChart3, Info, Zap } from 'lucide-react';
+import { TrendingUp, MapPin, BarChart3, Info, Zap, Loader2 } from 'lucide-react';
+import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 
 interface AdminStrategicVisualizerProps {
   country: string;
@@ -11,36 +12,25 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE BROKERAGE ANALYTICS ENGINE (SC-575-FIX)
- * Focus: Growth Trends, Route Vitality, and Daily Trip Index.
+ * @description THE STRATEGIC ANALYTICS ENGINE (STERILIZED - SC-576)
+ * Separation of Concerns: Visuals only. Logic moved to useStrategicIntelligence.
+ * CSS Freeze: 100% Compliant.
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
-  // --- Sovereign Intelligence Aggregation (Mocked for Visual Handshake) ---
-  const growthData = [
-    { name: 'Jan', users: 400, trips: 240 },
-    { name: 'Feb', users: 600, trips: 380 },
-    { name: 'Mar', users: 950, trips: 520 },
-    { name: 'Apr', users: 1200, trips: 700 },
-  ];
-
-  const routeData = [
-    { name: 'عمان - الرياض', value: 45 },
-    { name: 'بيروت - دبي', value: 25 },
-    { name: 'القاهرة - جدة', value: 20 },
-    { name: 'دمشق - عمان', value: 10 },
-  ];
-
-  const dailyVolumeData = [
-    { name: 'الأحد', trips: 120 },
-    { name: 'الاثنين', trips: 150 },
-    { name: 'الثلاثاء', trips: 180 },
-    { name: 'الأربعاء', trips: 140 },
-    { name: 'الخميس', trips: 210 },
-    { name: 'الجمعة', trips: 250 },
-    { name: 'السبت', trips: 190 },
-  ];
+  const { growth, routes, dailyVolume, isLoading } = useStrategicIntelligence(country);
 
   const COLORS = ['#beae77', '#632139', '#321118', '#463661'];
+
+  if (isLoading) {
+      return (
+          <Card className="border-primary/10 shadow-lg h-[500px] flex items-center justify-center">
+              <div className="flex flex-col items-center gap-4 opacity-40">
+                  <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                  <p className="font-black text-xs uppercase tracking-widest">تجميع الاستخبارات الميدانية...</p>
+              </div>
+          </Card>
+      );
+  }
 
   return (
     <Card className="border-primary/10 shadow-lg overflow-hidden bg-card/50 backdrop-blur-sm">
@@ -51,7 +41,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                 <CardDescription>تحليل كثافة التدفق، حيوية المسارات، والنبض اليومي: {country === 'all' ? 'عالمي' : country}</CardDescription>
             </div>
             <div className="bg-primary/10 px-3 py-1 rounded-full text-[10px] font-bold text-primary flex items-center gap-2">
-                <Info className="h-3 w-3" /> بيانات محدثة لحظياً
+                <Info className="h-3 w-3" /> بيانات محدثة من السحابة
             </div>
         </div>
       </CardHeader>
@@ -73,7 +63,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
           <TabsContent value="growth" className="animate-in fade-in duration-500">
             <div className="h-[350px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={growthData}>
+                <AreaChart data={growth}>
                   <defs>
                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#beae77" stopOpacity={0.3}/>
@@ -93,7 +83,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
               </ResponsiveContainer>
             </div>
             <div className="mt-4 p-4 bg-muted/20 rounded-lg border border-dashed text-xs text-muted-foreground text-center">
-                يظهر هذا الرسم البياني تسارعاً في انضمام المستخدمين (الخط المتصل) مقارنة بالرحلات المنفذة (الخط المقطع).
+                يظهر هذا الرسم البياني تسارعاً في انضمام المستخدمين (الخط المتصل) مقارنة بالرحلات المنشورة (الخط المقطع).
             </div>
           </TabsContent>
 
@@ -102,7 +92,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                         <Pie
-                            data={routeData}
+                            data={routes}
                             cx="50%"
                             cy="50%"
                             innerRadius={60}
@@ -110,7 +100,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                             paddingAngle={5}
                             dataKey="value"
                         >
-                            {routeData.map((entry, index) => (
+                            {routes.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                             ))}
                         </Pie>
@@ -120,15 +110,15 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             </div>
             <div className="space-y-4">
                 <h4 className="font-bold text-sm border-b pb-2">المسارات التشغيلية الأكثر كثافة</h4>
-                {routeData.map((route, i) => (
+                {routes.length > 0 ? routes.map((route, i) => (
                     <div key={i} className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i] }} />
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
                             <span className="text-sm">{route.name}</span>
                         </div>
-                        <span className="font-mono text-sm font-bold">{route.value}%</span>
+                        <span className="font-mono text-sm font-bold">{route.value} رحلة</span>
                     </div>
-                ))}
+                )) : <p className="text-xs text-muted-foreground text-center py-10">لا توجد بيانات مسارات كافية.</p>}
             </div>
           </TabsContent>
 
@@ -136,7 +126,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             <div className="grid md:grid-cols-3 gap-8 items-start">
                 <div className="md:col-span-2 h-[350px]">
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={dailyVolumeData}>
+                        <BarChart data={dailyVolume}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
                             <XAxis dataKey="name" stroke="#888" fontSize={10} tickLine={false} axisLine={false} />
                             <YAxis stroke="#888" fontSize={10} tickLine={false} axisLine={false} />

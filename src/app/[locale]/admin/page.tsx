@@ -6,20 +6,24 @@ import { AdminStrategicVisualizer } from '@/components/admin/admin-strategic-vis
 import { useAdmin } from '@/hooks/use-admin';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { Activity, Globe, TrendingUp, Wallet, BarChart3, MapPin, Zap } from 'lucide-react';
 import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 
 /**
  * @page AdminDashboard
- * @description THE STRATEGIC BROKERAGE COMMAND (SC-575-BROKER-FLOW)
- * Doctrine: Brokerage Pulse over Operational Conflicts.
- * Focus: Daily flow, Route vitality, and Market Growth.
+ * @description THE STRATEGIC BROKERAGE COMMAND (DYNAMIC DEEP-DIVES - SC-576)
+ * Implementation of Live Operational Intelligence for Deep-Dives.
+ * Respects CSS Freeze and Sovereign Doctrine.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
   const [selectedCountry, setSelectedCountry] = useState<string>('all');
+  
+  // [SC-576]: Injected - Live Intelligence for Deep-Dives
+  const { metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   if (isAdminLoading) {
     return (
@@ -90,12 +94,30 @@ export default function AdminDashboard() {
       {/* 📈 Strategic Visualizer (Daily Volume & Route Vitality) */}
       <AdminStrategicVisualizer country={selectedCountry} />
 
-      {/* 🛠️ Strategic Deep-Dives */}
+      {/* 🛠️ Strategic Deep-Dives (Now Reactive via SC-576) */}
       <div className="grid gap-4 md:grid-cols-3">
           {[
-            { label: 'حيوية المسارات', desc: 'تحليل أكثر الخطوط طلباً ونمواً', icon: MapPin, color: 'bg-primary/10 text-primary' },
-            { label: 'مؤشر الذمم المالية', desc: 'مراقبة ديون الناقلين واستدامة التحصيل', icon: Wallet, color: 'bg-orange-500/10 text-orange-600' },
-            { label: 'معدل التحويل (CR)', desc: 'نسبة نجاح الوساطة من الطلب للتنفيذ', icon: BarChart3, color: 'bg-blue-500/10 text-blue-600' }
+            { 
+                label: 'حيوية المسارات', 
+                val: `${metrics.routeVitality} رحلة/أعلى مسار`, 
+                desc: 'تحليل أكثر الخطوط طلباً ونمواً', 
+                icon: MapPin, 
+                color: 'bg-primary/10 text-primary' 
+            },
+            { 
+                label: 'مؤشر الذمم المالية', 
+                val: `${metrics.financialDebt.toFixed(2)} د.أ`, 
+                desc: 'مراقبة ديون الناقلين واستدامة التحصيل', 
+                icon: Wallet, 
+                color: 'bg-orange-500/10 text-orange-600' 
+            },
+            { 
+                label: 'معدل التحويل (CR)', 
+                val: `%${metrics.conversionRate}`, 
+                desc: 'نسبة نجاح الوساطة من الطلب للتنفيذ', 
+                icon: BarChart3, 
+                color: 'bg-blue-500/10 text-blue-600' 
+            }
           ].map((item, idx) => (
             <Card key={idx} className="hover:bg-accent/5 transition-colors cursor-pointer group border-primary/10">
                 <CardContent className="p-6 flex items-center gap-4">
@@ -103,7 +125,11 @@ export default function AdminDashboard() {
                         <item.icon className="h-6 w-6" />
                     </div>
                     <div>
-                        <h3 className="font-black text-sm">{item.label}</h3>
+                        <div className="flex items-center gap-2">
+                            <h3 className="font-black text-sm">{item.label}</h3>
+                            {isIntelLoading && <Loader2 className="h-3 w-3 animate-spin opacity-30" />}
+                        </div>
+                        <p className="text-lg font-black text-foreground mt-0.5">{isIntelLoading ? '---' : item.val}</p>
                         <p className="text-[10px] text-muted-foreground">{item.desc}</p>
                     </div>
                 </CardContent>
