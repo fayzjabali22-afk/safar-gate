@@ -7,15 +7,15 @@ import { useAdmin } from '@/hooks/use-admin';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ShieldAlert, Activity, Globe, TrendingUp, Wallet, BarChart3, MapPin } from 'lucide-react';
+import { Activity, Globe, TrendingUp, Wallet, BarChart3, MapPin, Zap } from 'lucide-react';
 import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 
 /**
  * @page AdminDashboard
- * @description THE STRATEGIC COMMAND CENTER (STERILIZED - SC-574-HOTFIX)
- * Doctrine: Pulse over Lists. Strategic decision support.
- * [SC-574]: Fixed ReferenceError for 'cn' utility.
+ * @description THE STRATEGIC BROKERAGE COMMAND (SC-575-BROKER-FLOW)
+ * Doctrine: Brokerage Pulse over Operational Conflicts.
+ * Focus: Daily flow, Route vitality, and Market Growth.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
@@ -43,7 +43,7 @@ export default function AdminDashboard() {
             <TrendingUp className="h-8 w-8 text-primary" />
             غرفة العمليات الإستراتيجية
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز قرار الوسيط المحايد: مراقبة النبض العالمي، النمو، والتوازنات المالية.</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز قرار الوسيط المحايد: مراقبة حيوية السوق، نمو المسارات، والتدفق اليومي.</p>
         </div>
 
         <div className="flex items-center gap-3 bg-card p-2 rounded-xl border shadow-sm">
@@ -63,31 +63,31 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* 📊 Strategic Metrics */}
+      {/* 📊 Strategic Metrics (Daily Flow Focus) */}
       <AdminDashboardStats countryFilter={selectedCountry} />
 
-      {/* 🚨 Exception Radar (Enhanced Visual - SC-573) */}
-      <Card className="border-destructive/20 bg-destructive/5 shadow-none overflow-hidden relative">
-          <div className="absolute top-0 left-0 w-1 h-full bg-destructive animate-pulse" />
+      {/* ⚡ Market Vitality Pulse (Corrected Focus - SC-575) */}
+      <Card className="border-primary/20 bg-primary/5 shadow-none overflow-hidden relative">
+          <div className="absolute top-0 left-0 w-1 h-full bg-primary animate-pulse" />
           <CardHeader className="p-4 flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
                   <div className="relative">
-                    <ShieldAlert className="h-5 w-5 text-destructive" />
-                    <span className="absolute -top-1 -right-1 h-2 w-2 bg-destructive rounded-full animate-ping" />
+                    <Zap className="h-5 w-5 text-primary" />
+                    <span className="absolute -top-1 -right-1 h-2 w-2 bg-primary rounded-full animate-ping" />
                   </div>
                   <div>
-                      <CardTitle className="text-sm font-black text-destructive uppercase tracking-widest">رادار الاستثناءات والذكاء التشغيلي</CardTitle>
-                      <CardDescription className="text-[10px]">تحليل حي لتعطل المسارات والنزاعات في نطاق: {selectedCountry === 'all' ? 'العالم' : selectedCountry}</CardDescription>
+                      <CardTitle className="text-sm font-black text-primary uppercase tracking-widest">نبض السوق وحيوية التدفق اليومي</CardTitle>
+                      <CardDescription className="text-[10px]">تحليل حي لكثافة الرحلات وتفاعل المسارات في نطاق: {selectedCountry === 'all' ? 'العالم' : selectedCountry}</CardDescription>
                   </div>
               </div>
               <div className="flex items-center gap-2">
-                  <Activity className="h-3 w-3 text-destructive/50" />
-                  <span className="text-[10px] font-mono text-muted-foreground">SCANNING GRID...</span>
+                  <Activity className="h-3 w-3 text-primary/50" />
+                  <span className="text-[10px] font-mono text-muted-foreground">SCANNING MARKET FLOW...</span>
               </div>
           </CardHeader>
       </Card>
 
-      {/* 📈 Strategic Visualizer (Activated Radar - SC-573) */}
+      {/* 📈 Strategic Visualizer (Daily Volume & Route Vitality) */}
       <AdminStrategicVisualizer country={selectedCountry} />
 
       {/* 🛠️ Strategic Deep-Dives */}

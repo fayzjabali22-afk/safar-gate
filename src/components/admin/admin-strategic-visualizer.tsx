@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell, Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis } from 'recharts';
-import { TrendingUp, MapPin, Activity, ShieldAlert, Info } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
+import { TrendingUp, MapPin, BarChart3, Info, Zap } from 'lucide-react';
 
 interface AdminStrategicVisualizerProps {
   country: string;
@@ -12,12 +11,11 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE SOVEREIGN ANALYTICS ENGINE (STERILIZED - SC-573)
- * Doctrine: Visual trends for strategic decision making.
- * [SC-573]: Activated Operational Risk Radar and Fever charts.
+ * @description THE BROKERAGE ANALYTICS ENGINE (SC-575-FIX)
+ * Focus: Growth Trends, Route Vitality, and Daily Trip Index.
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
-  // --- Sovereign Intelligence Aggregation ---
+  // --- Sovereign Intelligence Aggregation (Mocked for Visual Handshake) ---
   const growthData = [
     { name: 'Jan', users: 400, trips: 240 },
     { name: 'Feb', users: 600, trips: 380 },
@@ -32,13 +30,14 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
     { name: 'دمشق - عمان', value: 10 },
   ];
 
-  // [SC-573]: Operational Fever Data (MOCK Pulse)
-  const riskData = [
-    { subject: 'عطالة زمنية', A: 120, fullMark: 150 },
-    { subject: 'نزاع مالي', A: 98, fullMark: 150 },
-    { subject: 'شكاوى جودة', A: 86, fullMark: 150 },
-    { subject: 'تأخر شحن', A: 99, fullMark: 150 },
-    { subject: 'إلغاء مفاجئ', A: 85, fullMark: 150 },
+  const dailyVolumeData = [
+    { name: 'الأحد', trips: 120 },
+    { name: 'الاثنين', trips: 150 },
+    { name: 'الثلاثاء', trips: 180 },
+    { name: 'الأربعاء', trips: 140 },
+    { name: 'الخميس', trips: 210 },
+    { name: 'الجمعة', trips: 250 },
+    { name: 'السبت', trips: 190 },
   ];
 
   const COLORS = ['#beae77', '#632139', '#321118', '#463661'];
@@ -49,7 +48,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
         <div className="flex justify-between items-center">
             <div>
                 <CardTitle className="text-xl font-black">مركز الذكاء الإستراتيجي</CardTitle>
-                <CardDescription>تحليل الاتجاهات، حيوية المسارات، ومعدلات النمو في نطاق: {country === 'all' ? 'عالمي' : country}</CardDescription>
+                <CardDescription>تحليل كثافة التدفق، حيوية المسارات، والنبض اليومي: {country === 'all' ? 'عالمي' : country}</CardDescription>
             </div>
             <div className="bg-primary/10 px-3 py-1 rounded-full text-[10px] font-bold text-primary flex items-center gap-2">
                 <Info className="h-3 w-3" /> بيانات محدثة لحظياً
@@ -66,8 +65,8 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             <TabsTrigger value="routes" className="px-6 font-bold gap-2">
                 <MapPin className="h-4 w-4" /> حيوية المسارات
             </TabsTrigger>
-            <TabsTrigger value="risk" className="px-6 font-bold gap-2">
-                <ShieldAlert className="h-4 w-4" /> النبض العملياتي (Risk)
+            <TabsTrigger value="daily" className="px-6 font-bold gap-2">
+                <Zap className="h-4 w-4" /> النبض اليومي
             </TabsTrigger>
           </TabsList>
 
@@ -120,7 +119,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                 </ResponsiveContainer>
             </div>
             <div className="space-y-4">
-                <h4 className="font-bold text-sm border-b pb-2">الخطوط الأكثر ربحية ونشاطاً</h4>
+                <h4 className="font-bold text-sm border-b pb-2">المسارات التشغيلية الأكثر كثافة</h4>
                 {routeData.map((route, i) => (
                     <div key={i} className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -133,35 +132,34 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             </div>
           </TabsContent>
 
-          {/* [SC-573]: Operational Risk Radar Tab */}
-          <TabsContent value="risk" className="animate-in slide-in-from-bottom-4 duration-500">
-            <div className="grid md:grid-cols-2 gap-8 items-center">
-                <div className="h-[350px]">
+          <TabsContent value="daily" className="animate-in slide-in-from-bottom-4 duration-500">
+            <div className="grid md:grid-cols-3 gap-8 items-start">
+                <div className="md:col-span-2 h-[350px]">
                     <ResponsiveContainer width="100%" height="100%">
-                        <RadarChart cx="50%" cy="50%" outerRadius="80%" data={riskData}>
-                            <PolarGrid stroke="rgba(255,255,255,0.1)" />
-                            <PolarAngleAxis dataKey="subject" stroke="#888" fontSize={10} />
-                            <PolarRadiusAxis angle={30} domain={[0, 150]} stroke="#444" fontSize={8} />
-                            <Radar name="Risk Pulse" dataKey="A" stroke="#632139" fill="#632139" fillOpacity={0.6} />
-                            <Tooltip contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #632139' }} />
-                        </RadarChart>
+                        <BarChart data={dailyVolumeData}>
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+                            <XAxis dataKey="name" stroke="#888" fontSize={10} tickLine={false} axisLine={false} />
+                            <YAxis stroke="#888" fontSize={10} tickLine={false} axisLine={false} />
+                            <Tooltip contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77' }} />
+                            <Bar dataKey="trips" fill="#beae77" radius={[4, 4, 0, 0]} barSize={30} />
+                        </BarChart>
                     </ResponsiveContainer>
                 </div>
-                <div className="space-y-4">
-                    <h4 className="font-black text-sm text-destructive flex items-center gap-2">
-                        <ShieldAlert className="h-4 w-4" /> رادار التهديدات التشغيلية
+                <div className="space-y-4 bg-muted/10 p-4 rounded-xl border border-primary/10">
+                    <h4 className="font-black text-sm text-primary flex items-center gap-2">
+                        <BarChart3 className="h-4 w-4" /> مؤشر التدفق الأسبوعي
                     </h4>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                        يراقب هذا المؤشر "حمى النظام" عبر 5 محاور أساسية. أي توسع في مساحة الظل الأحمر يعني تدهور الجودة في هذا القطاع الجغرافي.
+                    <p className="text-[10px] text-muted-foreground leading-relaxed">
+                        يراقب هذا المؤشر حجم الرحلات المجدولة على مدار أيام الأسبوع. يساعدك في تحديد "أيام الذروة" وتوجيه الكوادر لزيادة الرقابة في تلك الفترات.
                     </p>
-                    <div className="grid grid-cols-2 gap-2">
-                        <div className="p-3 bg-destructive/10 rounded border border-destructive/20">
-                            <span className="text-[10px] block opacity-60">درجة حرارة المسارات</span>
-                            <span className="text-lg font-black">38.5°</span>
-                        </div>
+                    <div className="space-y-2">
                         <div className="p-3 bg-primary/10 rounded border border-primary/20">
-                            <span className="text-[10px] block opacity-60">مؤشر الاستقرار</span>
-                            <span className="text-lg font-black text-primary">آمن</span>
+                            <span className="text-[10px] block opacity-60">يوم الذروة الحالي</span>
+                            <span className="text-lg font-black">الجمعة</span>
+                        </div>
+                        <div className="p-3 bg-secondary/30 rounded border border-border">
+                            <span className="text-[10px] block opacity-60">متوسط الرحلات اليومي</span>
+                            <span className="text-lg font-black">175 رحلة</span>
                         </div>
                     </div>
                 </div>

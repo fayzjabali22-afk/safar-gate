@@ -2,8 +2,8 @@
 
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, Ship, Wallet, CreditCard, ArrowUpRight, ArrowDownRight, AlertTriangle } from 'lucide-react';
-import { collection, query, where, getCountFromServer, Timestamp } from 'firebase/firestore';
+import { Users, Ship, Wallet, ArrowUpRight, ArrowDownRight, TrendingUp, Handshake } from 'lucide-react';
+import { collection, query, where, getCountFromServer } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Skeleton } from '../ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -14,18 +14,17 @@ interface AdminDashboardStatsProps {
 
 /**
  * @component AdminDashboardStats
- * @description THE UNIFIED PULSE SENSOR (REINFORCED - SC-573)
- * Doctrine: High-performance strategic metrics with Exception Tracking.
- * [SC-573]: Added Stale Trips sensor for the visual radar.
+ * @description THE REINFORCED BROKERAGE SENSOR (SC-575-FIX)
+ * Doctrine: Daily Flow and Market Vitality metrics.
+ * Replaced stale trip sensors with Today's Volume and Brokerage Efficiency.
  */
 export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps) {
   const firestore = useFirestore();
   const [counts, setCounts] = useState({ 
     totalUsers: 0, 
     activeTrips: 0,
-    pendingTreasury: 0,
-    arrearsCount: 0,
-    staleTrips: 0 // [SC-573]: New Exception metric
+    dailyBrokerageFlow: 0, // New: Bookings created today
+    todayTrips: 0 // New: Trips departing today
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -35,40 +34,45 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     const fetchStrategicPulse = async () => {
       setIsLoading(true);
       try {
-        const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
+        const now = new Date();
+        const startOfDay = new Date(now.setHours(0,0,0,0)).toISOString();
+        const endOfDay = new Date(now.setHours(23,59,59,999)).toISOString();
         
         let usersQuery = collection(firestore, 'users');
         let tripsQuery = query(collection(firestore, 'trips'), where('status', 'in', ['Planned', 'In-Transit']));
-        let treasuryQuery = query(collection(firestore, 'topup_requests'), where('status', '==', 'PENDING'));
-        let arrearsQuery = query(collection(firestore, 'users'), where('walletBalance', '<', 0));
         
-        // [SC-573]: Exception Sensor - Trips that should have started by now
-        let staleQuery = query(
+        // [SC-575]: Brokerage Pulse - Bookings created/active today
+        let flowQuery = query(
+            collection(firestore, 'bookings'), 
+            where('status', 'in', ['Confirmed', 'Pending-Payment'])
+        );
+
+        // [SC-575]: Today's Volume - Trips scheduled for departure today
+        let todayTripsQuery = query(
             collection(firestore, 'trips'), 
             where('status', '==', 'Planned'),
-            where('departureDate', '<', oneHourAgo)
+            where('departureDate', '>=', startOfDay),
+            where('departureDate', '<=', endOfDay)
         );
 
         if (countryFilter !== 'all') {
             usersQuery = query(usersQuery, where('operatingCountry', '==', countryFilter));
-            staleQuery = query(staleQuery, where('origin', '==', countryFilter)); // Contextual exception
+            todayTripsQuery = query(todayTripsQuery, where('origin', '==', countryFilter));
         }
         
         // Protocol 88: Atomic Batch Request
-        const [usersSnap, tripsSnap, treasurySnap, arrearsSnap, staleSnap] = await Promise.all([
+        const [usersSnap, tripsSnap, flowSnap, todaySnap] = await Promise.all([
           getCountFromServer(usersQuery),
           getCountFromServer(tripsQuery),
-          getCountFromServer(treasuryQuery),
-          getCountFromServer(arrearsQuery),
-          getCountFromServer(staleQuery),
+          getCountFromServer(flowQuery),
+          getCountFromServer(todayTripsQuery),
         ]);
 
         setCounts({
           totalUsers: usersSnap.data().count,
           activeTrips: tripsSnap.data().count,
-          pendingTreasury: treasurySnap.data().count,
-          arrearsCount: arrearsSnap.data().count,
-          staleTrips: staleSnap.data().count
+          dailyBrokerageFlow: flowSnap.data().count,
+          todayTrips: todaySnap.data().count
         });
 
       } catch (error) {
@@ -83,9 +87,9 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
 
   const strategicMetrics = [
     { title: 'إجمالي الجمهور', value: counts.totalUsers, desc: 'مواطنون نشطون', icon: Users, color: "text-blue-600", trend: "up" },
-    { title: 'نبض العمليات', value: counts.activeTrips, desc: 'رحلات جارية ومجدولة', icon: Ship, color: "text-primary", trend: "up" },
-    { title: 'الخزينة (معلق)', value: counts.pendingTreasury, desc: 'طلبات شحن تنتظر التوثيق', icon: Wallet, color: counts.pendingTreasury > 0 ? "text-orange-600" : "text-green-600", trend: "stable" },
-    { title: 'رحلات متعثرة', value: counts.staleTrips, desc: 'تجاوزت وقت الانطلاق', icon: AlertTriangle, color: counts.staleTrips > 0 ? "text-destructive animate-pulse" : "text-muted-foreground", trend: "none" },
+    { title: 'النبض اليومي', value: counts.todayTrips, desc: 'رحلات تنطلق اليوم', icon: TrendingUp, color: "text-primary", trend: "up" },
+    { title: 'تدفق الوساطة', value: counts.dailyBrokerageFlow, desc: 'حجوزات نشطة مؤكدة', icon: Handshake, color: "text-green-600", trend: "stable" },
+    { title: 'إجمالي الميدان', value: counts.activeTrips, desc: 'كافة الرحلات الجارية', icon: Ship, color: "text-slate-600", trend: "none" },
   ];
 
   if (isLoading) {
