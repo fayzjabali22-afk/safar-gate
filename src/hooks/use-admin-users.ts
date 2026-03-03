@@ -1,28 +1,22 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { useFirestore, useFunctions } from '@/firebase';
+import { useState, useMemo } from 'react';
+import { useFirestore, useFunctions, useCollection } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
-import { collection, query, orderBy, limit, getDocs, startAfter, where, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useAdminUsers
- * @description THE STERILIZED AUDIENCE ENGINE (SC-569-STERILIZED)
+ * @description THE LIVE AUDIENCE RADAR (STERILIZED - SC-584-RADAR)
  * Protocol 30: Strictly isolates Public Audience from Staff.
- * Protocol 88: Server-side geo-filtering and pagination.
+ * [SC-584]: Refactored to Real-Time Push (useCollection) to eradicate State Desync.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
-
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot | null>(null);
-  const [hasMore, setHasMore] = useState(true);
 
   const [filters, setFilters] = useState({
     country: 'all',
@@ -30,66 +24,45 @@ export function useAdminUsers() {
   });
 
   const setFilterCountry = (val: string) => {
-    setLastDoc(null);
     setFilters(prev => ({ ...prev, country: val }));
   };
 
   const setFilterStatus = (val: string) => {
-    setLastDoc(null);
     setFilters(prev => ({ ...prev, status: val }));
   };
 
-  const fetchUsers = useCallback(async (isNextPage = false) => {
-    if (!firestore) return;
+  // 🛰️ Live Radar Query (Eradicates Fetch Latency)
+  const usersQuery = useMemo(() => {
+    if (!firestore) return null;
     
-    if (isNextPage) setLoadingMore(true);
-    else {
-      setLoading(true);
-      setUsers([]); 
-      setLastDoc(null);
+    let constraints: any[] = [
+      where('role', 'in', ['carrier', 'traveler']),
+      orderBy('createdAt', 'desc'), 
+      limit(50) // Sufficient for live monitoring
+    ];
+
+    if (filters.country !== 'all') {
+      constraints.push(where('operatingCountry', '==', filters.country));
     }
+    
+    return query(collection(firestore, 'users'), ...constraints);
+  }, [firestore, filters.country]);
 
-    try {
-      // [SSOT]: Isolation Policy - Carriers & Travelers only.
-      let constraints: any[] = [
-        where('role', 'in', ['carrier', 'traveler']),
-        orderBy('createdAt', 'desc'), 
-        limit(20)
-      ];
+  const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-      if (filters.country !== 'all') {
-        constraints.push(where('operatingCountry', '==', filters.country));
-      }
-      
-      let q = query(collection(firestore, 'users'), ...constraints);
-      if (isNextPage && lastDoc) q = query(q, startAfter(lastDoc));
-
-      const snapshot = await getDocs(q);
-      let fetchedUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as UserProfile));
-      
-      // Status filtering logic (Behavioral vs Financial)
-      if (filters.status === 'active') {
-          fetchedUsers = fetchedUsers.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
-      } else if (filters.status === 'frozen') {
-          fetchedUsers = fetchedUsers.filter(u => u.isDeactivated || u.isFinancialFrozen);
-      }
-
-      setHasMore(snapshot.docs.length === 20);
-      setUsers(prev => isNextPage ? [...prev, ...fetchedUsers] : fetchedUsers);
-      setLastDoc(snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null);
-
-    } catch (error: any) {
-      console.error("[Sovereign Audit] Pulse Lost:", error);
-      toast({ variant: "destructive", title: "فشل المسح الراداري", description: error.message });
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
+  // 🧪 Client-side dynamic filtering for non-indexed status toggles
+  const users = useMemo(() => {
+    if (!rawUsers) return [];
+    
+    let filtered = rawUsers;
+    if (filters.status === 'active') {
+        filtered = filtered.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
+    } else if (filters.status === 'frozen') {
+        filtered = filtered.filter(u => u.isDeactivated || u.isFinancialFrozen);
     }
-  }, [firestore, filters, lastDoc, toast]);
-
-  useEffect(() => {
-    fetchUsers(false);
-  }, [filters.country, filters.status, fetchUsers]);
+    
+    return filtered;
+  }, [rawUsers, filters.status]);
 
   const toggleUserFreeze = async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) return;
@@ -109,11 +82,19 @@ export function useAdminUsers() {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
         await toggleFn({ targetUserId: id, freezeType, reason: reason.trim() });
         toast({ title: "تم الإنفاذ بنجاح ✅" });
-        fetchUsers(false);
+        // No need to fetch manually, useCollection will update automatically.
     } catch (error: any) {
       toast({ variant: "destructive", title: "فشل الإنفاذ", description: error.message });
     }
   };
 
-  return { users, loading, loadingMore, hasMore, fetchUsers, toggleUserFreeze, setFilterCountry, setFilterStatus, filters };
+  return { 
+    users, 
+    loading, 
+    toggleUserFreeze, 
+    setFilterCountry, 
+    setFilterStatus, 
+    filters,
+    fetchUsers: () => {} // Legacy bridge, now inert due to live pulse
+  };
 }

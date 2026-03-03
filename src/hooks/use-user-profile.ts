@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
 import { doc, onSnapshot, collection, query, where, type DocumentReference, type DocumentData } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
 import type { UserProfile } from '@/lib/data';
 
 /**
@@ -13,13 +14,13 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-538)
- * المحرك المركزي لإدارة هوية المستخدم واستقرار النبض البرمجي واللوجستي.
- * يراقب الانشغال (Engagement) لحظياً لضمان "وحدة الحقيقة" في كامل النظام.
+ * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-584-SYNC)
+ * [SC-584]: Injected "Sovereign Ejection" logic to prevent State Desync (Truth Faking).
+ * Automatically logs out and clears cookies if a behavioral ban (isDeactivated) is detected.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
-  const { firestore } = useFirebase();
+  const { firestore, auth } = useFirebase();
   
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isEngaged, setIsEngaged] = useState<boolean>(false);
@@ -62,7 +63,19 @@ export function useUserProfile() {
       userProfileRef!,
       (docSnapshot) => {
         if (docSnapshot.exists()) {
-          setProfile({ id: docSnapshot.id, ...docSnapshot.data() } as UserProfile);
+          const data = docSnapshot.data() as UserProfile;
+          
+          // 🛡️ [SC-584] SOVEREIGN EJECTION: Detect behavioral ban in real-time
+          if (data.isDeactivated) {
+              console.warn("[Sovereign Guard] Behavioral freeze detected in real-time pulse. Initiating ejection...");
+              signOut(auth).then(() => {
+                  document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
+                  if (typeof window !== 'undefined') window.location.href = '/login';
+              });
+              return;
+          }
+
+          setProfile({ id: docSnapshot.id, ...data });
           setPulseStatus('STABLE');
         } else {
           setProfile(null);
@@ -127,7 +140,7 @@ export function useUserProfile() {
       if (unsubscribeProfile.current) unsubscribeProfile.current();
       if (unsubscribeEngage.current) unsubscribeEngage.current();
     };
-  }, [userProfileRef, isUserLoading, user, !!firestore]);
+  }, [userProfileRef, isUserLoading, user, !!firestore, auth]);
 
   return {
     user,
@@ -138,5 +151,6 @@ export function useUserProfile() {
     pulseStatus,
     isLoading: pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED',
     error: userError || profileError,
+    userProfileRef,
   };
 }
