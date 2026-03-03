@@ -15,9 +15,8 @@ import { useLocale } from 'next-intl';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED ADMIN PORTAL (GOLD STANDARD - SC-555-FINAL)
- * Protocol 30: Sovereign Welding - Hardened Token Refresh and Location Sync.
- * This file is designated as the definitive reference for Admin Authentication.
+ * @description THE REINFORCED ADMIN PORTAL (SC-554-FINAL)
+ * Protocol 30: Hardened with window.location.href for guaranteed cookie sync.
  */
 
 const adminLoginSchema = z.object({
@@ -44,30 +43,18 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            /**
-             * 🏛️ SOVEREIGN WELDING PROTOCOL [SC-555]:
-             * 1. FORCE TOKEN REFRESH: We manually trigger getIdToken(true) to force Firebase 
-             * to pull the latest Custom Claims (role: owner/admin) from the backend. 
-             * This prevents the "Unstamped Passport" error where the JWT lacks roles.
-             */
+            // [SC-554] ARTERIAL SYNC: Force token refresh to update Custom Claims immediately
             await result.user.getIdToken(true);
             
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
             
-            /**
-             * 2. ARTERIAL RELOAD (window.location.href):
-             * Unlike router.push (Soft Navigation), window.location.href triggers a full network request.
-             * CRITICAL REASON: This ensures that the newly set Cookie (__session) is included in the 
-             * very next request headers sent to the Middleware (src/middleware.ts). 
-             * Soft navigation often fails to sync the cookie jar in time, causing 403 redirect loops.
-             */
+            // [PROTOCOL 30]: Hard reload to ensure the middleware receives the updated cookie header
             window.location.href = `/${locale}/admin`;
         } else {
             toast({ variant: 'destructive', title: 'فشل الدخول', description: 'البيانات غير صحيحة.' });
         }
     } catch (err: any) {
-        // Protocol 20: No silent errors.
-        console.error("[Sovereign Auth] Citadel login rupture:", err.message);
+        console.error("[Sovereign Auth] Login rupture:", err.message);
         toast({ variant: 'destructive', title: 'خطأ تقني', description: err.message });
     }
   };

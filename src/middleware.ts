@@ -5,9 +5,8 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (DIAMOND STERILIZED - SC-555-FINAL)
- * Hardened RBAC logic with Sovereign Immunity for the Root Owner.
- * Protocol 30: Backend-First Security.
+ * @description THE SOVEREIGN BORDER GUARD (ANTI-SLIP VERSION - SC-554)
+ * Protocol 30: Backend-First Security. Forces strict RBAC isolation.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -16,7 +15,7 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = request.cookies.get('__session')?.value;
 
-  // 1. BYPASS STATIC ASSETS IMMEDIATELY
+  // 1. BYPASS STATIC ASSETS
   if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
     return NextResponse.next();
   }
@@ -29,7 +28,7 @@ export default function middleware(request: NextRequest) {
   const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
   const isProtectedRoute = isAdminZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
 
-  // --- UNAUTHENTICATED GUARD ---
+  // --- 🛡️ UNAUTHENTICATED GUARD ---
   if (!session) {
     if (isProtectedRoute && !isLoginRoute) {
       const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
@@ -40,21 +39,17 @@ export default function middleware(request: NextRequest) {
     return intlMiddleware(request);
   }
 
-  // --- AUTHENTICATED ROLE GUARD (RBAC) ---
+  // --- ⚔️ AUTHENTICATED ROLE GUARD (ANTI-SLIP) ---
   try {
     const payload = decodeJwt(session);
     const role = payload.role as string | undefined;
     const email = payload.email as string | undefined;
 
-    /**
-     * [SC-555] SOVEREIGN IMMUNITY: 
-     * Diplomatic immunity for the Root Owner email to bypass delayed token claims.
-     * [ANTI-SLIP]: Force owner to Admin zone and prevent travelers from entering Admin.
-     */
+    // Sovereign Immunity for the Root Owner
     const isRootOwner = email === 'owner@safar.com';
 
     if (isRootOwner || role === 'owner' || role === 'admin') {
-      // Prevent Sovereign Slip: Keep Admin in Admin Zone
+      // [ANTI-SLIP]: Force Admin to Admin Zone only
       if (!isAdminZone && !['/profile', '/chats'].some(p => pathWithoutLocale.startsWith(p))) {
         return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       }
@@ -62,22 +57,24 @@ export default function middleware(request: NextRequest) {
       return intlMiddleware(request);
     }
 
-    // Standard User Routing (Strict Isolation)
+    // Standard Carrier Isolation
     if (role === 'carrier') {
-      if (isLoginRoute || isAdminZone) return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
-    } else if (role === 'traveler') {
-      if (isLoginRoute || isAdminZone) return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
-    } else {
-      // [SC-555]: No default fallback to 'traveler'. 
-      // If session exists but no role recognized, purge and redirect to login.
+      if (isAdminZone || isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+    } 
+    // Standard Traveler Isolation
+    else if (role === 'traveler') {
+      if (isAdminZone || isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+    } 
+    // [SC-554]: Purge session if role is corrupted or unstamped
+    else {
       const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
       response.cookies.delete('__session');
       return response;
     }
 
   } catch (error) {
-    // [Protocol 20] JWT Rupture recorded: execute bad session immediately
-    console.error("[Sovereign Middleware] JWT Rupture recorded:", error);
+    // Protocol 20: No silent errors. Execution of bad sessions.
+    console.error("[Sovereign Middleware] JWT Rupture:", error);
     const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
     response.cookies.delete('__session');
     return response;

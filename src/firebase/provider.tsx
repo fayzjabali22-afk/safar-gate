@@ -17,8 +17,8 @@ import {
 
 /**
  * @file src/firebase/provider.tsx
- * @description THE CENTRAL DISPATCHER (DIAMOND STERILIZED - SC-544-SYNC)
- * Centralized state for Auth and Services. Enforces Cookie Sync for Middleware stability.
+ * @description THE CENTRAL DISPATCHER (SC-554-SYNC)
+ * Protocol 30: Enforces Token-to-Cookie welding for middleware stability.
  */
 
 interface FirebaseContextState {
@@ -42,26 +42,20 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   });
 
   useEffect(() => {
-    // [SC-544-SYNC] Sovereign ID Token Listener (Cookie Sync & Claims Update)
-    // Replaces onAuthStateChanged to ensure custom claims are synced to cookies immediately.
+    // [SC-554] SOVEREIGN SYNC: Using onIdTokenChanged to ensure claims are welded to cookies instantly
     const unsubscribe = onIdTokenChanged(authInstance, async (user) => {
       if (user) {
         try {
-          // Force refresh token to ensure we have the latest custom claims
           const token = await user.getIdToken(true);
-          
-          // Securely set the session cookie for Next.js Middleware (Protocol 30)
-          // Max age 1 hour to match token expiry
+          // Set the session cookie for the Next.js Middleware (Protocol 30)
           document.cookie = `__session=${token}; path=/; max-age=3600; SameSite=Strict; Secure`;
-          
           setUserState({ user, loading: false, error: null });
         } catch (error: any) {
-          // Protocol 20: No silent errors. Log token sync failures.
-          console.error('[Sovereign Auth] Token Sync Failure:', error);
+          console.error('[Sovereign Sync] Token Welding Failed:', error);
           setUserState({ user, loading: false, error });
         }
       } else {
-        // Purge cookie on logout to notify Middleware (Default Deny)
+        // Clear cookie on logout
         document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
         setUserState({ user: null, loading: false, error: null });
       }

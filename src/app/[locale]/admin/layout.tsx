@@ -15,9 +15,8 @@ import { usePathname } from 'next/navigation';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED HIERARCHY (SC-556-FINAL)
- * Protocol 16: Hierarchy Enforcement. Financial settings restricted to Owners.
- * Title updated to "كوادر سفريات".
+ * @description THE REINFORCED COMMAND CENTER (SC-554-STABILITY)
+ * Protocol 14: Surgical injection of Hydration Shield and Visual Purge.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -26,6 +25,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const pathname = usePathname();
 
+  // [SC-554] HYDRATION SHIELD: Prevent screen flickering and flickering redirects
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -33,7 +33,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isLoginPage = pathname.includes('/admin/login');
 
-  if (!mounted) return null;
+  if (!mounted) return null; // Wait for client-side hydration
   if (isLoginPage) return <>{children}</>;
 
   if (isAdminLoading || isProfileLoading) {
@@ -47,7 +47,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // [SC-556] Sovereign owner detection
   const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
   
   if (!isAdmin && !isSovereignOwner) {
@@ -71,7 +70,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }
   };
 
-  // [SC-556] Financial Isolation: Only Owners see the pricing menu
   const navLinks = [
     { href: "/admin", label: "لوحة التحكم", icon: Home },
     { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
@@ -84,7 +82,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <aside className="hidden border-l bg-card md:block">
         <div className="flex h-full flex-col gap-2">
           <div className="flex h-16 items-center border-b px-6">
-            {/* [SC-556] Title Update: كوادر سفريات */}
+            {/* [SC-554] Visual Purge: Hardcoded text header instead of commercial logo */}
             <h1 className="text-lg font-black tracking-widest text-primary uppercase">كوادر سفريات</h1>
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
@@ -114,6 +112,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </nav>
               </SheetContent>
             </Sheet>
+            {/* [SC-554] Visual Purge: Sovereign Identity text */}
             <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase">
               غرفة العمليات المركزية | <span className="text-primary font-mono">ADMIN</span>
             </h1>
