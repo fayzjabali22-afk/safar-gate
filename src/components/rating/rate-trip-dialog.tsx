@@ -1,1 +1,0 @@
-// [SC-580] PURGED: Shadow Duplicate. SSOT moved to src/components/trip-closure/rate-trip-dialog.tsx
