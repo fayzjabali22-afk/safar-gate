@@ -1,1 +1,1 @@
-// [SC-580] PURGED: Structural Waste.
+// [SC-580] PURGED: Structural Waste. Logic moved to components/carrier/

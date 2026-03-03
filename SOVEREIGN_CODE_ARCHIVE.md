@@ -18,4 +18,14 @@
 ## 💎 [SC-579-VISUAL-REVIVAL] RESTORING STRATEGIC CHARTS
 - **Status:** ✅ **STERILIZED & SEALED**
 - **Date:** 2026-03-03
-... (باقي الأرشيف)
+- **Outcome:** استعادة الرسوم البيانية في غرفة القيادة عبر فرض بروتوكول Client-side Mounting للقضاء على المربعات الرمادية (Hydration Fix).
+
+---
+
+## 💎 [SC-576-DYNAMIC-INTEL] LIQUIDATING TECHNICAL DEBT
+- **Status:** ✅ **STABLE**
+- **Date:** 2026-03-02
+- **Outcome:** تفعيل الاستخبارات الحية عبر ربط مؤشرات Deep-Dives بالبيانات الفعلية وفصل منطق البيانات في `useStrategicIntelligence`.
+
+---
+**أيها القائد، تمَّ بتر كافة الأورام. القلعة الآن في ذروة النقاء.** 💎🛡️🚀🫡⚖️🔐
