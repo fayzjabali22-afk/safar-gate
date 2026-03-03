@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { StaffSchema, type Staff } from '@/types/staff';
@@ -26,8 +25,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, ShieldCheck, Banknote, MessageSquare, Activity, Lock, Share2, Shield } from 'lucide-react';
+import { Plus, ShieldCheck, Banknote, MessageSquare, Activity, Lock, Share2, Shield, RefreshCcw, Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
 
 const PERMISSION_MATRIX = [
   { id: 'fieldControl', label: 'إدارة الميدان', desc: 'تجميد/تفعيل (ناقل/مسافر)', icon: Shield },
@@ -41,6 +41,7 @@ const PERMISSION_MATRIX = [
 export function AddStaffDialog() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
+  const [tempPin, setTempPin] = useState('');
   
   const form = useForm<Partial<Staff>>({
     resolver: zodResolver(StaffSchema),
@@ -60,13 +61,46 @@ export function AddStaffDialog() {
     }
   });
 
+  const fullName = form.watch('fullName');
+
+  // Automated Identity Pulse
+  useEffect(() => {
+    if (fullName && fullName.length > 5) {
+      const autoEmail = generateSovereignEmail(fullName);
+      form.setValue('email', autoEmail);
+      
+      if (!tempPin) {
+        const pin = generateTemporaryPIN();
+        setTempPin(pin);
+        form.setValue('tempPassword', pin);
+      }
+    } else if (!fullName) {
+      form.setValue('email', '');
+      setTempPin('');
+    }
+  }, [fullName, form, tempPin]);
+
+  const handleRegenerateEmail = () => {
+    if (fullName) {
+      form.setValue('email', generateSovereignEmail(fullName));
+    }
+  };
+
+  const handleCopyPin = () => {
+    if (tempPin) {
+      navigator.clipboard.writeText(tempPin);
+      toast({ title: "تم نسخ الرمز بنجاح" });
+    }
+  };
+
   const onSubmit = async (data: Partial<Staff>) => {
     toast({ 
-      title: "تم تسجيل القيد المبدئي", 
-      description: "تم استيعاب البيانات برمجياً، بانتظار الربط السحابي في المرحلة القادمة." 
+      title: "تم تسجيل القيد السيادي", 
+      description: "تم استيعاب الهوية الرقمية، بانتظار المرحلة النهائية للربط السحابي." 
     });
     setOpen(false);
     form.reset();
+    setTempPin('');
   };
 
   return (
@@ -82,7 +116,7 @@ export function AddStaffDialog() {
             <ShieldCheck className="h-6 w-6" /> تجنيد كادر جديد
           </DialogTitle>
           <DialogDescription className="text-xs">
-            أدخل القيد المدني وخصص مفاتيح السلطة (الرؤية الرادارية).
+            أدخل القيد المدني وسيتم توليد الهوية الرقمية السيادية آلياً.
           </DialogDescription>
         </DialogHeader>
 
@@ -103,15 +137,56 @@ export function AddStaffDialog() {
                   <FormMessage />
                 </FormItem>
               )} />
-              <FormField control={form.control} name="email" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>البريد الإلكتروني الرسمي</FormLabel>
-                  <FormControl><Input type="email" placeholder="name@safar-gate.com" {...field} dir="ltr" /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
+              
+              <div className="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/20 p-4 rounded-lg border border-dashed border-primary/30">
+                <div className="space-y-2">
+                  <FormLabel className="text-primary font-bold">📧 البريد السيادي (تلقائي)</FormLabel>
+                  <div className="flex gap-2">
+                    <FormControl>
+                      <Input 
+                        value={form.watch('email')} 
+                        readOnly 
+                        className="bg-muted font-mono text-sm border-primary/20" 
+                        dir="ltr"
+                      />
+                    </FormControl>
+                    <Button 
+                      type="button" 
+                      size="icon" 
+                      variant="outline" 
+                      title="إعادة توليد" 
+                      onClick={handleRegenerateEmail}
+                      disabled={!fullName}
+                    >
+                      <RefreshCcw className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <FormDescription className="text-[10px]">يستخدم للدخول إلى القلعة فقط.</FormDescription>
+                </div>
+
+                <div className="space-y-2">
+                  <FormLabel className="text-destructive font-bold">🔑 كلمة المرور المؤقتة (PIN)</FormLabel>
+                  <div className="flex gap-2">
+                    <div className="flex-1 bg-destructive/5 border border-destructive/20 rounded-md px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive">
+                      {tempPin || '--------'}
+                    </div>
+                    <Button 
+                      type="button" 
+                      size="icon" 
+                      variant="ghost" 
+                      title="نسخ" 
+                      onClick={handleCopyPin}
+                      disabled={!tempPin}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <FormDescription className="text-[10px]">سلّم هذا الرمز للموظف يداً بيد.</FormDescription>
+                </div>
+              </div>
+
               <FormField control={form.control} name="phoneNumber" render={({ field }) => (
-                <FormItem>
+                <FormItem className="md:col-span-2">
                   <FormLabel>رقم الهاتف (اختياري)</FormLabel>
                   <FormControl><Input placeholder="079..." {...field} dir="ltr" /></FormControl>
                   <FormMessage />
@@ -148,7 +223,7 @@ export function AddStaffDialog() {
             </div>
 
             <DialogFooter className="pt-4">
-              <Button type="submit" className="w-full font-bold text-lg h-12">
+              <Button type="submit" className="w-full font-bold text-lg h-12" disabled={!form.watch('email')}>
                 <ShieldCheck className="ml-2 h-5 w-5" /> اعتماد القيد وتجنيد الموظف
               </Button>
             </DialogFooter>
