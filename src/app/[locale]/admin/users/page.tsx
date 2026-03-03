@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -14,12 +15,10 @@ import {
   Users, 
   Car, 
   User as UserIcon, 
-  DollarSign, 
   Search, 
   AlertCircle,
   ShieldCheck,
   ShieldAlert,
-  Ban,
   Banknote
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -29,9 +28,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page AdminUsersIntelligence
- * @description THE REINFORCED INTELLIGENCE CENTER (SC-567-UI)
+ * @description THE REINFORCED INTELLIGENCE CENTER (SC-567-FINAL)
  * Enhanced status visualization for Security (Behavioral) and Financial freezes.
- * [SC-562]: Purged Staff creation button - Decoupled logic.
+ * Protocol 16: Sterilized and decoupled from Staff logic.
  */
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -63,9 +62,6 @@ export default function AdminUsersPage() {
     };
   }, [users]);
 
-  /**
-   * [SC-567-UI] Bridge update: Now passes current status for smart labels.
-   */
   const handleActionBridge = (action: 'view' | 'finance_freeze' | 'security_freeze', id: string, currentStatus?: boolean) => {
     if (action === 'view') {
         router.push(`/admin/users/${id}`);
@@ -82,9 +78,6 @@ export default function AdminUsersPage() {
     }
   };
   
-  /**
-   * [SC-567-UI] Refined Visual Indicators for Sovereign Classification.
-   */
   const getStatusIndicator = (user: UserProfile) => {
     return (
       <div className="flex flex-col gap-1 items-center">
@@ -126,19 +119,19 @@ export default function AdminUsersPage() {
 
       {/* 📊 Strategic Pulse Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="bg-card/50 border-primary/20">
+        <Card className="bg-card/50 border-primary/20 shadow-sm">
             <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold">إجمالي الجمهور</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black">{stats.total}</CardContent>
         </Card>
-        <Card className="bg-blue-50/30 border-blue-200">
+        <Card className="bg-blue-50/30 border-blue-200 shadow-sm">
             <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold text-blue-600">الناقلون</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black text-blue-700">{stats.carriers}</CardContent>
         </Card>
-        <Card className="bg-slate-50/30 border-slate-200">
+        <Card className="bg-slate-50/30 border-slate-200 shadow-sm">
             <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold">المسافرون</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black">{stats.travelers}</CardContent>
         </Card>
-        <Card className="bg-red-50/30 border-red-200">
+        <Card className="bg-red-50/30 border-red-200 shadow-sm">
             <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold text-red-600">تحت العقوبة</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black text-red-700">{stats.frozen}</CardContent>
         </Card>
@@ -172,7 +165,7 @@ export default function AdminUsersPage() {
             </div>
         </div>
 
-        <Card className="border-0 shadow-md overflow-hidden">
+        <Card className="border-0 shadow-md overflow-hidden bg-card">
           <CardContent className="p-0">
             <Table>
               <TableHeader className="bg-muted/30">
