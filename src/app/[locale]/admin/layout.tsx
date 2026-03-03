@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
@@ -13,15 +12,16 @@ import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useLocale } from 'next-intl';
 import { usePathname } from 'next/navigation';
+import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED COMMAND CENTER (STERILIZED - SC-561-FINAL)
+ * @description THE REINFORCED COMMAND CENTER (STERILIZED - SC-565-FINAL)
  * Protocol 30: Role-Based Access Control (RBAC) implementation.
- * Protocol 16: Sterilized Hook Canopy to prevent rendering mismatches.
+ * [SC-565]: Injected Sovereign Omni-Search in Header.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  // 1. Hooks Canopy (Must be at the absolute top to maintain render pulse)
+  // 1. Hooks Canopy (Sovereign Order: Hooks first)
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
   const { profile, user, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
@@ -29,26 +29,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  // 2. Dynamic Hierarchy Logic (Memoized for Protocol 88)
   const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
 
-  // 2. Dynamic Hierarchy Logic (Memoized for Protocol 88)
   const navLinks = useMemo(() => {
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
       { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
     ];
 
-    // 🛡️ Hierarchy Guard: Staff Registry only for Leadership
     if (profile?.role === 'owner' || profile?.role === 'admin') {
       links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
       links.push({ href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck });
     }
 
-    // 💰 Financial Sovereignty: Owner Only
     if (isSovereignOwner) {
       links.push({ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins });
     }
@@ -56,7 +50,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return links;
   }, [profile?.role, isSovereignOwner]);
 
-  // 3. Early Returns (Post-Hook Stabilization)
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // 3. Early Returns (Security Guards)
   const isLoginPage = pathname.includes('/admin/login');
   if (!mounted) return null; 
   if (isLoginPage) return <>{children}</>;
@@ -127,10 +125,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </nav>
               </SheetContent>
             </Sheet>
-            <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase">
-              غرفة العمليات المركزية | <span className="text-primary font-mono">ADMIN</span>
+            <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase hidden lg:block">
+              العمليات المركزية | <span className="text-primary font-mono text-sm">ADMIN</span>
             </h1>
           </div>
+
+          {/* [SC-565] THE SOVEREIGN OMNI-SEARCH INJECTION */}
+          <AdminSearchBar />
+
           <div className="flex items-center gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
