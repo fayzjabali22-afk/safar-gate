@@ -42,12 +42,15 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            // [SC-555] HARD SYNC: Force cloud to stamp the token immediately
+            // [SC-555] HARD SYNC: Force cloud to stamp the token immediately.
+            // This ensures Custom Claims (role: owner/admin) are embedded in the JWT.
             await result.user.getIdToken(true);
             
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
             
-            // [PROTOCOL 30]: Hard Reload to ensure Middleware reads the new cookie pulse
+            // [PROTOCOL 30]: Hard Reload via window.location.href.
+            // Why not router.push? Because soft navigation might not send the new cookie pulse 
+            // to the Middleware, causing a 403 redirect loop. Hard reload guarantees sync.
             window.location.href = `/${locale}/admin`;
         } else {
             toast({ variant: 'destructive', title: 'فشل الدخول', description: 'البيانات غير صحيحة.' });
