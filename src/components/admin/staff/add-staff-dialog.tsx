@@ -30,11 +30,13 @@ import { useToast } from '@/hooks/use-toast';
 import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
 import { useFirestore, useUser } from '@/firebase';
 import { StaffService } from '@/services/staff-service';
+import { getApp, initializeApp, deleteApp } from 'firebase/app';
+import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 
 /**
  * @component AddStaffDialog
  * @description THE ARTERIAL RECRUITER (SC-560-PHASE-4-SYNC)
- * Protocol 14: Surgical injection of Success Callback to prevent hard reloads.
+ * Protocol 14: Surgical injection of Auth creation to bridge Registry and Identity.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -51,6 +53,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       nationalId: '',
       email: '',
       phoneNumber: '',
+      role: 'support',
       permissions: {
         fieldControl: false,
         sovereignComm: false,
@@ -85,29 +88,46 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     if (!user?.email || !firestore) return;
 
     setIsSubmitting(true);
+    let secondaryApp: any = null;
+
     try {
-      await StaffService.recruitStaff(firestore, data as any, user.email);
+      // 1. إنشاء حساب Auth مؤقت للموظف (Secondary App Trick)
+      const app = getApp();
+      secondaryApp = initializeApp(app.options, "RecruitmentApp");
+      const secondaryAuth = getAuth(secondaryApp);
       
+      const userCredential = await createUserWithEmailAndPassword(
+        secondaryAuth, 
+        data.email!, 
+        data.tempPassword!
+      );
+      
+      const authUid = userCredential.user.uid;
+
+      // 2. الربط المتبادل: حفظ في السجل المدني وسجل المستخدمين
+      await StaffService.recruitStaff(firestore, data as any, user.email, authUid);
+      
+      // 3. تسجيل الخروج من التطبيق الثانوي
+      await signOut(secondaryAuth);
+
       toast({ 
         title: "تم التجنيد بنجاح ✅", 
-        description: `تم اعتماد تعيين ${data.fullName} في السجل المدني.` 
+        description: `تم إنشاء حساب الموظف ${data.fullName} وتوثيقه سحابياً.` 
       });
       
       setOpen(false);
       form.reset();
       setTempPin('');
       
-      // [SYNC]: Use the callback for a smooth pulse update
       if (onSuccess) onSuccess();
       
     } catch (error: any) {
       console.error("Recruitment Rupture:", error);
-      toast({ 
-        variant: "destructive",
-        title: "فشل التعيين", 
-        description: "حدث خلل في الاتصال السحابي بالقلعة." 
-      });
+      let msg = "حدث خلل في الاتصال السحابي.";
+      if (error.code === 'auth/email-already-in-use') msg = "هذا البريد تم توليده مسبقاً لموظف آخر.";
+      toast({ variant: "destructive", title: "فشل التعيين", description: msg });
     } finally {
+      if (secondaryApp) await deleteApp(secondaryApp);
       setIsSubmitting(false);
     }
   };
@@ -125,7 +145,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <ShieldCheck className="h-6 w-6" /> تجنيد كادر جديد
           </DialogTitle>
           <DialogDescription className="text-xs">
-            أدخل القيد المدني وسيتم توليد الهوية الرقمية السيادية آلياً.
+            إدخال القيد المدني وتوليد الهوية الرقمية السيادية لفتح بوابات القلعة.
           </DialogDescription>
         </DialogHeader>
 
@@ -170,7 +190,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                       <RefreshCcw className="h-4 w-4" />
                     </Button>
                   </div>
-                  <FormDescription className="text-[10px]">يستخدم للدخول إلى القلعة فقط.</FormDescription>
+                  <FormDescription className="text-[10px]">سيتم إنشاء حساب دخول بهذا البريد.</FormDescription>
                 </div>
 
                 <div className="space-y-2">
@@ -193,19 +213,11 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                   <FormDescription className="text-[10px]">سلّم هذا الرمز للموظف يداً بيد.</FormDescription>
                 </div>
               </div>
-
-              <FormField control={form.control} name="phoneNumber" render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>رقم الهاتف (اختياري)</FormLabel>
-                  <FormControl><Input placeholder="079..." {...field} dir="ltr" disabled={isSubmitting} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
             </div>
 
             <div className="space-y-4">
               <h3 className="font-bold text-sm text-muted-foreground flex items-center gap-2">
-                <Activity className="h-4 w-4" /> مصفوفة الصلاحيات (Authority Matrix)
+                <Activity className="h-4 w-4" /> مصفوفة الصلاحيات ورتبة العبور
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {PERMISSION_MATRIX.map((perm) => (
@@ -238,7 +250,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <DialogFooter className="pt-4">
               <Button type="submit" className="w-full font-bold text-lg h-12" disabled={!form.watch('email') || isSubmitting}>
                 {isSubmitting ? <Loader2 className="ml-2 h-5 w-5 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
-                {isSubmitting ? "جاري اعتماد التعيين..." : "اعتماد القيد وتجنيد الموظف"}
+                {isSubmitting ? "جاري إنشاء الهوية وتوثيق القيد..." : "اعتماد القيد وفتح بوابات الدخول"}
               </Button>
             </DialogFooter>
           </form>

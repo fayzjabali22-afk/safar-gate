@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ShieldAlert, User, Loader2, ShieldCheck, Mail, Fingerprint, Activity, Ban, CheckCircle2 } from 'lucide-react';
+import { ShieldAlert, User, Loader2, ShieldCheck, Mail, Fingerprint, Activity, Ban, CheckCircle2, RefreshCw } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 import { useFirestore } from '@/firebase';
 import { StaffService } from '@/services/staff-service';
@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
  * @page StaffRegistry
  * @description THE REINFORCED CIVIL RECORD (SC-560-PHASE-4-SYNC)
  * Protocol 88: State-based list management.
+ * Protocol 30: Direct linkage between Registry and Auth Status.
  */
 export default function StaffPage() {
   const firestore = useFirestore();
@@ -45,12 +46,12 @@ export default function StaffPage() {
     if (!firestore) return;
     setProcessingId(staff.id);
     try {
-      await StaffService.toggleStaffStatus(firestore, staff.id, staff.isActive);
+      await StaffService.toggleStaffStatus(firestore, staff, staff.isActive);
       toast({ 
         title: staff.isActive ? "تم تجميد الصلاحية 🛑" : "تم تفعيل الصلاحية ✅",
-        description: `تم تحديث حالة الموظف ${staff.fullName} بنجاح.`
+        description: `تم تحديث حالة الموظف ${staff.fullName} في كافة السجلات.`
       });
-      fetchRegistry(); // نبضة تحديث
+      fetchRegistry(); 
     } catch (error) {
       toast({ variant: "destructive", title: "فشلت العملية", description: "حدث خطأ في الاتصال السحابي." });
     } finally {
@@ -68,7 +69,12 @@ export default function StaffPage() {
           </h1>
           <p className="text-muted-foreground text-sm">القيد المدني والوظيفي لموظفي القلعة (HR Sovereign Record).</p>
         </div>
-        <AddStaffDialog onSuccess={fetchRegistry} />
+        <div className="flex gap-2">
+            <Button variant="outline" size="icon" onClick={fetchRegistry} disabled={loading}>
+                <RefreshCw className={loading ? "animate-spin" : ""} />
+            </Button>
+            <AddStaffDialog onSuccess={fetchRegistry} />
+        </div>
       </div>
 
       <Card className="border-0 shadow-md">
@@ -76,8 +82,8 @@ export default function StaffPage() {
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-primary" />
             <div>
-                <CardTitle className="text-lg">القيد المدني النشط</CardTitle>
-                <CardDescription>قائمة الموظفين المعتمدين في النظام السيادي بمفاتيحهم الرادارية.</CardDescription>
+                <CardTitle className="text-lg">القيد المدني والربط السحابي</CardTitle>
+                <CardDescription>قائمة الموظفين المعتمدين بوضعياتهم الأمنية والوظيفية.</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -98,7 +104,7 @@ export default function StaffPage() {
               <TableHeader className="bg-muted/10">
                 <TableRow>
                   <TableHead className="text-right">الموظف</TableHead>
-                  <TableHead className="text-right">الهوية السيادية</TableHead>
+                  <TableHead className="text-right">الهوية والعبور</TableHead>
                   <TableHead className="text-center">الصلاحيات</TableHead>
                   <TableHead className="text-center">الحالة</TableHead>
                   <TableHead className="text-center">الإجراء</TableHead>
@@ -125,7 +131,7 @@ export default function StaffPage() {
                         <div className="flex items-center gap-1.5 text-xs font-mono text-primary font-bold">
                           <Mail className="h-3 w-3" /> {staff.email}
                         </div>
-                        <p className="text-[9px] text-muted-foreground">أضيف بواسطة: {staff.createdBy}</p>
+                        <p className="text-[9px] text-muted-foreground">الرتبة: <Badge variant="outline" className="text-[8px] h-4 uppercase">{staff.role}</Badge></p>
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
