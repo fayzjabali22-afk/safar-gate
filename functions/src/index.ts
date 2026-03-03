@@ -4,15 +4,10 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND SOVEREIGN BRAIN (REINFORCED - SC-566)
- * 
- * 1. Security Guard (Double-Kill logic for Deactivation)
- * 2. Treasury Engine (Approve/Reject Topups)
- * 3. Capacity Guard (Atomic Transfer Verification)
- * 4. Self-Healing Engine (Auto-release of carrier locks after trip duration + 4h)
- * 5. Neutral Broker Protocol (Article 1: Platform neutrality)
- * 6. Intent Engine (One Active Trip Rule Enforcement)
- * 7. Secure Manifest Generator (SC-527)
+ * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 5 - SC-566-REVISED)
+ * 1. Classified Security Freeze (Behavioral vs Financial)
+ * 2. The National ID Trap (Anti-Reincarnation)
+ * 3. Atomic Treasury & Handover Control
  */
 
 if (!admin.apps.length) {
@@ -150,239 +145,18 @@ export const acceptTransferSovereign = onCall(async (request) => {
     });
 });
 
-// 4. CREATE TRIP
-export const createSovereignTrip = onCall(async (request) => {
-    if (request.auth?.token.role !== 'carrier') throw new HttpsError('permission-denied', 'Carrier only.');
-    const tripData = request.data;
-    const carrierId = request.auth.uid;
-
-    if (!tripData.estimatedDurationHours || Number(tripData.estimatedDurationHours) < 1) {
-        throw new HttpsError('invalid-argument', 'DURATION_REQUIRED');
-    }
-
-    return db.runTransaction(async (t) => {
-        const carrierRef = db.collection('users').doc(carrierId);
-        const carrierSnap = await t.get(carrierRef);
-        const activeTripId = carrierSnap.data()?.currentActiveTripId;
-
-        if (activeTripId) {
-            const activeTripSnap = await t.get(db.collection('trips').doc(activeTripId));
-            if (activeTripSnap.exists() && isTripStale(activeTripSnap.data())) {
-                t.update(activeTripSnap.ref, { status: 'Completed', autoClosed: true, completedBy: 'SYSTEM_REENTRY' });
-            } else {
-                throw new HttpsError('failed-precondition', 'ACTIVE_TRIP_EXISTS');
-            }
-        }
-
-        const tripRef = db.collection('trips').doc();
-        t.set(tripRef, { ...tripData, carrierId, createdAt: admin.firestore.FieldValue.serverTimestamp(), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-        t.update(carrierRef, { currentActiveTripId: tripRef.id });
-        
-        return { success: true, tripId: tripRef.id };
-    });
-});
-
-// 5. ARRIVAL CONFIRMATION
-export const confirmArrivalSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    const { tripId } = request.data;
-
-    return db.runTransaction(async (t) => {
-        const tripRef = db.collection('trips').doc(tripId);
-        const tripSnap = await t.get(tripRef);
-        if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
-
-        t.update(tripRef, { status: 'Completed', completedBy: 'traveler', actualArrivalTime: admin.firestore.FieldValue.serverTimestamp() });
-        return { success: true };
-    });
-});
-
-// 6. SOVEREIGN CANCELLATION
-export const cancelBookingSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    const { bookingId, reason, cancelledBy } = request.data;
-
-    return db.runTransaction(async (t) => {
-        const bookingRef = db.collection('bookings').doc(bookingId);
-        const bookingSnap = await t.get(bookingRef);
-        if (!bookingSnap.exists) throw new HttpsError('not-found', 'BOOKING_NOT_FOUND');
-        
-        const booking = bookingSnap.data()!;
-        if (booking.status === 'Cancelled') throw new HttpsError('failed-precondition', 'ALREADY_CANCELLED');
-
-        const tripRef = db.collection('trips').doc(booking.tripId);
-        const tripSnap = await t.get(tripRef);
-        const trip = tripSnap.data()!;
-
-        const now = admin.firestore.Timestamp.now().toMillis();
-        const departure = new Date(trip.departureDate).getTime();
-        const hoursLeft = (departure - now) / 3600000;
-        const isLate = hoursLeft < 24;
-        
-        const depositAmount = (booking.totalPrice * (trip.depositPercentage || 0)) / 100;
-
-        const payload = {
-            status: 'Cancelled',
-            cancelledBy: cancelledBy || 'system',
-            cancellationReason: reason || 'إلغاء سيادي',
-            cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
-            cancellationFee: isLate ? depositAmount : 0,
-            refundStatus: isLate ? 'Non-Refundable (Late)' : 'Refundable (Early)',
-            cancellationPolicySnapshot: '24h_Standard_Rule',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        };
-
-        t.update(bookingRef, payload);
-        t.update(tripRef, { 
-            availableSeats: admin.firestore.FieldValue.increment(booking.seats),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        const chatRef = db.collection('chats').doc(bookingId);
-        t.update(chatRef, { isClosed: true });
-
-        const messageRef = chatRef.collection('messages').doc();
-        t.set(messageRef, {
-            content: `⚠️ تم إلغاء الحجز من قبل ${cancelledBy === 'carrier' ? 'الناقل' : 'المسافر'}. حالة العربون: ${payload.refundStatus === 'Non-Refundable (Late)' ? 'غير مسترد' : 'قابل للاسترداد'}.`,
-            senderId: 'system',
-            type: 'system',
-            timestamp: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        const recipientId = (cancelledBy === 'carrier') ? booking.userId : booking.carrierId;
-        await sendNeutralNotification(recipientId, booking.tripId, '⚠️ تنبيه إلغاء حجز', 
-            cancelledBy === 'carrier' ? `نعتذر، قام الناقل بإلغاء حجزك. السبب: ${reason}` : `قام المسافر بإلغاء حجز رقم ${bookingId.slice(-6).toUpperCase()}.`);
-
-        return { success: true, refundStatus: payload.refundStatus };
-    });
-});
-
 /**
- * 7. INTENT ENGINE (SOVEREIGN - SC-520)
- */
-export const publishIntentSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    if (request.auth.token.role !== 'traveler') throw new HttpsError('permission-denied', 'TRAVELER_ONLY');
-    
-    const intentData = request.data;
-    const userId = request.auth.uid;
-
-    return db.runTransaction(async (t) => {
-        const bookingsQuery = db.collection('bookings')
-            .where('userId', '==', userId)
-            .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation']);
-        
-        const requestsQuery = db.collection('trips')
-            .where('userId', '==', userId)
-            .where('status', '==', 'Awaiting-Offers');
-
-        const [bookingsSnap, requestsSnap] = await Promise.all([t.get(bookingsQuery), t.get(requestsQuery)]);
-
-        if (!bookingsSnap.empty || !requestsSnap.empty) {
-            throw new HttpsError('already-exists', 'ACTIVE_ENGAGEMENT_EXISTS');
-        }
-
-        const intentRef = db.collection('trips').doc();
-        t.set(intentRef, {
-            ...intentData,
-            id: intentRef.id,
-            userId,
-            status: 'Awaiting-Offers',
-            requestType: 'General',
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-
-        return { success: true, intentId: intentRef.id };
-    });
-});
-
-/**
- * 8. SOVEREIGN MANIFEST GENERATOR (SC-527)
- */
-export const generateOfficialManifestSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    if (request.auth.token.role !== 'carrier') throw new HttpsError('permission-denied', 'CARRIER_ONLY');
-
-    const { tripId } = request.data;
-    if (!tripId) throw new HttpsError('invalid-argument', 'TRIP_ID_REQUIRED');
-
-    try {
-        const carrierId = request.auth.uid;
-
-        const [tripSnap, carrierSnap] = await Promise.all([
-            db.collection('trips').doc(tripId).get(),
-            db.collection('users').doc(carrierId).get()
-        ]);
-
-        if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
-        const trip = tripSnap.data()!;
-        
-        if (trip.carrierId !== carrierId) throw new HttpsError('permission-denied', 'UNAUTHORIZED_MANIFEST_ACCESS');
-
-        const carrier = carrierSnap.data()!;
-
-        const bookingsSnap = await db.collection('bookings')
-            .where('tripId', '==', tripId)
-            .where('status', 'in', ['Confirmed', 'Completed'])
-            .get();
-
-        let flattenedPassengers: any[] = [];
-        bookingsSnap.forEach(doc => {
-            const booking = doc.data();
-            if (booking.passengersDetails && Array.isArray(booking.passengersDetails)) {
-                booking.passengersDetails.forEach((pax: any) => {
-                    flattenedPassengers.push({
-                        name: pax.name,
-                        nationality: pax.nationality,
-                        documentNumber: pax.documentNumber, 
-                        type: pax.type,
-                        bookingId: doc.id
-                    });
-                });
-            }
-        });
-
-        return {
-            success: true,
-            manifestData: {
-                tripDetails: {
-                    id: trip.id,
-                    origin: trip.origin,
-                    destination: trip.destination,
-                    departureDate: trip.departureDate,
-                },
-                officialHeader: {
-                    officeName: carrier.officeName || 'مكتب نقل غير محدد',
-                    officePhone: carrier.officePhone || carrier.phoneNumber || 'غير متوفر',
-                    carrierName: `${carrier.firstName} ${carrier.lastName}`,
-                    carrierNationalId: carrier.nationalId || 'غير مسجل',
-                    plateNumber: trip.vehiclePlateNumber || carrier.plateNumber || 'غير محدد',
-                    sidePanelNumber: carrier.sidePanelNumber || 'غير محدد',
-                    vehicleType: trip.vehicleType || carrier.vehicleType || 'غير محدد'
-                },
-                passengersList: flattenedPassengers,
-                generatedAt: admin.firestore.Timestamp.now().toDate().toISOString()
-            }
-        };
-
-    } catch (error: any) {
-        console.error('[ManifestGeneratorError]', error);
-        if (error instanceof HttpsError) throw error;
-        throw new HttpsError('internal', 'MANIFEST_GENERATION_FAILED');
-    }
-});
-
-/**
- * 9. SOVEREIGN SECURITY FREEZE (DOUBLE-KILL) [SC-566]
+ * 9. SOVEREIGN SECURITY FREEZE (CLASSIFIED DOUBLE-KILL) [SC-566-REVISED]
  */
 export const toggleUserFreezeStatus = onCall(async (request) => {
     if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
-        throw new HttpsError('permission-denied', 'Only Owners/Admins can execute security freezes.');
+        throw new HttpsError('permission-denied', 'Sovereign Command Only.');
     }
 
     const { targetUserId, freezeType, reason } = request.data;
-    if (!targetUserId || !freezeType) throw new HttpsError('invalid-argument', 'MISSING_PARAMS');
+    if (!targetUserId || !['behavioral', 'financial'].includes(freezeType)) {
+        throw new HttpsError('invalid-argument', 'INVALID_PARAMETERS');
+    }
 
     const adminId = request.auth.uid;
     const adminEmail = request.auth.token.email;
@@ -393,43 +167,61 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
         if (!userSnap.exists) throw new HttpsError('not-found', 'USER_NOT_FOUND');
 
         const userData = userSnap.data()!;
-        const isCurrentlyFrozen = freezeType === 'financial' ? !!userData.isFinancialFrozen : !!userData.isDeactivated;
-        const newState = !isCurrentlyFrozen;
+        const currentFlag = freezeType === 'behavioral' ? !!userData.isDeactivated : !!userData.isFinancialFrozen;
+        const shouldFreeze = !currentFlag;
 
-        const field = freezeType === 'financial' ? 'isFinancialFrozen' : 'isDeactivated';
-        
-        // 1. Update Firestore Profile
-        await userRef.update({ 
-            [field]: newState, 
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+        const freezePayload: any = {
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        };
 
-        // 2. THE DOUBLE KILL: Stamp the JWT Token for immediate Middleware Ejection
-        if (freezeType === 'security') {
-            const userRecord = await admin.auth().getUser(targetUserId);
-            await admin.auth().setCustomUserClaims(targetUserId, { 
-                ...userRecord.customClaims,
-                isDeactivated: newState 
-            });
+        if (freezeType === 'behavioral') {
+            freezePayload.isDeactivated = shouldFreeze;
+            // The National ID Trap: ensnare the ID in the blacklist if behavioral freeze
+            if (shouldFreeze && userData.nationalId) {
+                freezePayload.blacklistedNationalId = userData.nationalId;
+            }
+        } else {
+            freezePayload.isFinancialFrozen = shouldFreeze;
         }
 
-        // 3. Document the Sovereignty in Audit Logs
+        // Intra-doc audit trail
+        freezePayload.freezeStatus = {
+            isFrozen: shouldFreeze,
+            type: shouldFreeze ? freezeType : 'none',
+            reason: shouldFreeze ? (reason || 'Sovereign Directive') : 'Amnesty Issued',
+            frozenAt: shouldFreeze ? admin.firestore.Timestamp.now() : null,
+            frozenBy: shouldFreeze ? adminEmail : null
+        };
+
+        await userRef.update(freezePayload);
+
+        // JWT STAMPING (The Double Kill)
+        const userRecord = await admin.auth().getUser(targetUserId);
+        const claims = userRecord.customClaims || {};
+        
+        await admin.auth().setCustomUserClaims(targetUserId, {
+            ...claims,
+            ...(freezeType === 'behavioral' && { isDeactivated: shouldFreeze }),
+            ...(freezeType === 'financial' && { isFinancialFrozen: shouldFreeze })
+        });
+
+        // Sovereign Audit Log
         await db.collection('admin_logs').add({
-            action: newState ? 'FREEZE' : 'UNFREEZE',
-            freezeType,
+            action: shouldFreeze ? 'EXECUTE_FREEZE' : 'LIFT_FREEZE',
+            freezeType: freezeType.toUpperCase(),
             targetUserId,
             adminId,
             adminEmail,
-            reason: reason || 'Security override',
+            reason: reason || 'Protocol Override',
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            snapshot: { userEmail: userData.email }
+            snapshot: { userEmail: userData.email, nationalId: userData.nationalId || 'N/A' }
         });
 
-        return { success: true, newState };
+        return { success: true, newState: shouldFreeze };
     } catch (error: any) {
-        console.error('[toggleUserFreezeStatus] Error:', error);
+        console.error('[Sovereign Justice] Error:', error);
         if (error instanceof HttpsError) throw error;
-        throw new HttpsError('internal', 'SECURITY_COMMAND_FAILED');
+        throw new HttpsError('internal', 'JUSTICE_SYSTEM_FAILURE');
     }
 });
 

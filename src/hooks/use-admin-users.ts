@@ -9,9 +9,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED ADMIN USER ENGINE (SC-566-UI)
+ * @description THE REINFORCED ADMIN USER ENGINE (SC-566-REVISED)
  * Protocol 30: Strictly calls Cloud Functions for security-sensitive state changes.
- * Protocol 12: Enforces Audit Reasoning for every freeze action.
+ * Supports split 'behavioral' vs 'financial' freeze logic.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -79,7 +79,7 @@ export function useAdminUsers() {
   }, [filters.country, filters.status]);
 
   /**
-   * [SC-566] THE SOVEREIGN TOGGLE: Executes the double-kill logic with mandatory reasoning.
+   * [SC-566-REVISED] THE CLASSIFIED TOGGLE: behavioral (Ban) vs financial (Freeze).
    */
   const toggleUserFreeze = async (action: 'finance_freeze' | 'security_freeze', id: string) => {
     if (!functions) {
@@ -87,19 +87,18 @@ export function useAdminUsers() {
         return;
     }
 
-    const freezeType = action === 'finance_freeze' ? 'financial' : 'security';
+    const freezeType = action === 'finance_freeze' ? 'financial' : 'behavioral';
     const actionName = action === 'finance_freeze' ? 'تجميد مالي (اشتراك)' : 'حظر أمني (طرد)';
 
-    // [PROTOCOL 12]: Mandatory Reasoning for Audit Trail
     const reason = prompt(`⚠️ تأكيد إجراء: ${actionName}\n\nيرجى كتابة سبب الإجراء للتوثيق في السجل القانوني:`);
     
-    if (reason === null) return; // Cancelled
+    if (reason === null) return; 
     if (reason.trim().length < 5) {
         toast({ variant: "destructive", title: "بيان السبب ناقص", description: "يجب كتابة سبب واضح (5 أحرف على الأقل)." });
         return;
     }
 
-    toast({ title: "جاري تنفيذ الأمر السيادي...", description: "يتم تحديث الهوية والتوكن سحابياً..." });
+    toast({ title: "جاري تنفيذ الأمر السيادي...", description: "يتم تحديث الهوية سحابياً..." });
 
     try {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
@@ -116,14 +115,8 @@ export function useAdminUsers() {
             className: "bg-green-50 text-green-900 border-green-200"
         });
         
-        // Optimistic UI Update after confirmed cloud success
-        setUsers(current => current.map(u => {
-            if (u.id === id) {
-                const field = freezeType === 'financial' ? 'isFinancialFrozen' : 'isDeactivated';
-                return { ...u, [field]: !u[field as keyof UserProfile] };
-            }
-            return u;
-        }));
+        // Refresh to get fresh SSOT data
+        fetchUsers(false);
 
     } catch (error: any) {
         console.error("[Sovereign Command Failure]:", error);

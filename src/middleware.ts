@@ -5,9 +5,9 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-566)
+ * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-566-REVISED)
  * Protocol 30: Recognizing Staff Roles and enforcing Security Freeze Ejection.
- * [SC-566]: Immediate ejection if 'isDeactivated' claim is found.
+ * [SC-566-REVISED]: Behavioral freezes (isDeactivated) trigger immediate ejection.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -47,7 +47,7 @@ export default function middleware(request: NextRequest) {
     const email = payload.email as string | undefined;
     const isDeactivated = payload.isDeactivated as boolean | undefined;
 
-    // [SC-566] THE SOVEREIGN EJECTION: Instant ban enforcement via JWT
+    // [SC-566-REVISED] THE SOVEREIGN EJECTION: Instant ban enforcement via JWT (Behavioral)
     if (isDeactivated) {
       const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
       response.cookies.delete('__session');
