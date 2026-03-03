@@ -14,8 +14,8 @@ import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 
 /**
  * @page AdminDashboard
- * @description THE STRATEGIC BROKERAGE COMMAND (DYNAMIC DEEP-DIVES - SC-576)
- * Implementation of Live Operational Intelligence for Deep-Dives.
+ * @description THE STRATEGIC BROKERAGE COMMAND (RESTORATION - SC-578)
+ * Full restoration of charts and strategic pulse after import failure.
  * Respects CSS Freeze and Sovereign Doctrine.
  */
 export default function AdminDashboard() {
