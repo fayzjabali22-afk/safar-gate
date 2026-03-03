@@ -6,8 +6,8 @@ import { AdminStrategicVisualizer } from '@/components/admin/admin-strategic-vis
 import { useAdmin } from '@/hooks/use-admin';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
-import { Activity, Globe, TrendingUp, Wallet, BarChart3, MapPin, Zap } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Activity, Globe, TrendingUp, Wallet, BarChart3, MapPin, Zap, Loader2 } from 'lucide-react';
 import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
