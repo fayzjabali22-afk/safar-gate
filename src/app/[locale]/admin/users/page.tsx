@@ -1,176 +1,215 @@
+
 'use client';
 
-// [SC-201] Cleaned Imports
+import { useState, useMemo } from 'react';
 import { UserRowActions } from '@/components/admin/users/user-row-actions';
 import type { UserProfile } from '@/lib/data';
-import { AddAdminDialog } from '@/components/admin/add-admin-dialog';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Car, Loader2, User, ShieldCheck, DollarSign } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Users, 
+  Car, 
+  User as UserIcon, 
+  ShieldCheck, 
+  DollarSign, 
+  Search, 
+  Briefcase, 
+  Filter,
+  AlertCircle
+} from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAdminUsers } from '@/hooks/use-admin-users';
-import { useRouter } from 'next/navigation'; // [SC-208] Router lives here now
+import { useRouter } from 'next/navigation';
 
+/**
+ * @page AdminUsersIntelligence
+ * @description THE REINFORCED AUDIT CENTER (STERILIZED - SC-562)
+ * Protocol 16: Purged "Add Staff" noise. 
+ * Protocol 30: Segmented view for Carriers and Travelers.
+ */
 export default function AdminUsersPage() {
-  const router = useRouter(); // [SC-208] Initialize Router
-  // [SC-208] Updated destructuring to get the new specialized function
+  const router = useRouter();
   const {
     users,
     loading,
-    loadingMore,
-    hasMore,
     fetchUsers,
-    toggleUserFreeze, 
+    toggleUserFreeze,
     setFilterCountry,
-    setFilterClass,
     setFilterStatus
   } = useAdminUsers();
 
-  // [SC-208] The Bridge between UI and Logic
+  const [activeTab, setActiveTab] = useState('all');
+
+  // --- 1. Strategic Filtering (Local Segmenting) ---
+  const filteredUsers = useMemo(() => {
+    if (!users) return [];
+    if (activeTab === 'all') return users;
+    return users.filter(u => u.role === activeTab);
+  }, [users, activeTab]);
+
+  // --- 2. Operational Stats (The Pulse) ---
+  const stats = useMemo(() => {
+    if (!users) return { total: 0, carriers: 0, travelers: 0, frozen: 0 };
+    return {
+      total: users.length,
+      carriers: users.filter(u => u.role === 'carrier').length,
+      travelers: users.filter(u => u.role === 'traveler').length,
+      frozen: users.filter(u => u.isFinancialFrozen || u.isDeactivated).length
+    };
+  }, [users]);
+
   const handleActionBridge = (action: 'view' | 'finance_freeze' | 'security_freeze', id: string) => {
     if (action === 'view') {
-        // UI Responsibility: Navigation
         router.push(`/admin/users/${id}`);
     } else {
-        // Logic Responsibility: Data Mutation
         toggleUserFreeze(action, id);
     }
   };
 
   const getRoleBadge = (role?: string) => {
     switch (role) {
-      case 'owner': return <Badge variant="destructive">مالك</Badge>;
-      case 'admin': return <Badge variant="destructive" className="bg-red-700">مدير</Badge>;
-      case 'carrier': return <Badge variant="secondary" className="bg-blue-100 text-blue-800">ناقل</Badge>;
-      case 'traveler': return <Badge variant="outline">مسافر</Badge>;
+      case 'carrier': return <Badge variant="secondary" className="bg-blue-100 text-blue-800 gap-1"><Car className="h-3 w-3"/> ناقل</Badge>;
+      case 'traveler': return <Badge variant="outline" className="gap-1"><UserIcon className="h-3 w-3"/> مسافر</Badge>;
       default: return <Badge variant="outline">غير محدد</Badge>;
     }
   };
   
-  const getFinancialStatusBadge = (user: UserProfile) => {
-    if (user.isFinancialFrozen) return <Badge className="bg-orange-100 text-orange-800 gap-1"><DollarSign className="h-3 w-3"/>مجمد</Badge>;
-    if (user.subscriptionStatus === 'active') return <Badge className="bg-green-100 text-green-800 gap-1"><ShieldCheck className="h-3 w-3"/>نشط</Badge>;
-    return <Badge variant="destructive" className="gap-1">منتهي</Badge>;
+  const getStatusIndicator = (user: UserProfile) => {
+    if (user.isDeactivated) return <Badge variant="destructive" className="animate-pulse">محظور أمنياً</Badge>;
+    if (user.isFinancialFrozen) return <Badge className="bg-orange-100 text-orange-800 border-orange-200">مجمد مالياً</Badge>;
+    return <Badge className="bg-green-100 text-green-800 border-green-200">نشط</Badge>;
   };
 
   return (
-    <Card className="w-full shadow-md">
-      <CardHeader className="flex flex-col gap-6 pb-6 border-b">
-        <div className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-2xl font-bold">مركز إدارة المستخدمين</CardTitle>
-              <CardDescription>Sovereign Command Center • Financial Intelligence</CardDescription>
-            </div>
-            <AddAdminDialog />
+    <div className="space-y-6" dir="rtl">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
+            <Users className="h-8 w-8 text-primary" />
+            مركز استخبارات الجمهور
+          </h1>
+          <p className="text-muted-foreground text-sm">الرقابة والتحكم في المنتسبين (ناقلين ومسافرين).</p>
         </div>
-
-        {/* Layered Filter Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-muted/30 p-4 rounded-xl border">
-            <Select onValueChange={setFilterCountry} defaultValue="all">
-                <SelectTrigger className="bg-white"><SelectValue placeholder="الدولة" /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">كل الدول</SelectItem>
-                    <SelectItem value="Jordan">الأردن 🇯🇴</SelectItem>
-                    <SelectItem value="Saudi Arabia">السعودية 🇸🇦</SelectItem>
-                </SelectContent>
-            </Select>
-
-            <Select onValueChange={setFilterClass} defaultValue="all">
-                <SelectTrigger className="bg-white"><SelectValue placeholder="المركبة" /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">كل الأسطول</SelectItem>
-                    <SelectItem value="BUS">حافلات (BUS)</SelectItem>
-                    <SelectItem value="SEDAN">سيارات (SEDAN)</SelectItem>
-                    <SelectItem value="VAN">فان (VAN)</SelectItem>
-                </SelectContent>
-            </Select>
-
-            <Select onValueChange={setFilterStatus} defaultValue="all">
-                <SelectTrigger className="bg-white"><SelectValue placeholder="الوضع المالي" /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">الكل</SelectItem>
-                    <SelectItem value="active">🟢 مشترك نشط</SelectItem>
-                    <SelectItem value="frozen">🔴 مجمد مالياً</SelectItem>
-                </SelectContent>
-            </Select>
-            
-            <Button variant="default" onClick={() => fetchUsers(false)} className="md:col-span-1">
-                تحديث النتائج 🔍
+        <div className="flex gap-2 bg-muted/20 p-1 rounded-lg border">
+            <Button variant="ghost" size="sm" onClick={() => fetchUsers(false)} className="h-8 text-xs gap-2">
+                <Search className="h-3.5 w-3.5" /> تحديث القائمة
             </Button>
         </div>
-      </CardHeader>
+      </header>
 
-      <CardContent className="p-0">
-        <div className="border-0">
-          <Table>
-            <TableHeader className="bg-gray-50/50">
-              <TableRow>
-                <TableHead className="w-[280px] py-4 text-right">المستخدم</TableHead>
-                <TableHead className="text-right">التصنيف</TableHead>
-                <TableHead className="text-right">الحالة المالية</TableHead>
-                <TableHead className="text-right">النطاق</TableHead>
-                <TableHead className="text-center">الإجراءات</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading && users.length === 0 ? (
-                [...Array(5)].map((_, i) => (
-                    <TableRow key={`skel-${i}`}>
-                        <TableCell colSpan={5}><Skeleton className="h-12 w-full rounded-md" /></TableCell>
-                    </TableRow>
-                ))
-              ) : users.map((user) => (
-                <TableRow key={user.id} className="hover:bg-blue-50/30 transition-colors">
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10 border">
+      {/* 📊 Strategic Pulse Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="bg-card/50 border-primary/20">
+            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold">إجمالي الجمهور</CardDescription></CardHeader>
+            <CardContent className="p-4 pt-0 text-2xl font-black">{stats.total}</CardContent>
+        </Card>
+        <Card className="bg-blue-50/30 border-blue-200">
+            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold text-blue-600">الناقلون</CardDescription></CardHeader>
+            <CardContent className="p-4 pt-0 text-2xl font-black text-blue-700">{stats.carriers}</CardContent>
+        </Card>
+        <Card className="bg-slate-50/30 border-slate-200">
+            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold">المسافرون</CardDescription></CardHeader>
+            <CardContent className="p-4 pt-0 text-2xl font-black">{stats.travelers}</CardContent>
+        </Card>
+        <Card className="bg-red-50/30 border-red-200">
+            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold text-red-600">تحت العقوبة</CardDescription></CardHeader>
+            <CardContent className="p-4 pt-0 text-2xl font-black text-red-700">{stats.frozen}</CardContent>
+        </Card>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            <TabsList className="bg-muted/50 border h-11 p-1">
+                <TabsTrigger value="all" className="px-6 font-bold">الكل</TabsTrigger>
+                <TabsTrigger value="carrier" className="px-6 font-bold gap-2"><Car className="h-4 w-4"/> الناقلون</TabsTrigger>
+                <TabsTrigger value="traveler" className="px-6 font-bold gap-2"><UserIcon className="h-4 w-4"/> المسافرون</TabsTrigger>
+            </TabsList>
+
+            <div className="flex gap-2">
+                <Select onValueChange={setFilterCountry} defaultValue="all">
+                    <SelectTrigger className="w-[140px] h-11"><SelectValue placeholder="الدولة" /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">كل الدول</SelectItem>
+                        <SelectItem value="jordan">الأردن 🇯🇴</SelectItem>
+                        <SelectItem value="ksa">السعودية 🇸🇦</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Select onValueChange={setFilterStatus} defaultValue="all">
+                    <SelectTrigger className="w-[140px] h-11"><SelectValue placeholder="الحالة" /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">كل الحالات</SelectItem>
+                        <SelectItem value="active">🟢 نشط</SelectItem>
+                        <SelectItem value="frozen">🔴 مجمد</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+        </div>
+
+        <Card className="border-0 shadow-md overflow-hidden">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader className="bg-muted/30">
+                <TableRow>
+                  <TableHead className="w-[300px] py-4">المنتسب</TableHead>
+                  <TableHead>التصنيف</TableHead>
+                  <TableHead>الحالة التشغيلية</TableHead>
+                  <TableHead>النطاق الدولي</TableHead>
+                  <TableHead className="text-center w-[100px]">⚙️</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  [...Array(5)].map((_, i) => (
+                    <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-12 w-full" /></TableCell></TableRow>
+                  ))
+                ) : filteredUsers.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
+                        <div className="flex flex-col items-center gap-2">
+                            <AlertCircle className="h-10 w-10 opacity-20" />
+                            <span>لا يوجد منتسبون في هذا القطاع حالياً.</span>
+                        </div>
+                    </TableCell>
+                  </TableRow>
+                ) : filteredUsers.map((user) => (
+                  <TableRow key={user.id} className="hover:bg-primary/5 transition-colors group">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10 border-2 border-background shadow-sm">
                           <AvatarImage src={user.photoURL || ""} alt={user.firstName} />
-                          <AvatarFallback>{user.firstName?.charAt(0) || <User className="h-4 w-4"/>}</AvatarFallback>
+                          <AvatarFallback className="bg-primary/10 text-primary font-black">{user.firstName?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
-                          <div className="font-semibold text-gray-900">{user.firstName} {user.lastName}</div>
-                          <div className="text-xs text-gray-500 font-mono">{user.phoneNumber || user.email}</div>
+                          <div className="font-black text-foreground group-hover:text-primary transition-colors">{user.firstName} {user.lastName}</div>
+                          <div className="text-[10px] text-muted-foreground font-mono" dir="ltr">{user.phoneNumber || user.email}</div>
                         </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-1 items-start">
-                      {getRoleBadge(user.role)}
-                      {user.vehicleClass && (
-                        <Badge variant="outline" className="text-[10px] font-mono flex items-center gap-1 border-gray-300">
-                          <Car className="h-3 w-3 text-gray-500"/>
-                          {user.vehicleClass}
-                        </Badge>
-                      )}
-                    </div>
-                  </TableCell>
-                   <TableCell>{getFinancialStatusBadge(user)}</TableCell>
-                  <TableCell className="text-sm font-medium text-gray-600">
-                    {user.operatingCountry ? `${user.operatingCountry} / ${user.baseCity}` : '-'}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <UserRowActions 
-                      userId={user.id}
-                      isFinancialFrozen={!!user.isFinancialFrozen} 
-                      isSecurityFrozen={!!user.isDeactivated}
-                      onAction={handleActionBridge} 
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-       <CardFooter className="justify-center border-t py-6 bg-gray-50/30">
-        <Button onClick={() => fetchUsers(true)} variant="outline" disabled={loadingMore || !hasMore} className="w-[200px]">
-          {loadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : hasMore ? 'تحميل المزيد' : 'نهاية القائمة'}
-        </Button>
-      </CardFooter>
-    </Card>
+                      </div>
+                    </TableCell>
+                    <TableCell>{getRoleBadge(user.role)}</TableCell>
+                    <TableCell>{getStatusIndicator(user)}</TableCell>
+                    <TableCell className="text-xs font-bold text-muted-foreground">
+                      {user.jurisdiction?.origin ? `${user.jurisdiction.origin} ⟷ ${user.jurisdiction.destination}` : '-'}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <UserRowActions 
+                        userId={user.id}
+                        isFinancialFrozen={!!user.isFinancialFrozen} 
+                        isSecurityFrozen={!!user.isDeactivated}
+                        onAction={handleActionBridge} 
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </Tabs>
+    </div>
   );
 }
