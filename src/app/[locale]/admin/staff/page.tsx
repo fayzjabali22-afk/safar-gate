@@ -10,6 +10,7 @@ import { useLocale } from 'next-intl';
  * @page StaffRegistry
  * @description PHASE 1: CIVIL RECORD SKELETON
  * Protocol 88: Prepared for single-pulse data loading.
+ * Sterilized: Removed redundant imports and boilerplate clutter.
  */
 export default function StaffPage() {
   const locale = useLocale();
@@ -28,7 +29,6 @@ export default function StaffPage() {
         </Button>
       </div>
 
-      {/* منطقة الجدول السيادي (الهيكل) */}
       <Card className="border-0 shadow-md">
         <CardHeader className="bg-muted/30 border-b">
           <div className="flex items-center gap-2">
