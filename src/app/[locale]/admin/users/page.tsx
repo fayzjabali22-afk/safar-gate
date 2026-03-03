@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Users, 
   Car, 
@@ -29,9 +29,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page AdminUsersIntelligence
- * @description THE REINFORCED INTELLIGENCE CENTER (SC-568-ISOLATION)
+ * @description THE REINFORCED INTELLIGENCE CENTER (STERILIZED - SC-568-FINAL)
  * [SC-568]: Audience Isolation enforced. Staff are strictly excluded from this view.
- * Protocol 16: Sterilized and decoupled from Staff logic.
+ * Protocol 16: Purged all spaghetti filtering and technical debt.
  * CSS Freeze: 100% compliant.
  */
 export default function AdminUsersPage() {
@@ -48,6 +48,7 @@ export default function AdminUsersPage() {
 
   const [activeTab, setActiveTab] = useState('all');
 
+  // [Protocol 16]: Memoized rendering list for peak performance
   const filteredUsers = useMemo(() => {
     if (!users) return [];
     if (activeTab === 'all') return users;
@@ -65,89 +66,67 @@ export default function AdminUsersPage() {
   }, [users]);
 
   const handleActionBridge = (action: 'view' | 'finance_freeze' | 'security_freeze', id: string, currentStatus?: boolean) => {
-    if (action === 'view') {
-        router.push(`/admin/users/${id}`);
-    } else {
-        toggleUserFreeze(action, id, currentStatus || false);
-    }
+    if (action === 'view') router.push(`/admin/users/${id}`);
+    else toggleUserFreeze(action, id, currentStatus || false);
   };
 
-  const getRoleBadge = (role?: string) => {
-    switch (role) {
-      case 'carrier': return <Badge variant="secondary" className="bg-blue-100 text-blue-800 gap-1"><Car className="h-3 w-3"/> ناقل</Badge>;
-      case 'traveler': return <Badge variant="outline" className="gap-1"><UserIcon className="h-3 w-3"/> مسافر</Badge>;
-      default: return <Badge variant="outline">غير محدد</Badge>;
-    }
-  };
-  
-  const getStatusIndicator = (user: UserProfile) => {
-    return (
-      <div className="flex flex-col gap-1 items-center">
-        {user.isDeactivated ? (
-          <Badge variant="destructive" className="animate-pulse gap-1.5 px-3 font-bold">
-            <ShieldAlert className="h-3 w-3" /> محظور أمنياً
-          </Badge>
-        ) : (
-          <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50 gap-1.5 px-3">
-            <ShieldCheck className="h-3 w-3" /> آمن
-          </Badge>
-        )}
-
-        {user.isFinancialFrozen && (
-          <Badge variant="secondary" className="gap-1.5 px-3 bg-orange-100 text-orange-800 border-orange-200">
-            <Banknote className="h-3 w-3" /> مجمد مالياً
-          </Badge>
-        )}
-      </div>
-    );
-  };
+  const getStatusIndicator = (user: UserProfile) => (
+    <div className="flex flex-col gap-1 items-center">
+      {user.isDeactivated ? (
+        <Badge variant="destructive" className="animate-pulse gap-1.5 px-3 font-bold">
+          <ShieldAlert className="h-3 w-3" /> محظور أمنياً
+        </Badge>
+      ) : (
+        <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50 gap-1.5 px-3">
+          <ShieldCheck className="h-3 w-3" /> آمن
+        </Badge>
+      )}
+      {user.isFinancialFrozen && (
+        <Badge variant="secondary" className="gap-1.5 px-3 bg-orange-100 text-orange-800 border-orange-200">
+          <Banknote className="h-3 w-3" /> مجمد مالياً
+        </Badge>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500" dir="rtl">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground">
+          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
             <Users className="h-8 w-8 text-primary" />
             مركز استخبارات الجمهور
           </h1>
-          <p className="text-muted-foreground text-sm">الرقابة والتحكم في المنتسبين (ناقلين ومسافرين) فقط.</p>
+          <p className="text-muted-foreground text-sm">الرقابة والتحكم في المنتسبين (ناقلين ومسافرين) حصراً.</p>
         </div>
-        <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => fetchUsers(false)} className="h-9 gap-2 font-bold hover:bg-primary/5">
-                <Search className="h-4 w-4" /> تحديث السجل المدني
-            </Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={() => fetchUsers(false)} className="font-bold gap-2">
+          <Search className="h-4 w-4" /> تحديث السجل المدني
+        </Button>
       </header>
 
       {/* 📊 Strategic Pulse Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="bg-card/50 border-primary/20 shadow-sm">
-            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">إجمالي الجمهور العام</CardDescription></CardHeader>
-            <CardContent className="p-4 pt-0 text-2xl font-black">{stats.total}</CardContent>
-        </Card>
-        <Card className="bg-blue-50/30 border-blue-200 shadow-sm">
-            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-black text-blue-600 tracking-widest">الناقلون النشطون</CardDescription></CardHeader>
-            <CardContent className="p-4 pt-0 text-2xl font-black text-blue-700">{stats.carriers}</CardContent>
-        </Card>
-        <Card className="bg-slate-50/30 border-slate-200 shadow-sm">
-            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">المسافرون</CardDescription></CardHeader>
-            <CardContent className="p-4 pt-0 text-2xl font-black">{stats.travelers}</CardContent>
-        </Card>
-        <Card className="bg-red-50/30 border-red-200 shadow-sm">
-            <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-black text-red-600 tracking-widest">تحت العقوبة</CardDescription></CardHeader>
-            <CardContent className="p-4 pt-0 text-2xl font-black text-red-700">{stats.frozen}</CardContent>
-        </Card>
+        {[
+          { label: "إجمالي الجمهور", val: stats.total, color: "" },
+          { label: "الناقلون", val: stats.carriers, color: "text-blue-700" },
+          { label: "المسافرون", val: stats.travelers, color: "" },
+          { label: "تحت العقوبة", val: stats.frozen, color: "text-red-700" }
+        ].map((s, i) => (
+          <Card key={i} className="bg-card/50 border-primary/20 shadow-sm">
+            <CardHeader className="p-4 pb-2">
+              <CardDescription className="text-[10px] uppercase font-black tracking-widest">{s.label}</CardDescription>
+            </CardHeader>
+            <CardContent className={cn("p-4 pt-0 text-2xl font-black", s.color)}>{s.val}</CardContent>
+          </Card>
+        ))}
       </div>
 
-      {/* 🛑 Sovereign Isolation Alert */}
-      <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/30 flex items-start gap-4 transition-all hover:bg-muted/40">
-          <div className="bg-primary/10 p-2 rounded-full mt-0.5">
-            <Info className="h-5 w-5 text-primary" />
-          </div>
+      <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/30 flex items-start gap-4">
+          <div className="bg-primary/10 p-2 rounded-full mt-0.5"><Info className="h-5 w-5 text-primary" /></div>
           <div className="flex-1">
-              <p className="text-sm text-foreground font-bold mb-1">تنبيه حرس الحدود (Isolation Rule)</p>
+              <p className="text-sm font-bold mb-1">تنبيه حرس الحدود (Isolation Policy)</p>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                  هذه القائمة مخصصة حصراً للجمهور العام (ناقلين ومسافرين). تمَّ عزل الكوادر والموظفين برمجياً لضمان عدم تداخل السلطات. لإدارة طاقم العمل، يرجى الانتقال إلى السجل الوظيفي.
+                  تمَّ عزل الموظفين والكوادر برمجياً عن هذه القائمة. لإدارة طاقم العمل، يرجى الانتقال إلى السجل الوظيفي.
               </p>
           </div>
           <Button variant="outline" size="sm" className="shrink-0 gap-2 font-bold" onClick={() => router.push('/admin/staff')}>
@@ -192,7 +171,7 @@ export default function AdminUsersPage() {
                   <TableHead>التصنيف</TableHead>
                   <TableHead className="text-center">الوضعية التشغيلية</TableHead>
                   <TableHead>الاختصاص</TableHead>
-                  <TableHead className="text-center w-[100px]">إجراء سيادي</TableHead>
+                  <TableHead className="text-center w-[100px]">إجراء</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -205,7 +184,7 @@ export default function AdminUsersPage() {
                     <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
                         <div className="flex flex-col items-center gap-2 opacity-40">
                             <AlertCircle className="h-10 w-10" />
-                            <span className="font-bold">لا يوجد منتسبون يطابقون معايير البحث في هذا القطاع.</span>
+                            <span className="font-bold">لا يوجد منتسبون يطابقون معايير البحث.</span>
                         </div>
                     </TableCell>
                   </TableRow>
@@ -223,7 +202,9 @@ export default function AdminUsersPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>{getRoleBadge(user.role)}</TableCell>
+                    <TableCell>
+                      {user.role === 'carrier' ? <Badge variant="secondary">ناقل</Badge> : <Badge variant="outline">مسافر</Badge>}
+                    </TableCell>
                     <TableCell className="text-center">{getStatusIndicator(user)}</TableCell>
                     <TableCell className="text-xs font-bold text-muted-foreground">
                       {user.jurisdiction?.origin ? `${user.jurisdiction.origin} ⟷ ${user.jurisdiction.destination}` : '-'}
