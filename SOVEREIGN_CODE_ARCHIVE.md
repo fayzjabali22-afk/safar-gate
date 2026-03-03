@@ -3,6 +3,16 @@
 
 ---
 
+## 🔒 [SC-568] AUDIENCE ISOLATION & PURITY
+- **Status:** ✅ **STERILIZED & SEALED**
+- **Date:** 2026-03-03 (Night Session)
+- **Outcome:** تفعيل العزل البرمجي للكوادر عن الجمهور العام.
+  1. **النبض السحابي:** تحديث `useAdminUsers` لفلترة الرتب الإدارية (Admin/Owner) من القائمة.
+  2. **النزاهة البصرية:** تحديث `AdminUsersPage` لتكون مرآة للجمهور فقط مع توجيه المالك لسجل الكوادر.
+  3. **عزل السلطات:** منع أي تداخل وظيفي بين إدارة الموظفين وإدارة الجمهور لضمان أمن القلعة.
+
+---
+
 ## 🛡️ [SC-566-PATCH] GHOST USER RESILIENCE
 - **Status:** ✅ **STERILIZED & SEALED**
 - **Date:** 2026-03-03 (Night Session)

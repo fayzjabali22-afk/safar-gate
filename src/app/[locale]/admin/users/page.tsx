@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -19,7 +18,8 @@ import {
   AlertCircle,
   ShieldCheck,
   ShieldAlert,
-  Banknote
+  Banknote,
+  Info
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAdminUsers } from '@/hooks/use-admin-users';
@@ -28,8 +28,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page AdminUsersIntelligence
- * @description THE REINFORCED INTELLIGENCE CENTER (SC-567-FINAL)
- * Enhanced status visualization for Security (Behavioral) and Financial freezes.
+ * @description THE REINFORCED INTELLIGENCE CENTER (SC-568-ISOLATION)
+ * [SC-568]: Audience Isolation enforced. Staff are strictly excluded from this view.
  * Protocol 16: Sterilized and decoupled from Staff logic.
  */
 export default function AdminUsersPage() {
@@ -135,6 +135,13 @@ export default function AdminUsersPage() {
             <CardHeader className="p-4 pb-2"><CardDescription className="text-[10px] uppercase font-bold text-red-600">تحت العقوبة</CardDescription></CardHeader>
             <CardContent className="p-4 pt-0 text-2xl font-black text-red-700">{stats.frozen}</CardContent>
         </Card>
+      </div>
+
+      <div className="bg-muted/30 p-3 rounded-lg border border-dashed flex items-center gap-3">
+          <Info className="h-5 w-5 text-primary" />
+          <p className="text-xs text-muted-foreground leading-relaxed">
+              <strong>تنبيه سيادي:</strong> هذه القائمة مخصصة حصراً للجمهور العام (ناقلين ومسافرين). لإدارة طاقم العمل والمشرفين، يرجى الانتقال إلى <Button variant="link" className="h-auto p-0 font-bold" onClick={() => router.push('/admin/staff')}>سجل الكوادر البشرية</Button>.
+          </p>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

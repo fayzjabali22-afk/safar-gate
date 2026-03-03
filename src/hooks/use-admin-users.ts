@@ -9,9 +9,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED ADMIN USER ENGINE (SC-567-FINAL)
+ * @description THE REINFORCED AUDIENCE ENGINE (SC-568-ISOLATION)
  * Protocol 30: Strictly calls Cloud Functions for security-sensitive state changes.
- * Supports split 'behavioral' vs 'financial' freeze logic with mandatory reasoning.
+ * [SC-568]: Enforces Role Isolation - Fetches only Public Audience (Carriers/Travelers).
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -46,7 +46,13 @@ export function useAdminUsers() {
     }
 
     try {
-      let constraints: any[] = [orderBy('createdAt', 'desc'), limit(20)];
+      // [SC-568] ARTERIAL ISOLATION: Base constraints to fetch only Carriers and Travelers
+      // This ensures Staff/Admins are handled strictly in the Staff Registry.
+      let constraints: any[] = [
+        where('role', 'in', ['carrier', 'traveler']),
+        orderBy('createdAt', 'desc'), 
+        limit(20)
+      ];
 
       if (filters.country !== 'all') constraints.push(where('operatingCountry', '==', filters.country));
       if (filters.status === 'active') constraints.push(where('isDeactivated', '==', false), where('isFinancialFrozen', '==', false));
@@ -66,12 +72,17 @@ export function useAdminUsers() {
       setLastDoc(snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null);
 
     } catch (error) {
-      console.error("[Sovereign Audit] Query Failure:", error);
+      console.error("[Sovereign Audit] Audience Query Failure:", error);
+      toast({ 
+        variant: "destructive", 
+        title: "خلل في المسح الراداري", 
+        description: "يرجى التأكد من وجود الفهارس (Indexes) اللازمة في Firebase." 
+      });
     } finally {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [firestore, filters, lastDoc]);
+  }, [firestore, filters, lastDoc, toast]);
 
   useEffect(() => {
     fetchUsers(false);
