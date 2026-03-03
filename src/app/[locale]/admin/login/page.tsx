@@ -22,8 +22,8 @@ type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED ADMIN PORTAL (STERILIZED - SC-554-FINAL)
- * Enforces Hard Reload for session synchronization. Protocol 16 Clean.
+ * @description THE REINFORCED ADMIN PORTAL (STERILIZED - SC-555-FINAL)
+ * Protocol 30: Hardened Token Refresh and Location Sync.
  */
 export default function AdminLoginPage() {
   const auth = useAuth();
@@ -42,9 +42,12 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
+            // [SC-555] HARD SYNC: Force cloud to stamp the token immediately
             await result.user.getIdToken(true);
-            toast({ title: 'تم التحقق ✅', description: 'جاري فتح أبواب القلعة...' });
-            // HARD RELOAD: Crucial for Middleware cookie sync
+            
+            toast({ title: 'تم التحقق من الختم السيادي ✅' });
+            
+            // [PROTOCOL 30]: Hard Reload to ensure Middleware reads the new cookie pulse
             window.location.href = `/${locale}/admin`;
         } else {
             toast({ variant: 'destructive', title: 'فشل الدخول', description: 'البيانات غير صحيحة.' });
@@ -87,7 +90,7 @@ export default function AdminLoginPage() {
           </CardContent>
           <CardFooter className="justify-center border-t p-4">
             <Button variant="ghost" size="sm" onClick={() => window.location.href = '/'} className="text-muted-foreground">
-              <ArrowRight className="ml-2 h-4 w-4" /> العودة للرئيسية
+              <ArrowRight className="ml-2 h-4 w-4" /> {locale === 'ar' ? 'العودة للرئيسية' : 'Back to Home'}
             </Button>
           </CardFooter>
         </Card>

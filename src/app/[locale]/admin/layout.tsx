@@ -2,7 +2,7 @@
 
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
-import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck } from 'lucide-react';
+import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -10,21 +10,19 @@ import { ReactNode, useEffect, useState } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { useToast } from '@/hooks/use-toast';
 import { useLocale } from 'next-intl';
 import { usePathname } from 'next/navigation';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED CITADEL (STERILIZED - SC-554-FINAL)
- * Protocol 16: Zero Commercial Branding. Text-only Sovereign Identity.
- * Protocol 13: Hydration Shield enforced.
+ * @description THE REINFORCED CITADEL (STERILIZED - SC-555-FINAL)
+ * Protocol 16: Zero Commercial Branding. Pure Sovereign Identity.
+ * Protocol 13: Hydration Shield enforced with mounted state.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
   const { profile, user, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
-  const { toast } = useToast();
   const locale = useLocale();
   const pathname = usePathname();
 
@@ -33,6 +31,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isLoginPage = pathname.includes('/admin/login');
 
+  // [SC-555] Hydration Shield: Prevent visual flickering
   if (!mounted) return null;
   if (isLoginPage) return <>{children}</>;
 
@@ -40,7 +39,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
-          <ShieldCheck className="h-16 w-16 animate-pulse text-primary" />
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
           <p className="font-bold text-lg text-muted-foreground">جاري فحص الختم السيادي...</p>
         </div>
       </div>
@@ -106,8 +105,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </nav>
               </SheetContent>
             </Sheet>
-            <h1 className="text-lg font-black tracking-tight border-l pl-4 ml-4 hidden sm:block">
-              غرفة العمليات <span className="text-primary font-mono ml-1">ADMIN</span>
+            {/* [SC-555] PURIFIED SOVEREIGN HEADER: No Logos, No Field Switchers */}
+            <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase">
+              غرفة العمليات المركزية | <span className="text-primary font-mono">ADMIN</span>
             </h1>
           </div>
           <DropdownMenu>

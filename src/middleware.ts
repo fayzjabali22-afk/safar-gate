@@ -5,9 +5,9 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (STERILIZED - SC-554-REPAIR)
- * Hardened RBAC logic with Root Owner Immunity. 
- * Protocol 16: Zero Spaghetti, Pure Logic.
+ * @description THE SOVEREIGN BORDER GUARD (STERILIZED - SC-555-FINAL)
+ * Hardened RBAC logic with Sovereign Immunity.
+ * Protocol 30: Backend-First Security.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -46,27 +46,30 @@ export default function middleware(request: NextRequest) {
     const role = payload.role as string | undefined;
     const email = payload.email as string | undefined;
 
-    // [SC-554-FIX] SOVEREIGN IMMUNITY: owner@safar.com bypasses claim lag
+    // [SC-555] SOVEREIGN IMMUNITY: Hardened check for root owner
     const isRootOwner = email === 'owner@safar.com';
 
-    if (role === 'admin' || role === 'owner' || isRootOwner) {
-      if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
-      if (isProtectedRoute && !isAdminZone && !['/profile', '/chats'].some(p => pathWithoutLocale.startsWith(p))) {
+    if (isRootOwner || role === 'owner' || role === 'admin') {
+      // Prevent Sovereign Slip: Keep Admin in Admin Zone
+      if (!isAdminZone && !['/profile', '/chats'].some(p => pathWithoutLocale.startsWith(p))) {
         return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       }
+      if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
     }
 
+    // Standard User Routing
     if (role === 'carrier') {
-      if (isLoginRoute || (isAdminZone)) return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+      if (isLoginRoute || isAdminZone) return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
     }
 
     if (role === 'traveler') {
-      if (isLoginRoute || (isAdminZone)) return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+      if (isLoginRoute || isAdminZone) return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
     }
 
   } catch (error) {
-    console.error("[Sovereign Middleware] JWT Rupture:", error);
+    // [Protocol 20] JWT Rupture recorded: execute bad session immediately
+    console.error("[Sovereign Middleware] JWT Rupture recorded:", error);
     const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
     response.cookies.delete('__session');
     return response;
