@@ -15,10 +15,9 @@ import { usePathname } from 'next/navigation';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED CITADEL (STERILIZED - SC-555-FINAL)
- * Protocol 16: Zero Commercial Branding. Pure Sovereign Identity.
- * Protocol 13: Hydration Shield enforced with mounted state.
- * Protocol 14: Surgical Purge of transit bridges.
+ * @description THE REINFORCED HIERARCHY (SC-556-FINAL)
+ * Protocol 16: Hierarchy Enforcement. Financial settings restricted to Owners.
+ * Title updated to "كوادر سفريات".
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -34,7 +33,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isLoginPage = pathname.includes('/admin/login');
 
-  // [SC-555] Hydration Shield: Prevent visual flickering and layout shift
   if (!mounted) return null;
   if (isLoginPage) return <>{children}</>;
 
@@ -49,7 +47,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const isSovereignOwner = user?.email === 'owner@safar.com';
+  const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
+  
   if (!isAdmin && !isSovereignOwner) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
@@ -64,7 +63,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     if (!auth) return;
     try {
       await signOut(auth);
-      // Protocol 30: Manual cookie purge on sign out
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
       window.location.href = `/${locale}/admin/login`; 
     } catch (error) {
@@ -72,11 +70,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }
   };
 
+  // [SC-556] Financial Isolation: Only Owners see the pricing menu
   const navLinks = [
     { href: "/admin", label: "لوحة التحكم", icon: Home },
     { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
     { href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck },
-    { href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins },
+    ...(isSovereignOwner ? [{ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins }] : []),
   ];
 
   return (
@@ -84,7 +83,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <aside className="hidden border-l bg-card md:block">
         <div className="flex h-full flex-col gap-2">
           <div className="flex h-16 items-center border-b px-6">
-            <h1 className="text-lg font-black tracking-widest text-primary uppercase">Citadel Admin</h1>
+            {/* [SC-556] Title Update: كوادر سفريات */}
+            <h1 className="text-lg font-black tracking-widest text-primary uppercase">كوادر سفريات</h1>
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
             {navLinks.map(link => (
@@ -113,7 +113,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </nav>
               </SheetContent>
             </Sheet>
-            {/* [SC-555] PURIFIED SOVEREIGN HEADER: Zero Commercial Logos. Pure Authority. */}
             <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase">
               غرفة العمليات المركزية | <span className="text-primary font-mono">ADMIN</span>
             </h1>
