@@ -1,7 +1,3 @@
-/**
- * @file src/app/[locale]/carrier/my-trips-list.tsx
- * @description NEUTRALIZED (SC-543)
- * This local file was a ghost duplicate. Usage centralized to: src/components/carrier/my-trips-list.tsx
- * Following Protocol 16 (Sterilization).
- */
+// [SC-556] SHADOW DUPLICATE NEUTRALIZED
+// Logic centralized in: src/components/carrier/my-trips-list.tsx
 export const MyTripsList = () => null;
