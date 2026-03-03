@@ -8,6 +8,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
  * 1. Classified Security Freeze (Behavioral vs Financial)
  * 2. The National ID Trap (Anti-Reincarnation)
  * 3. Atomic Treasury & Handover Control
+ * [SC-566-PATCH]: Resilient Auth handling for ghost users.
  */
 
 if (!admin.apps.length) {
@@ -100,6 +101,7 @@ export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) =
 /**
  * 9. SOVEREIGN SECURITY FREEZE (CLASSIFIED DOUBLE-KILL) [SC-566-REVISED]
  * Supports: 'behavioral' (Total Ejection) vs 'financial' (Operational Restriction).
+ * [SC-566-PATCH]: Resilient Auth handling.
  */
 export const toggleUserFreezeStatus = onCall(async (request) => {
     if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
@@ -129,7 +131,6 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
 
         if (freezeType === 'behavioral') {
             freezePayload.isDeactivated = shouldFreeze;
-            // The National ID Trap: ensnare the ID in the blacklist if behavioral freeze
             if (shouldFreeze && userData.nationalId) {
                 freezePayload.blacklistedNationalId = userData.nationalId;
             }
@@ -137,7 +138,6 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
             freezePayload.isFinancialFrozen = shouldFreeze;
         }
 
-        // Intra-doc audit trail
         freezePayload.freezeStatus = {
             isFrozen: shouldFreeze,
             type: shouldFreeze ? freezeType : 'none',
@@ -148,15 +148,24 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
 
         await userRef.update(freezePayload);
 
-        // JWT STAMPING (The Double Kill)
-        const userRecord = await admin.auth().getUser(targetUserId);
-        const claims = userRecord.customClaims || {};
-        
-        await admin.auth().setCustomUserClaims(targetUserId, {
-            ...claims,
-            ...(freezeType === 'behavioral' && { isDeactivated: shouldFreeze }),
-            ...(freezeType === 'financial' && { isFinancialFrozen: shouldFreeze })
-        });
+        // JWT STAMPING (The Double Kill - Resilient Mode)
+        try {
+            const userRecord = await admin.auth().getUser(targetUserId);
+            const claims = userRecord.customClaims || {};
+            
+            await admin.auth().setCustomUserClaims(targetUserId, {
+                ...claims,
+                ...(freezeType === 'behavioral' && { isDeactivated: shouldFreeze }),
+                ...(freezeType === 'financial' && { isFinancialFrozen: shouldFreeze })
+            });
+        } catch (authError: any) {
+            // [SC-566-PATCH] Ghost User Resilience
+            if (authError.code === 'auth/user-not-found') {
+                console.warn(`[Sovereign Justice] Resilient Patch: User ${targetUserId} missing from Auth. Firestore update succeeded.`);
+            } else {
+                throw authError;
+            }
+        }
 
         // Sovereign Audit Log
         await db.collection('admin_logs').add({
