@@ -7,6 +7,12 @@ import { collection, query, orderBy, limit, getDocs, startAfter, where, type Que
 import type { UserProfile } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 
+/**
+ * @hook useAdminUsers
+ * @description THE REINFORCED ADMIN USER ENGINE (SC-566-UI)
+ * Protocol 30: Strictly calls Cloud Functions for security-sensitive state changes.
+ * Protocol 12: Enforces Audit Reasoning for every freeze action.
+ */
 export function useAdminUsers() {
   const firestore = useFirestore();
   const functions = useFunctions();
@@ -43,8 +49,7 @@ export function useAdminUsers() {
       let constraints: any[] = [orderBy('createdAt', 'desc'), limit(20)];
 
       if (filters.country !== 'all') constraints.push(where('operatingCountry', '==', filters.country));
-      if (filters.class !== 'all') constraints.push(where('vehicleClass', '==', filters.class));
-      if (filters.status === 'active') constraints.push(where('subscriptionStatus', '==', 'active'));
+      if (filters.status === 'active') constraints.push(where('isDeactivated', '==', false), where('isFinancialFrozen', '==', false));
       if (filters.status === 'frozen') constraints.push(where('isFinancialFrozen', '==', true));
       
       let q = query(collection(firestore, 'users'), ...constraints);
@@ -61,7 +66,7 @@ export function useAdminUsers() {
       setLastDoc(snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null);
 
     } catch (error) {
-      console.error("Query Error (Verify Indexes):", error);
+      console.error("[Sovereign Audit] Query Failure:", error);
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -71,22 +76,30 @@ export function useAdminUsers() {
   useEffect(() => {
     fetchUsers(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [filters.country, filters.status]);
 
-  // [SC-208] Specialized Logic Handler (Data Only, No Routing)
+  /**
+   * [SC-566] THE SOVEREIGN TOGGLE: Executes the double-kill logic with mandatory reasoning.
+   */
   const toggleUserFreeze = async (action: 'finance_freeze' | 'security_freeze', id: string) => {
-    
     if (!functions) {
         toast({ variant: 'destructive', title: 'خطأ', description: "النظام السحابي غير متصل." });
         return;
     }
 
     const freezeType = action === 'finance_freeze' ? 'financial' : 'security';
-    const actionName = action === 'finance_freeze' ? 'تجميد/فك مالي' : 'تجميد/فك أمني';
+    const actionName = action === 'finance_freeze' ? 'تجميد مالي (اشتراك)' : 'حظر أمني (طرد)';
 
-    if (!confirm(`⚠️ تأكيد سيادي:\n\nهل أنت متأكد من تنفيذ إجراء (${actionName}) لهذا المستخدم؟\nسيتم تسجيل هذا الإجراء في سجلات الرقابة للأبد.`)) return;
+    // [PROTOCOL 12]: Mandatory Reasoning for Audit Trail
+    const reason = prompt(`⚠️ تأكيد إجراء: ${actionName}\n\nيرجى كتابة سبب الإجراء للتوثيق في السجل القانوني:`);
+    
+    if (reason === null) return; // Cancelled
+    if (reason.trim().length < 5) {
+        toast({ variant: "destructive", title: "بيان السبب ناقص", description: "يجب كتابة سبب واضح (5 أحرف على الأقل)." });
+        return;
+    }
 
-    toast({ title: "جاري التنفيذ...", description: "يتم الاتصال بمحرك العدالة..." });
+    toast({ title: "جاري تنفيذ الأمر السيادي...", description: "يتم تحديث الهوية والتوكن سحابياً..." });
 
     try {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
@@ -94,38 +107,33 @@ export function useAdminUsers() {
         await toggleFn({ 
             targetUserId: id, 
             freezeType: freezeType,
-            reason: "Manual Override by Admin" 
+            reason: reason.trim()
         });
         
         toast({ 
-            title: "تم التنفيذ بنجاح ✅", 
-            description: "تم تحديث حالة المستخدم وتوثيق القرار في السجلات.",
+            title: "تم الإنفاذ بنجاح ✅", 
+            description: "تم تحديث حالة المستخدم وتعميم الحظر سحابياً.",
             className: "bg-green-50 text-green-900 border-green-200"
         });
         
-        // [SC-207] Confirmed Update Logic
-        setUsers(currentUsers => currentUsers.map(user => {
-            if (user.id === id) {
-                const fieldToUpdate = freezeType === 'financial' ? 'isFinancialFrozen' : 'isDeactivated';
-                return {
-                    ...user,
-                    [fieldToUpdate as keyof UserProfile]: !user[fieldToUpdate as keyof UserProfile],
-                    lastAdminAction: { toDate: () => new Date() } as any 
-                };
+        // Optimistic UI Update after confirmed cloud success
+        setUsers(current => current.map(u => {
+            if (u.id === id) {
+                const field = freezeType === 'financial' ? 'isFinancialFrozen' : 'isDeactivated';
+                return { ...u, [field]: !u[field as keyof UserProfile] };
             }
-            return user;
+            return u;
         }));
 
     } catch (error: any) {
-        console.error("Sovereign Command Failed:", error);
+        console.error("[Sovereign Command Failure]:", error);
         toast({ 
             variant: "destructive", 
-            title: "فشل الإجراء", 
-            description: error.message || "حدث خطأ أثناء تنفيذ الأمر السيادي." 
+            title: "فشل الإنفاذ", 
+            description: error.message || "حدث خطأ تقني في محرك العدالة." 
         });
     }
   };
-
 
   return {
     users,
@@ -133,9 +141,10 @@ export function useAdminUsers() {
     loadingMore,
     hasMore,
     fetchUsers,
-    toggleUserFreeze, // [SC-208] Exporting the specialized function
+    toggleUserFreeze,
     setFilterCountry,
     setFilterClass,
-    setFilterStatus
+    setFilterStatus,
+    filters
   };
 }

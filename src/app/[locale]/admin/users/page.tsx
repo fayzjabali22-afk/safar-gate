@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -15,22 +14,22 @@ import {
   Users, 
   Car, 
   User as UserIcon, 
-  ShieldCheck, 
+  ShieldAlert, 
   DollarSign, 
   Search, 
-  Briefcase, 
-  Filter,
-  AlertCircle
+  AlertCircle,
+  ShieldCheck,
+  Ban
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAdminUsers } from '@/hooks/use-admin-users';
 import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 /**
  * @page AdminUsersIntelligence
- * @description THE REINFORCED AUDIT CENTER (STERILIZED - SC-562)
- * Protocol 16: Purged "Add Staff" noise. 
- * Protocol 30: Segmented view for Carriers and Travelers.
+ * @description THE REINFORCED INTELLIGENCE CENTER (SC-566-UI)
+ * Enhanced status visualization for Security and Financial freezes.
  */
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -40,19 +39,18 @@ export default function AdminUsersPage() {
     fetchUsers,
     toggleUserFreeze,
     setFilterCountry,
-    setFilterStatus
+    setFilterStatus,
+    filters
   } = useAdminUsers();
 
   const [activeTab, setActiveTab] = useState('all');
 
-  // --- 1. Strategic Filtering (Local Segmenting) ---
   const filteredUsers = useMemo(() => {
     if (!users) return [];
     if (activeTab === 'all') return users;
     return users.filter(u => u.role === activeTab);
   }, [users, activeTab]);
 
-  // --- 2. Operational Stats (The Pulse) ---
   const stats = useMemo(() => {
     if (!users) return { total: 0, carriers: 0, travelers: 0, frozen: 0 };
     return {
@@ -80,9 +78,28 @@ export default function AdminUsersPage() {
   };
   
   const getStatusIndicator = (user: UserProfile) => {
-    if (user.isDeactivated) return <Badge variant="destructive" className="animate-pulse">محظور أمنياً</Badge>;
-    if (user.isFinancialFrozen) return <Badge className="bg-orange-100 text-orange-800 border-orange-200">مجمد مالياً</Badge>;
-    return <Badge className="bg-green-100 text-green-800 border-green-200">نشط</Badge>;
+    if (user.isDeactivated) {
+        return (
+            <Badge variant="destructive" className="animate-pulse gap-1.5 px-3">
+                <Ban className="h-3 w-3" />
+                محظور أمنياً
+            </Badge>
+        );
+    }
+    if (user.isFinancialFrozen) {
+        return (
+            <Badge className="bg-orange-100 text-orange-800 border-orange-300 gap-1.5 px-3">
+                <DollarSign className="h-3 w-3" />
+                مجمد مالياً
+            </Badge>
+        );
+    }
+    return (
+        <Badge className="bg-green-100 text-green-800 border-green-200 gap-1.5 px-3">
+            <ShieldCheck className="h-3 w-3" />
+            نشط
+        </Badge>
+    );
   };
 
   return (
@@ -95,9 +112,9 @@ export default function AdminUsersPage() {
           </h1>
           <p className="text-muted-foreground text-sm">الرقابة والتحكم في المنتسبين (ناقلين ومسافرين).</p>
         </div>
-        <div className="flex gap-2 bg-muted/20 p-1 rounded-lg border">
-            <Button variant="ghost" size="sm" onClick={() => fetchUsers(false)} className="h-8 text-xs gap-2">
-                <Search className="h-3.5 w-3.5" /> تحديث القائمة
+        <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => fetchUsers(false)} className="h-9 gap-2 font-bold">
+                <Search className="h-4 w-4" /> تحديث القائمة
             </Button>
         </div>
       </header>
@@ -131,20 +148,20 @@ export default function AdminUsersPage() {
             </TabsList>
 
             <div className="flex gap-2">
-                <Select onValueChange={setFilterCountry} defaultValue="all">
-                    <SelectTrigger className="w-[140px] h-11"><SelectValue placeholder="الدولة" /></SelectTrigger>
+                <Select onValueChange={setFilterCountry} value={filters.country}>
+                    <SelectTrigger className="w-[140px] h-11 bg-card"><SelectValue placeholder="الدولة" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">كل الدول</SelectItem>
                         <SelectItem value="jordan">الأردن 🇯🇴</SelectItem>
                         <SelectItem value="ksa">السعودية 🇸🇦</SelectItem>
                     </SelectContent>
                 </Select>
-                <Select onValueChange={setFilterStatus} defaultValue="all">
-                    <SelectTrigger className="w-[140px] h-11"><SelectValue placeholder="الحالة" /></SelectTrigger>
+                <Select onValueChange={setFilterStatus} value={filters.status}>
+                    <SelectTrigger className="w-[140px] h-11 bg-card"><SelectValue placeholder="الحالة" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">كل الحالات</SelectItem>
                         <SelectItem value="active">🟢 نشط</SelectItem>
-                        <SelectItem value="frozen">🔴 مجمد</SelectItem>
+                        <SelectItem value="frozen">🔴 عقوبة نشطة</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -157,8 +174,8 @@ export default function AdminUsersPage() {
                 <TableRow>
                   <TableHead className="w-[300px] py-4">المنتسب</TableHead>
                   <TableHead>التصنيف</TableHead>
-                  <TableHead>الحالة التشغيلية</TableHead>
-                  <TableHead>النطاق الدولي</TableHead>
+                  <TableHead>الوضعية التشغيلية</TableHead>
+                  <TableHead>الاختصاص</TableHead>
                   <TableHead className="text-center w-[100px]">⚙️</TableHead>
                 </TableRow>
               </TableHeader>
@@ -172,12 +189,12 @@ export default function AdminUsersPage() {
                     <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
                         <div className="flex flex-col items-center gap-2">
                             <AlertCircle className="h-10 w-10 opacity-20" />
-                            <span>لا يوجد منتسبون في هذا القطاع حالياً.</span>
+                            <span>لا يوجد منتسبون يطابقون معايير البحث.</span>
                         </div>
                     </TableCell>
                   </TableRow>
                 ) : filteredUsers.map((user) => (
-                  <TableRow key={user.id} className="hover:bg-primary/5 transition-colors group">
+                  <TableRow key={user.id} className={cn("transition-colors group", user.isDeactivated && "bg-destructive/5")}>
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10 border-2 border-background shadow-sm">
