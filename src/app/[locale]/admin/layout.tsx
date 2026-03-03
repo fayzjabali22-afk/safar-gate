@@ -21,6 +21,7 @@ import { usePathname } from 'next/navigation';
  * Rules of Hooks: All hooks are initialized at the top level to prevent hydration crashes.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
+  // 1. Hooks Canopy (Must be at top level)
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
   const { profile, user, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
@@ -34,8 +35,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
 
-  // [SC-561] REINFORCED HIERARCHY: Dynamic Link Generation
-  // Moved up to comply with React "Rules of Hooks"
+  // 2. [SC-561] REINFORCED HIERARCHY: Dynamic Link Generation
+  // Protocol 88: Memoized to prevent re-calculation on every render.
   const navLinks = useMemo(() => {
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
@@ -58,6 +59,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isLoginPage = pathname.includes('/admin/login');
 
+  // 3. Guards & Early Returns (Following Hook Definitions)
   if (!mounted) return null; 
   if (isLoginPage) return <>{children}</>;
 
