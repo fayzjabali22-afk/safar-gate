@@ -1,1 +1,0 @@
-// [SC-580] PURGED: Master cloud logic lives at root: /functions/src/index.ts
