@@ -47,6 +47,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  // [SC-556] Sovereign owner detection
   const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
   
   if (!isAdmin && !isSovereignOwner) {

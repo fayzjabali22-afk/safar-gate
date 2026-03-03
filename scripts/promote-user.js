@@ -4,12 +4,13 @@
  * Executes a "Hard Weld" of user roles:
  * 1. Sets Custom Claims (Auth Token) for Middleware access.
  * 2. Updates Firestore Profile for UI visibility.
- * Usage: node scripts/promote-user.js user@example.com owner
+ * Usage: node scripts/promote-user.js <email> <role: admin|carrier|owner|traveler>
  */
 
 require('dotenv').config({ path: '.env.local' });
 const admin = require('firebase-admin');
 
+// Protocol 30: Backend-First Authority Check
 if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
   console.error('❌ FATAL ERROR: FIREBASE_SERVICE_ACCOUNT is missing from .env.local');
   process.exit(1);
@@ -27,10 +28,11 @@ const db = admin.firestore();
 const auth = admin.auth();
 
 const targetEmail = process.argv[2];
-const targetRole = process.argv[3] || 'admin'; // Default to admin if role not specified
+const targetRole = process.argv[3];
 
-if (!targetEmail) {
-    console.error("❌ Usage: node scripts/promote-user.js <email> [role]");
+if (!targetEmail || !['admin', 'owner', 'carrier', 'traveler'].includes(targetRole)) {
+    console.error("❌ Usage: node scripts/promote-user.js <email> <role>");
+    console.error("Valid roles: admin, owner, carrier, traveler");
     process.exit(1);
 }
 
@@ -39,13 +41,15 @@ async function promote() {
     console.log(`🔍 Locating user: ${targetEmail}...`);
     const user = await auth.getUserByEmail(targetEmail);
     
-    console.log(`🛡️ Injecting Custom Claims (role: ${targetRole})...`);
+    console.log(`🛡️ Injecting Custom Claims (Passport Stamp: ${targetRole})...`);
+    // Protocol 30: Stamping the JWT for Middleware enforcement
     await auth.setCustomUserClaims(user.uid, { 
       role: targetRole, 
       isAdmin: targetRole === 'admin' || targetRole === 'owner' 
     });
 
-    console.log(`🗄️ Updating Firestore Profile...`);
+    console.log(`🗄️ Updating Firestore Registry (Civil Record)...`);
+    // Protocol 88: Write Once, sync registry
     await db.collection('users').doc(user.uid).set({
       role: targetRole,
       isAdmin: targetRole === 'admin' || targetRole === 'owner',
@@ -55,10 +59,12 @@ async function promote() {
     console.log(`\n🎉 PROMOTION SUCCESSFUL!`);
     console.log(`🆔 User: ${targetEmail}`);
     console.log(`👑 New Rank: ${targetRole.toUpperCase()}`);
-    console.log(`⚠️  NOTICE: User must re-login to refresh their token and cookies.`);
+    console.log(`⚠️  NOTICE: User must re-login (Hard Sync) to apply changes.`);
+    process.exit(0);
 
   } catch (error) {
-    console.error('❌ PROMOTION FAILED:', error.message);
+    console.error('🔥 PROMOTION FAILED:', error.message);
+    process.exit(1);
   }
 }
 
