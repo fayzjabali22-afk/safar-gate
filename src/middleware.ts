@@ -6,7 +6,7 @@ import { decodeJwt } from 'jose';
 /**
  * @file src/middleware.ts
  * @description THE SOVEREIGN BORDER GUARD (STERILIZED - SC-555-FINAL)
- * Hardened RBAC logic with Sovereign Immunity.
+ * Hardened RBAC logic with Sovereign Immunity for the Root Owner.
  * Protocol 30: Backend-First Security.
  */
 
@@ -34,7 +34,7 @@ export default function middleware(request: NextRequest) {
     if (isProtectedRoute && !isLoginRoute) {
       const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
       const loginUrl = new URL(targetLogin, request.url);
-      loginUrl.searchParams.set('returnTo', pathname);
+      loginUrl.setSearchParams && loginUrl.searchParams.set('returnTo', pathname);
       return NextResponse.redirect(loginUrl);
     }
     return intlMiddleware(request);
@@ -49,6 +49,7 @@ export default function middleware(request: NextRequest) {
     /**
      * [SC-555] SOVEREIGN IMMUNITY: 
      * Diplomatic immunity for the Root Owner email to bypass delayed token claims.
+     * [ANTI-SLIP]: Force owner to Admin zone and prevent travelers from entering Admin.
      */
     const isRootOwner = email === 'owner@safar.com';
 
@@ -61,13 +62,17 @@ export default function middleware(request: NextRequest) {
       return intlMiddleware(request);
     }
 
-    // Standard User Routing
+    // Standard User Routing (Strict Isolation)
     if (role === 'carrier') {
       if (isLoginRoute || isAdminZone) return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
-    }
-
-    if (role === 'traveler') {
+    } else if (role === 'traveler') {
       if (isLoginRoute || isAdminZone) return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+    } else {
+      // [SC-555]: No default fallback to 'traveler'. 
+      // If session exists but no role recognized, purge and redirect to login.
+      const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
+      response.cookies.delete('__session');
+      return response;
     }
 
   } catch (error) {

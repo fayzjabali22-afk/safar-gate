@@ -13,6 +13,13 @@ import { useToast } from '@/hooks/use-toast';
 import { Shield, ArrowRight, Loader2 } from 'lucide-react';
 import { useLocale } from 'next-intl';
 
+/**
+ * @page AdminLoginPage
+ * @description THE REINFORCED ADMIN PORTAL (GOLD STANDARD - SC-555-FINAL)
+ * Protocol 30: Sovereign Welding - Hardened Token Refresh and Location Sync.
+ * This file is designated as the definitive reference for Admin Authentication.
+ */
+
 const adminLoginSchema = z.object({
   email: z.string().email('البريد الإلكتروني غير صالح.'),
   password: z.string().min(1, 'كلمة المرور مطلوبة.'),
@@ -20,12 +27,6 @@ const adminLoginSchema = z.object({
 
 type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 
-/**
- * @page AdminLoginPage
- * @description THE REINFORCED ADMIN PORTAL (GOLD STANDARD - SC-555-FINAL)
- * Protocol 30: Sovereign Welding - Hardened Token Refresh and Location Sync.
- * This file is designated as the definitive reference for Admin Authentication.
- */
 export default function AdminLoginPage() {
   const auth = useAuth();
   const firestore = useFirestore();
@@ -65,6 +66,8 @@ export default function AdminLoginPage() {
             toast({ variant: 'destructive', title: 'فشل الدخول', description: 'البيانات غير صحيحة.' });
         }
     } catch (err: any) {
+        // Protocol 20: No silent errors.
+        console.error("[Sovereign Auth] Citadel login rupture:", err.message);
         toast({ variant: 'destructive', title: 'خطأ تقني', description: err.message });
     }
   };

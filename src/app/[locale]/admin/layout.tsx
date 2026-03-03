@@ -18,6 +18,7 @@ import { usePathname } from 'next/navigation';
  * @description THE REINFORCED CITADEL (STERILIZED - SC-555-FINAL)
  * Protocol 16: Zero Commercial Branding. Pure Sovereign Identity.
  * Protocol 13: Hydration Shield enforced with mounted state.
+ * Protocol 14: Surgical Purge of transit bridges.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -27,11 +28,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const isLoginPage = pathname.includes('/admin/login');
 
-  // [SC-555] Hydration Shield: Prevent visual flickering and CLS
+  // [SC-555] Hydration Shield: Prevent visual flickering and layout shift
   if (!mounted) return null;
   if (isLoginPage) return <>{children}</>;
 
@@ -59,9 +62,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   
   const handleSignOut = async () => {
     if (!auth) return;
-    await signOut(auth);
-    document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-    window.location.href = `/${locale}/admin/login`; 
+    try {
+      await signOut(auth);
+      // Protocol 30: Manual cookie purge on sign out
+      document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
+      window.location.href = `/${locale}/admin/login`; 
+    } catch (error) {
+      console.error("[Sovereign Auth] Citadel evacuation failed:", error);
+    }
   };
 
   const navLinks = [
@@ -118,7 +126,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>مرحباً، {profile?.firstName || 'أيها المشرف'}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleSignOut} className="text-destructive font-bold">
+                <DropdownMenuItem onClick={handleSignOut} className="text-destructive font-bold cursor-pointer">
                   <LogOut className="ml-2 h-4 w-4" /> إخلاء الموقع
                 </DropdownMenuItem>
               </DropdownMenuContent>
