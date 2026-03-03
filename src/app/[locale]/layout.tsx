@@ -20,14 +20,11 @@ export default async function LocaleLayout({
 }) {
   const {locale} = await params;
   
-  // Ensure that a valid locale is used
   if (!routing.locales.includes(locale as any)) {
     notFound();
   }
 
-  // Import messages directly
   const messages = (await import(`@/messages/${locale}.json`)).default;
-  
   const logoImage = PlaceHolderImages.find((img) => img.id === 'safar-logo');
   const isRTL = locale === 'ar';
 
@@ -42,14 +39,10 @@ export default async function LocaleLayout({
         <link rel="manifest" href="/manifest.json" />
         {logoImage && <link rel="apple-touch-icon" href={logoImage.imageUrl} />}
         
-        {/* [SC-532-PART1] Sovereign PWA & Apple Ecosystem Armor */}
         <meta name="application-name" content="Safar Gate" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Safar Gate" />
-        <meta name="format-detection" content="telephone=no" />
-        <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-touch-fullscreen" content="yes" />
         
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -58,7 +51,7 @@ export default async function LocaleLayout({
           rel="stylesheet"
         />
 
-        {/* [SC-572] Sovereign Auto-Recovery Script: Prevents ChunkLoadError white-screens */}
+        {/* [SC-572] Sovereign Auto-Recovery: Prevents ChunkLoadError white-screens */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -66,7 +59,6 @@ export default async function LocaleLayout({
                 if (e.message && e.message.includes('ChunkLoadError')) {
                   const lastReload = localStorage.getItem('safar_last_reload');
                   const now = Date.now();
-                  // 10 second refractory period to prevent infinite reload loops
                   if (!lastReload || now - parseInt(lastReload) > 10000) {
                     localStorage.setItem('safar_last_reload', now.toString());
                     window.location.reload();
@@ -80,7 +72,6 @@ export default async function LocaleLayout({
       <body className="font-body antialiased">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <AppProviders>
-            {/* [SC-534-UI] Sovereign PWA & Offline Injectors */}
             <NetworkIndicator />
             {children}
             <PwaInstallPrompt />

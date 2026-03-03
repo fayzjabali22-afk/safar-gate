@@ -9,10 +9,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useAdminUsers
- * @description THE STERILIZED AUDIENCE ENGINE (DYNAMIC GEO-READY - SC-569-GEO)
- * Protocol 30: Strictly fetches Public Audience (Carriers/Travelers) only.
- * Protocol 88: Server-side filtering to prevent resource leakage.
- * [SC-569]: Added atomicity to filter changes by resetting pagination state.
+ * @description THE STERILIZED AUDIENCE ENGINE (SC-569-STERILIZED)
+ * Protocol 30: Strictly isolates Public Audience from Staff.
+ * Protocol 88: Server-side geo-filtering and pagination.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -31,7 +30,6 @@ export function useAdminUsers() {
   });
 
   const setFilterCountry = (val: string) => {
-    // [SC-569] Atomic Filter Reset: Clean state when context changes
     setLastDoc(null);
     setFilters(prev => ({ ...prev, country: val }));
   };
@@ -52,15 +50,16 @@ export function useAdminUsers() {
     }
 
     try {
-      // [SSOT]: Server-side isolation enforced. Staff roles are excluded.
+      // [SSOT]: Isolation Policy - Carriers & Travelers only.
       let constraints: any[] = [
         where('role', 'in', ['carrier', 'traveler']),
         orderBy('createdAt', 'desc'), 
         limit(20)
       ];
 
-      // [SC-569] Dynamic Country Support
-      if (filters.country !== 'all') constraints.push(where('operatingCountry', '==', filters.country));
+      if (filters.country !== 'all') {
+        constraints.push(where('operatingCountry', '==', filters.country));
+      }
       
       let q = query(collection(firestore, 'users'), ...constraints);
       if (isNextPage && lastDoc) q = query(q, startAfter(lastDoc));
@@ -68,7 +67,7 @@ export function useAdminUsers() {
       const snapshot = await getDocs(q);
       let fetchedUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as UserProfile));
       
-      // Local status filtering (Optimized Pulse)
+      // Status filtering logic (Behavioral vs Financial)
       if (filters.status === 'active') {
           fetchedUsers = fetchedUsers.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
       } else if (filters.status === 'frozen') {
@@ -80,7 +79,7 @@ export function useAdminUsers() {
       setLastDoc(snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null);
 
     } catch (error: any) {
-      console.error("[Sovereign Audit] Pulse Rupture:", error);
+      console.error("[Sovereign Audit] Pulse Lost:", error);
       toast({ variant: "destructive", title: "فشل المسح الراداري", description: error.message });
     } finally {
       setLoading(false);
@@ -98,24 +97,20 @@ export function useAdminUsers() {
     const freezeType = action === 'security_freeze' ? 'behavioral' : 'financial';
     const isFreezing = !currentStatus;
     const actionLabel = action === 'security_freeze' 
-        ? (isFreezing ? '⛔ حظر أمني (طرد نهائي)' : '🔓 رفع الحظر الأمني') 
-        : (isFreezing ? '❄️ تجميد مالي (تقييد)' : '💸 فك التجميد المالي');
+        ? (isFreezing ? '⛔ حظر أمني' : '🔓 رفع حظر') 
+        : (isFreezing ? '❄️ تجميد مالي' : '💸 فك تجميد');
 
-    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\n\nيرجى كتابة سبب الإجراء لتوثيقه في السجل الجنائي:`);
-    if (!reason || reason.trim().length < 5) {
-        if (reason !== null) toast({ variant: "destructive", title: "بيان السبب ناقص", description: "يجب كتابة سبب واضح." });
-        return;
-    }
+    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة السبب للتوثيق الجنائي:`);
+    if (!reason || reason.trim().length < 5) return;
 
-    toast({ title: "جاري التنفيذ...", description: "يتم تحديث الهوية سحابياً..." });
+    toast({ title: "جاري التنفيذ سحابياً..." });
 
     try {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
         await toggleFn({ targetUserId: id, freezeType, reason: reason.trim() });
-        toast({ title: "تم الإنفاذ بنجاح ✅", className: "bg-green-50 text-green-900 border-green-200" });
+        toast({ title: "تم الإنفاذ بنجاح ✅" });
         fetchUsers(false);
     } catch (error: any) {
-      console.error("[Sovereign Command Failure]:", error);
       toast({ variant: "destructive", title: "فشل الإنفاذ", description: error.message });
     }
   };

@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { TrendingUp, Users, Ship, Wallet, CreditCard, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Users, Ship, Wallet, CreditCard, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { collection, query, where, getCountFromServer } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Skeleton } from '../ui/skeleton';
@@ -15,17 +14,17 @@ interface AdminDashboardStatsProps {
 
 /**
  * @component AdminDashboardStats
- * @description THE STRATEGIC PULSE SENSOR (SC-571-REINFORCED)
- * Doctrine: Unified metrics based on Geographic Context.
+ * @description THE UNIFIED PULSE SENSOR (SC-571-STERILIZED)
+ * Doctrine: High-performance strategic metrics.
  */
 export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps) {
   const firestore = useFirestore();
-  const [counts, setCounts] = useState<{ 
-    totalUsers: number, 
-    activeTrips: number,
-    pendingTreasury: number,
-    arrearsCount: number 
-  }>({ totalUsers: 0, activeTrips: 0, pendingTreasury: 0, arrearsCount: 0 });
+  const [counts, setCounts] = useState({ 
+    totalUsers: 0, 
+    activeTrips: 0,
+    pendingTreasury: 0,
+    arrearsCount: 0 
+  });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -34,20 +33,16 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     const fetchStrategicPulse = async () => {
       setIsLoading(true);
       try {
-        // 1. Base Artery Queries
         let usersQuery = collection(firestore, 'users');
         let tripsQuery = query(collection(firestore, 'trips'), where('status', 'in', ['Planned', 'In-Transit']));
         let treasuryQuery = query(collection(firestore, 'topup_requests'), where('status', '==', 'PENDING'));
         let arrearsQuery = query(collection(firestore, 'users'), where('walletBalance', '<', 0));
 
-        // 2. Apply Geo-Fencing (Protocol 88)
         if (countryFilter !== 'all') {
             usersQuery = query(usersQuery, where('operatingCountry', '==', countryFilter));
-            // Note: Trips are filtered by origin/destination country in future iterations
-            // For now, users/carriers are the primary geo-context
         }
         
-        // 3. Sovereign Batch Pulse (Single Network Trip)
+        // Protocol 88: Atomic Batch Request
         const [usersSnap, tripsSnap, treasurySnap, arrearsSnap] = await Promise.all([
           getCountFromServer(usersQuery),
           getCountFromServer(tripsQuery),
@@ -70,42 +65,13 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     };
     
     fetchStrategicPulse();
-
   }, [firestore, countryFilter]);
 
   const strategicMetrics = [
-    {
-      title: 'إجمالي مواطني القلعة',
-      value: counts.totalUsers,
-      desc: 'ناقلون ومسافرون نشطون',
-      icon: Users,
-      color: "text-blue-600",
-      trend: "up"
-    },
-    {
-      title: 'نبض العمليات (نشط)',
-      value: counts.activeTrips,
-      desc: 'رحلات قيد التنفيذ والجدولة',
-      icon: Ship,
-      color: "text-primary",
-      trend: "up"
-    },
-    {
-      title: 'الخزينة (معلق)',
-      value: counts.pendingTreasury,
-      desc: 'طلبات شحن تنتظر التوثيق',
-      icon: Wallet,
-      color: counts.pendingTreasury > 0 ? "text-orange-600" : "text-green-600",
-      trend: counts.pendingTreasury > 5 ? "up" : "stable"
-    },
-    {
-      title: 'ذمم الاشتراك المتأخرة',
-      value: counts.arrearsCount,
-      desc: 'ناقلون برصيد سالب',
-      icon: CreditCard,
-      color: counts.arrearsCount > 0 ? "text-destructive" : "text-muted-foreground",
-      trend: counts.arrearsCount > 0 ? "down" : "stable"
-    },
+    { title: 'إجمالي الجمهور', value: counts.totalUsers, desc: 'مواطنون نشطون', icon: Users, color: "text-blue-600", trend: "up" },
+    { title: 'نبض العمليات', value: counts.activeTrips, desc: 'رحلات جارية ومجدولة', icon: Ship, color: "text-primary", trend: "up" },
+    { title: 'الخزينة (معلق)', value: counts.pendingTreasury, desc: 'طلبات شحن تنتظر التوثيق', icon: Wallet, color: counts.pendingTreasury > 0 ? "text-orange-600" : "text-green-600", trend: "stable" },
+    { title: 'ذمم الاشتراك', value: counts.arrearsCount, desc: 'ناقلون برصيد سالب', icon: CreditCard, color: counts.arrearsCount > 0 ? "text-destructive" : "text-muted-foreground", trend: "down" },
   ];
 
   if (isLoading) {
