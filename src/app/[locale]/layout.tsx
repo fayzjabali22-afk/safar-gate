@@ -57,6 +57,25 @@ export default async function LocaleLayout({
           href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap"
           rel="stylesheet"
         />
+
+        {/* [SC-572] Sovereign Auto-Recovery Script: Prevents ChunkLoadError white-screens */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.addEventListener('error', function(e) {
+                if (e.message && e.message.includes('ChunkLoadError')) {
+                  const lastReload = localStorage.getItem('safar_last_reload');
+                  const now = Date.now();
+                  // 10 second refractory period to prevent infinite reload loops
+                  if (!lastReload || now - parseInt(lastReload) > 10000) {
+                    localStorage.setItem('safar_last_reload', now.toString());
+                    window.location.reload();
+                  }
+                }
+              });
+            `,
+          }}
+        />
       </head>
       <body className="font-body antialiased">
         <NextIntlClientProvider messages={messages} locale={locale}>
