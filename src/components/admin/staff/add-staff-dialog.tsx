@@ -25,9 +25,11 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, ShieldCheck, Banknote, MessageSquare, Activity, Lock, Share2, Shield, RefreshCcw, Copy } from 'lucide-react';
+import { ShieldCheck, MessageSquare, Activity, Lock, Share2, Shield, RefreshCcw, Copy, UserPlus, Loader2, Banknote } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
+import { useFirestore, useUser } from '@/firebase';
+import { StaffService } from '@/services/staff-service';
 
 const PERMISSION_MATRIX = [
   { id: 'fieldControl', label: 'إدارة الميدان', desc: 'تجميد/تفعيل (ناقل/مسافر)', icon: Shield },
@@ -41,7 +43,10 @@ const PERMISSION_MATRIX = [
 export function AddStaffDialog() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
   const [tempPin, setTempPin] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const form = useForm<Partial<Staff>>({
     resolver: zodResolver(StaffSchema),
@@ -63,11 +68,11 @@ export function AddStaffDialog() {
 
   const fullName = form.watch('fullName');
 
-  // Automated Identity Pulse
   useEffect(() => {
     if (fullName && fullName.length > 5) {
-      const autoEmail = generateSovereignEmail(fullName);
-      form.setValue('email', autoEmail);
+      if (!form.getValues('email')) {
+        form.setValue('email', generateSovereignEmail(fullName));
+      }
       
       if (!tempPin) {
         const pin = generateTemporaryPIN();
@@ -80,34 +85,43 @@ export function AddStaffDialog() {
     }
   }, [fullName, form, tempPin]);
 
-  const handleRegenerateEmail = () => {
-    if (fullName) {
-      form.setValue('email', generateSovereignEmail(fullName));
-    }
-  };
-
-  const handleCopyPin = () => {
-    if (tempPin) {
-      navigator.clipboard.writeText(tempPin);
-      toast({ title: "تم نسخ الرمز بنجاح" });
-    }
-  };
-
   const onSubmit = async (data: Partial<Staff>) => {
-    toast({ 
-      title: "تم تسجيل القيد السيادي", 
-      description: "تم استيعاب الهوية الرقمية، بانتظار المرحلة النهائية للربط السحابي." 
-    });
-    setOpen(false);
-    form.reset();
-    setTempPin('');
+    if (!user?.email || !firestore) return;
+
+    setIsSubmitting(true);
+    try {
+      // [SC-560-PHASE-4] CLOUD BINDING: Commit to Firestore
+      await StaffService.recruitStaff(firestore, data as any, user.email);
+      
+      toast({ 
+        title: "تم التجنيد بنجاح ✅", 
+        description: `تم اعتماد تعيين ${data.fullName} في السجل المدني.` 
+      });
+      
+      setOpen(false);
+      form.reset();
+      setTempPin('');
+      
+      // Protocol 30: Hard Refresh to sync the list view
+      window.location.reload();
+      
+    } catch (error: any) {
+      console.error("Recruitment Rupture:", error);
+      toast({ 
+        variant: "destructive",
+        title: "فشل التعيين", 
+        description: "حدث خلل في الاتصال السحابي بالقلعة." 
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button className="gap-2 font-bold">
-          <Plus className="h-4 w-4" /> إضافة موظف جديد
+          <UserPlus className="h-4 w-4" /> إضافة موظف جديد
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto" dir="rtl">
@@ -126,14 +140,14 @@ export function AddStaffDialog() {
               <FormField control={form.control} name="fullName" render={({ field }) => (
                 <FormItem>
                   <FormLabel>الاسم الرباعي الكامل</FormLabel>
-                  <FormControl><Input placeholder="الاسم كما في الهوية" {...field} /></FormControl>
+                  <FormControl><Input placeholder="الاسم كما في الهوية" {...field} disabled={isSubmitting} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="nationalId" render={({ field }) => (
                 <FormItem>
                   <FormLabel>الرقم الوطني</FormLabel>
-                  <FormControl><Input placeholder="10 خانات رقمية" {...field} maxLength={10} /></FormControl>
+                  <FormControl><Input placeholder="10 خانات رقمية" {...field} maxLength={10} disabled={isSubmitting} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -155,8 +169,8 @@ export function AddStaffDialog() {
                       size="icon" 
                       variant="outline" 
                       title="إعادة توليد" 
-                      onClick={handleRegenerateEmail}
-                      disabled={!fullName}
+                      onClick={() => form.setValue('email', generateSovereignEmail(fullName))}
+                      disabled={!fullName || isSubmitting}
                     >
                       <RefreshCcw className="h-4 w-4" />
                     </Button>
@@ -175,8 +189,8 @@ export function AddStaffDialog() {
                       size="icon" 
                       variant="ghost" 
                       title="نسخ" 
-                      onClick={handleCopyPin}
-                      disabled={!tempPin}
+                      onClick={() => { navigator.clipboard.writeText(tempPin); toast({ title: "تم نسخ الرمز" }); }}
+                      disabled={!tempPin || isSubmitting}
                     >
                       <Copy className="h-4 w-4" />
                     </Button>
@@ -188,7 +202,7 @@ export function AddStaffDialog() {
               <FormField control={form.control} name="phoneNumber" render={({ field }) => (
                 <FormItem className="md:col-span-2">
                   <FormLabel>رقم الهاتف (اختياري)</FormLabel>
-                  <FormControl><Input placeholder="079..." {...field} dir="ltr" /></FormControl>
+                  <FormControl><Input placeholder="079..." {...field} dir="ltr" disabled={isSubmitting} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -207,7 +221,11 @@ export function AddStaffDialog() {
                     render={({ field }) => (
                       <FormItem className="flex flex-row items-start space-x-3 space-x-reverse space-y-0 rounded-md border p-4 shadow-sm hover:bg-muted/50 transition-colors">
                         <FormControl>
-                          <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                          <Checkbox 
+                            checked={field.value} 
+                            onCheckedChange={field.onChange} 
+                            disabled={isSubmitting}
+                          />
                         </FormControl>
                         <div className="space-y-1 leading-none mr-2">
                           <FormLabel className="font-bold flex items-center gap-2 cursor-pointer text-xs">
@@ -223,8 +241,9 @@ export function AddStaffDialog() {
             </div>
 
             <DialogFooter className="pt-4">
-              <Button type="submit" className="w-full font-bold text-lg h-12" disabled={!form.watch('email')}>
-                <ShieldCheck className="ml-2 h-5 w-5" /> اعتماد القيد وتجنيد الموظف
+              <Button type="submit" className="w-full font-bold text-lg h-12" disabled={!form.watch('email') || isSubmitting}>
+                {isSubmitting ? <Loader2 className="ml-2 h-5 w-5 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
+                {isSubmitting ? "جاري اعتماد التعيين..." : "اعتماد القيد وتجنيد الموظف"}
               </Button>
             </DialogFooter>
           </form>

@@ -1,20 +1,52 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ShieldAlert, FileText } from 'lucide-react';
+import { ShieldAlert, FileText, User, Loader2, ShieldCheck, Mail, Fingerprint, Activity } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
+import { useFirestore } from '@/firebase';
+import { StaffService } from '@/services/staff-service';
+import { type Staff } from '@/types/staff';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+/**
+ * @page StaffRegistry
+ * @description THE LIVE CIVIL RECORD (SC-560-PHASE-4)
+ * Protocol 88: Single optimized fetch.
+ */
 export default function StaffPage() {
-  const [staffList] = useState([]); 
+  const firestore = useFirestore();
+  const [staffList, setStaffList] = useState<Staff[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!firestore) return;
+    
+    const fetchRegistry = async () => {
+      try {
+        // [SC-560-PHASE-4] ARTERIAL SYNC
+        const data = await StaffService.getRegistry(firestore);
+        setStaffList(data);
+      } catch (error) {
+        console.error("Registry Pulse Lost:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRegistry();
+  }, [firestore]);
 
   return (
     <div className="space-y-6" dir="rtl">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tight">سجل الكوادر البشرية</h1>
-          <p className="text-muted-foreground text-sm">القيد المدني والوظيفي لموظفي القلعة (HR Control).</p>
+          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
+            <ShieldCheck className="h-8 w-8 text-primary" />
+            سجل الكوادر البشرية
+          </h1>
+          <p className="text-muted-foreground text-sm">القيد المدني والوظيفي لموظفي القلعة (HR Sovereign Record).</p>
         </div>
         <AddStaffDialog />
       </div>
@@ -30,17 +62,82 @@ export default function StaffPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
-            <div className="bg-muted p-6 rounded-full">
-                <FileText className="h-12 w-12 text-muted-foreground opacity-20" />
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-32 gap-4">
+              <Loader2 className="h-10 w-10 animate-spin text-primary" />
+              <p className="font-bold text-muted-foreground animate-pulse">جاري استحضار السجل المدني من السحابة...</p>
             </div>
-            <div className="space-y-1">
-                <h3 className="text-lg font-bold">السجل قيد التحديث</h3>
-                <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                    بانتظار المرحلة الثالثة لربط قاعدة البيانات وعرض مصفوفة صلاحيات كل موظف.
-                </p>
+          ) : staffList.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
+              <div className="bg-muted p-6 rounded-full">
+                  <FileText className="h-12 w-12 text-muted-foreground opacity-20" />
+              </div>
+              <div className="space-y-1">
+                  <h3 className="text-lg font-bold">السجل خالي حالياً</h3>
+                  <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                      لم يتم تجنيد أي كادر حتى الآن. استخدم زر الإضافة لبدء بناء القوة البشرية للقلعة.
+                  </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <Table>
+              <TableHeader className="bg-muted/10">
+                <TableRow>
+                  <TableHead className="text-right">الموظف</TableHead>
+                  <TableHead className="text-right">الهوية السيادية</TableHead>
+                  <TableHead className="text-center">الصلاحيات</TableHead>
+                  <TableHead className="text-center">الحالة</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {staffList.map((staff) => (
+                  <TableRow key={staff.id} className="hover:bg-muted/5 transition-colors">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-primary/5 rounded-full flex items-center justify-center border border-primary/10">
+                          <User className="h-5 w-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-black text-sm">{staff.fullName}</p>
+                          <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                            <Fingerprint className="h-3 w-3" /> {staff.nationalId}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 text-xs font-mono text-primary font-bold">
+                          <Mail className="h-3 w-3" /> {staff.email}
+                        </div>
+                        <p className="text-[9px] text-muted-foreground">أضيف بواسطة: {staff.createdBy}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="flex justify-center gap-1 flex-wrap max-w-[220px] mx-auto">
+                        {Object.entries(staff.permissions)
+                          .filter(([_, value]) => value === true)
+                          .map(([key]) => (
+                            <Badge key={key} variant="secondary" className="text-[9px] px-1.5 h-5 bg-primary/10 text-primary border-primary/20">
+                              <Activity className="h-2 w-2 ml-1" />
+                              {key === 'fieldControl' ? 'الميدان' : 
+                               key === 'treasury' ? 'الخزينة' : 
+                               key === 'sovereignComm' ? 'التواصل' : 
+                               key === 'securityAdmin' ? 'الهوية' : 'سلطة'}
+                            </Badge>
+                          ))}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant={staff.isActive ? "default" : "destructive"} className="h-6">
+                        {staff.isActive ? "نشط" : "مجمد"}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>
