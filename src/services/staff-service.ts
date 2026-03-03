@@ -1,8 +1,9 @@
+
 /**
  * @file src/services/staff-service.ts
  * @description SOVEREIGN STAFF SERVICE (SSOT)
- * Protocol 88: Optimized Firestore interaction.
- * Protocol 30: Backend-First Logic.
+ * Protocol 16: Sterilized and Atomic operations.
+ * Protocol 30: Multi-collection synchronization.
  */
 import { 
   collection, 
@@ -23,8 +24,7 @@ const USERS_COLLECTION = 'users';
 
 export const StaffService = {
   /**
-   * تجنيد موظف جديد وحفظه في السجل المدني (Registry) وسجل المستخدمين (System Users).
-   * يتم استخدامه لضمان "الربط المتبادل" بين الصلاحيات والقدرة على الدخول.
+   * تجنيد موظف جديد وحفظه في السجل المدني وسجل المستخدمين.
    */
   async recruitStaff(db: Firestore, staffData: Omit<Staff, 'id' | 'createdAt'>, adminEmail: string, authUid: string) {
     const payload = {
@@ -32,14 +32,13 @@ export const StaffService = {
       createdBy: adminEmail,
       createdAt: serverTimestamp(),
       isActive: true,
-      // الـ role هنا هو الرتبة في Middleware
       role: staffData.role || 'support', 
     };
     
-    // 1. حفظ القيد المدني في السجل الخاص
+    // 1. Writing to Registry (HR Record)
     const registryRef = await addDoc(collection(db, REGISTRY_COLLECTION), { ...payload, authUid });
 
-    // 2. [الربط المتبادل]: تحديث سجل المستخدمين العام لتمكين الدخول والتعرف على الرتبة
+    // 2. Writing to Users (Auth Mirror)
     await setDoc(doc(db, USERS_COLLECTION, authUid), {
       firstName: staffData.fullName.split(' ')[0],
       lastName: staffData.fullName.split(' ').slice(1).join(' ') || '',
@@ -55,7 +54,7 @@ export const StaffService = {
   },
 
   /**
-   * جلب القائمة الكاملة للكوادر (قراءة واحدة محسنة).
+   * جلب القيد المدني الكامل.
    */
   async getRegistry(db: Firestore) {
     const q = query(collection(db, REGISTRY_COLLECTION), orderBy('createdAt', 'desc'));
@@ -67,8 +66,7 @@ export const StaffService = {
   },
 
   /**
-   * تجميد أو تفعيل كادر (Security Override).
-   * يؤثر على السجل المدني وسجل المستخدمين معاً لضمان الإعدام اللحظي للصلاحية.
+   * تجميد الصلاحية اللحظي (Double Kill).
    */
   async toggleStaffStatus(db: Firestore, staff: Staff, currentStatus: boolean) {
     const registryRef = doc(db, REGISTRY_COLLECTION, staff.id);
@@ -77,10 +75,10 @@ export const StaffService = {
       updatedAt: serverTimestamp()
     };
 
-    // 1. تحديث القيد المدني
+    // Kill in Registry
     await updateDoc(registryRef, update);
 
-    // 2. تحديث سجل المستخدم العام (لو وجد authUid)
+    // Kill in System Users
     if ((staff as any).authUid) {
         await updateDoc(doc(db, USERS_COLLECTION, (staff as any).authUid), {
             isDeactivated: !currentStatus,

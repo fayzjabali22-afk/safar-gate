@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -14,9 +15,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @page StaffRegistry
- * @description THE REINFORCED CIVIL RECORD (SC-560-PHASE-4-SYNC)
- * Protocol 88: State-based list management.
- * Protocol 30: Direct linkage between Registry and Auth Status.
+ * @description THE LIVE CIVIL RECORD (SC-560-PHASE-4-SYNC)
+ * Protocol 88: Centralized service access.
+ * Protocol 16: Sterilized layout and logic.
  */
 export default function StaffPage() {
   const firestore = useFirestore();
@@ -49,7 +50,7 @@ export default function StaffPage() {
       await StaffService.toggleStaffStatus(firestore, staff, staff.isActive);
       toast({ 
         title: staff.isActive ? "تم تجميد الصلاحية 🛑" : "تم تفعيل الصلاحية ✅",
-        description: `تم تحديث حالة الموظف ${staff.fullName} في كافة السجلات.`
+        description: `تم تحديث حالة الموظف ${staff.fullName} بنجاح.`
       });
       fetchRegistry(); 
     } catch (error) {

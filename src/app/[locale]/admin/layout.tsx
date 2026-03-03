@@ -16,40 +16,39 @@ import { usePathname } from 'next/navigation';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED COMMAND CENTER (SC-561-HIERARCHY-FIXED)
+ * @description THE REINFORCED COMMAND CENTER (STERILIZED - SC-561-FINAL)
  * Protocol 30: Role-Based Access Control (RBAC) implementation.
- * Rules of Hooks: All hooks are initialized at the top level to prevent hydration crashes.
+ * Protocol 16: Sterilized Hook Canopy to prevent rendering mismatches.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  // 1. Hooks Canopy (Must be at top level)
+  // 1. Hooks Canopy (Must be at the absolute top to maintain render pulse)
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
   const { profile, user, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
   const locale = useLocale();
   const pathname = usePathname();
-
   const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
     setMounted(true);
   }, []);
 
   const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
 
-  // 2. [SC-561] REINFORCED HIERARCHY: Dynamic Link Generation
-  // Protocol 88: Memoized to prevent re-calculation on every render.
+  // 2. Dynamic Hierarchy Logic (Memoized for Protocol 88)
   const navLinks = useMemo(() => {
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
       { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
     ];
 
-    // 🛡️ المالك والمدراء فقط يرون السجل القانوني والكوادر (HR)
+    // 🛡️ Hierarchy Guard: Staff Registry only for Leadership
     if (profile?.role === 'owner' || profile?.role === 'admin') {
       links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
       links.push({ href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck });
     }
 
-    // 💰 السيادة المالية: للمالك السيادي حصراً
+    // 💰 Financial Sovereignty: Owner Only
     if (isSovereignOwner) {
       links.push({ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins });
     }
@@ -57,9 +56,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return links;
   }, [profile?.role, isSovereignOwner]);
 
+  // 3. Early Returns (Post-Hook Stabilization)
   const isLoginPage = pathname.includes('/admin/login');
-
-  // 3. Guards & Early Returns (Following Hook Definitions)
   if (!mounted) return null; 
   if (isLoginPage) return <>{children}</>;
 
@@ -74,7 +72,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // Guard for non-admin entry
   if (!isAdmin && !isSovereignOwner) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
@@ -117,7 +114,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-4">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="md:hidden"><Menu className="h-5 w-5" /></Button>
+                <Button variant="ghost" size="icon" className="md:hidden"><Menu className="h-5 w-5" /></Button>
               </SheetTrigger>
               <SheetContent side="right" className="p-6">
                 <h2 className="text-xl font-black text-primary mb-6 border-b pb-4">القيادة العليا</h2>

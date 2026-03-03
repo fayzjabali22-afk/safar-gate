@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -35,14 +36,14 @@ import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth'
 
 /**
  * @component AddStaffDialog
- * @description THE ARTERIAL RECRUITER (SC-560-PHASE-4-SYNC)
- * Protocol 14: Surgical injection of Auth creation to bridge Registry and Identity.
+ * @description THE ARTERIAL RECRUITER (STERILIZED - SC-560-PHASE-4-SYNC)
+ * Protocol 16: Purged redundant logic. Unified identity creation.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user: currentUser } = useUser();
   const [tempPin, setTempPin] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -72,7 +73,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       if (!form.getValues('email')) {
         form.setValue('email', generateSovereignEmail(fullName));
       }
-      
       if (!tempPin) {
         const pin = generateTemporaryPIN();
         setTempPin(pin);
@@ -85,15 +85,15 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   }, [fullName, form, tempPin]);
 
   const onSubmit = async (data: Partial<Staff>) => {
-    if (!user?.email || !firestore) return;
+    if (!currentUser?.email || !firestore) return;
 
     setIsSubmitting(true);
     let secondaryApp: any = null;
 
     try {
-      // 1. إنشاء حساب Auth مؤقت للموظف (Secondary App Trick)
+      // 1. Digital Identity Creation (Secondary App Context)
       const app = getApp();
-      secondaryApp = initializeApp(app.options, "RecruitmentApp");
+      secondaryApp = initializeApp(app.options, `Recruiter_${Date.now()}`);
       const secondaryAuth = getAuth(secondaryApp);
       
       const userCredential = await createUserWithEmailAndPassword(
@@ -104,27 +104,26 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       
       const authUid = userCredential.user.uid;
 
-      // 2. الربط المتبادل: حفظ في السجل المدني وسجل المستخدمين
-      await StaffService.recruitStaff(firestore, data as any, user.email, authUid);
+      // 2. Cross-Linking: Registry and System User
+      await StaffService.recruitStaff(firestore, data as any, currentUser.email, authUid);
       
-      // 3. تسجيل الخروج من التطبيق الثانوي
+      // 3. Cleanup
       await signOut(secondaryAuth);
 
       toast({ 
         title: "تم التجنيد بنجاح ✅", 
-        description: `تم إنشاء حساب الموظف ${data.fullName} وتوثيقه سحابياً.` 
+        description: `تم إنشاء حساب الموظف ${data.fullName} بنجاح.` 
       });
       
       setOpen(false);
       form.reset();
       setTempPin('');
-      
       if (onSuccess) onSuccess();
       
     } catch (error: any) {
       console.error("Recruitment Rupture:", error);
       let msg = "حدث خلل في الاتصال السحابي.";
-      if (error.code === 'auth/email-already-in-use') msg = "هذا البريد تم توليده مسبقاً لموظف آخر.";
+      if (error.code === 'auth/email-already-in-use') msg = "هذا البريد مستخدم مسبقاً.";
       toast({ variant: "destructive", title: "فشل التعيين", description: msg });
     } finally {
       if (secondaryApp) await deleteApp(secondaryApp);
@@ -145,7 +144,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <ShieldCheck className="h-6 w-6" /> تجنيد كادر جديد
           </DialogTitle>
           <DialogDescription className="text-xs">
-            إدخال القيد المدني وتوليد الهوية الرقمية السيادية لفتح بوابات القلعة.
+            إدخال القيد المدني وتوليد الهوية الرقمية السيادية.
           </DialogDescription>
         </DialogHeader>
 
@@ -172,45 +171,24 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                   <FormLabel className="text-primary font-bold">📧 البريد السيادي (تلقائي)</FormLabel>
                   <div className="flex gap-2">
                     <FormControl>
-                      <Input 
-                        value={form.watch('email')} 
-                        readOnly 
-                        className="bg-muted font-mono text-sm border-primary/20" 
-                        dir="ltr"
-                      />
+                      <Input value={form.watch('email')} readOnly className="bg-muted font-mono text-sm border-primary/20" dir="ltr" />
                     </FormControl>
-                    <Button 
-                      type="button" 
-                      size="icon" 
-                      variant="outline" 
-                      title="إعادة توليد" 
-                      onClick={() => form.setValue('email', generateSovereignEmail(fullName))}
-                      disabled={!fullName || isSubmitting}
-                    >
+                    <Button type="button" size="icon" variant="outline" onClick={() => form.setValue('email', generateSovereignEmail(fullName))} disabled={!fullName || isSubmitting}>
                       <RefreshCcw className="h-4 w-4" />
                     </Button>
                   </div>
-                  <FormDescription className="text-[10px]">سيتم إنشاء حساب دخول بهذا البريد.</FormDescription>
                 </div>
 
                 <div className="space-y-2">
-                  <FormLabel className="text-destructive font-bold">🔑 كلمة المرور المؤقتة (PIN)</FormLabel>
+                  <FormLabel className="text-destructive font-bold">🔑 رمز العبور (PIN)</FormLabel>
                   <div className="flex gap-2">
                     <div className="flex-1 bg-destructive/5 border border-destructive/20 rounded-md px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive">
                       {tempPin || '--------'}
                     </div>
-                    <Button 
-                      type="button" 
-                      size="icon" 
-                      variant="ghost" 
-                      title="نسخ" 
-                      onClick={() => { navigator.clipboard.writeText(tempPin); toast({ title: "تم نسخ الرمز" }); }}
-                      disabled={!tempPin || isSubmitting}
-                    >
+                    <Button type="button" size="icon" variant="ghost" onClick={() => { navigator.clipboard.writeText(tempPin); toast({ title: "تم نسخ الرمز" }); }} disabled={!tempPin || isSubmitting}>
                       <Copy className="h-4 w-4" />
                     </Button>
                   </div>
-                  <FormDescription className="text-[10px]">سلّم هذا الرمز للموظف يداً بيد.</FormDescription>
                 </div>
               </div>
             </div>
@@ -228,11 +206,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                     render={({ field }) => (
                       <FormItem className="flex flex-row items-start space-x-3 space-x-reverse space-y-0 rounded-md border p-4 shadow-sm hover:bg-muted/50 transition-colors">
                         <FormControl>
-                          <Checkbox 
-                            checked={field.value} 
-                            onCheckedChange={field.onChange} 
-                            disabled={isSubmitting}
-                          />
+                          <Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={isSubmitting} />
                         </FormControl>
                         <div className="space-y-1 leading-none mr-2">
                           <FormLabel className="font-bold flex items-center gap-2 cursor-pointer text-xs">
@@ -250,7 +224,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <DialogFooter className="pt-4">
               <Button type="submit" className="w-full font-bold text-lg h-12" disabled={!form.watch('email') || isSubmitting}>
                 {isSubmitting ? <Loader2 className="ml-2 h-5 w-5 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
-                {isSubmitting ? "جاري إنشاء الهوية وتوثيق القيد..." : "اعتماد القيد وفتح بوابات الدخول"}
+                {isSubmitting ? "جاري التوثيق السحابي..." : "اعتماد القيد وفتح بوابات الدخول"}
               </Button>
             </DialogFooter>
           </form>
