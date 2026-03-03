@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
@@ -6,7 +7,7 @@ import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck, L
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState, useMemo } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -15,8 +16,9 @@ import { usePathname } from 'next/navigation';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED COMMAND CENTER (SC-560-UPDATED)
- * Protocol 30: Enforced Financial and HR Isolation.
+ * @description THE REINFORCED COMMAND CENTER (SC-561-HIERARCHY)
+ * Protocol 30: Role-Based Access Control (RBAC) implementation.
+ * Protocol 88: Optimized rendering with useMemo.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -40,7 +42,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          <p className="font-bold text-lg text-muted-foreground">جاري فحص الختم السيادي...</p>
+          <p className="font-bold text-lg text-muted-foreground">جاري التحقق من الختم السيادي...</p>
         </div>
       </div>
     );
@@ -48,6 +50,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
   
+  // Guard for non-admin entry
   if (!isAdmin && !isSovereignOwner) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
@@ -69,14 +72,26 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }
   };
 
-  // [SC-560] UPDATED: navLinks with Staff Registry (HR)
-  const navLinks = [
-    { href: "/admin", label: "لوحة التحكم", icon: Home },
-    { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
-    { href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck },
-    { href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck },
-    ...(isSovereignOwner ? [{ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins }] : []),
-  ];
+  // [SC-561] REINFORCED HIERARCHY: Dynamic Link Generation
+  const navLinks = useMemo(() => {
+    const links = [
+      { href: "/admin", label: "لوحة التحكم", icon: Home },
+      { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
+    ];
+
+    // 🛡️ المالك والمدراء فقط يرون السجل القانوني والكوادر (HR)
+    if (profile?.role === 'owner' || profile?.role === 'admin') {
+      links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
+      links.push({ href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck });
+    }
+
+    // 💰 السيادة المالية: للمالك السيادي حصراً
+    if (isSovereignOwner) {
+      links.push({ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins });
+    }
+
+    return links;
+  }, [profile?.role, isSovereignOwner]);
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" dir="rtl">
@@ -105,7 +120,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 <h2 className="text-xl font-black text-primary mb-6 border-b pb-4">القيادة العليا</h2>
                 <nav className="space-y-4">
                   {navLinks.map(link => (
-                    <Link key={link.href} href={link.href} onClick={() => {}} className={`flex items-center gap-4 text-lg font-medium ${pathname === link.href ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                    <Link key={link.href} href={link.href} className={`flex items-center gap-4 text-lg font-medium ${pathname === link.href ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
                       <link.icon className="h-5 w-5" /> {link.label}
                     </Link>
                   ))}
