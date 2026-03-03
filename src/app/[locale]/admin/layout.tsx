@@ -16,9 +16,9 @@ import { usePathname } from 'next/navigation';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED COMMAND CENTER (SC-561-HIERARCHY)
+ * @description THE REINFORCED COMMAND CENTER (SC-561-HIERARCHY-FIXED)
  * Protocol 30: Role-Based Access Control (RBAC) implementation.
- * Protocol 88: Optimized rendering with useMemo.
+ * Rules of Hooks: All hooks are initialized at the top level to prevent hydration crashes.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -31,6 +31,30 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
+
+  // [SC-561] REINFORCED HIERARCHY: Dynamic Link Generation
+  // Moved up to comply with React "Rules of Hooks"
+  const navLinks = useMemo(() => {
+    const links = [
+      { href: "/admin", label: "لوحة التحكم", icon: Home },
+      { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
+    ];
+
+    // 🛡️ المالك والمدراء فقط يرون السجل القانوني والكوادر (HR)
+    if (profile?.role === 'owner' || profile?.role === 'admin') {
+      links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
+      links.push({ href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck });
+    }
+
+    // 💰 السيادة المالية: للمالك السيادي حصراً
+    if (isSovereignOwner) {
+      links.push({ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins });
+    }
+
+    return links;
+  }, [profile?.role, isSovereignOwner]);
 
   const isLoginPage = pathname.includes('/admin/login');
 
@@ -48,8 +72,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const isSovereignOwner = user?.email === 'owner@safar.com' || profile?.role === 'owner';
-  
   // Guard for non-admin entry
   if (!isAdmin && !isSovereignOwner) {
      return (
@@ -71,27 +93,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       console.error("[Sovereign Auth] Citadel evacuation failed:", error);
     }
   };
-
-  // [SC-561] REINFORCED HIERARCHY: Dynamic Link Generation
-  const navLinks = useMemo(() => {
-    const links = [
-      { href: "/admin", label: "لوحة التحكم", icon: Home },
-      { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
-    ];
-
-    // 🛡️ المالك والمدراء فقط يرون السجل القانوني والكوادر (HR)
-    if (profile?.role === 'owner' || profile?.role === 'admin') {
-      links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
-      links.push({ href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck });
-    }
-
-    // 💰 السيادة المالية: للمالك السيادي حصراً
-    if (isSovereignOwner) {
-      links.push({ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins });
-    }
-
-    return links;
-  }, [profile?.role, isSovereignOwner]);
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" dir="rtl">
