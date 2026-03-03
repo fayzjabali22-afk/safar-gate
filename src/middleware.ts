@@ -5,9 +5,9 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (SC-560-PHASE-4-SYNC)
- * Protocol 30: Recognizing Staff Roles (Moderator/Support) in the Admin Zone.
- * Enforces strict hierarchy to prevent staff/admin slippage into traveler/carrier zones.
+ * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-566)
+ * Protocol 30: Recognizing Staff Roles and enforcing Security Freeze Ejection.
+ * [SC-566]: Immediate ejection if 'isDeactivated' claim is found.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -45,18 +45,23 @@ export default function middleware(request: NextRequest) {
     const payload = decodeJwt(session);
     const role = payload.role as string | undefined;
     const email = payload.email as string | undefined;
+    const isDeactivated = payload.isDeactivated as boolean | undefined;
+
+    // [SC-566] THE SOVEREIGN EJECTION: Instant ban enforcement via JWT
+    if (isDeactivated) {
+      const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
+      response.cookies.delete('__session');
+      return response;
+    }
 
     const isRootOwner = email === 'owner@safar.com';
-    // [SC-560-SYNC]: Extended Admin Privileges to new Staff Roles
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support'].includes(role || '');
 
     // ADMIN ZONE ENFORCEMENT
     if (isAdminAllowed) {
-      // Prevent Admins from slipping into Traveler/Carrier dashboards (unless explicitly permitted via profile/chats)
       if (!isAdminZone && !['/profile', '/chats'].some(p => pathWithoutLocale.startsWith(p))) {
         return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       }
-      // If logged in admin hits login page, redirect to admin home
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
     }

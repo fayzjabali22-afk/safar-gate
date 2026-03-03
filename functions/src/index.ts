@@ -4,13 +4,13 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND SOVEREIGN BRAIN (STERILIZED - SC-527)
+ * @description THE DIAMOND SOVEREIGN BRAIN (REINFORCED - SC-566)
  * 
- * 1. Capacity Guard (Atomic Transfer Verification)
- * 2. Self-Healing Engine (Auto-release of carrier locks after trip duration + 4h)
- * 3. Neutral Broker Protocol (Article 1: Platform neutrality in financial disputes)
- * 4. Universal Time Sync (Decision logic strictly server-side)
- * 5. Individual Carrier Cancellation (Seat Release & Documentation)
+ * 1. Security Guard (Double-Kill logic for Deactivation)
+ * 2. Treasury Engine (Approve/Reject Topups)
+ * 3. Capacity Guard (Atomic Transfer Verification)
+ * 4. Self-Healing Engine (Auto-release of carrier locks after trip duration + 4h)
+ * 5. Neutral Broker Protocol (Article 1: Platform neutrality)
  * 6. Intent Engine (One Active Trip Rule Enforcement)
  * 7. Secure Manifest Generator (SC-527)
  */
@@ -299,7 +299,6 @@ export const publishIntentSovereign = onCall(async (request) => {
 
 /**
  * 8. SOVEREIGN MANIFEST GENERATOR (SC-527)
- * Aggregates trip, carrier, and passenger data securely in one server pulse (Protocol 88 & 30)
  */
 export const generateOfficialManifestSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -372,4 +371,123 @@ export const generateOfficialManifestSovereign = onCall(async (request) => {
         if (error instanceof HttpsError) throw error;
         throw new HttpsError('internal', 'MANIFEST_GENERATION_FAILED');
     }
+});
+
+/**
+ * 9. SOVEREIGN SECURITY FREEZE (DOUBLE-KILL) [SC-566]
+ */
+export const toggleUserFreezeStatus = onCall(async (request) => {
+    if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
+        throw new HttpsError('permission-denied', 'Only Owners/Admins can execute security freezes.');
+    }
+
+    const { targetUserId, freezeType, reason } = request.data;
+    if (!targetUserId || !freezeType) throw new HttpsError('invalid-argument', 'MISSING_PARAMS');
+
+    const adminId = request.auth.uid;
+    const adminEmail = request.auth.token.email;
+
+    try {
+        const userRef = db.collection('users').doc(targetUserId);
+        const userSnap = await userRef.get();
+        if (!userSnap.exists) throw new HttpsError('not-found', 'USER_NOT_FOUND');
+
+        const userData = userSnap.data()!;
+        const isCurrentlyFrozen = freezeType === 'financial' ? !!userData.isFinancialFrozen : !!userData.isDeactivated;
+        const newState = !isCurrentlyFrozen;
+
+        const field = freezeType === 'financial' ? 'isFinancialFrozen' : 'isDeactivated';
+        
+        // 1. Update Firestore Profile
+        await userRef.update({ 
+            [field]: newState, 
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // 2. THE DOUBLE KILL: Stamp the JWT Token for immediate Middleware Ejection
+        if (freezeType === 'security') {
+            const userRecord = await admin.auth().getUser(targetUserId);
+            await admin.auth().setCustomUserClaims(targetUserId, { 
+                ...userRecord.customClaims,
+                isDeactivated: newState 
+            });
+        }
+
+        // 3. Document the Sovereignty in Audit Logs
+        await db.collection('admin_logs').add({
+            action: newState ? 'FREEZE' : 'UNFREEZE',
+            freezeType,
+            targetUserId,
+            adminId,
+            adminEmail,
+            reason: reason || 'Security override',
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            snapshot: { userEmail: userData.email }
+        });
+
+        return { success: true, newState };
+    } catch (error: any) {
+        console.error('[toggleUserFreezeStatus] Error:', error);
+        if (error instanceof HttpsError) throw error;
+        throw new HttpsError('internal', 'SECURITY_COMMAND_FAILED');
+    }
+});
+
+/**
+ * 10. TREASURY ENGINE (APPROVE TOPUP)
+ */
+export const approveTopup = onCall(async (request) => {
+    if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
+        throw new HttpsError('permission-denied', 'ADMIN_ONLY');
+    }
+
+    const { requestId } = request.data;
+    if (!requestId) throw new HttpsError('invalid-argument', 'REQUEST_ID_REQUIRED');
+
+    return db.runTransaction(async (t) => {
+        const reqRef = db.collection('topup_requests').doc(requestId);
+        const reqSnap = await t.get(reqRef);
+        if (!reqSnap.exists || reqSnap.data()?.status !== 'PENDING') {
+            throw new HttpsError('failed-precondition', 'INVALID_REQUEST');
+        }
+
+        const reqData = reqSnap.data()!;
+        const userRef = db.collection('users').doc(reqData.carrierId);
+        
+        t.update(reqRef, { 
+            status: 'APPROVED', 
+            processedAt: admin.firestore.FieldValue.serverTimestamp(),
+            processedBy: request.auth.uid 
+        });
+
+        t.update(userRef, {
+            walletBalance: admin.firestore.FieldValue.increment(reqData.amount),
+            isFinancialFrozen: false,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        return { success: true };
+    });
+});
+
+/**
+ * 11. TREASURY ENGINE (REJECT TOPUP)
+ */
+export const rejectTopup = onCall(async (request) => {
+    if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
+        throw new HttpsError('permission-denied', 'ADMIN_ONLY');
+    }
+    const { requestId, reason } = request.data;
+    if (!requestId) throw new HttpsError('invalid-argument', 'REQUEST_ID_REQUIRED');
+
+    const reqRef = db.collection('topup_requests').doc(requestId);
+    
+    await reqRef.update({
+        status: 'REJECTED',
+        rejectionReason: reason || 'صورة الإيصال غير واضحة',
+        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedBy: request.auth.uid
+    });
+    
+    return { success: true };
 });
