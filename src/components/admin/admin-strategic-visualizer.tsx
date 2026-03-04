@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, Cell, PieChart, Pie } from 'recharts';
 import { TrendingUp, MapPin, BarChart3, Info, Zap, Loader2 } from 'lucide-react';
-import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
+import { useGrowthReactor } from '@/hooks/analytics/use-growth-reactor';
+import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
+import { useRoutesReactor } from '@/hooks/analytics/use-routes-reactor';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface AdminStrategicVisualizerProps {
@@ -14,13 +16,17 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE STRATEGIC ANALYTICS ENGINE (REINFORCED - SC-604)
- * [SC-604]: Implemented Real Cloud Aggregation for Growth Metrics.
- * Protocol 13: 100% Client-side Rendering Guard with Skeleton support.
+ * @description THE ATOMIC ANALYTICS ENGINE (SC-608-FISSION)
+ * [SC-608]: Linked individual tabs to specific Atomic Reactors.
+ * Protocol 13: Full Hydration Protection with Selective Loading.
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
-  const { growth, routes, dailyVolume, isLoading } = useStrategicIntelligence(country);
   const [mounted, setMounted] = useState(false);
+  
+  // Independent Reactors - No cross-failure
+  const { growth, loading: loadGrowth } = useGrowthReactor(country);
+  const { dailyVolume, loading: loadPulse } = usePulseReactor(country);
+  const { routes, loading: loadRoutes } = useRoutesReactor(country);
 
   useEffect(() => {
     setMounted(true);
@@ -41,7 +47,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                 <CardDescription>تحليل كثافة التدفق، حيوية المسارات، والنبض الحقيقي: {country === 'all' ? 'عالمي' : country}</CardDescription>
             </div>
             <div className="bg-primary/10 px-3 py-1 rounded-full text-[10px] font-bold text-primary flex items-center gap-2">
-                <Info className="h-3 w-3" /> بيانات حية من النخاع السحابي
+                <Info className="h-3 w-3" /> بيانات حية من المفاعلات الذرية
             </div>
         </div>
       </CardHeader>
@@ -61,7 +67,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
           </TabsList>
 
           <TabsContent value="growth" className="animate-in fade-in duration-500">
-            {isLoading ? (
+            {loadGrowth ? (
                 <Skeleton className="h-[350px] w-full" />
             ) : (
                 <div className="h-[350px] w-full">
@@ -86,13 +92,10 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                   </ResponsiveContainer>
                 </div>
             )}
-            <div className="mt-4 p-4 bg-muted/20 rounded-lg border border-dashed text-xs text-muted-foreground text-center">
-                يظهر هذا الرسم البياني النمو الحقيقي لقاعدة الجمهور والرحلات بناءً على تجميع البيانات السحابية.
-            </div>
           </TabsContent>
 
           <TabsContent value="routes" className="grid md:grid-cols-2 gap-8 items-center animate-in zoom-in-95 duration-500">
-            {isLoading ? (
+            {loadRoutes ? (
                 <div className="col-span-2 flex justify-center py-20"><Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" /></div>
             ) : (
                 <>
@@ -133,7 +136,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
           </TabsContent>
 
           <TabsContent value="daily" className="animate-in slide-in-from-bottom-4 duration-500">
-            {isLoading ? (
+            {loadPulse ? (
                 <Skeleton className="h-[350px] w-full" />
             ) : (
                 <div className="grid md:grid-cols-3 gap-8 items-start">
@@ -155,16 +158,6 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                         <p className="text-[10px] text-muted-foreground leading-relaxed">
                             يراقب حجم الرحلات المجدولة على مدار أيام الأسبوع، مما يساعد في تحديد "أيام الذروة" وتوجيه الكوادر لزيادة الرقابة.
                         </p>
-                        <div className="space-y-2">
-                            <div className="p-3 bg-primary/10 rounded border border-primary/20">
-                                <span className="text-[10px] block opacity-60">يوم الذروة الحالي</span>
-                                <span className="text-lg font-black">الجمعة</span>
-                            </div>
-                            <div className="p-3 bg-secondary/30 rounded border border-border">
-                                <span className="text-[10px] block opacity-60">متوسط الرحلات اليومي</span>
-                                <span className="text-lg font-black">175 رحلة</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
             )}
