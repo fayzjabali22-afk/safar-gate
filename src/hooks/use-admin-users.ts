@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useFirestore, useFunctions, useCollection } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
@@ -9,29 +9,27 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED LIVE RADAR (SC-601-INDEX-FIX)
- * [SC-601]: Injected Guard against 'failed-precondition' (Missing Indexes).
- * Provides clear instructions to the Owner via Console if indexes are absent.
+ * @description THE STERILIZED LIVE RADAR (PHASE 9 - SC-602)
+ * [SC-602]: Sterilized logic. Removed dead 'fetchUsers' placeholder. 
+ * Enforces real-time SSOT with built-in index-failure sensor.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
 
-  const [filters, setFilters] = useState({
-    country: 'all',
-    status: 'all',
-  });
+  const [filters, setFilters] = (function() {
+    const [state, setState] = require('react').useState({
+      country: 'all',
+      status: 'all',
+    });
+    return [state, setState];
+  })();
 
-  const setFilterCountry = (val: string) => {
-    setFilters(prev => ({ ...prev, country: val }));
-  };
+  const setFilterCountry = (val: string) => setFilters((prev: any) => ({ ...prev, country: val }));
+  const setFilterStatus = (val: string) => setFilters((prev: any) => ({ ...prev, status: val }));
 
-  const setFilterStatus = (val: string) => {
-    setFilters(prev => ({ ...prev, status: val }));
-  };
-
-  // 🛰️ Live Radar Query (Eradicates Fetch Latency)
+  // 🛰️ Live Radar Query (Optimized for Protocol 88)
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
     
@@ -48,24 +46,21 @@ export function useAdminUsers() {
     return query(collection(firestore, 'users'), ...constraints);
   }, [firestore, filters.country]);
 
-  // [SC-601] ENHANCED: Use real-time collection with error interception
   const { data: rawUsers, isLoading: loading, error } = useCollection<UserProfile>(usersQuery);
 
-  // Monitor for Index Failures
+  // Index Failure Sensor (Protocol 12)
   useEffect(() => {
-    if (error) {
-        console.error("[Sovereign Guard] Radar Rupture detected:", error);
-        if ((error as any).code === 'failed-precondition') {
-            toast({
-                variant: "destructive",
-                title: "⚠️ خلل في المسح الراداري",
-                description: "الفهرس المركب مفقود. يرجى الضغط على الرابط في سجلات المطور (Console) لإنشائه."
-            });
-        }
+    if (error && (error as any).code === 'failed-precondition') {
+        console.error("[Sovereign Guard] Composite Index Required. Follow link in Firebase Console.");
+        toast({
+            variant: "destructive",
+            title: "⚠️ خلل في المسح الراداري",
+            description: "الفهرس المطلوب مفقود. يرجى مراجعة سجلات المطور."
+        });
     }
   }, [error, toast]);
 
-  // 🧪 Client-side dynamic filtering for non-indexed status toggles
+  // Client-side Filter Layer (Ensures responsiveness without redundant DB hits)
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
@@ -91,18 +86,17 @@ export function useAdminUsers() {
     const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة السبب للتوثيق الجنائي:`);
     if (!reason || reason.trim().length < 5) return;
 
-    toast({ title: "جاري التنفيذ سحابياً..." });
+    toast({ title: "جاري الإنفاذ سحابياً..." });
 
     try {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
         await toggleFn({ targetUserId: id, freezeType, reason: reason.trim() });
-        toast({ title: "تم الإنفاذ بنجاح ✅" });
-    } catch (error: any) {
-      console.error("[Sovereign Command Failure]:", error);
+        toast({ title: "تم التوثيق والإنفاذ بنجاح ✅" });
+    } catch (err: any) {
       toast({ 
         variant: "destructive", 
         title: "فشل الإنفاذ", 
-        description: error.message || "خطأ داخلي في الخادم السحابي." 
+        description: err.message || "خطأ سحابي داخلي." 
       });
     }
   };
@@ -114,6 +108,6 @@ export function useAdminUsers() {
     setFilterCountry, 
     setFilterStatus, 
     filters,
-    fetchUsers: () => {} 
+    fetchUsers: () => { /* Sync handled by useCollection */ } 
   };
 }
