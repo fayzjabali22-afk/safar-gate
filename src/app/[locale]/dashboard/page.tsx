@@ -26,11 +26,12 @@ import { AppLayout } from '@/components/app-layout';
 import { useSearchParams } from 'next/navigation';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page DashboardPage
- * @description THE REINFORCED SEARCH CENTER (SC-626-SSOT)
- * [SC-626]: Centralizes user pulse and distributes to AppLayout to eliminate Double Echo.
+ * @description THE REINFORCED SEARCH CENTER (REINFORCED ISOLATION - SC-635)
+ * [SC-635]: Result grid protected by Local Error Boundary.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -245,19 +246,21 @@ export default function DashboardPage() {
         </Accordion>
 
         <div className="space-y-6">
-          {isLoadingTrips ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{[1,2,3].map(i => <Skeleton key={i} className="h-48 w-full rounded-lg" />)}</div>
-          ) : sortedTrips.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-center py-10 px-4 border-2 border-dashed rounded-lg bg-secondary/5">
-              <ShipWheel className="h-10 w-10 text-primary/40 mb-4" />
-              <h3 className="text-lg font-bold mb-2">{t('noScheduledTrips')}</h3>
-              <Button onClick={() => user ? setIsRequestOpen(true) : setIsAuthRedirectOpen(true)} className="gap-2"><Send className="h-4 w-4" /> {t('createSpecialRequest')}</Button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-2">
-              {sortedTrips.map(trip => <ScheduledTripCard key={trip.id} trip={trip} />)}
-            </div>
-          )}
+          <LocalErrorBoundary fallbackTitle="تعثر عرض الرحلات المتاحة">
+            {isLoadingTrips ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{[1,2,3].map(i => <Skeleton key={i} className="h-48 w-full rounded-lg" />)}</div>
+            ) : sortedTrips.length === 0 ? (
+                <div className="flex flex-col items-center justify-center text-center py-10 px-4 border-2 border-dashed rounded-lg bg-secondary/5">
+                <ShipWheel className="h-10 w-10 text-primary/40 mb-4" />
+                <h3 className="text-lg font-bold mb-2">{t('noScheduledTrips')}</h3>
+                <Button onClick={() => user ? setIsRequestOpen(true) : setIsAuthRedirectOpen(true)} className="gap-2"><Send className="h-4 w-4" /> {t('createSpecialRequest')}</Button>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-2">
+                {sortedTrips.map(trip => <ScheduledTripCard key={trip.id} trip={trip} />)}
+                </div>
+            )}
+          </LocalErrorBoundary>
         </div>
       </div>
 

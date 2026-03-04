@@ -20,6 +20,7 @@ import { BookingPaymentDialog } from '@/components/booking/booking-payment-dialo
 import { PendingPaymentCard, PendingConfirmationCard, AwaitingOffersCard } from '@/components/history/status-cards';
 import { HeroTicket } from '@/components/history/hero-ticket';
 import { useUserProfile } from '@/hooks/use-user-profile';
+import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @component AwaitingOffersWrapper
@@ -74,8 +75,8 @@ function AwaitingOffersWrapper({
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED OPS ROOM (SC-626-SSOT)
- * [SC-626]: Centralizes traveler pulse and passes to AppLayout.
+ * @description THE REINFORCED OPS ROOM (REINFORCED ISOLATION - SC-635)
+ * [SC-635]: Implemented Graceful Degradation for all operational status units.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -250,51 +251,53 @@ export default function HistoryPage() {
             </CardHeader>
         </Card>
 
-        {engagementType === 'INTENT' && activeIntent && (
-            <>
-                {showDecisionRoom ? (
-                    <OfferDecisionRoom 
-                        trip={activeIntent}
-                        offers={offers || []}
-                        onAcceptOffer={handleAcceptOffer}
-                        isProcessing={isProcessing}
-                        onBack={() => setShowDecisionRoom(false)}
-                    />
-                ) : (
-                    <AwaitingOffersWrapper 
-                        trip={activeIntent} 
-                        onClick={() => setShowDecisionRoom(true)} 
-                        onWithdraw={() => handleWithdrawRequest(activeIntent.id)} 
-                    />
-                )}
-            </>
-        )}
+        <LocalErrorBoundary fallbackTitle="تعثرت وحدة العمليات">
+            {engagementType === 'INTENT' && activeIntent && (
+                <>
+                    {showDecisionRoom ? (
+                        <OfferDecisionRoom 
+                            trip={activeIntent}
+                            offers={offers || []}
+                            onAcceptOffer={handleAcceptOffer}
+                            isProcessing={isProcessing}
+                            onBack={() => setShowDecisionRoom(false)}
+                        />
+                    ) : (
+                        <AwaitingOffersWrapper 
+                            trip={activeIntent} 
+                            onClick={() => setShowDecisionRoom(true)} 
+                            onWithdraw={() => handleWithdrawRequest(activeIntent.id)} 
+                        />
+                    )}
+                </>
+            )}
 
-        {engagementType === 'BOOKING' && activeBooking && (
-            <>
-                {activeBooking.status === 'Pending-Payment' && (
-                    <PendingPaymentCard 
-                        booking={activeBooking} 
-                        trip={null} 
-                        onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} 
-                    />
-                )}
-                {activeBooking.status === 'Pending-Carrier-Confirmation' && (
-                    <PendingConfirmationCard booking={activeBooking} />
-                )}
-                {(activeBooking.status === 'Confirmed' || activeBooking.status === 'Rated' || activeBooking.status === 'Completed') && (
-                    <ConfirmedTripWrapper booking={activeBooking} />
-                )}
-            </>
-        )}
+            {engagementType === 'BOOKING' && activeBooking && (
+                <>
+                    {activeBooking.status === 'Pending-Payment' && (
+                        <PendingPaymentCard 
+                            booking={activeBooking} 
+                            trip={null} 
+                            onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} 
+                        />
+                    )}
+                    {activeBooking.status === 'Pending-Carrier-Confirmation' && (
+                        <PendingConfirmationCard booking={activeBooking} />
+                    )}
+                    {(activeBooking.status === 'Confirmed' || activeBooking.status === 'Rated' || activeBooking.status === 'Completed') && (
+                        <ConfirmedTripWrapper booking={activeBooking} />
+                    )}
+                </>
+            )}
 
-        {!isEngaged && (
-            <div className="text-center py-16 text-muted-foreground border-2 border-dashed border-primary/50 rounded-lg">
-                <PackageOpen className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4"/>
-                <p className="font-bold">لا توجد حجوزات نشطة حالياً.</p>
-                <Button onClick={() => router.push('/dashboard')} className="mt-4">اذهب للوحة التحكم</Button>
-            </div>
-        )}
+            {!isEngaged && (
+                <div className="text-center py-16 text-muted-foreground border-2 border-dashed border-primary/50 rounded-lg">
+                    <PackageOpen className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4"/>
+                    <p className="font-bold">لا توجد حجوزات نشطة حالياً.</p>
+                    <Button onClick={() => router.push('/dashboard')} className="mt-4">اذهب للوحة التحكم</Button>
+                </div>
+            )}
+        </LocalErrorBoundary>
       </div>
 
       <RateTripDialog isOpen={isRatingDialogOpen} onOpenChange={setIsRatingDialogOpen} trip={selectedTripForClosure} onConfirm={() => {}} />

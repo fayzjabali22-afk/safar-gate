@@ -18,12 +18,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { SubscriptionStatusCard } from '@/components/carrier/subscription-status-card';
+import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page CarrierDashboard
- * @description THE ARTERIAL COMMAND CENTER (SC-625-SSOT)
- * [SC-625]: Acts as the Artery Dispatcher. Fetches profile once and distributes to all children.
- * Eradicated "The Double Echo Syndrome".
+ * @description THE ARTERIAL COMMAND CENTER (REINFORCED ISOLATION - SC-635)
+ * [SC-635]: Wrapped all operational modules in Local Error Boundaries.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -35,7 +35,6 @@ export default function CarrierDashboardPage() {
   const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
   const [isMyTrustSheetOpen, setIsMyTrustSheetOpen] = useState(false);
   
-  // 🛰️ Operational Pulse: Fetches everything from source
   const pendingBookingsQuery = useMemo(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), limit(3));
@@ -134,8 +133,9 @@ export default function CarrierDashboardPage() {
             </Card>
          </div>
 
-         {/* [SC-625] PASSING PROFILE TO PREVENT ECHO */}
-         <SubscriptionStatusCard profile={userProfile} />
+         <LocalErrorBoundary fallbackTitle="تعثر مستشعر الاشتراك">
+            <SubscriptionStatusCard profile={userProfile} />
+         </LocalErrorBoundary>
 
          {(hasUrgentTransfers || hasDirectRequests) && (
              <div className="space-y-3 animate-pulse">
@@ -166,28 +166,31 @@ export default function CarrierDashboardPage() {
                {pendingBookings && pendingBookings.length > 0 && <Link href="/carrier/bookings" className="text-xs text-primary hover:underline">{t('viewAll')}</Link>}
             </div>
             
-            {loadingBookings ? (
-               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><Skeleton className="h-40 w-full" /><Skeleton className="h-40 w-full" /></div>
-            ) : pendingBookings && pendingBookings.length > 0 ? (
-               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {pendingBookings.map(booking => (
-                     <BookingActionCard key={booking.id} booking={booking} onReject={handleBookingReject} />
-                  ))}
-               </div>
-            ) : (
-               <Alert className="bg-muted/30 border-dashed">
-                  <Search className="h-4 w-4 text-muted-foreground" />
-                  <AlertTitle className="text-sm">{t('noPending')}</AlertTitle>
-                  <AlertDescription className="text-xs text-muted-foreground">{t('noPendingDesc')}</AlertDescription>
-               </Alert>
-            )}
+            <LocalErrorBoundary fallbackTitle="تعثر صندوق الطلبات">
+                {loadingBookings ? (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><Skeleton className="h-40 w-full" /><Skeleton className="h-40 w-full" /></div>
+                ) : pendingBookings && pendingBookings.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {pendingBookings.map(booking => (
+                        <BookingActionCard key={booking.id} booking={booking} onReject={handleBookingReject} />
+                    ))}
+                </div>
+                ) : (
+                <Alert className="bg-muted/30 border-dashed">
+                    <Search className="h-4 w-4 text-muted-foreground" />
+                    <AlertTitle className="text-sm">{t('noPending')}</AlertTitle>
+                    <AlertDescription className="text-xs text-muted-foreground">{t('noPendingDesc')}</AlertDescription>
+                </Alert>
+                )}
+            </LocalErrorBoundary>
          </section>
 
         {isLoading ? <Skeleton className="h-48 w-full" /> : upcomingTrips.length > 0 ? (
             <section className="space-y-3">
                <h3 className="text-sm font-bold flex items-center gap-2"><Route className="h-4 w-4 text-blue-600"/> {t('nextTrip')}</h3>
-               {/* [SC-625] PASSING PROFILE TO PREVENT ECHO */}
-               <MyTripsList trips={upcomingTrips} isLoading={false} onEdit={handleEditTrip} carrierProfile={userProfile} />
+               <LocalErrorBoundary fallbackTitle="تعثرت قائمة رحلاتي">
+                <MyTripsList trips={upcomingTrips} isLoading={false} onEdit={handleEditTrip} carrierProfile={userProfile} />
+               </LocalErrorBoundary>
             </section>
         ) : null}
       </div>

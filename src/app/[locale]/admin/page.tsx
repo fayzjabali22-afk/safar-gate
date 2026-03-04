@@ -13,12 +13,13 @@ import { cn } from '@/lib/utils';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
+import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (DIAMOND STERILIZED - SC-624)
- * Protocol 16: Centralized Intelligence. This page is the "Single Source of Truth".
- * [SC-624]: Eradicated "Double Echo Syndrome". Fetches once and distributes to all children.
+ * @description THE ARTERIAL CONTROL CENTER (REINFORCED ISOLATION - SC-635)
+ * Protocol 16: Centralized Intelligence.
+ * [SC-635]: Implemented Graceful Degradation for stats and visualizers.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
@@ -39,7 +40,6 @@ export default function AdminDashboard() {
     }
   }, [searchParams, router]);
 
-  // 🛰️ THE ARTERY: Fetches everything once for the entire dashboard
   const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   const handleCountryChange = (val: string) => {
@@ -108,12 +108,13 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* Distribution of data to silent children (No Double Echo) */}
-      <AdminDashboardStats 
-        countryFilter={selectedCountry} 
-        data={metrics} 
-        isLoading={isIntelLoading} 
-      />
+      <LocalErrorBoundary fallbackTitle="تعثرت عدادات القيادة">
+        <AdminDashboardStats 
+            countryFilter={selectedCountry} 
+            data={metrics} 
+            isLoading={isIntelLoading} 
+        />
+      </LocalErrorBoundary>
 
       <Card className="border-primary/20 bg-primary/5 shadow-none overflow-hidden relative border-dashed">
           <div className="absolute top-0 left-0 w-1 h-full bg-primary animate-pulse" />
@@ -133,13 +134,15 @@ export default function AdminDashboard() {
 
       <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-purple-600/20 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200" />
-          <AdminStrategicVisualizer 
-            country={selectedCountry} 
-            growth={growth}
-            dailyVolume={dailyVolume}
-            routes={routes}
-            isLoading={isIntelLoading}
-          />
+          <LocalErrorBoundary fallbackTitle="تعثر مركز الاستخبارات البصري">
+            <AdminStrategicVisualizer 
+                country={selectedCountry} 
+                growth={growth}
+                dailyVolume={dailyVolume}
+                routes={routes}
+                isLoading={isIntelLoading}
+            />
+          </LocalErrorBoundary>
       </div>
 
       <div className="flex flex-col items-center justify-center gap-2 py-10 opacity-30">
