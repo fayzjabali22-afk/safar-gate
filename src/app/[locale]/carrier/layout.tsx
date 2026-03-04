@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
-import { useAuth, useFirebase, useCollection } from "@/firebase";
+import { useAuth, useFirebase } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useTranslations, useLocale } from "next-intl";
 import {
@@ -27,7 +27,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { collection, query, where } from "firebase/firestore";
 import { CarrierMobileMenu } from "@/components/carrier/carrier-mobile-menu";
 import { CarrierBottomNav } from "@/components/carrier/carrier-bottom-nav";
 import { NotificationBell } from "@/components/notification-bell";
@@ -40,14 +39,13 @@ import { useUserProfile } from "@/hooks/use-user-profile";
 
 /**
  * @file src/app/[locale]/carrier/layout.tsx
- * @description THE STERILIZED CARRIER SHELL (SC-620-DESYNC-FIX)
- * [SC-620]: Eradicated State Desync. Removed duplicate listener, now using the Artery hook.
+ * @description THE REINFORCED CARRIER SHELL (SC-627-STERILIZED)
+ * [SC-627]: Eradicated Ghost Twinning. Now uses the centralized engagement artery.
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile, isLoading: isProfileLoading } = useUserProfile();
+  const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
   const pathname = usePathname();
-  const { firestore } = useFirebase();
   const { toast } = useToast();
   const t = useTranslations("carrierLayout");
   const locale = useLocale();
@@ -58,17 +56,8 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const unreadChatsCount = useUnreadChats();
 
-  // Active Trip Check for the FAB
-  const activeTripsQuery = (function() {
-    if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, "trips"), 
-      where("carrierId", "==", user.uid), 
-      where("status", "in", ["Planned", "In-Transit"])
-    );
-  })();
-  const { data: activeTrips } = useCollection(activeTripsQuery);
-  const hasActiveTrip = !!(activeTrips && activeTrips.length > 0);
+  // [SC-627] SSOT ENFORCEMENT: No more twinned query for active trips
+  const hasActiveTrip = isEngaged && engagementType === 'ACTIVE_TRIP';
 
   const handleAddTripClick = () => {
     if (hasActiveTrip) {

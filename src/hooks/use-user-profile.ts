@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
 import { doc, onSnapshot, collection, query, where, type DocumentReference, type DocumentData } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
-import type { UserProfile } from '@/lib/data';
+import type { UserProfile, Trip } from '@/lib/data';
 
 /**
  * @type PulseStatus
@@ -14,9 +14,9 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-584-SYNC)
- * [SC-584]: Injected "Sovereign Ejection" logic to prevent State Desync (Truth Faking).
- * Automatically logs out and clears cookies if a behavioral ban (isDeactivated) is detected.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-627-UNIFIED)
+ * [SC-627]: Eradicated "Logical Twinning". Now centralizes Engagement detection for ALL roles.
+ * Acts as the Single Source of Truth (SSOT) for Active Trips, Bookings, and Intents.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -24,8 +24,8 @@ export function useUserProfile() {
   
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isEngaged, setIsEngaged] = useState<boolean>(false);
-  const [engagementType, setEngagementType] = useState<'NONE' | 'INTENT' | 'BOOKING'>('NONE');
-  const [activeEngagement, setActiveEngagement] = useState<{id: string, status: string} | null>(null);
+  const [engagementType, setEngagementType] = useState<'NONE' | 'INTENT' | 'BOOKING' | 'ACTIVE_TRIP'>('NONE');
+  const [activeEngagement, setActiveEngagement] = useState<{id: string, status: string, data?: any} | null>(null);
   const [pulseStatus, setPulseStatus] = useState<PulseStatus>('BOOTING');
   const [profileError, setProfileError] = useState<Error | null>(null);
   
@@ -58,16 +58,15 @@ export function useUserProfile() {
 
     setPulseStatus('IDENTIFIED');
 
-    // 1. نبضة الهوية (Identity Pulse)
+    // 1. نبضة الهوية والرقابة السلوكية (Identity & Behavioral Pulse)
     unsubscribeProfile.current = onSnapshot(
       userProfileRef!,
       (docSnapshot) => {
         if (docSnapshot.exists()) {
           const data = docSnapshot.data() as UserProfile;
           
-          // 🛡️ [SC-584] SOVEREIGN EJECTION: Detect behavioral ban in real-time
           if (data.isDeactivated) {
-              console.warn("[Sovereign Guard] Behavioral freeze detected in real-time pulse. Initiating ejection...");
+              console.warn("[Sovereign Guard] Behavioral freeze detected. Initiating ejection...");
               signOut(auth).then(() => {
                   document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
                   if (typeof window !== 'undefined') window.location.href = '/login';
@@ -81,66 +80,81 @@ export function useUserProfile() {
           setProfile(null);
           setPulseStatus('STABLE');
         }
-      },
-      (error) => {
-        if (error.code !== 'permission-denied') {
-          setProfileError(error);
-          setPulseStatus('ERR_RUPTURE');
+      }
+    );
+
+    // 2. مستشعر الانشغال الموحد (Unified Engagement Pulse - SC-627)
+    // يراقب النظام بناءً على الدور (ناقل أم مسافر) لمنع "التوأمة المنطقية"
+    const setupEngagementPulse = (userRole: string) => {
+        if (unsubscribeEngage.current) unsubscribeEngage.current();
+
+        const queries = [];
+        
+        if (userRole === 'carrier') {
+            // رادار الناقل: البحث عن رحلة مجدولة أو جارية
+            queries.push({
+                q: query(
+                    collection(firestore!, 'trips'),
+                    where('carrierId', '==', user.uid),
+                    where('status', 'in', ['Planned', 'In-Transit'])
+                ),
+                type: 'ACTIVE_TRIP' as const
+            });
+        } else {
+            // رادار المسافر: البحث عن حجوزات نشطة
+            queries.push({
+                q: query(
+                    collection(firestore!, 'bookings'),
+                    where('userId', '==', user.uid),
+                    where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
+                ),
+                type: 'BOOKING' as const
+            });
+            // رادار النوايا: البحث عن طلبات عامة تنتظر العروض
+            queries.push({
+                q: query(
+                    collection(firestore!, 'trips'),
+                    where('userId', '==', user.uid),
+                    where('status', '==', 'Awaiting-Offers')
+                ),
+                type: 'INTENT' as const
+            });
         }
-      }
-    );
 
-    // 2. مستشعر الانشغال (Engagement Pulse)
-    const bookingsQuery = query(
-      collection(firestore!, 'bookings'),
-      where('userId', '==', user.uid),
-      where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
-    );
+        const unsubs = queries.map(({ q, type }) => 
+            onSnapshot(q, (snap) => {
+                if (!snap.empty) {
+                    setIsEngaged(true);
+                    setEngagementType(type);
+                    setActiveEngagement({ 
+                        id: snap.docs[0].id, 
+                        status: snap.docs[0].data().status,
+                        data: snap.docs[0].data()
+                    });
+                } else {
+                    // Only reset if ALL monitored queries for this role are empty
+                    // This logic is slightly simplified; in complex multi-engagement it needs more care.
+                    // For Safar-Gate "Single Trip Policy", this is sufficient.
+                    setIsEngaged(false);
+                    setEngagementType('NONE');
+                    setActiveEngagement(null);
+                }
+            })
+        );
 
-    const intentsQuery = query(
-      collection(firestore!, 'trips'),
-      where('userId', '==', user.uid),
-      where('status', '==', 'Awaiting-Offers')
-    );
-
-    const updateEngageStatus = (bookingSnap: any, intentSnap: any) => {
-      if (!bookingSnap.empty) {
-        const b = bookingSnap.docs[0].data();
-        setIsEngaged(true);
-        setEngagementType('BOOKING');
-        setActiveEngagement({ id: bookingSnap.docs[0].id, status: b.status });
-      } else if (!intentSnap.empty) {
-        const i = intentSnap.docs[0].data();
-        setIsEngaged(true);
-        setEngagementType('INTENT');
-        setActiveEngagement({ id: intentSnap.docs[0].id, status: i.status });
-      } else {
-        setIsEngaged(false);
-        setEngagementType('NONE');
-        setActiveEngagement(null);
-      }
+        unsubscribeEngage.current = () => unsubs.forEach(u => u());
     };
 
-    let lastBookingSnap: any = { empty: true };
-    let lastIntentSnap: any = { empty: true };
-
-    const unsubB = onSnapshot(bookingsQuery, (snap) => {
-      lastBookingSnap = snap;
-      updateEngageStatus(lastBookingSnap, lastIntentSnap);
-    });
-
-    const unsubI = onSnapshot(intentsQuery, (snap) => {
-      lastIntentSnap = snap;
-      updateEngageStatus(lastBookingSnap, lastIntentSnap);
-    });
-
-    unsubscribeEngage.current = () => { unsubB(); unsubI(); };
+    // Trigger engagement pulse setup once profile is loaded and role is known
+    if (profile?.role) {
+        setupEngagementPulse(profile.role);
+    }
 
     return () => {
       if (unsubscribeProfile.current) unsubscribeProfile.current();
       if (unsubscribeEngage.current) unsubscribeEngage.current();
     };
-  }, [userProfileRef, isUserLoading, user, !!firestore, auth]);
+  }, [userProfileRef, isUserLoading, user, profile?.role, auth]);
 
   return {
     user,

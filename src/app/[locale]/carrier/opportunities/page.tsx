@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -23,9 +22,8 @@ import { useTranslations, useLocale } from 'next-intl';
 
 /**
  * @file src/app/[locale]/carrier/opportunities/page.tsx
- * @description THE TRUTH-DRIVEN MARKET (TIME SYNC - SC-517)
- * Uses a fixed ISO marker for queries to ensure synchronization.
- * [SC-547-FIX] Defer sessionNowISO to prevent Hydration mismatch.
+ * @description THE REINFORCED MARKET (SC-627-UNIFIED)
+ * [SC-627]: Eradicated Ghost Twinning. Now uses centralized Artery for Geo-Lock.
  */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
@@ -33,28 +31,16 @@ export default function OpportunitiesPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
-  const { profile, isLoading: isLoadingProfile } = useUserProfile();
+  const { profile, isEngaged, engagementType, activeEngagement, isLoading: isLoadingProfile } = useUserProfile();
   
-  // [SC-547-FIX] Initialized as null to prevent server/client mismatch
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
 
   useEffect(() => {
     setSessionNowISO(new Date().toISOString());
   }, []);
 
-  // [SC-496] Sovereign Guard: Fetch active trip directly from source of truth
-  const activeTripsQuery = useMemo(() => {
-    if (!user?.uid || !firestore) return null;
-    return query(
-      collection(firestore, 'trips'), 
-      where('carrierId', '==', user.uid), 
-      where('status', 'in', ['Planned', 'In-Transit']),
-      limit(1)
-    );
-  }, [user?.uid, firestore]);
-
-  const { data: activeTrips, isLoading: isLoadingActiveCheck } = useCollection<Trip>(activeTripsQuery);
-  const activeTrip = activeTrips && activeTrips.length > 0 ? activeTrips[0] : null;
+  // [SC-627] SSOT ENFORCEMENT: Use active engagement from artery for Geo-Lock
+  const activeTrip = (isEngaged && engagementType === 'ACTIVE_TRIP') ? activeEngagement?.data as Trip : null;
 
   // [SC-489] Fetch Carrier's Planned Trips to prevent temporal collisions
   const carrierPlannedTripsQuery = useMemo(() => {
@@ -83,12 +69,12 @@ export default function OpportunitiesPage() {
 
     const constraints: any[] = [
       where('status', '==', 'Awaiting-Offers'),
-      where('departureDate', '>=', sessionNowISO), // Use fixed ISO
+      where('departureDate', '>=', sessionNowISO), 
       orderBy('departureDate', 'asc'),
       limit(50)
     ];
 
-    // [SC-496] Geo-Lock enforced by actual active trip status
+    // [SC-627] Geo-Lock enforced via Artery
     if (activeTrip) {
        constraints.push(where('origin', '==', activeTrip.destination));
     }
@@ -129,7 +115,7 @@ export default function OpportunitiesPage() {
     });
   }, [rawOpportunities, user, profile, myCategory, carrierPlannedTrips]);
 
-  if (isLoadingProfile || isFetching || isLoadingActiveCheck || !sessionNowISO) {
+  if (isLoadingProfile || isFetching || !sessionNowISO) {
     return (
       <div className="space-y-4 p-4">
         <Skeleton className="h-24 w-full rounded-lg" />
