@@ -46,6 +46,11 @@ const editTripSchema = z.object({
 
 export type EditTripFormValues = z.infer<typeof editTripSchema>;
 
+/**
+ * @component EditTripDialog
+ * @description THE REINFORCED EDIT COMMAND (SC-633-ZERO-SILENCE)
+ * [SC-633]: Eradicated empty catch block to prevent silent operational failures.
+ */
 export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTripDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -82,7 +87,8 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     try {
         await onConfirm(trip, data);
     } catch(e) {
-        // Error toast is handled by the parent function
+        // [SC-633] Log error to prevent silent failure even if UI is handled by parent
+        console.error("[Sovereign Edit] Update Rupture:", e);
     } finally {
         setIsSubmitting(false);
     }

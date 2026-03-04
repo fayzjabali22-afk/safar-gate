@@ -4,12 +4,20 @@ import { getAnalytics, logEvent as firebaseLogEvent, isSupported } from "firebas
 
 let analytics: any;
 
+/**
+ * @file src/lib/analytics.ts
+ * @description THE REINFORCED SENSOR (SC-633-ZERO-SILENCE)
+ * [SC-633]: Added catch block to isSupported to prevent silent boot failures.
+ */
+
 // A one-time check to see if analytics is supported.
 isSupported().then(supported => {
   if (supported) {
     const { firebaseApp } = initializeFirebase();
     analytics = getAnalytics(firebaseApp);
   }
+}).catch(err => {
+  console.warn("[Sovereign Analytics] Support check rupture (Non-critical):", err.message);
 });
 
 
@@ -26,6 +34,5 @@ export const logEvent = (eventName: string, eventParams?: { [key: string]: any }
   }
   
   // This function doesn't return anything. The logging happens in the background.
-  // The .catch() is removed to prevent the FirebaseError from being thrown.
   firebaseLogEvent(analytics, eventName, eventParams);
 }
