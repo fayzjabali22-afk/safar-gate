@@ -4,8 +4,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 7 - SC-583)
- * Eradicating Ghost Command Syndrome: Full bridge between UI and Cloud.
+ * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 8 - SC-601)
+ * Eliminating Internal Execution Failures: Robust error handling & Auth context validation.
  */
 
 if (!admin.apps.length) {
@@ -16,18 +16,22 @@ const db = admin.firestore();
 
 // --- HELPER SENSORS ---
 async function sendSovereignNotification(userId: string, title: string, message: string, type: string, relatedId?: string) {
-    const notifRef = db.collection('users').doc(userId).collection('notifications').doc();
-    await notifRef.set({
-        id: notifRef.id,
-        type: type,
-        title: title,
-        message: message,
-        isRead: false,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        link: type === 'group_chat_message' ? '/chats' : '/history',
-        userId: userId,
-        relatedId: relatedId || null
-    });
+    try {
+        const notifRef = db.collection('users').doc(userId).collection('notifications').doc();
+        await notifRef.set({
+            id: notifRef.id,
+            type: type,
+            title: title,
+            message: message,
+            isRead: false,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            link: type === 'group_chat_message' ? '/chats' : '/history',
+            userId: userId,
+            relatedId: relatedId || null
+        });
+    } catch (e) {
+        console.error(`[Notif Failure] User: ${userId}`, e);
+    }
 }
 
 // 1. TRIP LIFECYCLE HUB
@@ -69,7 +73,7 @@ export const onBookingUpdated = onDocumentUpdated('bookings/{bookingId}', async 
     }
 });
 
-// 3. OFFER & MARKET RADAR [SC-583]
+// 3. OFFER & MARKET RADAR
 export const onOfferCreated = onDocumentCreated('trips/{tripId}/offers/{offerId}', async (event) => {
     const offerData = event.data?.data();
     if (!offerData) return;
@@ -81,7 +85,7 @@ export const onOfferCreated = onDocumentCreated('trips/{tripId}/offers/{offerId}
     await sendSovereignNotification(tripData.userId, '🏷️ عرض سعر جديد!', 'وصلك عرض سعر جديد لطلب رحلتك. تفقد الخيارات.', 'new_offer', event.params.tripId);
 });
 
-// 4. CHAT NERVOUS SYSTEM [SC-583]
+// 4. CHAT NERVOUS SYSTEM
 export const onChatMessageCreated = onDocumentCreated('chats/{chatId}/messages/{messageId}', async (event) => {
     const msgData = event.data?.data();
     if (!msgData || msgData.senderId === 'SYSTEM') return;
@@ -100,7 +104,7 @@ export const onChatMessageCreated = onDocumentCreated('chats/{chatId}/messages/{
 // 5. SOVEREIGN CANCELLATION ENGINE
 export const cancelBookingSovereign = onCall(async (request) => {
     const { bookingId, reason, cancelledBy } = request.data;
-    if (!bookingId || !request.auth) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+    if (!bookingId || !request.auth) throw new HttpsError('invalid-argument', 'AUTH_REQUIRED');
 
     return db.runTransaction(async (transaction) => {
         const bookingRef = db.collection('bookings').doc(bookingId);
@@ -128,7 +132,7 @@ export const cancelBookingSovereign = onCall(async (request) => {
     });
 });
 
-// 6. EMERGENCY TRANSFER ENGINE [SC-583]
+// 6. EMERGENCY TRANSFER ENGINE
 export const acceptTransferSovereign = onCall(async (request) => {
     const { transferRequestId } = request.data;
     if (!transferRequestId || !request.auth) throw new HttpsError('invalid-argument', 'MISSING_DATA');
@@ -146,7 +150,6 @@ export const acceptTransferSovereign = onCall(async (request) => {
         const oldCarrierId = transferData.fromCarrierId;
         const newCarrierId = request.auth!.uid;
 
-        // 1. Update Trip Ownership
         transaction.update(tripRef, {
             carrierId: newCarrierId,
             originalCarrierId: oldCarrierId,
@@ -154,40 +157,25 @@ export const acceptTransferSovereign = onCall(async (request) => {
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // 2. Redirect all confirmed bookings
-        const bookingsSnap = await db.collection('bookings')
-            .where('tripId', '==', transferData.originalTripId)
-            .get();
-        
+        const bookingsSnap = await db.collection('bookings').where('tripId', '==', transferData.originalTripId).get();
         bookingsSnap.forEach(bookingDoc => {
-            transaction.update(bookingDoc.ref, {
-                carrierId: newCarrierId,
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
+            transaction.update(bookingDoc.ref, { carrierId: newCarrierId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
         });
 
-        // 3. Update Chat Access
         const chatRef = db.collection('chats').doc(transferData.originalTripId);
-        transaction.update(chatRef, {
-            participants: admin.firestore.FieldValue.arrayUnion(newCarrierId)
-        });
-
+        transaction.update(chatRef, { participants: admin.firestore.FieldValue.arrayUnion(newCarrierId) });
         transaction.update(transferRef, { status: 'accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
 
         return { success: true };
     });
 });
 
-// 7. ACCOUNT PURGE [SC-583]
+// 7. ACCOUNT PURGE
 export const deleteTravelerAccount = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const uid = request.auth.uid;
     
-    const bookingsSnap = await db.collection('bookings')
-        .where('userId', '==', uid)
-        .where('status', 'in', ['Confirmed', 'Pending-Payment'])
-        .get();
-    
+    const bookingsSnap = await db.collection('bookings').where('userId', '==', uid).where('status', 'in', ['Confirmed', 'Pending-Payment']).get();
     if (!bookingsSnap.empty) throw new HttpsError('failed-precondition', 'ACTIVE_BOOKING_EXISTS');
 
     await db.collection('users').doc(uid).update({
@@ -202,7 +190,7 @@ export const deleteTravelerAccount = onCall(async (request) => {
     return { success: true };
 });
 
-// 8. TREASURY CONTROL [SC-583]
+// 8. TREASURY CONTROL
 export const approveTopup = onCall(async (request) => {
     if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
         throw new HttpsError('permission-denied', 'ADMIN_ONLY');
@@ -211,6 +199,7 @@ export const approveTopup = onCall(async (request) => {
     return db.runTransaction(async (t) => {
         const reqRef = db.collection('topup_requests').doc(requestId);
         const reqSnap = await t.get(reqRef);
+        if (!reqSnap.exists) throw new HttpsError('not-found', 'REQUEST_NOT_FOUND');
         const reqData = reqSnap.data()!;
         t.update(reqRef, { status: 'APPROVED', processedAt: admin.firestore.FieldValue.serverTimestamp() });
         t.update(db.collection('users').doc(reqData.carrierId), {
@@ -257,6 +246,17 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
         ...(freezeType === 'financial' && { isFinancialFrozen: shouldFreeze })
     });
 
+    // Write to Audit Log
+    await db.collection('admin_logs').add({
+        action: shouldFreeze ? 'FREEZE' : 'UNFREEZE',
+        freezeType: freezeType,
+        targetUserId: targetUserId,
+        adminId: request.auth.uid,
+        adminEmail: request.auth.token.email,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        reason: request.data.reason || 'Sovereign Directive'
+    });
+
     return { success: true, newState: shouldFreeze };
 });
 
@@ -269,11 +269,7 @@ export const generateOfficialManifestSovereign = onCall(async (request) => {
     if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
     const tripData = tripSnap.data()!;
 
-    const bookingsSnap = await db.collection('bookings')
-        .where('tripId', '==', tripId)
-        .where('status', '==', 'Confirmed')
-        .get();
-
+    const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
     const passengersList = bookingsSnap.docs.flatMap(doc => doc.data().passengersDetails || []);
     const carrierSnap = await db.collection('users').doc(tripData.carrierId).get();
     const carrierData = carrierSnap.data() || {};

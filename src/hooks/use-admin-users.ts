@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useFirestore, useFunctions, useCollection } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
@@ -9,9 +9,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useAdminUsers
- * @description THE LIVE AUDIENCE RADAR (STERILIZED - SC-584-RADAR)
- * Protocol 30: Strictly isolates Public Audience from Staff.
- * [SC-584]: Refactored to Real-Time Push (useCollection) to eradicate State Desync.
+ * @description THE REINFORCED LIVE RADAR (SC-601-INDEX-FIX)
+ * [SC-601]: Injected Guard against 'failed-precondition' (Missing Indexes).
+ * Provides clear instructions to the Owner via Console if indexes are absent.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -38,7 +38,7 @@ export function useAdminUsers() {
     let constraints: any[] = [
       where('role', 'in', ['carrier', 'traveler']),
       orderBy('createdAt', 'desc'), 
-      limit(50) // Sufficient for live monitoring
+      limit(50) 
     ];
 
     if (filters.country !== 'all') {
@@ -48,7 +48,22 @@ export function useAdminUsers() {
     return query(collection(firestore, 'users'), ...constraints);
   }, [firestore, filters.country]);
 
-  const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
+  // [SC-601] ENHANCED: Use real-time collection with error interception
+  const { data: rawUsers, isLoading: loading, error } = useCollection<UserProfile>(usersQuery);
+
+  // Monitor for Index Failures
+  useEffect(() => {
+    if (error) {
+        console.error("[Sovereign Guard] Radar Rupture detected:", error);
+        if ((error as any).code === 'failed-precondition') {
+            toast({
+                variant: "destructive",
+                title: "⚠️ خلل في المسح الراداري",
+                description: "الفهرس المركب مفقود. يرجى الضغط على الرابط في سجلات المطور (Console) لإنشائه."
+            });
+        }
+    }
+  }, [error, toast]);
 
   // 🧪 Client-side dynamic filtering for non-indexed status toggles
   const users = useMemo(() => {
@@ -82,9 +97,13 @@ export function useAdminUsers() {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
         await toggleFn({ targetUserId: id, freezeType, reason: reason.trim() });
         toast({ title: "تم الإنفاذ بنجاح ✅" });
-        // No need to fetch manually, useCollection will update automatically.
     } catch (error: any) {
-      toast({ variant: "destructive", title: "فشل الإنفاذ", description: error.message });
+      console.error("[Sovereign Command Failure]:", error);
+      toast({ 
+        variant: "destructive", 
+        title: "فشل الإنفاذ", 
+        description: error.message || "خطأ داخلي في الخادم السحابي." 
+      });
     }
   };
 
@@ -95,6 +114,6 @@ export function useAdminUsers() {
     setFilterCountry, 
     setFilterStatus, 
     filters,
-    fetchUsers: () => {} // Legacy bridge, now inert due to live pulse
+    fetchUsers: () => {} 
   };
 }
