@@ -107,7 +107,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
     { href: "/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
     { href: "/carrier/trips", label: t("myTrips"), icon: List, exact: false, count: 0 },
     { href: "/carrier/archive", label: t("archive"), icon: Archive, exact: true, count: 0 },
-    // [SC-614-PURGE]: Redundant link pointing to the same SSOT source
+    // [SC-614-PURGE]: Redundant link pointing to the same SSOT source eradicated
     { href: "/carrier/Permanent", label: t("permanentConditions"), icon: ListChecks, exact: true, count: 0 },
   ];
 
