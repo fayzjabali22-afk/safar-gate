@@ -1,29 +1,42 @@
 'use client';
 
+import { useEffect, useState, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Zap, BarChart3, Info, Loader2 } from 'lucide-react';
+import { ArrowRight, Zap, BarChart3, Loader2 } from 'lucide-react';
 import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { CITIES } from '@/lib/constants';
-import { useMemo } from 'react';
 
 /**
  * @page PulseAnalyticsPage
- * @description THE DEEP DIVE: WEEKLY PULSE (SC-618 REINFORCED)
- * [SC-618]: Synced with Heat-Map logic and Stable Time Anchor.
+ * @description THE DEEP DIVE: WEEKLY PULSE (SC-619 Persistence Update)
+ * [SC-619]: Synced with Geo-Memory.
  */
 export default function PulseAnalyticsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+
   const country = searchParams.get('country') || 'all';
   const countryName = country === 'all' ? 'العالم' : CITIES[country as keyof typeof CITIES]?.name;
 
+  useEffect(() => {
+    setMounted(true);
+    const memory = localStorage.getItem('safar_admin_geo_memory');
+    if (!searchParams.get('country') && memory && memory !== 'all') {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('country', memory);
+      router.replace(`?${params.toString()}`);
+    }
+  }, [searchParams, router]);
+
   const { dailyVolume, loading } = usePulseReactor(country);
 
-  // [SC-618] Sync Heat-Map Logic
   const maxPulse = useMemo(() => Math.max(...dailyVolume.map(d => d.trips), 0), [dailyVolume]);
+
+  if (!mounted) return null;
 
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500 p-2 md:p-4" dir="rtl">
@@ -54,7 +67,7 @@ export default function PulseAnalyticsPage() {
             {loading ? (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-4 opacity-30">
                     <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                    <p className="font-black text-lg animate-pulse">جاري معايرة النبض السباعي...</p>
+                    <p className="font-black text-lg animate-pulse">جاري معايرة النبض...</p>
                 </div>
             ) : (
                 <ResponsiveContainer width="100%" height="100%">
@@ -62,13 +75,9 @@ export default function PulseAnalyticsPage() {
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
                         <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} dy={10} />
                         <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} dx={-10} />
-                        <Tooltip 
-                            cursor={{fill: 'rgba(255,255,255,0.05)'}} 
-                            contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77', borderRadius: '12px' }}
-                        />
+                        <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77', borderRadius: '12px' }} />
                         <Bar dataKey="trips" radius={[6, 6, 0, 0]} barSize={60}>
                             {dailyVolume.map((entry, index) => {
-                                // [SC-618] Heat-Map Logic
                                 let fill = '#333';
                                 if (entry.trips > 0) {
                                     fill = entry.trips === maxPulse ? '#22c55e' : '#beae77';
@@ -87,7 +96,7 @@ export default function PulseAnalyticsPage() {
           <div>
               <h4 className="font-black text-primary mb-1">الرؤية التشغيلية</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                  هذا المخطط يُستخرج مباشرة من "أنابيب الحقيقة" السحابية باستخدام مرجع زمني ثابت (Time Anchor). الأيام الملونة بالأخضر هي أيام الذروة الأسبوعية، مما يستدعي توفير أقصى عدد من المركبات.
+                  هذا المخطط يتبع آخر فلتر تمَّ اختياره في قمرة القيادة بفضل الذاكرة الجغرافية المستمرة.
               </p>
           </div>
       </div>

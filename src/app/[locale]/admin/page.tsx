@@ -16,9 +16,8 @@ import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 
 /**
  * @page AdminDashboard
- * @description قمرة القيادة الإستراتيجية الموحدة (SC-615 Renaissance)
- * تمَّ توحيد شريان البيانات لضمان دقة اتخاذ القرار ومنع الهدر في الموارد.
- * الصفحة الآن هي المايسترو (Orchestrator) الذي يوزع الحقيقة على الأبناء.
+ * @description قمرة القيادة الإستراتيجية الموحدة (SC-619 Persistence Upgrade)
+ * [SC-619]: تمَّ حقن الذاكرة الجغرافية (Geo-Memory) لضمان ثبات السياق عند التحديث.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
@@ -29,14 +28,23 @@ export default function AdminDashboard() {
   
   const selectedCountry = searchParams.get('country') || 'all';
 
-  // [SC-615] المصدر الوحيد والنهائي للحقيقة الجغرافية والزمنية
-  const { metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
-
+  // [SC-619] Sovereign Persistence: Restore from memory if URL is empty
   useEffect(() => {
     setMounted(true);
-  }, []);
+    const memory = localStorage.getItem('safar_admin_geo_memory');
+    if (!searchParams.get('country') && memory && memory !== 'all') {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('country', memory);
+      router.replace(`?${params.toString()}`);
+    }
+  }, [searchParams, router]);
+
+  const { metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   const handleCountryChange = (val: string) => {
+    // [SC-619] Save to local persistence
+    localStorage.setItem('safar_admin_geo_memory', val);
+    
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       if (val === 'all') params.delete('country');
@@ -68,7 +76,6 @@ export default function AdminDashboard() {
         isPending && "opacity-60 pointer-events-none"
     )} dir="rtl">
       
-      {/* 🏛️ Sovereign Header */}
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
         <div>
           <div className="flex items-center gap-3">
@@ -82,13 +89,13 @@ export default function AdminDashboard() {
                 </Badge>
             )}
           </div>
-          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [SC-570 Renaissance].</p>
+          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [SC-619 Persistence].</p>
         </div>
 
         <div className="flex items-center gap-3 bg-card p-2 rounded-xl border shadow-sm ring-primary/10 focus-within:ring-2 transition-all">
             <Globe className={cn("h-5 w-5 text-primary", isPending && "animate-spin")} />
             <Select value={selectedCountry} onValueChange={handleCountryChange}>
-                <SelectTrigger className="w-[200px] border-0 bg-transparent focus:ring-0 font-bold">
+                <SelectTrigger className="w-[200px] border-0 bg-transparent focus:ring-0 font-bold text-xs">
                     <SelectValue placeholder="تصفية النطاق الجغرافي" />
                 </SelectTrigger>
                 <SelectContent align="end">
@@ -102,14 +109,12 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* 📊 High-Level Metrics - [SC-615] متزامن تماماً مع المفاعلات */}
       <AdminDashboardStats 
         countryFilter={selectedCountry} 
         data={metrics} 
         isLoading={isIntelLoading} 
       />
 
-      {/* ⚡ Strategic Guidance Banner */}
       <Card className="border-primary/20 bg-primary/5 shadow-none overflow-hidden relative border-dashed">
           <div className="absolute top-0 left-0 w-1 h-full bg-primary animate-pulse" />
           <CardHeader className="p-4 flex flex-row items-center justify-between">
@@ -121,23 +126,21 @@ export default function AdminDashboard() {
                   </div>
               </div>
               <div className="bg-background/50 px-2 py-1 rounded border text-[9px] font-bold text-muted-foreground flex items-center gap-1">
-                  <Info className="h-3 w-3" /> تمَّ تحديث النبض الآن
+                  <Info className="h-3 w-3" /> تمَّ تحديث النبض الآن
               </div>
           </CardHeader>
       </Card>
 
-      {/* 📈 THE MASTER VISUALIZER (The Cockpit Hero) */}
       <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-purple-600/20 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200" />
           <AdminStrategicVisualizer country={selectedCountry} />
       </div>
 
-      {/* 🛡️ Sovereign Minimalist Footer */}
       <div className="flex flex-col items-center justify-center gap-2 py-10 opacity-30">
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Intelligence Core v4.0
+              Intelligence Core v4.5
           </div>
       </div>
 

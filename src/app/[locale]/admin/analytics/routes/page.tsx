@@ -1,27 +1,43 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, MapPin, PieChart, Info, Loader2 } from 'lucide-react';
+import { ArrowRight, MapPin, Info, Loader2 } from 'lucide-react';
 import { useRoutesReactor } from '@/hooks/analytics/use-routes-reactor';
 import { PieChart as ReChartsPie, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { CITIES } from '@/lib/constants';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * @page RoutesAnalyticsPage
- * @description THE DEEP DIVE: ROUTES (SC-612)
- * Detailed analysis of route popularity and vitality.
+ * @description THE DEEP DIVE: ROUTES (SC-619 Persistence Update)
+ * [SC-619]: Synced with Geo-Memory.
  */
 export default function RoutesAnalyticsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+
   const country = searchParams.get('country') || 'all';
   const countryName = country === 'all' ? 'العالم' : CITIES[country as keyof typeof CITIES]?.name;
+
+  useEffect(() => {
+    setMounted(true);
+    const memory = localStorage.getItem('safar_admin_geo_memory');
+    if (!searchParams.get('country') && memory && memory !== 'all') {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('country', memory);
+      router.replace(`?${params.toString()}`);
+    }
+  }, [searchParams, router]);
 
   const { routes, loading } = useRoutesReactor(country);
 
   const COLORS = ['#beae77', '#632139', '#3b82f6', '#22c55e', '#f59e0b'];
+
+  if (!mounted) return null;
 
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500 p-2 md:p-4" dir="rtl">
@@ -101,7 +117,7 @@ export default function RoutesAnalyticsPage() {
       <div className="bg-muted/30 p-6 rounded-2xl border-2 border-dashed border-primary/10 flex items-center gap-4 text-center justify-center">
           <Info className="h-5 w-5 text-primary" />
           <p className="text-xs text-muted-foreground font-medium">
-              يتم تحليل المسارات بناءً على عينة تشغيلية مكونة من آخر 100 رحلة (Planned/In-Transit/Completed) لضمان الدقة التشغيلية.
+              يتم تحليل المسارات بناءً على عينة تشغيلية مستمرة. الذاكرة الجغرافية نشطة الآن لحماية سياق البحث.
           </p>
       </div>
 
