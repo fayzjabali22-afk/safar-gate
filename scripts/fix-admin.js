@@ -1,3 +1,1 @@
-// [SC-563] DEPRECATED
-// Use scripts/promote-user.js for all role management.
-process.exit(0);
+// [SC-614] ERADICATED: Deprecated (Use promote-user.js).

@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
-import { useUser, useAuth, useFirestore, useCollection } from "@/firebase";
+import { useUser, useAuth, useFirebase, useCollection } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useTranslations, useLocale } from "next-intl";
 import {
@@ -40,15 +40,15 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 
 /**
  * @file src/app/[locale]/carrier/layout.tsx
- * @description THE STERILIZED CARRIER SHELL (SC-544-SYNC)
- * Finalized logout logic to purge PWA ghost caches and cookies.
+ * @description THE STERILIZED CARRIER SHELL (SC-614-PURGE)
+ * Unified redundant Professional/Permanent links into a single Artery.
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const firestore = useFirestore();
+  const { firestore } = useFirebase();
   const { toast } = useToast();
   const t = useTranslations("carrierLayout");
   const locale = useLocale();
@@ -87,24 +87,16 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
   const handleLogout = async () => {
     try {
       if (auth) await signOut(auth);
-      
-      // [SC-544-SYNC] Sovereign Cache Purge
-      // 1. Manually expire the session cookie as a fallback
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-
-      // 2. Protocol 13: Unregister Service Workers to clear ghost caches from the PWA shell
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
         for (const registration of registrations) {
           await registration.unregister();
         }
       }
-      
-      // 3. Force a hard reload to clear all states and redirect to login via Middleware
       window.location.href = `/${locale}/login`; 
     } catch (error) {
-      // Protocol 20: No silent errors
-      console.error("[Sovereign Auth] Logout execution failed:", error);
+      console.error("[Sovereign Auth] Logout failure:", error);
     }
   };
 
@@ -115,7 +107,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
     { href: "/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
     { href: "/carrier/trips", label: t("myTrips"), icon: List, exact: false, count: 0 },
     { href: "/carrier/archive", label: t("archive"), icon: Archive, exact: true, count: 0 },
-    { href: "/carrier/conditions", label: t("ProfessionalConditions"), icon: ListChecks, exact: true, count: 0 },
+    // [SC-614-PURGE]: Redundant link pointing to the same SSOT source
     { href: "/carrier/Permanent", label: t("permanentConditions"), icon: ListChecks, exact: true, count: 0 },
   ];
 

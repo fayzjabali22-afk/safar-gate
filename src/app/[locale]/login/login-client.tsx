@@ -10,14 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, User } from "lucide-react";
 
-import InstallPrompt from "@/components/install-prompt";
 import { useLogin } from "@/hooks/use-login";
 import { Logo } from "@/components/logo";
 
 /**
  * @page LoginPhone
- * @description ARTERIAL CONTINUITY VERSION (SC-498)
- * Ensures return path and role artery are preserved.
+ * @description ARTERIAL CONTINUITY VERSION (SC-614-STERILIZED)
+ * Purged dead InstallPrompt reference. Enforces Sovereign Navigation.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -39,8 +38,6 @@ export default function LoginPhone() {
 
   useEffect(() => {
     const role = searchParams.get("role");
-    const returnTo = searchParams.get("returnTo");
-
     if (role === "carrier" || role === "traveler") {
       setRoleFromUrl(role);
       setFormData((prev) => ({ ...prev, role }));
@@ -55,7 +52,6 @@ export default function LoginPhone() {
     setSubmitting(true);
     const result = await handleCheckPhone();
     if (result.success && !result.isReturningUser) {
-      // Artery: Pass return path to the next step
       const returnPath = searchParams.get('returnTo');
       const nextUrl = `/login-client?role=${formData.role}${returnPath ? `&returnTo=${encodeURIComponent(returnPath)}` : ''}`;
       router.push(nextUrl);
@@ -121,7 +117,6 @@ export default function LoginPhone() {
         </div>
 
         <div className="space-y-6 bg-card p-6 rounded-xl border shadow-sm">
-          <InstallPrompt />
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>{t('auth.phone')}</Label>
