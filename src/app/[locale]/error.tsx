@@ -4,11 +4,12 @@ import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, Home, RefreshCcw } from 'lucide-react';
 import { triggerHaptic } from '@/lib/utils';
+import { SovereignBlackBox } from '@/lib/sovereign-monitor';
 
 /**
  * @file src/app/[locale]/error.tsx
- * @description THE SOVEREIGN FALLBACK (PROTOCOL 20 - SC-534)
- * Catch-all error boundary to prevent white screens and log secure diagnostics.
+ * @description THE REINFORCED FALLBACK (SC-636-BLACK-BOX)
+ * Integrates with the Sovereign Black Box to document global collapses.
  */
 export default function GlobalError({
   error,
@@ -18,9 +19,12 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Protocol 20: No swallowed exceptions. Secure logging.
+    // Protocol 20: Secure logging.
     console.error("[Sovereign Error Boundary Caught an Exception]:", error);
     triggerHaptic('heavy');
+    
+    // [SC-636] Report to Black Box (Lethal Only)
+    SovereignBlackBox.reportLethalCrash(error, 'GLOBAL_UI_COLLAPSE');
   }, [error]);
 
   return (
@@ -30,7 +34,7 @@ export default function GlobalError({
       </div>
       <h2 className="text-2xl font-black mb-2">عذراً، حدث اضطراب رقمي</h2>
       <p className="text-muted-foreground text-sm mb-8 max-w-md leading-relaxed">
-        لقد اصطدمنا بمطب تقني غير متوقع. لا تقلق، تم تسجيل تفاصيل الحادث في السجلات السيادية للتدقيق.
+        لقد اصطدمنا بمطب تقني غير متوقع. تم تسجيل تفاصيل الحادث في الصندوق الأسود للقلعة للتدقيق الفوري.
       </p>
       <div className="flex flex-col sm:flex-row gap-4 justify-center w-full max-w-xs">
         <Button onClick={() => reset()} variant="default" className="gap-2">

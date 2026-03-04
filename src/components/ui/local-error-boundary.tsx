@@ -3,6 +3,7 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { AlertCircle, RefreshCcw } from "lucide-react";
 import { Button } from "./button";
+import { SovereignBlackBox } from "@/lib/sovereign-monitor";
 
 interface Props {
   children?: ReactNode;
@@ -15,9 +16,8 @@ interface State {
 
 /**
  * @component LocalErrorBoundary
- * @description THE SOVEREIGN SHIELD (SC-635-ISOLATION)
- * Prevents "White Screen of Death" by isolating component crashes.
- * Enforces "Graceful Degradation" protocol.
+ * @description THE SOVEREIGN SHIELD (REINFORCED - SC-636)
+ * Now integrated with the Sovereign Black Box for lethal monitoring.
  */
 export class LocalErrorBoundary extends Component<Props, State> {
   public state: State = {
@@ -25,13 +25,15 @@ export class LocalErrorBoundary extends Component<Props, State> {
   };
 
   public static getDerivedStateFromError(_: Error): State {
-    // Update state so the next render will show the fallback UI.
     return { hasError: true };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // Protocol 20: Secure logging of local ruptures
+    // Protocol 20: Secure logging
     console.error("[Sovereign Local Rupture]:", error, errorInfo);
+    
+    // [SC-636] Document the local collapse in the Black Box
+    SovereignBlackBox.reportLethalCrash(error, `LOCAL_CELL_RUPTURE: ${this.props.fallbackTitle || 'Unknown'}`);
   }
 
   public render() {
@@ -43,7 +45,7 @@ export class LocalErrorBoundary extends Component<Props, State> {
           </div>
           <div className="space-y-1">
             <h3 className="text-sm font-black text-foreground">{this.props.fallbackTitle || 'تعثر هذا الجزء من القلعة'}</h3>
-            <p className="text-[10px] text-muted-foreground">تمَّ عزل الانهيار موضعياً لحماية بقية النظام.</p>
+            <p className="text-[10px] text-muted-foreground">تمَّ عزل الانهيار موضعياً وتوثيقه في الصندوق الأسود.</p>
           </div>
           <Button 
             variant="outline" 

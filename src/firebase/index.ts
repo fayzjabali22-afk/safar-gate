@@ -4,7 +4,7 @@
  * @file src/firebase/index.ts
  * @description THE MASTER GATEWAY (DIAMOND STERILIZED - SC-501)
  * Circular dependencies strictly eliminated. This is the pure exit barrel.
- * Legacy compatibility bridges have been purged.
+ * [SC-636]: Exported SovereignBlackBox for global monitoring.
  */
 
 // 1. Core Services (Leaf Nodes)
@@ -37,3 +37,6 @@ export {
   setDocumentNonBlocking, 
   deleteDocumentNonBlocking 
 } from './non-blocking-updates';
+
+// 5. Sovereign Monitoring
+export { SovereignBlackBox } from '../lib/sovereign-monitor';
