@@ -77,8 +77,8 @@ function AwaitingOffersWrapper({
 
 /**
  * @page HistoryPage
- * @description THE SOVEREIGN OPS ROOM [SC-538]
- * Uses the Sovereign Pulse Hook to drive the room layout.
+ * @description THE SOVEREIGN OPS ROOM [SC-623-INTEGRATED]
+ * [SC-623]: Integrated the Offer Decision Room and atomic acceptance logic.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -89,6 +89,7 @@ export default function HistoryPage() {
   const router = useRouter();
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showDecisionRoom, setShowDecisionRoom] = useState(false);
   const [isRatingDialogOpen, setIsRatingDialogOpen] = useState(false);
   const [selectedTripForClosure, setSelectedTripForClosure] = useState<Trip | null>(null);
   const [isCancellationDialogOpen, setIsCancellationDialogOpen] = useState(false);
@@ -112,7 +113,60 @@ export default function HistoryPage() {
   const { data: activeBooking } = useDoc<Booking>(activeBookingRef);
   const { data: activeIntent } = useDoc<Trip>(activeIntentRef);
 
-  // 2. Handlers
+  // Sub-collection Pulse: Offers for Decision Room
+  const offersQuery = useMemo(() => {
+    if (!firestore || !activeIntent) return null;
+    return query(collection(firestore, 'trips', activeIntent.id, 'offers'));
+  }, [firestore, activeIntent?.id]);
+  const { data: offers } = useCollection<Offer>(offersQuery);
+
+  // 2. Atomic Handlers
+  const handleAcceptOffer = async (trip: Trip, offer: Offer) => {
+    if (!firestore || !user) return;
+    setIsProcessing(true);
+    
+    try {
+      await runTransaction(firestore, async (transaction) => {
+        const tripRef = doc(firestore, 'trips', trip.id);
+        const offerRef = doc(firestore, 'trips', trip.id, 'offers', offer.id);
+        const bookingRef = doc(collection(firestore, 'bookings'));
+
+        // 🛡️ Sovereign State Transition: INTENT -> BOOKING
+        transaction.update(tripRef, {
+          status: 'Pending-Carrier-Confirmation',
+          carrierId: offer.carrierId,
+          price: offer.price,
+          currency: offer.currency,
+          acceptedOfferId: offer.id,
+          updatedAt: serverTimestamp()
+        });
+
+        transaction.update(offerRef, { status: 'Accepted' });
+
+        transaction.set(bookingRef, {
+          id: bookingRef.id,
+          tripId: trip.id,
+          userId: user.uid,
+          carrierId: offer.carrierId,
+          seats: trip.passengers || 1,
+          status: 'Pending-Carrier-Confirmation',
+          totalPrice: offer.price,
+          currency: offer.currency,
+          passengersDetails: trip.passengersDetails || [],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      });
+
+      toast({ title: "تم قبول العرض بنجاح! 🎉", description: "بانتظار تأكيد الناقل النهائي." });
+      setShowDecisionRoom(false);
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "فشل قبول العرض", description: e.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const handleConfirmPayment = async () => {
     if (!firestore || !selectedBookingForPayment) return;
     setIsConfirmingPayment(true);
@@ -191,10 +245,10 @@ export default function HistoryPage() {
             <CardHeader>
                 <div className="flex justify-between items-center">
                     <div>
-                        <CardTitle>غرفة عمليات الحجز</CardTitle>
-                        <CardDescription>تابع كل طلباتك وحجوزاتك النشطة.</CardDescription>
+                        <CardTitle>{showDecisionRoom ? 'غرفة اتخاذ القرار' : 'غرفة عمليات الحجز'}</CardTitle>
+                        <CardDescription>{showDecisionRoom ? 'قارن بين العروض واختر الأنسب لك.' : 'تابع كل طلباتك وحجوزاتك النشطة.'}</CardDescription>
                     </div>
-                    {!isEngaged && (
+                    {!isEngaged && !showDecisionRoom && (
                         <Button variant="outline" size="sm" onClick={() => router.push('/dashboard')}>
                             <LayoutGrid className="ml-2 h-4 w-4" /> العودة للساحة
                         </Button>
@@ -205,11 +259,23 @@ export default function HistoryPage() {
 
         {/* 1. الحالة: نية بحث (INTENT) */}
         {engagementType === 'INTENT' && activeIntent && (
-            <AwaitingOffersWrapper 
-                trip={activeIntent} 
-                onClick={() => {}} // Could trigger decision room later
-                onWithdraw={() => handleWithdrawRequest(activeIntent.id)} 
-            />
+            <>
+                {showDecisionRoom ? (
+                    <OfferDecisionRoom 
+                        trip={activeIntent}
+                        offers={offers || []}
+                        onAcceptOffer={handleAcceptOffer}
+                        isProcessing={isProcessing}
+                        onBack={() => setShowDecisionRoom(false)}
+                    />
+                ) : (
+                    <AwaitingOffersWrapper 
+                        trip={activeIntent} 
+                        onClick={() => setShowDecisionRoom(true)} 
+                        onWithdraw={() => handleWithdrawRequest(activeIntent.id)} 
+                    />
+                )}
+            </>
         )}
 
         {/* 2. الحالة: حجز نشط (BOOKING) */}
@@ -225,7 +291,7 @@ export default function HistoryPage() {
                 {activeBooking.status === 'Pending-Carrier-Confirmation' && (
                     <PendingConfirmationCard booking={activeBooking} />
                 )}
-                {(activeBooking.status === 'Confirmed' || activeBooking.status === 'Rated') && (
+                {(activeBooking.status === 'Confirmed' || activeBooking.status === 'Rated' || activeBooking.status === 'Completed') && (
                     <ConfirmedTripWrapper booking={activeBooking} />
                 )}
             </>

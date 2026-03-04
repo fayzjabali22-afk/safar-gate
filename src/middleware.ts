@@ -5,15 +5,15 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-566-REVISED)
+ * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-623-ARTERIAL)
  * Protocol 30: Recognizing Staff Roles and enforcing Security Freeze Ejection.
- * [SC-566-REVISED]: Behavioral freezes (isDeactivated) trigger immediate ejection.
+ * [SC-623]: Fixed Artery Rupture - returnTo now captures full URL search parameters to prevent State Loss.
  */
 
 const intlMiddleware = createMiddleware(routing);
 
 export default function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   const session = request.cookies.get('__session')?.value;
 
   // Static Assets & API Bypass
@@ -34,7 +34,11 @@ export default function middleware(request: NextRequest) {
     if (isProtectedRoute && !isLoginRoute) {
       const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
       const loginUrl = new URL(targetLogin, request.url);
-      loginUrl.searchParams.set('returnTo', pathname);
+      
+      // [SC-623] ARTERIAL SYNC: Preserve full intent (path + query params)
+      const fullPath = pathname + search;
+      loginUrl.searchParams.set('returnTo', fullPath);
+      
       return NextResponse.redirect(loginUrl);
     }
     return intlMiddleware(request);
