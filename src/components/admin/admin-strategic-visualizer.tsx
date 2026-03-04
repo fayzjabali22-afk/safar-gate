@@ -1,10 +1,9 @@
- homeland
 'use client';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, Cell, PieChart, Pie } from 'recharts';
 import { TrendingUp, MapPin, BarChart3, Info, Zap, Loader2 } from 'lucide-react';
 import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,8 +15,8 @@ interface AdminStrategicVisualizerProps {
 /**
  * @component AdminStrategicVisualizer
  * @description THE STRATEGIC ANALYTICS ENGINE (REINFORCED - SC-604)
- * [SC-604]: Injected Skeletons for all Tab contents to prevent Layout Shift.
- * Protocol 13: 100% Client-side Rendering Guard.
+ * [SC-604]: Implemented Real Cloud Aggregation for Growth Metrics.
+ * Protocol 13: 100% Client-side Rendering Guard with Skeleton support.
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
   const { growth, routes, dailyVolume, isLoading } = useStrategicIntelligence(country);
@@ -109,7 +108,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                                     paddingAngle={5}
                                     dataKey="value"
                                 >
-                                    {routes.map((entry, index) => (
+                                    {routes.map((entry: any, index: number) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                     ))}
                                 </Pie>
@@ -119,7 +118,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                     </div>
                     <div className="space-y-4">
                         <h4 className="font-bold text-sm border-b pb-2">المسارات التشغيلية الأكثر نشاطاً</h4>
-                        {routes.length > 0 ? routes.map((route, i) => (
+                        {routes && routes.length > 0 ? routes.map((route: any, i: number) => (
                             <div key={i} className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
