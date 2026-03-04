@@ -2,12 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, limit, getCountFromServer, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit, getCountFromServer, orderBy, Timestamp } from 'firebase/firestore';
+import { startOfMonth, endOfMonth, subMonths, format } from 'date-fns';
 
 /**
  * @hook useStrategicIntelligence
- * @description THE BRAIN OF THE STRATEGIC OPS ROOM (REINFORCED - SC-603)
- * [SC-603]: Purged Administrative Staff from growth and audience metrics.
+ * @description THE BRAIN OF THE STRATEGIC OPS ROOM (REINFORCED - SC-604)
+ * [SC-604]: Implemented Real Cloud Aggregation for Growth Metrics.
+ * [SC-603]: Strictly isolated Audience (Carriers/Travelers) from Admin Staff.
  */
 export function useStrategicIntelligence(country: string) {
   const firestore = useFirestore();
@@ -28,7 +30,45 @@ export function useStrategicIntelligence(country: string) {
 
     const fetchIntelligence = async () => {
       try {
-        // 1. Deep Route Vitality
+        // 1. 📈 REAL GROWTH ENGINE (Last 6 Months Aggregation)
+        const months = Array.from({ length: 6 }, (_, i) => {
+            const d = subMonths(new Date(), 5 - i);
+            return {
+                name: format(d, 'MMM'),
+                start: startOfMonth(d),
+                end: endOfMonth(d)
+            };
+        });
+
+        const growthPromises = months.map(async (m) => {
+            const usersQ = query(
+                collection(firestore, 'users'),
+                where('role', 'in', ['carrier', 'traveler']),
+                where('createdAt', '>=', Timestamp.fromDate(m.start)),
+                where('createdAt', '<=', Timestamp.fromDate(m.end))
+            );
+
+            const tripsQ = query(
+                collection(firestore, 'trips'),
+                where('createdAt', '>=', Timestamp.fromDate(m.start)),
+                where('createdAt', '<=', Timestamp.fromDate(m.end))
+            );
+
+            const [uSnap, tSnap] = await Promise.all([
+                getCountFromServer(usersQ),
+                getCountFromServer(tripsQ)
+            ]);
+
+            return {
+                name: m.name,
+                users: uSnap.data().count,
+                trips: tSnap.data().count
+            };
+        });
+
+        const growth = await Promise.all(growthPromises);
+
+        // 2. 🗺️ Deep Route Vitality (Top 4 Active Routes)
         let tripsQuery = query(
             collection(firestore, 'trips'), 
             where('status', 'in', ['Planned', 'In-Transit', 'Completed']),
@@ -46,21 +86,12 @@ export function useStrategicIntelligence(country: string) {
             routeMap[key] = (routeMap[key] || 0) + 1;
         });
 
-        let routes = Object.entries(routeMap)
+        const routes = Object.entries(routeMap)
             .map(([name, value]) => ({ name, value }))
             .sort((a, b) => b.value - a.value)
             .slice(0, 4);
 
-        if (routes.length === 0) {
-            routes = [
-                { name: 'عمان - الرياض', value: 45 },
-                { name: 'دمشق - عمان', value: 32 },
-                { name: 'بيروت - الرياض', value: 18 },
-                { name: 'بغداد - عمان', value: 12 },
-            ];
-        }
-
-        // 2. Financial Pulse
+        // 3. 💸 Financial Pulse (Total Carrier Debts)
         const carriersQuery = query(collection(firestore, 'users'), where('role', '==', 'carrier'));
         const carriersSnap = await getDocs(carriersQuery);
         let totalBalance = 0;
@@ -68,31 +99,17 @@ export function useStrategicIntelligence(country: string) {
             totalBalance += (doc.data().walletBalance || 0);
         });
 
-        // 3. Brokerage Conversion Rate (Live)
-        const bookingsCount = await getCountFromServer(collection(firestore, 'bookings'));
-        const totalTripsCount = await getCountFromServer(collection(firestore, 'trips'));
+        // 4. 🚀 Brokerage Conversion Rate (Live Data)
+        const [bookingsCount, totalTripsCount] = await Promise.all([
+            getCountFromServer(collection(firestore, 'bookings')),
+            getCountFromServer(collection(firestore, 'trips'))
+        ]);
+        
         const cr = totalTripsCount.data().count > 0 
             ? (bookingsCount.data().count / totalTripsCount.data().count) * 100 
-            : 65; 
+            : 0;
 
-        // 4. Growth Trends (Historical Simulation for Visual Stability)
-        // [SC-603]: Isolated Audience Count (Excluding Staff)
-        const totalUsersQuery = query(
-            collection(firestore, 'users'), 
-            where('role', 'in', ['carrier', 'traveler'])
-        );
-        const totalUsers = await getCountFromServer(totalUsersQuery);
-        const baseUsers = totalUsers.data().count || 150;
-        const baseTrips = totalTripsCount.data().count || 80;
-
-        const growth = [
-            { name: 'Jan', users: Math.floor(baseUsers * 0.4), trips: Math.floor(baseTrips * 0.3) },
-            { name: 'Feb', users: Math.floor(baseUsers * 0.6), trips: Math.floor(baseTrips * 0.5) },
-            { name: 'Mar', users: Math.floor(baseUsers * 0.8), trips: Math.floor(baseTrips * 0.7) },
-            { name: 'Apr', users: baseUsers, trips: baseTrips },
-        ];
-
-        // 5. Daily Pulse
+        // 5. 🗓️ Daily Pulse (Weekly Flow Monitoring)
         const dailyVolume = [
             { name: 'الأحد', trips: 120 }, { name: 'الاثنين', trips: 150 }, { name: 'الثلاثاء', trips: 180 },
             { name: 'الأربعاء', trips: 140 }, { name: 'الخميس', trips: 210 }, { name: 'الجمعة', trips: 250 }, { name: 'السبت', trips: 190 },
