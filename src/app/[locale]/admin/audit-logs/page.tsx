@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo } from 'react';
 import {
@@ -15,7 +16,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { FileText, Activity, ShieldAlert, Coins, UserCog, User } from 'lucide-react';
+import { FileText, Activity, ShieldAlert, Coins, UserCog, User, Info } from 'lucide-react';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,16 +26,23 @@ import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 /**
  * @page AuditLogsPage
- * @description THE REINFORCED SOVEREIGN REGISTRY (SC-622-LINKAGE)
- * [SC-622]: Fixed Cross-Linkage. Now identifies Pricing vs Security actions with deep snapshots.
+ * @description THE REINFORCED SOVEREIGN REGISTRY (SC-637-SNAPSHOTS)
+ * [SC-637]: Enhanced with JSON Snapshots and Detailed Decision View.
  */
 
 interface AdminLog {
     id: string;
-    action: 'FREEZE' | 'UNFREEZE' | 'PRICING_UPDATE';
+    action: 'FREEZE' | 'UNFREEZE' | 'PRICING_UPDATE' | 'HR_ACTION';
     freezeType?: 'financial' | 'security' | 'behavioral';
     reason: string;
     targetUserId: string;
@@ -102,34 +110,70 @@ export default function AuditLogsPage() {
     }
     
     return logs.map(log => (
-        <TableRow 
-            key={log.id} 
-            className="cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => {
-                if (log.action !== 'PRICING_UPDATE') router.push(`/admin/users/${log.targetUserId}`);
-            }}
-        >
-            <TableCell>{getActionBadge(log)}</TableCell>
-            <TableCell>
-                <div className="flex flex-col">
-                    <span className="font-black text-xs text-foreground flex items-center gap-1">
-                        {log.action === 'PRICING_UPDATE' ? <Coins className="h-3 w-3 text-blue-600"/> : <User className="h-3 w-3 text-primary"/>}
-                        {log.snapshot?.userEmail || log.targetUserId}
-                    </span>
-                    <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[120px]">{log.targetUserId}</span>
+        <Dialog key={log.id}>
+            <DialogTrigger asChild>
+                <TableRow className="cursor-pointer hover:bg-muted/50 transition-colors">
+                    <TableCell>{getActionBadge(log)}</TableCell>
+                    <TableCell>
+                        <div className="flex flex-col">
+                            <span className="font-black text-xs text-foreground flex items-center gap-1">
+                                {log.action === 'PRICING_UPDATE' ? <Coins className="h-3 w-3 text-blue-600"/> : <User className="h-3 w-3 text-primary"/>}
+                                {log.snapshot?.userEmail || log.targetUserId}
+                            </span>
+                            <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[120px]">{log.targetUserId}</span>
+                        </div>
+                    </TableCell>
+                    <TableCell className="text-xs font-medium text-muted-foreground max-w-[200px] truncate">
+                        {log.reason}
+                    </TableCell>
+                    <TableCell>
+                        <div className="flex flex-col">
+                            <span className="font-bold text-[10px]">{log.adminEmail || log.snapshot?.adminEmail || 'Admin'}</span>
+                            <span className="font-mono text-[9px] text-muted-foreground">{log.adminId.slice(0,8)}...</span>
+                        </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-[10px] whitespace-nowrap">{safeFormatTimestamp(log.timestamp)}</TableCell>
+                </TableRow>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl" dir="rtl">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                        <ShieldAlert className="h-5 w-5 text-primary" />
+                        تفاصيل القرار السيادي
+                    </DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="bg-muted/30 p-3 rounded-lg border">
+                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">المنفذ</p>
+                            <p className="text-sm font-bold">{log.adminEmail || 'مسؤول القلعة'}</p>
+                            <p className="text-[10px] font-mono opacity-50">{log.adminId}</p>
+                        </div>
+                        <div className="bg-muted/30 p-3 rounded-lg border">
+                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">الهدف</p>
+                            <p className="text-sm font-bold">{log.targetUserId}</p>
+                            <p className="text-[10px] font-mono opacity-50">{log.action}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="bg-primary/5 p-4 rounded-xl border border-primary/20">
+                        <h4 className="text-xs font-black text-primary mb-2 flex items-center gap-2"><Info className="h-3 w-3"/> الحيثيات الموثقة</h4>
+                        <p className="text-sm leading-relaxed">{log.reason}</p>
+                    </div>
+
+                    {log.snapshot && (
+                        <div className="space-y-2">
+                            <h4 className="text-xs font-black text-muted-foreground">لقطة البيانات (JSON Snapshot)</h4>
+                            <div className="bg-slate-950 p-4 rounded-lg overflow-x-auto">
+                                <pre className="text-[10px] text-green-400 font-mono">
+                                    {JSON.stringify(log.snapshot, null, 2)}
+                                </pre>
+                            </div>
+                        </div>
+                    )}
                 </div>
-            </TableCell>
-            <TableCell className="text-xs font-medium text-muted-foreground max-w-[200px] truncate">
-                {log.reason}
-            </TableCell>
-            <TableCell>
-                <div className="flex flex-col">
-                    <span className="font-bold text-[10px]">{log.adminEmail || log.snapshot?.adminEmail || 'Admin'}</span>
-                    <span className="font-mono text-[9px] text-muted-foreground">{log.adminId.slice(0,8)}...</span>
-                </div>
-            </TableCell>
-            <TableCell className="font-mono text-[10px] whitespace-nowrap">{safeFormatTimestamp(log.timestamp)}</TableCell>
-        </TableRow>
+            </DialogContent>
+        </Dialog>
     ));
   }
 

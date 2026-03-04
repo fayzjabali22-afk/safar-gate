@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -18,8 +19,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-634-SSOT)
- * Enforced SSOT Error Dictionary. Purged UI-level invented error strings.
+ * @description THE REINFORCED FINANCIAL VAULT (REINFORCED AUDIT - SC-637)
+ * [SC-637]: Linked to Sovereign Audit Logs with Snapshotting.
+ * Protocol 12: No ghost financial actions allowed.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -59,6 +61,7 @@ export default function PricingSettingsPage() {
   const handleSave = async () => {
     if (!firestore || !formData.id || !auth.currentUser) return;
     
+    // [SC-637] Snapshot Integrity: Capture old state before write
     const oldRule = rules.find(r => r.id === formData.id);
     const adminId = auth.currentUser.uid;
     const adminEmail = auth.currentUser.email || 'Unknown Admin';
@@ -72,7 +75,7 @@ export default function PricingSettingsPage() {
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      // 2. Cross-Linking: Detailed Audit Log
+      // 2. [SC-637] CROSS-LINKAGE: Document the decision in the Criminal Registry
       await addDoc(collection(firestore, 'admin_logs'), {
           action: 'PRICING_UPDATE',
           targetUserId: formData.id,

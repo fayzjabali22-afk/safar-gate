@@ -1,12 +1,12 @@
+
 import * as admin from "firebase-admin";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 12 - SC-629)
- * Eradicated Ghost Commands: Implemented deleteTravelerAccount and onRatingCreated.
- * Enforced Backend-First Integrity.
+ * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 12 - SC-637)
+ * [SC-637]: Reinforced Audit Logging with Snapshotting and Contextual Linkage.
  */
 
 if (!admin.apps.length) {
@@ -93,7 +93,6 @@ export const onChatMessageCreated = onDocumentCreated('chats/{chatId}/messages/{
     }
 });
 
-// [SC-629] THE INTELLIGENT RATING SENSOR
 export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (event) => {
     const data = event.data?.data();
     if (!data) return;
@@ -190,8 +189,9 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
     const userSnap = await userRef.get();
     if (!userSnap.exists) throw new HttpsError('not-found', 'USER_NOT_FOUND');
 
+    const userData = userSnap.data()!;
     const isBehavioral = freezeType === 'behavioral';
-    const shouldFreeze = isBehavioral ? !userSnap.data()?.isDeactivated : !userSnap.data()?.isFinancialFrozen;
+    const shouldFreeze = isBehavioral ? !userData.isDeactivated : !userData.isFinancialFrozen;
 
     const updatePayload: any = { updatedAt: admin.firestore.FieldValue.serverTimestamp() };
     if (isBehavioral) updatePayload.isDeactivated = shouldFreeze;
@@ -203,19 +203,25 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
         ...(!isBehavioral && { isFinancialFrozen: shouldFreeze })
     });
 
+    // [SC-637] REINFORCED AUDIT: Include user email and snapshot in logs
     await db.collection('admin_logs').add({
         action: shouldFreeze ? 'FREEZE' : 'UNFREEZE',
         freezeType,
         targetUserId,
         adminId: request.auth.uid,
+        adminEmail: request.auth.token.email || 'Admin',
         timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        reason: reason || 'Sovereign Directive'
+        reason: reason || 'Sovereign Directive',
+        snapshot: {
+            userEmail: userData.email || 'N/A',
+            oldState: { isDeactivated: !!userData.isDeactivated, isFinancialFrozen: !!userData.isFinancialFrozen },
+            newState: updatePayload
+        }
     });
 
     return { success: true, newState: shouldFreeze };
 });
 
-// [SC-629] THE SOVEREIGN DELETION COMMAND
 export const deleteTravelerAccount = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const uid = request.auth.uid;
@@ -256,6 +262,16 @@ export const approveTopup = onCall(async (request) => {
             walletBalance: admin.firestore.FieldValue.increment(reqData.amount),
             isFinancialFrozen: false
         });
+        
+        // Log Audit
+        db.collection('admin_logs').add({
+            action: 'HR_ACTION',
+            reason: `اعتماد شحن مالي: ${reqData.amount} د.أ للناقل ${reqData.carrierName}`,
+            targetUserId: reqData.carrierId,
+            adminId: request.auth!.uid,
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
+        });
+
         return { success: true };
     });
 });
