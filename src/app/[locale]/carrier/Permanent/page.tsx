@@ -42,11 +42,13 @@ type PageFormValues = z.infer<typeof pageSchema>;
 
 /**
  * @page CarrierPermanentPage
- * @description THE REINFORCED STABILITY FORM (SC-620-STABILITY)
- * [SC-620]: Stabilized form initialization to prevent data loss during background syncs.
+ * @description THE REINFORCED STABILITY FORM (SC-634-SSOT)
+ * Enforced Error Dictionary exclusivity.
  */
 export default function CarrierPermanentPage() {
   const t = useTranslations('carrierConditions');
+  const tCommon = useTranslations('common');
+  const tError = useTranslations('errorDictionary');
   const { profile, isLoading, userProfileRef } = useUserProfile();
   const { toast } = useToast();
   const router = useRouter();
@@ -90,7 +92,6 @@ export default function CarrierPermanentPage() {
     return (price * (percentage / 100)).toFixed(2);
   }, [priceValue, depositPercentageValue]);
 
-  // 🛡️ [SC-620] Sovereign Stability: Only initialize once or when ID changes
   useEffect(() => {
     if (profile && !isInitialized.current) {
       setFormData({
@@ -117,17 +118,17 @@ export default function CarrierPermanentPage() {
       });
       isInitialized.current = true;
     }
-  }, [profile?.id, form]); // Only depend on identity, not content
+  }, [profile?.id, form]);
 
   const handleSave = async () => {
     if (!userProfileRef) {
-      toast({ title: 'خطأ', description: 'الجلسة غير صالحة.', variant: 'destructive' });
+      toast({ title: tCommon('error'), description: tError('AUTH_REQUIRED'), variant: 'destructive' });
       return;
     }
 
     const isFormValid = await form.trigger();
     if (!isFormValid) {
-      toast({ title: 'خطأ', description: 'يرجى مراجعة البيانات المدخلة.', variant: 'destructive' });
+      toast({ title: tCommon('error'), description: tError('MISSING_DATA'), variant: 'destructive' });
       return;
     }
 
@@ -163,11 +164,15 @@ export default function CarrierPermanentPage() {
       };
 
       await updateDoc(userProfileRef, payload);
-      toast({ title: t('saveButton'), description: 'تم الحفظ بنجاح' });
+      toast({ title: tCommon('success') });
       router.push('/carrier');
-    } catch (err) {
-      console.error(err);
-      toast({ title: 'Error', description: 'Failed to save. Try again.', variant: 'destructive' });
+    } catch (error: any) {
+      console.error(error);
+      toast({ 
+          variant: 'destructive', 
+          title: tCommon('error'), 
+          description: tError(error.message || 'DEFAULT') 
+      });
     } finally {
       setIsSaving(false);
     }

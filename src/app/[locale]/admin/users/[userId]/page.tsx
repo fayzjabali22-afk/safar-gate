@@ -14,11 +14,12 @@ import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/data';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
 
 /**
  * @page UserDetailPage
- * @description THE REINFORCED SOVEREIGN AUDIT (SC-566-UI)
- * Enhanced Audit Log timeline with contextual icons and colors.
+ * @description THE REINFORCED SOVEREIGN AUDIT (SC-634-SSOT)
+ * Enforced Error Dictionary exclusivity. Purged inventions in texts.
  */
 export default function UserDetailPage() {
   const { userId } = useParams();
@@ -26,6 +27,8 @@ export default function UserDetailPage() {
   const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
+  const tError = useTranslations('errorDictionary');
+  const tCommon = useTranslations('common');
 
   const [userSnapshot, loadingUser] = useDocument(
     firestore ? doc(firestore, 'users', userId as string) : null
@@ -49,13 +52,16 @@ export default function UserDetailPage() {
       const reason = prompt(`تأكيد الإجراء السيادي:\nيرجى كتابة سبب الإجراء لتوثيقه في السجل:`);
       if (reason === null) return;
 
-      toast({ title: "جاري التنفيذ..." });
       try {
           const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
           await toggleFn({ targetUserId: id, freezeType, reason });
-          toast({ title: "تم تنفيذ الإجراء وتوثيقه بنجاح ✅" });
-      } catch (err: any) {
-          toast({ variant: "destructive", title: "فشل الإجراء", description: err.message });
+          toast({ title: tCommon('success') });
+      } catch (error: any) {
+          toast({ 
+              variant: "destructive", 
+              title: tCommon('error'), 
+              description: tError(error.message || 'DEFAULT') 
+          });
       }
   };
 

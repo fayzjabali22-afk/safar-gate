@@ -14,15 +14,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Plus, Edit2, Globe, Coins, ShieldCheck, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslations } from 'next-intl';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-622-LINKAGE)
- * [SC-622]: Deep Cross-Linking with Audit Logs. Now saves full snapshots and admin identities.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-634-SSOT)
+ * Enforced SSOT Error Dictionary. Purged UI-level invented error strings.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
   const auth = useAuth();
+  const tError = useTranslations('errorDictionary');
+  const tCommon = useTranslations('common');
   const [rules, setRules] = useState<PricingRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -85,12 +88,16 @@ export default function PricingSettingsPage() {
           freezeType: 'financial'
       });
       
-      toast({ title: 'تم إنفاذ التغيير وتوثيقه في السجل الماسي ✅' });
+      toast({ title: tCommon('success') });
       setIsDialogOpen(false);
       fetchRules();
-    } catch (e) {
-      console.error(e);
-      toast({ title: 'فشل الإنفاذ المالي', variant: 'destructive' });
+    } catch (error: any) {
+      console.error(error);
+      toast({ 
+          variant: 'destructive', 
+          title: tCommon('error'), 
+          description: tError(error.message || 'DEFAULT') 
+      });
     }
   };
 

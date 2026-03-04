@@ -13,23 +13,24 @@ import { Loader2, CheckCircle, XCircle, Eye, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/formatters';
 import type { TopupRequest } from '@/lib/data';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 /**
  * @page AdminFinancePage
- * @description THE REINFORCED TREASURY (SC-548-FIX)
- * Standardized Firestore access to prevent JSON parsing errors and hydration crashes.
+ * @description THE REINFORCED TREASURY (SC-634-SSOT)
+ * Enforced Error Dictionary Exclusivity. Purged all hardcoded error strings.
  */
 export default function AdminFinancePage() {
   const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
   const locale = useLocale();
+  const tError = useTranslations('errorDictionary');
+  const tCommon = useTranslations('common');
   
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [processingRejectId, setProcessingRejectId] = useState<string | null>(null);
 
-  // [FIX]: Direct Firestore usage via useFirestore() to ensure SSOT and avoid JSON errors
   const { data: requests, isLoading } = useCollection(
     firestore ? query(
         collection(firestore, 'topup_requests'),
@@ -47,10 +48,13 @@ export default function AdminFinancePage() {
 
     try {
         await approveFn({ requestId: request.id });
-        toast({ title: "تمت العملية بنجاح ✅", description: "تم تفعيل الاشتراك/الرصيد للناقل." });
-    } catch (error) {
-        console.error(error);
-        toast({ variant: "destructive", title: "فشل العملية", description: "حدث خطأ أثناء الاتصال بالسيرفر." });
+        toast({ title: tCommon('success'), description: "تم تفعيل الاشتراك/الرصيد للناقل." });
+    } catch (error: any) {
+        toast({ 
+            variant: "destructive", 
+            title: tCommon('error'), 
+            description: tError(error.message || 'DEFAULT') 
+        });
     } finally {
         setProcessingId(null);
     }
@@ -69,13 +73,15 @@ export default function AdminFinancePage() {
       try {
           await rejectFn({ requestId: request.id, reason });
           toast({ 
-              title: "تم رفض الطلب 🛑", 
-              description: "تم تحديث الحالة وإغلاق الطلب.",
-              variant: "destructive"
+              title: tCommon('success'), 
+              description: "تم تحديث الحالة وإغلاق الطلب."
           });
       } catch (error: any) {
-          console.error(error);
-          toast({ variant: "destructive", title: "فشل الرفض", description: error.message });
+          toast({ 
+              variant: "destructive", 
+              title: tCommon('error'), 
+              description: tError(error.message || 'DEFAULT') 
+          });
       } finally {
           setProcessingRejectId(null);
       }

@@ -31,8 +31,8 @@ import { CITIES } from '@/lib/constants';
 
 /**
  * @page AdminUsersIntelligence
- * @description THE REINFORCED INTELLIGENCE CENTER (SC-620-URL-SYNC)
- * [SC-620]: Context Integrity via URL persistence. Eradicated stale local state.
+ * @description THE REINFORCED INTELLIGENCE CENTER (SC-634-SSOT)
+ * Purged all inventions in error texts.
  */
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -48,7 +48,6 @@ export default function AdminUsersPage() {
 
   const [activeTab, setActiveTab] = useState('all');
 
-  // [Protocol 16]: Memoized rendering list for peak performance
   const filteredUsers = useMemo(() => {
     if (!users) return [];
     if (activeTab === 'all') return users;
@@ -104,7 +103,6 @@ export default function AdminUsersPage() {
         </Button>
       </header>
 
-      {/* 📊 Strategic Pulse Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
           { label: "إجمالي الجمهور", val: stats.total, color: "" },

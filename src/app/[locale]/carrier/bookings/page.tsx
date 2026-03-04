@@ -43,12 +43,18 @@ function FromCarrierInfo({ carrierId }: { carrierId: string }) {
     );
 }
 
+/**
+ * @page BookingRequestsPage
+ * @description THE REINFORCED OPS BOX (SC-634-SSOT)
+ * Enforced Error Dictionary exclusivity.
+ */
 export default function BookingRequestsPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
   const t = useTranslations('bookingRequests');
+  const tCommon = useTranslations('common');
   const tError = useTranslations('errorDictionary');
   const locale = useLocale();
   const [isProcessingTransfer, setIsProcessingTransfer] = useState<string | null>(null);
@@ -85,7 +91,6 @@ export default function BookingRequestsPage() {
 
   const isLoading = loadBookings || loadDirect || loadTransfers;
 
-  // [SC-536] Injected: Sovereign Error Dictionary Mapping for Transfers
   const handleAcceptTransfer = async (request: TransferRequest) => {
       if (!functions) return;
       setIsProcessingTransfer(request.id);
@@ -93,16 +98,14 @@ export default function BookingRequestsPage() {
       try {
           const acceptFn = httpsCallable(functions, 'acceptTransferSovereign');
           await acceptFn({ transferRequestId: request.id });
-          toast({ title: t('transferSuccess'), description: t('transferSuccessDesc') });
+          toast({ title: tCommon('success') });
       } catch (error: any) {
           console.error(error);
-          let description = t('transferFailedDesc');
-          try {
-              description = tError(error.message);
-          } catch {
-              // fallback to generic description
-          }
-          toast({ variant: "destructive", title: t('transferFailed'), description });
+          toast({ 
+              variant: "destructive", 
+              title: tCommon('error'), 
+              description: tError(error.message || 'DEFAULT') 
+          });
       } finally {
           setIsProcessingTransfer(null);
       }

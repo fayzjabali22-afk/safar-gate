@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -12,16 +11,19 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslations } from 'next-intl';
 
 /**
  * @page StaffRegistry
- * @description THE LIVE CIVIL RECORD (SC-560-PHASE-4-SYNC)
- * Protocol 88: Centralized service access.
- * Protocol 16: Sterilized layout and logic.
+ * @description THE LIVE CIVIL RECORD (SC-634-SSOT)
+ * Enforced Error Dictionary exclusivity. Removed UI invented error texts.
  */
 export default function StaffPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const tError = useTranslations('errorDictionary');
+  const tCommon = useTranslations('common');
+  
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -49,12 +51,16 @@ export default function StaffPage() {
     try {
       await StaffService.toggleStaffStatus(firestore, staff, staff.isActive);
       toast({ 
-        title: staff.isActive ? "تم تجميد الصلاحية 🛑" : "تم تفعيل الصلاحية ✅",
+        title: tCommon('success'),
         description: `تم تحديث حالة الموظف ${staff.fullName} بنجاح.`
       });
       fetchRegistry(); 
-    } catch (error) {
-      toast({ variant: "destructive", title: "فشلت العملية", description: "حدث خطأ في الاتصال السحابي." });
+    } catch (error: any) {
+      toast({ 
+          variant: "destructive", 
+          title: tCommon('error'), 
+          description: tError(error.message || 'DEFAULT') 
+      });
     } finally {
       setProcessingId(null);
     }
