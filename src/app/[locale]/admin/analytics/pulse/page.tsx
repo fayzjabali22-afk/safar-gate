@@ -7,11 +7,12 @@ import { ArrowRight, Zap, BarChart3, Info, Loader2 } from 'lucide-react';
 import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { CITIES } from '@/lib/constants';
+import { useMemo } from 'react';
 
 /**
  * @page PulseAnalyticsPage
- * @description THE DEEP DIVE: WEEKLY PULSE (SC-612)
- * Analysis of trip flow across the 7 days of the week.
+ * @description THE DEEP DIVE: WEEKLY PULSE (SC-618 REINFORCED)
+ * [SC-618]: Synced with Heat-Map logic and Stable Time Anchor.
  */
 export default function PulseAnalyticsPage() {
   const searchParams = useSearchParams();
@@ -20,6 +21,9 @@ export default function PulseAnalyticsPage() {
   const countryName = country === 'all' ? 'العالم' : CITIES[country as keyof typeof CITIES]?.name;
 
   const { dailyVolume, loading } = usePulseReactor(country);
+
+  // [SC-618] Sync Heat-Map Logic
+  const maxPulse = useMemo(() => Math.max(...dailyVolume.map(d => d.trips), 0), [dailyVolume]);
 
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500 p-2 md:p-4" dir="rtl">
@@ -63,9 +67,14 @@ export default function PulseAnalyticsPage() {
                             contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77', borderRadius: '12px' }}
                         />
                         <Bar dataKey="trips" radius={[6, 6, 0, 0]} barSize={60}>
-                            {dailyVolume.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={entry.trips > 0 ? '#beae77' : '#333'} />
-                            ))}
+                            {dailyVolume.map((entry, index) => {
+                                // [SC-618] Heat-Map Logic
+                                let fill = '#333';
+                                if (entry.trips > 0) {
+                                    fill = entry.trips === maxPulse ? '#22c55e' : '#beae77';
+                                }
+                                return <Cell key={`cell-${index}`} fill={fill} />;
+                            })}
                         </Bar>
                     </BarChart>
                 </ResponsiveContainer>
@@ -78,7 +87,7 @@ export default function PulseAnalyticsPage() {
           <div>
               <h4 className="font-black text-primary mb-1">الرؤية التشغيلية</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                  هذا المخطط يُستخرج مباشرة من "أنابيب الحقيقة" السحابية. إذا كان أحد الأيام يظهر بقيمة صفرية، فهذا يعني أنَّ السوق يحتاج إلى تحفيز الناقلين لإنشاء رحلات مجدولة في هذا التاريخ المحدد.
+                  هذا المخطط يُستخرج مباشرة من "أنابيب الحقيقة" السحابية باستخدام مرجع زمني ثابت (Time Anchor). الأيام الملونة بالأخضر هي أيام الذروة الأسبوعية، مما يستدعي توفير أقصى عدد من المركبات.
               </p>
           </div>
       </div>

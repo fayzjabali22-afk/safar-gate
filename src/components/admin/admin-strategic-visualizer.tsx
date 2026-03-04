@@ -17,7 +17,8 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE MASTER COCKPIT (DIAMOND STERILIZED - SC-617)
+ * @description THE MASTER COCKPIT (DIAMOND STERILIZED - SC-618)
+ * [SC-618]: Injected Heat-Map Coloring for the Daily Pulse.
  * Protocol 16: Zero logic inside UI. Only rendering memoized data.
  * Protocol 88: Heavy computations wrapped in useMemo.
  */
@@ -45,6 +46,9 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
       items: routes
     };
   }, [routes]);
+
+  // [SC-618] Heat-Map Logic for Pulse
+  const maxPulse = useMemo(() => Math.max(...dailyVolume.map(d => d.trips), 0), [dailyVolume]);
 
   if (!mounted) return <Skeleton className="h-[500px] w-full rounded-2xl" />;
 
@@ -158,10 +162,13 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             )}
           </TabsContent>
 
-          {/* ⚡ TAB 3: DAILY PULSE */}
+          {/* ⚡ TAB 3: DAILY PULSE (HEAT-MAP ENFORCED) */}
           <TabsContent value="daily" className="animate-in slide-in-from-left-4 duration-500">
             {loadPulse ? (
-                <div className={`${CHART_HEIGHT} w-full flex items-center justify-center opacity-30`}><Loader2 className="h-10 w-10 animate-spin" /></div>
+                <div className={`${CHART_HEIGHT} w-full flex flex-col items-center justify-center bg-muted/5 rounded-xl border border-dashed border-muted`}>
+                    <Loader2 className="h-10 w-10 animate-spin text-primary/50" />
+                    <p className="text-xs font-bold mt-4 text-muted-foreground animate-pulse">جاري قياس النبض الأسبوعي...</p>
+                </div>
             ) : (
                 <div className={CHART_HEIGHT}>
                     <ResponsiveContainer width="100%" height="100%">
@@ -170,10 +177,15 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                             <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} dy={10} />
                             <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} dx={-10} />
                             <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77', borderRadius: '12px' }} />
-                            <Bar dataKey="trips" fill="#beae77" radius={[10, 10, 0, 0]} barSize={60}>
-                                {dailyVolume.map((entry: any, index: number) => (
-                                    <Cell key={`cell-${index}`} fill={entry.trips > 0 ? '#beae77' : '#333'} />
-                                ))}
+                            <Bar dataKey="trips" radius={[10, 10, 0, 0]} barSize={60}>
+                                {dailyVolume.map((entry: any, index: number) => {
+                                    // [SC-618] HEAT-MAP LOGIC: Green for peak, Primary for active, Gray for zero
+                                    let fill = '#333'; // Default zero
+                                    if (entry.trips > 0) {
+                                        fill = entry.trips === maxPulse ? '#22c55e' : '#beae77';
+                                    }
+                                    return <Cell key={`cell-${index}`} fill={fill} />;
+                                })}
                             </Bar>
                         </BarChart>
                     </ResponsiveContainer>
