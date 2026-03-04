@@ -23,12 +23,18 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslations } from "next-intl";
 import { useLocale } from 'next-intl';
 
+/**
+ * @page CarrierProfilePage
+ * @description THE REINFORCED STABILITY PROFILE (SC-620-STABILITY)
+ * [SC-620]: Prevented form resets during background reactive updates.
+ */
 export default function CarrierProfilePage() {
   const t = useTranslations("carrierProfile");
   const { user, profile, isLoading, userProfileRef } = useUserProfile();
   const { toast } = useToast();
   const locale = useLocale();
   const { storage } = initializeFirebase();
+  const isInitialized = useRef(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -42,17 +48,18 @@ export default function CarrierProfilePage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // 🛡️ [SC-620] Sovereign Stability: Initialization guard
   useEffect(() => {
-    if (profile) {
+    if (profile && !isInitialized.current) {
       setFormData({
-        // ✅ بيقرأ fullName أو firstName أو displayName — أيهم موجود
         fullName: profile.fullName || profile.firstName || user?.displayName || "",
         email: profile.email || user?.email || "",
         phoneNumber: profile.phoneNumber || user?.phoneNumber || "",
       });
       setImagePreview(profile.photoURL || null);
+      isInitialized.current = true;
     }
-  }, [profile, user]);
+  }, [profile?.id, user]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -80,7 +87,6 @@ export default function CarrierProfilePage() {
 
       await updateDoc(userProfileRef, {
         ...formData,
-        // ✅ بيحفظ firstName برضو عشان باقي الـ app يشتغل صح
         firstName: formData.fullName.split(' ')[0] || formData.fullName,
         photoURL,
         updatedAt: serverTimestamp(),

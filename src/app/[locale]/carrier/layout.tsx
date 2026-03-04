@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { Link, usePathname, useRouter } from "@/i18n/routing";
-import { useUser, useAuth, useFirebase, useCollection } from "@/firebase";
+import { useState } from "react";
+import { Link, usePathname } from "@/i18n/routing";
+import { useAuth, useFirebase, useCollection } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useTranslations, useLocale } from "next-intl";
 import {
@@ -10,7 +10,6 @@ import {
   Map,
   List,
   MessageSquare,
-  LogOut,
   Menu,
   Archive,
   ListChecks,
@@ -28,7 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { collection, query, where, doc, onSnapshot } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
 import { CarrierMobileMenu } from "@/components/carrier/carrier-mobile-menu";
 import { CarrierBottomNav } from "@/components/carrier/carrier-bottom-nav";
 import { NotificationBell } from "@/components/notification-bell";
@@ -37,16 +36,16 @@ import { useToast } from "@/hooks/use-toast";
 import { useUnreadChats } from "@/hooks/use-unread-chats";
 import Image from "next/image";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { useUserProfile } from "@/hooks/use-user-profile";
 
 /**
  * @file src/app/[locale]/carrier/layout.tsx
- * @description THE STERILIZED CARRIER SHELL (SC-614-PURGE)
- * Unified redundant Professional/Permanent links into a single Artery.
+ * @description THE STERILIZED CARRIER SHELL (SC-620-DESYNC-FIX)
+ * [SC-620]: Eradicated State Desync. Removed duplicate listener, now using the Artery hook.
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
-  const { user, isUserLoading } = useUser();
+  const { user, profile, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
-  const router = useRouter();
   const pathname = usePathname();
   const { firestore } = useFirebase();
   const { toast } = useToast();
@@ -55,24 +54,19 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAddTripOpen, setIsAddTripOpen] = useState(false);
-  const [profile, setProfile] = useState<any>(null);
   const [isSocialOpen, setIsSocialOpen] = useState(false);
-
-  useEffect(() => {
-    if (user?.uid && firestore) {
-      const unsub = onSnapshot(doc(firestore, "users", user.uid), (snap) => {
-        if (snap.exists()) setProfile(snap.data());
-      });
-      return () => unsub();
-    }
-  }, [user, firestore]);
 
   const unreadChatsCount = useUnreadChats();
 
-  const activeTripsQuery = useMemo(() => {
+  // Active Trip Check for the FAB
+  const activeTripsQuery = (function() {
     if (!user?.uid || !firestore) return null;
-    return query(collection(firestore, "trips"), where("carrierId", "==", user.uid), where("status", "in", ["Planned", "In-Transit"]));
-  }, [user, firestore]);
+    return query(
+      collection(firestore, "trips"), 
+      where("carrierId", "==", user.uid), 
+      where("status", "in", ["Planned", "In-Transit"])
+    );
+  })();
   const { data: activeTrips } = useCollection(activeTripsQuery);
   const hasActiveTrip = !!(activeTrips && activeTrips.length > 0);
 
@@ -88,12 +82,6 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
     try {
       if (auth) await signOut(auth);
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-      if ('serviceWorker' in navigator) {
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        for (const registration of registrations) {
-          await registration.unregister();
-        }
-      }
       window.location.href = `/${locale}/login`; 
     } catch (error) {
       console.error("[Sovereign Auth] Logout failure:", error);
@@ -107,11 +95,10 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
     { href: "/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
     { href: "/carrier/trips", label: t("myTrips"), icon: List, exact: false, count: 0 },
     { href: "/carrier/archive", label: t("archive"), icon: Archive, exact: true, count: 0 },
-    // [SC-614-PURGE]: Redundant link pointing to the same SSOT source eradicated
     { href: "/carrier/Permanent", label: t("permanentConditions"), icon: ListChecks, exact: true, count: 0 },
   ];
 
-  if (isUserLoading) return null;
+  if (isProfileLoading) return null;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -146,7 +133,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-9 w-9 rounded-full">
                   <Avatar className="h-9 w-9 border-2 border-primary/10">
-                    <AvatarImage src={user?.photoURL || ""} />
+                    <AvatarImage src={profile?.photoURL || ""} alt="Avatar" />
                     <AvatarFallback>{profile?.firstName?.[0] || "C"}</AvatarFallback>
                   </Avatar>
                 </Button>

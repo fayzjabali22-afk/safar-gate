@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { updateDoc, serverTimestamp } from 'firebase/firestore';
@@ -40,11 +40,17 @@ const pageSchema = z.object({
 
 type PageFormValues = z.infer<typeof pageSchema>;
 
+/**
+ * @page CarrierPermanentPage
+ * @description THE REINFORCED STABILITY FORM (SC-620-STABILITY)
+ * [SC-620]: Stabilized form initialization to prevent data loss during background syncs.
+ */
 export default function CarrierPermanentPage() {
   const t = useTranslations('carrierConditions');
   const { profile, isLoading, userProfileRef } = useUserProfile();
   const { toast } = useToast();
   const router = useRouter();
+  const isInitialized = useRef(false);
 
   const [formData, setFormData] = useState({
     paymentInformation: '',
@@ -84,8 +90,9 @@ export default function CarrierPermanentPage() {
     return (price * (percentage / 100)).toFixed(2);
   }, [priceValue, depositPercentageValue]);
 
+  // 🛡️ [SC-620] Sovereign Stability: Only initialize once or when ID changes
   useEffect(() => {
-    if (profile) {
+    if (profile && !isInitialized.current) {
       setFormData({
         paymentInformation: profile.paymentInformation || '',
         bagsPerSeat: profile.bagsPerSeat?.toString() || '1',
@@ -108,8 +115,9 @@ export default function CarrierPermanentPage() {
         depositPercentage: profile.depositPercentage ?? 10,
         conditions: profile.conditions || '',
       });
+      isInitialized.current = true;
     }
-  }, [profile, form]);
+  }, [profile?.id, form]); // Only depend on identity, not content
 
   const handleSave = async () => {
     if (!userProfileRef) {
@@ -304,7 +312,7 @@ export default function CarrierPermanentPage() {
             </Accordion>
           </Form>
 
-          <Button className="w-full mt-6" onClick={handleSave} disabled={isSaving}>
+          <Button className="w-full" onClick={handleSave} disabled={isSaving}>
             {isSaving ? <Loader2 className="animate-spin ml-2" /> : <Save className="ml-2 h-4 w-4" />}
             {t('saveButton')}
           </Button>

@@ -31,10 +31,8 @@ import { CITIES } from '@/lib/constants';
 
 /**
  * @page AdminUsersIntelligence
- * @description THE REINFORCED INTELLIGENCE CENTER (DYNAMIC GEO-SYNC - SC-569-GEO)
- * [SC-569]: Implemented Dynamic Global Filtering from SSOT constants.
- * Protocol 16: Purged static country list.
- * CSS Freeze: 100% compliant.
+ * @description THE REINFORCED INTELLIGENCE CENTER (SC-620-URL-SYNC)
+ * [SC-620]: Context Integrity via URL persistence. Eradicated stale local state.
  */
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -92,16 +90,16 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500" dir="rtl">
+    <div className="space-y-6 animate-in fade-in duration-700" dir="rtl">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
             <Users className="h-8 w-8 text-primary" />
             مركز استخبارات الجمهور
           </h1>
-          <p className="text-muted-foreground text-sm">الرقابة والتحكم في المنتسبين (ناقلين ومسافرين) حصراً.</p>
+          <p className="text-muted-foreground text-sm mt-1">الرقابة والتحكم في المنتسبين (ناقلين ومسافرين) [Artery Synced].</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => fetchUsers(false)} className="font-bold gap-2">
+        <Button variant="outline" size="sm" onClick={() => fetchUsers()} className="font-bold gap-2">
           <Search className="h-4 w-4" /> تحديث السجل المدني
         </Button>
       </header>

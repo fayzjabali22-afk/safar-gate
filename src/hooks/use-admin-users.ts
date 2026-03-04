@@ -6,28 +6,52 @@ import { httpsCallable } from 'firebase/functions';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 /**
  * @hook useAdminUsers
- * @description THE STERILIZED LIVE RADAR (PHASE 9 - SC-602)
- * [SC-602]: Sterilized logic. Removed dead 'fetchUsers' placeholder. 
- * Enforces real-time SSOT with built-in index-failure sensor.
+ * @description THE REINFORCED SOVEREIGN RADAR (SC-620-URL-SYNC)
+ * [SC-620]: Eradicated "Truth Faking" by deriving state directly from URL and LocalStorage.
+ * Context Integrity: Filters persist across refreshes.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const [filters, setFilters] = (function() {
-    const [state, setState] = require('react').useState({
-      country: 'all',
-      status: 'all',
-    });
-    return [state, setState];
-  })();
+  // 1. Artery Sync: Derive filters from URL or memory (Protocol 30)
+  const filters = useMemo(() => ({
+    country: searchParams.get('country') || 'all',
+    status: searchParams.get('status') || 'all',
+  }), [searchParams]);
 
-  const setFilterCountry = (val: string) => setFilters((prev: any) => ({ ...prev, country: val }));
-  const setFilterStatus = (val: string) => setFilters((prev: any) => ({ ...prev, status: val }));
+  // 2. Geo-Memory Restoration
+  useEffect(() => {
+    const memory = localStorage.getItem('safar_admin_geo_memory');
+    if (!searchParams.get('country') && memory && memory !== 'all') {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('country', memory);
+      router.replace(`${pathname}?${params.toString()}`);
+    }
+  }, [searchParams, pathname, router]);
+
+  const setFilterCountry = (val: string) => {
+    localStorage.setItem('safar_admin_geo_memory', val);
+    const params = new URLSearchParams(searchParams.toString());
+    if (val === 'all') params.delete('country');
+    else params.set('country', val);
+    router.replace(`${pathname}?${params.toString()}`);
+  };
+
+  const setFilterStatus = (val: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (val === 'all') params.delete('status');
+    else params.set('status', val);
+    router.replace(`${pathname}?${params.toString()}`);
+  };
 
   // 🛰️ Live Radar Query (Optimized for Protocol 88)
   const usersQuery = useMemo(() => {
@@ -51,7 +75,7 @@ export function useAdminUsers() {
   // Index Failure Sensor (Protocol 12)
   useEffect(() => {
     if (error && (error as any).code === 'failed-precondition') {
-        console.error("[Sovereign Guard] Composite Index Required. Follow link in Firebase Console.");
+        console.error("[Sovereign Guard] Composite Index Required.");
         toast({
             variant: "destructive",
             title: "⚠️ خلل في المسح الراداري",
