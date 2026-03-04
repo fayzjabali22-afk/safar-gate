@@ -269,12 +269,19 @@ export const approveTopup = onCall(async (request) => {
         });
         
         // Log Audit
-        db.collection('admin_logs').add({
+        const logRef = db.collection('admin_logs').doc();
+        t.set(logRef, {
             action: 'HR_ACTION',
             reason: `اعتماد شحن مالي: ${reqData.amount} د.أ للناقل ${reqData.carrierName}`,
             targetUserId: reqData.carrierId,
             adminId: request.auth!.uid,
-            timestamp: admin.firestore.FieldValue.serverTimestamp()
+            adminEmail: request.auth!.token.email || 'Admin',
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            snapshot: {
+                requestId,
+                amount: reqData.amount,
+                carrierName: reqData.carrierName
+            }
         });
 
         return { success: true };
