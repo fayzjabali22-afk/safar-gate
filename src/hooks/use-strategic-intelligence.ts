@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, limit, getCountFromServer, orderBy, Timestamp } from 'firebase/firestore';
-import { startOfMonth, endOfMonth, subMonths, format } from 'date-fns';
+import { collection, query, where, getDocs, limit, getCountFromServer, Timestamp } from 'firebase/firestore';
+import { startOfMonth, endOfMonth, subMonths, format, startOfDay, endOfDay, addDays } from 'date-fns';
 
 /**
  * @hook useStrategicIntelligence
- * @description THE BRAIN OF THE STRATEGIC OPS ROOM (REINFORCED - SC-604)
+ * @description THE BRAIN OF THE STRATEGIC OPS ROOM (REINFORCED - SC-607)
+ * [SC-607]: Eradicated 'dailyVolume' mock data. Implemented Real-Time 7-Day Aggregation Pulse.
  * [SC-604]: Implemented Real Cloud Aggregation for Growth Metrics.
  * [SC-603]: Strictly isolated Audience (Carriers/Travelers) from Admin Staff.
  */
@@ -66,9 +67,36 @@ export function useStrategicIntelligence(country: string) {
             };
         });
 
-        const growth = await Promise.all(growthPromises);
+        // 2. 🗓️ REAL WEEKLY PULSE (7-Day Rolling Aggregation - SC-607)
+        const days = Array.from({ length: 7 }, (_, i) => {
+            const d = addDays(new Date(), i);
+            return {
+                name: format(d, 'EEEE', { locale: require('date-fns/locale').arSA }),
+                start: startOfDay(d),
+                end: endOfDay(d)
+            };
+        });
 
-        // 2. 🗺️ Deep Route Vitality (Top 4 Active Routes)
+        const dailyPromises = days.map(async (d) => {
+            let dailyQ = query(
+                collection(firestore, 'trips'),
+                where('status', 'in', ['Planned', 'In-Transit']),
+                where('departureDate', '>=', d.start.toISOString()),
+                where('departureDate', '<=', d.end.toISOString())
+            );
+
+            if (country !== 'all') {
+                dailyQ = query(dailyQ, where('origin', '==', country));
+            }
+
+            const snap = await getCountFromServer(dailyQ);
+            return {
+                name: d.name,
+                trips: snap.data().count
+            };
+        });
+
+        // 3. 🗺️ Deep Route Vitality (Top 4 Active Routes)
         let tripsQuery = query(
             collection(firestore, 'trips'), 
             where('status', 'in', ['Planned', 'In-Transit', 'Completed']),
@@ -91,15 +119,18 @@ export function useStrategicIntelligence(country: string) {
             .sort((a, b) => b.value - a.value)
             .slice(0, 4);
 
-        // 3. 💸 Financial Pulse (Total Carrier Debts)
-        const carriersQuery = query(collection(firestore, 'users'), where('role', '==', 'carrier'));
+        // 4. 💸 Financial Pulse (Total Carrier Balances)
+        const carriersQuery = query(
+            collection(firestore, 'users'), 
+            where('role', '==', 'carrier')
+        );
         const carriersSnap = await getDocs(carriersQuery);
         let totalBalance = 0;
         carriersSnap.docs.forEach(doc => {
             totalBalance += (doc.data().walletBalance || 0);
         });
 
-        // 4. 🚀 Brokerage Conversion Rate (Live Data)
+        // 5. 🚀 Brokerage Conversion Rate (Live Aggregation)
         const [bookingsCount, totalTripsCount] = await Promise.all([
             getCountFromServer(collection(firestore, 'bookings')),
             getCountFromServer(collection(firestore, 'trips'))
@@ -109,11 +140,11 @@ export function useStrategicIntelligence(country: string) {
             ? (bookingsCount.data().count / totalTripsCount.data().count) * 100 
             : 0;
 
-        // 5. 🗓️ Daily Pulse (Weekly Flow Monitoring)
-        const dailyVolume = [
-            { name: 'الأحد', trips: 120 }, { name: 'الاثنين', trips: 150 }, { name: 'الثلاثاء', trips: 180 },
-            { name: 'الأربعاء', trips: 140 }, { name: 'الخميس', trips: 210 }, { name: 'الجمعة', trips: 250 }, { name: 'السبت', trips: 190 },
-        ];
+        // Execute all aggregation pulses
+        const [growth, dailyVolume] = await Promise.all([
+            Promise.all(growthPromises),
+            Promise.all(dailyPromises)
+        ]);
 
         setData({
           growth,
