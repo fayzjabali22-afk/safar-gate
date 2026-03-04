@@ -21,8 +21,8 @@ export interface UseCollectionResult<T> {
 
 /**
  * @hook useCollection
- * @description REAL-TIME COLLECTION SENSOR (STERILIZED - SC-487)
- * Listens to a collection. Inhibits reads until Auth is stabilized to prevent "Sensor Rebellion".
+ * @description REAL-TIME COLLECTION SENSOR (STERILIZED - SC-628)
+ * [SC-628]: Silence Enforcement. Prevents network chattiness during Auth boot.
  */
 export function useCollection<T = any>(
    targetRefOrQuery: CollectionReference<DocumentData> | Query<DocumentData>  | null | undefined,
@@ -41,7 +41,7 @@ export function useCollection<T = any>(
       unsubscribeRef.current = null;
     }
 
-    // CRITICAL: Prevent network chattiness and 403 loops during Auth stabilization
+    // 🛡️ [SC-628] SILENCE ENFORCEMENT: Prevent 403 chatter during auth stabilization
     if (isUserLoading) {
       setIsLoading(true);
       return;

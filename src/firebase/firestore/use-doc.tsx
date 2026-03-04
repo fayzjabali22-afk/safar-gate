@@ -22,8 +22,8 @@ export interface UseDocResult<T> {
 
 /**
  * @hook useDoc
- * @description REAL-TIME DOCUMENT SENSOR (STERILIZED - SC-487)
- * Listens to a document. Suppresses reads until Auth is stabilized to prevent "Sensor Rebellion".
+ * @description REAL-TIME DOCUMENT SENSOR (STERILIZED - SC-628)
+ * [SC-628]: Silence Enforcement. Inhibits queries until Auth is stable.
  */
 export function useDoc<T = any>(
   docRef: DocumentReference<DocumentData> | null | undefined,
@@ -42,7 +42,7 @@ export function useDoc<T = any>(
       unsubscribeRef.current = null;
     }
 
-    // CRITICAL: Prevent network chattiness and permission errors during Auth stabilization
+    // 🛡️ [SC-628] SILENCE ENFORCEMENT: Avoid unauthorized chatter
     if (isUserLoading) {
       setIsLoading(true);
       return;

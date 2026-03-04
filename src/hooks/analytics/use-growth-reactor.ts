@@ -1,37 +1,33 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { collection, query, where, getCountFromServer, Timestamp } from 'firebase/firestore';
 
 /**
  * @hook useGrowthReactor
- * @description ATOMIC REACTOR 1: Growth Engine (DIAMOND STERILIZED - SC-616)
- * [SC-616]: Temporal Anchor Fixed. Prevents data drift near midnight.
- * Protocol 88: Efficient Counting.
+ * @description ATOMIC REACTOR 1: Growth Engine (SC-628-SILENCE)
+ * [SC-628]: Enforced Network Silence until Auth is stable.
  */
 export function useGrowthReactor(country: string) {
   const firestore = useFirestore();
+  const { isUserLoading } = useUser();
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!firestore) return;
+    if (!firestore || isUserLoading) return;
 
     const fetchGrowth = async () => {
       setLoading(true);
       try {
-        // [SC-616] THE TIME ANCHOR: Calculate once, freeze for all queries.
         const anchorDate = new Date(); 
         
         const months = Array.from({ length: 6 }, (_, i) => {
             const d = new Date(anchorDate);
             d.setMonth(anchorDate.getMonth() - (5 - i));
-            
-            // Precise Monthly Boundaries (Native JS)
             const start = new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0);
             const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
-            
             return {
                 name: start.toLocaleString('ar-EG', { month: 'short' }),
                 start: start,
@@ -40,7 +36,6 @@ export function useGrowthReactor(country: string) {
         });
 
         const promises = months.map(async (m) => {
-            // Users Query (Isolated Audience)
             let usersQ = query(
                 collection(firestore, 'users'),
                 where('role', 'in', ['carrier', 'traveler']),
@@ -48,20 +43,17 @@ export function useGrowthReactor(country: string) {
                 where('createdAt', '<=', Timestamp.fromDate(m.end))
             );
 
-            // Trips Query
             let tripsQ = query(
                 collection(firestore, 'trips'),
                 where('createdAt', '>=', Timestamp.fromDate(m.start)),
                 where('createdAt', '<=', Timestamp.fromDate(m.end))
             );
             
-            // Geo-Injection
             if (country !== 'all') {
                 usersQ = query(usersQ, where('operatingCountry', '==', country));
                 tripsQ = query(tripsQ, where('origin', '==', country));
             }
 
-            // Atomic Execution (Protocol 88)
             const [u, t] = await Promise.all([
                 getCountFromServer(usersQ),
                 getCountFromServer(tripsQ)
@@ -81,7 +73,7 @@ export function useGrowthReactor(country: string) {
     };
 
     fetchGrowth();
-  }, [firestore, country]);
+  }, [firestore, country, isUserLoading]);
 
   return { growth: data, loading };
 }

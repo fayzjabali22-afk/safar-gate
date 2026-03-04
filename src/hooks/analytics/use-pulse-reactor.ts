@@ -1,37 +1,34 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { collection, query, where, getCountFromServer } from 'firebase/firestore';
 
 /**
  * @hook usePulseReactor
- * @description ATOMIC REACTOR 2: Weekly Flow Aggregator (DIAMOND STERILIZED - SC-618)
- * [SC-618]: Fixed Sovereign Time Anchor. Heat-Map data ready.
- * Protocol 88: Efficient Counting.
+ * @description ATOMIC REACTOR 2: Weekly Flow Aggregator (SC-628-SILENCE)
+ * [SC-628]: Enforced Network Silence until Auth is stable.
  */
 export function usePulseReactor(country: string) {
   const firestore = useFirestore();
+  const { isUserLoading } = useUser();
   const [dailyVolume, setDailyVolume] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!firestore) return;
+    if (!firestore || isUserLoading) return;
 
     const fetchPulse = async () => {
       setLoading(true);
       try {
-        // [SC-618] THE SOVEREIGN TIME ANCHOR: Midnight of today
         const anchor = new Date();
         anchor.setHours(0, 0, 0, 0);
 
         const days = Array.from({ length: 7 }, (_, i) => {
             const start = new Date(anchor);
             start.setDate(anchor.getDate() + i);
-            
             const end = new Date(start);
             end.setHours(23, 59, 59, 999);
-            
             return { 
                 name: start.toLocaleDateString('ar-EG', { weekday: 'long' }), 
                 start: start, 
@@ -65,7 +62,7 @@ export function usePulseReactor(country: string) {
     };
 
     fetchPulse();
-  }, [firestore, country]);
+  }, [firestore, country, isUserLoading]);
 
   return { dailyVolume, loading };
 }
