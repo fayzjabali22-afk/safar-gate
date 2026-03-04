@@ -3,7 +3,7 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION
- * [SC-585-FINAL] Unified Error Dictionary for SSOT Enforcement across Cloud & UI.
+ * [SC-630-FINAL] Unified Error Dictionary for SSOT Enforcement.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -31,6 +31,12 @@ export const SOVEREIGN_ERRORS = {
   ACTIVE_ENGAGEMENT_EXISTS: 'ACTIVE_ENGAGEMENT_EXISTS',
   ACTIVE_BOOKING_EXISTS: 'ACTIVE_BOOKING_EXISTS',
   
+  // Tokens & Verification
+  TOKEN_INVALID: 'TOKEN_INVALID',
+  TOKEN_USED: 'TOKEN_USED',
+  TOKEN_EXPIRED: 'TOKEN_EXPIRED',
+  VERIFICATION_FAILED: 'VERIFICATION_FAILED',
+
   // Transfers & System
   INVALID_REQUEST: 'INVALID_REQUEST',
   REQUEST_NOT_FOUND: 'REQUEST_NOT_FOUND',
@@ -38,6 +44,7 @@ export const SOVEREIGN_ERRORS = {
   NOT_TARGET_CARRIER: 'NOT_TARGET_CARRIER',
   MANIFEST_FAILED: 'MANIFEST_FAILED',
   SYSTEM_OVERRIDE: 'SYSTEM_OVERRIDE',
+  DEFAULT: 'DEFAULT',
 };
 
 export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';

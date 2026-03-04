@@ -8,12 +8,12 @@ import { Loader2, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BookingDialog } from '@/components/booking-dialog';
 import type { Trip, PassengerDetails } from '@/lib/data';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 /**
  * @file src/app/[locale]/confirm-booking/page.tsx
- * @description THE STERILIZED BOOKING CONFIRMATION (DIAMOND VERSION - SC-539)
- * All ghost logic and dead code have been purged. Enforces SSOT.
+ * @description THE STERILIZED BOOKING CONFIRMATION (REINFORCED - SC-630)
+ * Uses the Sovereign Error Dictionary for consistent feedback.
  */
 
 type Status = 'loading' | 'ready' | 'confirming' | 'success' | 'error' | 'expired';
@@ -24,6 +24,7 @@ export default function ConfirmBookingPage() {
   const firestore = useFirestore();
   const { user } = useUser();
   const locale = useLocale();
+  const tError = useTranslations('errorDictionary');
 
   const token = searchParams.get('token');
 
@@ -31,7 +32,7 @@ export default function ConfirmBookingPage() {
   const [tokenData, setTokenData] = useState<any>(null);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorCode, setErrorCode] = useState('DEFAULT');
 
   useEffect(() => {
     if (!token || !firestore) return;
@@ -43,7 +44,7 @@ export default function ConfirmBookingPage() {
 
         if (!tokenSnap.exists()) {
           setStatus('error');
-          setErrorMsg('الرابط غير صحيح أو منتهي الصلاحية');
+          setErrorCode('TOKEN_INVALID');
           return;
         }
 
@@ -51,13 +52,14 @@ export default function ConfirmBookingPage() {
 
         if (data.status === 'used') {
           setStatus('error');
-          setErrorMsg('تم استخدام هذا الرابط من قبل');
+          setErrorCode('TOKEN_USED');
           return;
         }
 
         const expiresAt = data.expiresAt?.toDate?.() || new Date(data.expiresAt);
         if (new Date() > expiresAt) {
-          setStatus('expired');
+          setStatus('error');
+          setErrorCode('TOKEN_EXPIRED');
           return;
         }
 
@@ -66,7 +68,7 @@ export default function ConfirmBookingPage() {
 
         if (!tripSnap.exists()) {
           setStatus('error');
-          setErrorMsg('الرحلة غير موجودة');
+          setErrorCode('TRIP_NOT_FOUND');
           return;
         }
 
@@ -77,7 +79,7 @@ export default function ConfirmBookingPage() {
       } catch (err) {
         console.error('[VerifyToken Error]', err);
         setStatus('error');
-        setErrorMsg('حدث خطأ أثناء التحقق، حاول مرة أخرى');
+        setErrorCode('VERIFICATION_FAILED');
       }
     };
 
@@ -85,7 +87,7 @@ export default function ConfirmBookingPage() {
   }, [token, firestore]);
 
   const handleConfirmBooking = async (passengers: PassengerDetails[]) => {
-    if (!firestore || !tokenData || !trip || !token) throw new Error('Missing sovereign data');
+    if (!firestore || !tokenData || !trip || !token) throw new Error('MISSING_DATA');
 
     setStatus('confirming');
     try {
@@ -113,7 +115,7 @@ export default function ConfirmBookingPage() {
     } catch (err) {
       console.error('[ConfirmBooking Error]', err);
       setStatus('error');
-      setErrorMsg('فشل تأكيد الحجز سيادياً، حاول مرة أخرى');
+      setErrorCode('operationFailed');
       throw err;
     }
   };
@@ -145,20 +147,11 @@ export default function ConfirmBookingPage() {
         </div>
       )}
 
-      {status === 'expired' && (
-        <div className="text-center space-y-6 max-w-md">
-          <AlertCircle className="h-20 w-20 text-amber-500 mx-auto" />
-          <h1 className="text-2xl font-bold">انتهت صلاحية الجلسة</h1>
-          <p className="text-muted-foreground">رابط التحقق صالح لمدة 30 دقيقة فقط للأمان.</p>
-          <Button className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>العودة للرئيسية</Button>
-        </div>
-      )}
-
       {status === 'error' && (
-        <div className="text-center space-y-6 max-w-md">
+        <div className="text-center space-y-6 max-w-md animate-in shake duration-500">
           <XCircle className="h-20 w-20 text-red-500 mx-auto" />
           <h1 className="text-2xl font-bold">تنبيه سيادي</h1>
-          <p className="text-muted-foreground">{errorMsg}</p>
+          <p className="text-muted-foreground">{tError(errorCode)}</p>
           <Button className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>العودة للرئيسية</Button>
         </div>
       )}

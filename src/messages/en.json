@@ -38,11 +38,16 @@
     "ACTIVE_TRIP_EXISTS": "You currently have an active trip. Please complete it first.",
     "ACTIVE_ENGAGEMENT_EXISTS": "You already have an active booking or request in the system.",
     "ACTIVE_BOOKING_EXISTS": "Account cannot be deleted while active bookings exist.",
+    "TOKEN_INVALID": "The link is invalid or corrupted.",
+    "TOKEN_USED": "This link has already been used.",
+    "TOKEN_EXPIRED": "The link has expired, please request a new one.",
+    "VERIFICATION_FAILED": "Digital identity verification failed.",
     "INVALID_REQUEST": "The request is invalid or has expired.",
     "REQUEST_NOT_FOUND": "Transfer request not found.",
     "REQUEST_NOT_PENDING": "This request has already been processed.",
     "NOT_TARGET_CARRIER": "This request is assigned to another carrier.",
     "MANIFEST_FAILED": "Failed to generate the passenger list. Please try again later.",
+    "SYSTEM_OVERRIDE": "Operation suspended by system for protection.",
     "DEFAULT": "An unexpected error occurred. Please try again."
   },
   "nav": {

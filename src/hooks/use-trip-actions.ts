@@ -12,9 +12,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (STERILIZED - SC-536)
- * Centralizes trip lifecycle management.
- * [SC-536] Injected: Sovereign Error Dictionary Mapping.
+ * @description THE OPERATIONAL ENGINE (REINFORCED - SC-630)
+ * Centralizes trip lifecycle management with SSOT error mapping.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -27,11 +26,14 @@ export function useTripActions() {
 
     /**
      * Maps raw technical error codes to localized sovereign guidance messages.
+     * Enforces SSOT Error Dictionary.
      */
     const getSovereignMessage = (code: string) => {
         try {
+            // Check if the code exists in our dictionary
             return tError(code);
         } catch {
+            // Fallback to default if code is unknown or technical
             return tError('DEFAULT');
         }
     };
@@ -48,8 +50,8 @@ export function useTripActions() {
                 updatedAt: serverTimestamp() 
             });
             toast({ title: t('common.success'), description: "تم إنهاء الرحلة بنجاح! ✅" });
-        } catch (error) {
-            toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
+        } catch (error: any) {
+            toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
         } finally {
             setIsProcessing(null);
         }
@@ -105,8 +107,8 @@ export function useTripActions() {
             });
             toast({ title: t('common.success'), description: "تم تحديث بيانات الرحلة." });
             return true;
-        } catch (error) {
-            toast({ variant: "destructive", title: t('common.error'), description: t('errors.operationFailed') });
+        } catch (error: any) {
+            toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
             return false;
         } finally {
             setIsProcessing(null);
@@ -123,6 +125,8 @@ export function useTripActions() {
                 availableSeats: newSeats,
                 updatedAt: serverTimestamp() 
             });
+        } catch (error: any) {
+            toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
         } finally {
             setIsProcessing(null);
         }

@@ -1,18 +1,24 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (SOVEREIGN CODE ARCHIVE)
 **الحالة:** مُعقم ومُطهر ماسياً | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**تاريخ آخر تحديث:** 04/03/2026 - الجلسة النهائية (SC-629-GHOST-COMMAND-PURGE)
+**تاريخ آخر تحديث:** 04/03/2026 - الجلسة النهائية (SC-630-SSOT-ERRORS)
 
 ---
 
 ## 💎 [SESSION-UPDATE] 04/03/2026 - FINAL PHASE (INTELLIGENCE CONSOLIDATION)
+
+### [SC-630] SSOT ERROR DICTIONARY UNIFICATION
+- **Status:** ✅ **ACTIVATED & SEALED**
+- **Outcome:** 
+  - **توحيد اللغة:** إنفاذ القاموس السيادي للأخطاء ليكون المرجع الوحيد لكافة رموز الخطأ الصادرة من السحاب أو الواجهة.
+  - **التواصل الشفاف:** استبدال الرسائل اليدوية في صفحة `ConfirmBooking` برموز القاموس لضمان دقة التوجيه للمستخدم.
+  - **المرونة التشغيلية:** تدريع شريان العمليات بمحرك ترجمة ذكي يتعامل مع كافة الرموز (TOKEN_EXPIRED, TRIP_NOT_FOUND, etc).
 
 ### [SC-629-GHOST-COMMAND-PURGE] API & CLOUD ALIGNMENT
 - **Status:** ✅ **ACTIVATED & SEALED**
 - **Outcome:** 
   - **تجسيد الأوامر:** حقن وظائف `deleteTravelerAccount` و `onRatingCreated` في النواة السحابية لسد الفجوة بين الواجهة والسيرفر.
   - **بتر الأصداء:** استئصال منطق الإشعارات المكرر من العميل والاعتماد كلياً على المحرك السحابي الذكي.
-  - **النزاهة المالية:** تفعيل حساب متوسط التقييمات آلياً لضمان دقة "سجل الثقة" للناقل.
 
 ### [SC-628-NETWORK-SILENCE] NETWORK PURITY
 - **Status:** ✅ **ACTIVATED**
@@ -21,10 +27,6 @@
 ### [SC-627-TWIN-ERADICATION] GHOST TWIN ELIMINATION
 - **Status:** ✅ **ACTIVATED**
 - **Outcome:** استئصال كافة التوائم الهيكلية والمنطقية وتوحيد شريان الانشغال.
-
-### [SC-626-SSOT] TRAVELER PULSE UNIFICATION
-- **Status:** ✅ **ACTIVATED**
-- **Outcome:** القضاء على متلازمة الصدى المزدوج في قطاع المسافر.
 
 ---
 
@@ -38,7 +40,7 @@
 ### [TAB-LOGIC] المنطق والدوال
 - زرع المفاعلات الذرية الإحصائية المستقلة (Growth, Pulse, Routes, Counters).
 - تعقيم المنطق الزمني باستخدام Native JS (Snapshot Time Fixed).
-- توحيد مصدر الحقيقة (SSOT) في كافة الأدوار (ناقل/مسافر/إدارة).
+- [NEW]: توحيد القاموس السيادي للأخطاء (SSOT Error Mapping).
 
 ### [TAB-UI] الواجهات والمكونات
 - تحويل واجهة الإدارة والناقل والمسافر إلى "أجساد صامتة" (Dumb Components).
