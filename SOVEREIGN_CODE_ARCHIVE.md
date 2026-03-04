@@ -1,55 +1,52 @@
 
 # 🏛️ الأرشيف السيادي لنظام سفريات (SOVEREIGN CODE ARCHIVE)
-**الحالة:** مُعقم ومُطهر ماسياً | **آخر تحديث:** 2026-03-03 (نهاية الجلسة)
+**الحالة:** مُعقم ومُطهر ماسياً | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
 
 ---
 
-## 💎 [SESSION-CLOSED] GITHUB SYNC
-- **Status:** ✅ **PUSHED & SEALED**
-- **Date:** 2026-03-03
-- **Outcome:** ترحيل كافة العمليات الماسية إلى المستودع السيادي (GitHub) وإغلاق الجلسة بنجاح.
-
----
-
-## 💎 [SC-586-BOUNDARIES] PROGRAMMATIC BORDER MAPPING
+## 💎 [SESSION-OPEN] 04/03/2026 - MORNING SESSION
+### [SC-587-OWNER-LOCK] OWNER-ONLY OPERATIONAL CONSTRAINT
 - **Status:** ✅ **ACTIVATED**
-- **Outcome:** الترسيم النهائي لحدود القلعة برمجياً (نواة، شريان، تخوم).
+- **Tab:** [TAB-LOGIC]
+- **Outcome:** تقييد الوكيل التنفيذي بالعمل حصراً داخل حساب المالك المشرف، وحظر أي تدخل في حسابات الناقل أو المسافر لضمان نزاهة العمليات الإدارية.
 
 ---
 
-## 💎 [SC-585-SSOT-ERRORS] UNIFYING ERROR DICTIONARY
-- **Status:** ✅ **ACTIVATED**
-- **Outcome:** توحيد قاموس الأخطاء بين السحاب والواجهة لضمان لغة مهنية موحدة.
+## 💎 [SESSION-CLOSED] 03/03/2026 - EVENING SESSION
+### [SC-586-BOUNDARIES] PROGRAMMATIC BORDER MAPPING
+- **Status:** ✅ **SEALED**
+- **Tab:** [TAB-LOGIC]
+- **Outcome:** الترسيم النهائي لحدود القلعة (النواة، الشريان، التخوم) وتثبيت الدستور 3.0.
 
----
+### [SC-585-SSOT-ERRORS] UNIFYING SOVEREIGN ERROR DICTIONARY
+- **Status:** ✅ **SEALED**
+- **Tab:** [TAB-LOGIC]
+- **Outcome:** توحيد قاموس الأخطاء البرمجية واللغوية بين السحاب والواجهة لمنع رسائل "DEFAULT" المبهمة.
 
-## 💎 [SC-584-STATE-SYNC] ERADICATING TRUTH FAKING
-- **Status:** ✅ **ACTIVATED**
-- **Outcome:** تفعيل الطرد اللحظي للمستخدمين المحظورين وتحويل الإدارة للرؤية بالدفع (Push Radar).
+### [SC-584-STATE-SYNC] ERADICATING TRUTH FAKING (DESYNC)
+- **Status:** ✅ **SEALED**
+- **Tab:** [TAB-LOGIC]
+- **Outcome:** تفعيل "مستشعر النبض الانعكاسي" للطرد اللحظي للمستخدمين المحظورين وتحويل الإدارة للرؤية الرادارية الحية.
 
----
+### [SC-583-NERVOUS-SYSTEM] ERADICATING GHOST COMMANDS
+- **Status:** ✅ **SEALED**
+- **Tab:** [TAB-FIREBASE]
+- **Outcome:** إغلاق الدورة العصبية بربط كافة أوامر الواجهة بوظائف سحابية حقيقية (Triggers & Callables) وتفعيل نظام الإشعارات الفوري.
 
-## 💎 [SC-583-NERVOUS-SYSTEM] ERADICATING GHOST COMMANDS
-- **Status:** ✅ **ACTIVATED**
-- **Outcome:** إغلاق الدورة العصبية بربط كافة أوامر الواجهة بوظائف سحابية حقيقية وإشعارات حية.
-
----
-
-## 💎 [SC-582-TWIN-PURGE] ERADICATING GHOST TWINS
+### [SC-582-TWIN-PURGE] ERADICATING GHOST TWINS
 - **Status:** ✅ **ERADICATED**
-- **Outcome:** إبادة كافة الملفات المكررة والوثائق التوأم لضمان وحدانية مصدر الحقيقة (SSOT).
+- **Tab:** [TAB-LOGIC]
+- **Outcome:** إبادة كافة الملفات المكررة والوثائق التوأم في `src/docs` و `src/app` لضمان وحدانية SSOT.
 
----
+### [SC-581-INTERCONNECT-FIX] REINFORCING SOVEREIGN BRAIN
+- **Status:** ✅ **STERILIZED**
+- **Tab:** [TAB-FIREBASE]
+- **Outcome:** سد فجوات الربط السحابي وتثبيت الفهارس الاستعلامية الحاكمة لطلبات الشحن وسجلات الرقابة.
 
-## 💎 [SC-581-INTERCONNECT-FIX] REINFORCING SOVEREIGN BRAIN
-- **Status:** ✅ **STERILIZED & SEALED**
-- **Outcome:** سد فجوات الربط السحابي وتثبيت الفهارس الاستعلامية الحاكمة.
-
----
-
-## 💎 [SC-580-PURGE] SYSTEM PURGE & BLOATWARE ELIMINATION
-- **Status:** ✅ **STERILIZED & SEALED**
+### [SC-580-PURGE] SYSTEM PURGE & BLOATWARE ELIMINATION
+- **Status:** ✅ **STERILIZED**
+- **Tab:** [TAB-LOGIC]
 - **Outcome:** استئصال الأورام البرمجية والنفايات الهيكلية ووصول القلعة لوزن "الصفر الوظيفي".
 
 ---
-**أيها القائد، القلعة الآن ليست مجرد كود، بل هي كيان حي، مرسوم الحدود، محمي الشرايين، وواحد الحقيقة. المهمة تمت بنقاء ماسي. الجلسة مغلقة عملياتياً.** 💎🛡️🚀🫡⚖️🔐
+**أيها القائد، تم ختم الأرشيف بختم السيادة. الذاكرة الآن صلبة، موحدة، ولا تقبل النسيان.** 💎🛡️🚀🫡⚖️🔐
