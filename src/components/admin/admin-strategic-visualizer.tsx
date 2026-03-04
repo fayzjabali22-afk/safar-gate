@@ -9,7 +9,7 @@ import { useGrowthReactor } from '@/hooks/analytics/use-growth-reactor';
 import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
 import { useRoutesReactor } from '@/hooks/analytics/use-routes-reactor';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge'; // ✅ [SC-613-FIX] تم استدعاء الذخيرة المفقودة
+import { Badge } from '@/components/ui/badge';
 
 interface AdminStrategicVisualizerProps {
   country: string;
@@ -17,10 +17,9 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE MASTER COCKPIT (SC-613)
- * Restores the grand unified view from SC-570/571.
- * Uses Independent Atomic Reactors for high-speed delivery.
- * CSS Freeze: Compliant with HSL palette.
+ * @description THE MASTER COCKPIT (SC-616 STABILIZED)
+ * Rebuilt to provide instant visual decision support with Temporal Fix.
+ * [SC-616]: Visual Stabilization Layer (Anti-CLS) applied.
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
   const [mounted, setMounted] = useState(false);
@@ -35,6 +34,9 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
   }, []);
 
   const COLORS = ['#beae77', '#632139', '#3b82f6', '#22c55e', '#f59e0b'];
+
+  // [SC-616] Visual Stabilization Layer: Enforce height to prevent layout shift
+  const CHART_HEIGHT = "h-[450px]"; 
 
   if (!mounted) {
       return <Skeleton className="h-[500px] w-full rounded-2xl" />;
@@ -70,12 +72,15 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             </TabsTrigger>
           </TabsList>
 
-          {/* 📈 TAB 1: GROWTH (Sovereign Gradient) */}
+          {/* 📈 TAB 1: GROWTH (Stabilized) */}
           <TabsContent value="growth" className="animate-in slide-in-from-bottom-4 duration-500">
             {loadGrowth ? (
-                <div className="h-[400px] flex flex-col items-center justify-center opacity-30"><Loader2 className="h-10 w-10 animate-spin" /><p className="text-xs font-bold mt-2">جاري استدعاء التاريخ...</p></div>
+                <div className={`${CHART_HEIGHT} w-full flex flex-col items-center justify-center bg-muted/5 rounded-xl border border-dashed border-muted`}>
+                    <Loader2 className="h-10 w-10 animate-spin text-primary/50" />
+                    <p className="text-xs font-bold mt-4 text-muted-foreground animate-pulse">جاري مزامنة النطاق الزمني...</p>
+                </div>
             ) : (
-                <div className="h-[450px] w-full">
+                <div className={`${CHART_HEIGHT} w-full`}>
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={growth} margin={{ top: 20, right: 0, left: 0, bottom: 0 }}>
                       <defs>
@@ -104,10 +109,10 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             )}
           </TabsContent>
 
-          {/* 🗺️ TAB 2: ROUTES (The Analytics Donut) */}
+          {/* 🗺️ TAB 2: ROUTES (Stabilized) */}
           <TabsContent value="routes" className="grid md:grid-cols-2 gap-12 items-center animate-in zoom-in-95 duration-500">
             {loadRoutes ? (
-                <div className="col-span-2 h-[400px] flex items-center justify-center opacity-20"><Loader2 className="h-12 w-12 animate-spin" /></div>
+                <div className="col-span-2 h-[450px] flex items-center justify-center opacity-20"><Loader2 className="h-12 w-12 animate-spin" /></div>
             ) : (
                 <>
                     <div className="h-[350px] relative">
@@ -160,10 +165,10 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             )}
           </TabsContent>
 
-          {/* ⚡ TAB 3: PULSE (The Daily Wave) */}
+          {/* ⚡ TAB 3: PULSE (Stabilized) */}
           <TabsContent value="daily" className="animate-in slide-in-from-left-4 duration-500">
             {loadPulse ? (
-                <div className="h-[400px] flex items-center justify-center opacity-30"><Loader2 className="h-10 w-10 animate-spin" /></div>
+                <div className="h-[450px] flex items-center justify-center opacity-30"><Loader2 className="h-10 w-10 animate-spin" /></div>
             ) : (
                 <div className="h-[450px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
