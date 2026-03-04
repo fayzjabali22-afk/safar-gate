@@ -15,9 +15,9 @@ import { firebaseConfig } from './config';
 
 /**
  * @file src/firebase/core.ts
- * @description THE ABSOLUTE LOGICAL ROOT (LEAF NODE - SC-532-FINAL)
- * Sterilized initialization. Enforces Offline Persistence for Protocol 88.
- * [SC-542-FIX] Synchronized Functions region with firebase.json (us-central1).
+ * @description THE REINFORCED LOGICAL ROOT (DIAMOND - SC-631)
+ * Enforces Sovereign Persistence with Multi-Tab Management.
+ * Protocol 88: Minimizes redundant network requests across browser tabs.
  */
 
 const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp();
@@ -25,13 +25,15 @@ const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : get
 let db: Firestore;
 
 try {
-    // [SC-532-FINAL] Sovereign Initialization with Offline Persistence (Protocol 88 & Offline-First)
+    // [SC-631-FINAL] Sovereign Persistence with Multi-Tab Manager
+    // Protects Battery & Quota by sharing cache between open tabs.
     db = initializeFirestore(app, {
-        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+        localCache: persistentLocalCache({ 
+            tabManager: persistentMultipleTabManager() 
+        })
     });
 } catch (error: any) {
-    // Protocol 20: Fallback to default if persistence fails.
-    console.warn("[Firestore Persistence Warning]: Falling back to default initialization.", error);
+    console.warn("[Sovereign Persistence Warning]: Multi-tab manager inhibited.", error);
     db = getFirestore(app); 
 }
 
