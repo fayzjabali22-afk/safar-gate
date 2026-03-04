@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { ChatDialog } from '@/components/chat/chat-dialog';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useUserProfile } from '@/hooks/use-user-profile';
 
 const ChatListItem = ({ chat, onClick }: { chat: Chat, onClick: () => void }) => {
   const t = useTranslations('chatsPage');
@@ -54,9 +55,15 @@ const ChatListItem = ({ chat, onClick }: { chat: Chat, onClick: () => void }) =>
   );
 };
 
+/**
+ * @page ChatsPage
+ * @description THE REINFORCED CHAT HUB (SC-626-SSOT)
+ * [SC-626]: Syncs with Pulse Artery and provides props to AppLayout.
+ */
 export default function ChatsPage() {
   const t = useTranslations('chatsPage');
   const { user, isUserLoading } = useUser();
+  const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
   const firestore = useFirestore();
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -73,7 +80,7 @@ export default function ChatsPage() {
   }, [firestore, user]);
 
   const { data: chats, isLoading: isLoadingChats } = useCollection<Chat>(chatsQuery);
-  const isLoading = isUserLoading || isLoadingChats;
+  const isLoading = isUserLoading || isProfileLoading || isLoadingChats;
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -123,7 +130,7 @@ export default function ChatsPage() {
   };
 
   return (
-    <AppLayout>
+    <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
       <div className="container mx-auto max-w-3xl p-4 space-y-6">
         <Card className="bg-card border-primary/50">
           <CardHeader>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -11,18 +10,17 @@ import { ScheduledTripCard } from '@/components/scheduled-trip-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Badge } from '@/components/ui/badge';
 import { RequestDialog } from '@/components/requests/request-dialog';
 import { AuthRedirectDialog } from '@/components/auth-redirect-dialog';
 import { CITIES, getCityName } from '@/lib/constants';
 import type { Trip } from '@/lib/data';
-import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from "@/components/ui/calendar"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { format, parseISO, isValid } from 'date-fns';
+import { parseISO, isValid } from 'date-fns';
 import { arSA, enUS } from 'date-fns/locale';
+import { format } from 'date-fns';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/components/app-layout';
 import { useSearchParams } from 'next/navigation';
@@ -31,27 +29,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 /**
  * @page DashboardPage
- * @description THE PULSE-AWARE SEARCH CENTER [SC-538]
- * Respects the Sovereign Pulse: Redirects engaged users immediately.
- * [SC-547-FIX] Defer sessionNowISO to prevent Hydration mismatch.
+ * @description THE REINFORCED SEARCH CENTER (SC-626-SSOT)
+ * [SC-626]: Centralizes user pulse and distributes to AppLayout to eliminate Double Echo.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
-  const { isEngaged, isLoading: isProfileLoading } = useUserProfile();
+  const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
   const firestore = useFirestore();
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations('dashboard');
   const locale = useLocale();
   
-  // [SC-547-FIX] Initialized as null to prevent server/client mismatch
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
 
   useEffect(() => {
     setSessionNowISO(new Date().toISOString());
   }, []);
 
-  // 1. Pulse Protection: Instant Artery Redirection
+  // 1. Artery Redirection
   useEffect(() => {
     if (!isProfileLoading && isEngaged) {
       router.replace('/history');
@@ -73,7 +69,6 @@ export default function DashboardPage() {
     (searchParams.get('v') as any) || 'any'
   );
 
-  // Arterial State Sync
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchOriginCountry) params.set('oc', searchOriginCountry);
@@ -126,10 +121,19 @@ export default function DashboardPage() {
   }, [allTrips]);
 
   const isInitialLoading = isUserLoading || isProfileLoading || !sessionNowISO;
-  if (isInitialLoading) return <AppLayout><div className="flex h-[70vh] items-center justify-center">{t('securingPath')}</div></AppLayout>;
+  if (isInitialLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="text-center space-y-4">
+          <Skeleton className="h-12 w-12 rounded-full mx-auto" />
+          <p className="text-muted-foreground animate-pulse">{t('securingPath')}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <AppLayout>
+    <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
       <div className="space-y-4">
         <Accordion type="single" collapsible className="w-full bg-card rounded-lg border shadow-sm" defaultValue={!sortedTrips.length ? 'search-filter' : undefined}>
           <AccordionItem value="search-filter" className="border-none">

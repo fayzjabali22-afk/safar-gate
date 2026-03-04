@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { useUser, useFirestore, useCollection, useDoc, useFunctions } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking } from '@/lib/data';
-import { PackageOpen, MessageSquare, LayoutGrid } from 'lucide-react';
+import { PackageOpen, LayoutGrid } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { doc, serverTimestamp, collection, query, where, runTransaction, increment, deleteDoc, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -24,7 +24,6 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 /**
  * @component AwaitingOffersWrapper
  * @description THE ARTERIAL MATCHER [SC-538]
- * Provides real-time matching between user intent and scheduled supply.
  */
 function AwaitingOffersWrapper({ 
     trip, 
@@ -37,14 +36,12 @@ function AwaitingOffersWrapper({
 }) {
     const firestore = useFirestore();
     
-    // Pulse 1: Offers Monitor
     const offersQuery = useMemo(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'trips', trip.id, 'offers'));
     }, [firestore, trip.id]);
     const { data: offers } = useCollection(offersQuery);
 
-    // Pulse 2: Reverse Radar (Supply Matcher)
     const radarQuery = useMemo(() => {
         if (!firestore) return null;
         const tripDateDay = trip.departureDate.split('T')[0];
@@ -77,13 +74,13 @@ function AwaitingOffersWrapper({
 
 /**
  * @page HistoryPage
- * @description THE SOVEREIGN OPS ROOM [SC-623-INTEGRATED]
- * [SC-623]: Integrated the Offer Decision Room and atomic acceptance logic.
+ * @description THE REINFORCED OPS ROOM (SC-626-SSOT)
+ * [SC-626]: Centralizes traveler pulse and passes to AppLayout.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
-  const { isEngaged, engagementType, activeEngagement, isLoading: isProfileLoading } = useUserProfile();
+  const { profile, isEngaged, engagementType, activeEngagement, isLoading: isProfileLoading } = useUserProfile();
   const firestore = useFirestore();
   const functions = useFunctions();
   const router = useRouter();
@@ -101,7 +98,6 @@ export default function HistoryPage() {
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [selectedBookingForPayment, setSelectedBookingForPayment] = useState<Booking | null>(null);
 
-  // 1. Data Fetching (Driven by Active Engagement ID)
   const activeBookingRef = useMemo(() => 
     (firestore && engagementType === 'BOOKING' && activeEngagement) ? doc(firestore, 'bookings', activeEngagement.id) : null,
   [firestore, engagementType, activeEngagement]);
@@ -113,14 +109,12 @@ export default function HistoryPage() {
   const { data: activeBooking } = useDoc<Booking>(activeBookingRef);
   const { data: activeIntent } = useDoc<Trip>(activeIntentRef);
 
-  // Sub-collection Pulse: Offers for Decision Room
   const offersQuery = useMemo(() => {
     if (!firestore || !activeIntent) return null;
     return query(collection(firestore, 'trips', activeIntent.id, 'offers'));
   }, [firestore, activeIntent?.id]);
   const { data: offers } = useCollection<Offer>(offersQuery);
 
-  // 2. Atomic Handlers
   const handleAcceptOffer = async (trip: Trip, offer: Offer) => {
     if (!firestore || !user) return;
     setIsProcessing(true);
@@ -131,7 +125,6 @@ export default function HistoryPage() {
         const offerRef = doc(firestore, 'trips', trip.id, 'offers', offer.id);
         const bookingRef = doc(collection(firestore, 'bookings'));
 
-        // 🛡️ Sovereign State Transition: INTENT -> BOOKING
         transaction.update(tripRef, {
           status: 'Pending-Carrier-Confirmation',
           carrierId: offer.carrierId,
@@ -235,10 +228,10 @@ export default function HistoryPage() {
   };
 
   const isLoading = isUserLoading || isProfileLoading;
-  if (isLoading) return <AppLayout><div className="flex h-[70vh] items-center justify-center animate-pulse">جاري معايرة النبض...</div></AppLayout>;
+  if (isLoading) return <div className="flex h-screen items-center justify-center animate-pulse">جاري معايرة النبض...</div>;
 
   return (
-    <AppLayout>
+    <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
       <div className="w-full p-4 space-y-6 pb-24">
         
         <Card className="bg-card border-primary/50">
@@ -257,7 +250,6 @@ export default function HistoryPage() {
             </CardHeader>
         </Card>
 
-        {/* 1. الحالة: نية بحث (INTENT) */}
         {engagementType === 'INTENT' && activeIntent && (
             <>
                 {showDecisionRoom ? (
@@ -278,13 +270,12 @@ export default function HistoryPage() {
             </>
         )}
 
-        {/* 2. الحالة: حجز نشط (BOOKING) */}
         {engagementType === 'BOOKING' && activeBooking && (
             <>
                 {activeBooking.status === 'Pending-Payment' && (
                     <PendingPaymentCard 
                         booking={activeBooking} 
-                        trip={null} // HeroTicket handles details
+                        trip={null} 
                         onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} 
                     />
                 )}
@@ -297,7 +288,6 @@ export default function HistoryPage() {
             </>
         )}
 
-        {/* 3. الحالة: فراغ (NONE) */}
         {!isEngaged && (
             <div className="text-center py-16 text-muted-foreground border-2 border-dashed border-primary/50 rounded-lg">
                 <PackageOpen className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4"/>
@@ -307,7 +297,6 @@ export default function HistoryPage() {
         )}
       </div>
 
-      {/* Navigation & Dialogs */}
       <RateTripDialog isOpen={isRatingDialogOpen} onOpenChange={setIsRatingDialogOpen} trip={selectedTripForClosure} onConfirm={() => {}} />
       <CancellationDialog 
         isOpen={isCancellationDialogOpen} 

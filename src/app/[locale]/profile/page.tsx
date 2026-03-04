@@ -43,6 +43,10 @@ const profileFormSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
+/**
+ * @page ProfilePage
+ * @description THE REINFORCED IDENTITY ROOM (SC-626-SSOT)
+ */
 export default function ProfilePage() {
   const t = useTranslations('Profile'); 
   const locale = useLocale();
@@ -54,7 +58,7 @@ export default function ProfilePage() {
   const firestore = useFirestore();
   const router = useRouter();
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
-  const { profile } = useUserProfile();
+  const { profile, isEngaged, engagementType } = useUserProfile();
 
   const userProfileRef = useMemo(() => {
     if (!firestore || !user) return null;
@@ -130,58 +134,56 @@ export default function ProfilePage() {
   };
 
   return (
-    <>
-      <AppLayout>
-        <div className={`max-w-4xl mx-auto space-y-8 w-full`} dir={isRTL ? 'rtl' : 'ltr'}>
-          
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onUserSubmit)} className="space-y-8">
-              
-              <Card className="shadow-lg">
-                <CardHeader>
-                  <CardTitle className="font-headline">{t('identitySettings')}</CardTitle>
-                  <CardDescription>{t('identitySettingsDesc')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="flex items-center space-x-6 rtl:space-x-reverse">
-                    <Avatar className="h-20 w-20">
-                      <AvatarImage src={user?.photoURL || ''} alt={user?.displayName || ''} />
-                      <AvatarFallback>{profile?.firstName ? profile.firstName.charAt(0) : user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <Button variant="outline" type="button" onClick={() => toast({ title: t('comingSoon.title'), description: t('comingSoon.desc') })}>
-                      <Upload className="ml-2 h-4 w-4" /> {t('changePhoto')}
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>{t('firstName')}</FormLabel><FormControl><Input placeholder={t('firstNamePlaceholder')} {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>{t('lastName')}</FormLabel><FormControl><Input placeholder={t('lastNamePlaceholder')} {...field} /></FormControl><FormMessage /></FormItem>)} />
-                  </div>
-                  <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>{t('email')}</FormLabel><FormControl><Input type="email" placeholder={t('emailPlaceholder')} {...field} disabled /></FormControl><FormMessage /></FormItem>)} />
-                  <FormField control={form.control} name="phoneNumber" render={({ field }) => (<FormItem><FormLabel>{t('phoneNumber')}</FormLabel><FormControl><Input type="tel" placeholder={t('phoneNumberPlaceholder')} {...field} /></FormControl><FormMessage /></FormItem>)} />
-                </CardContent>
-              </Card>
+    <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
+      <div className={`max-w-4xl mx-auto space-y-8 w-full`} dir={isRTL ? 'rtl' : 'ltr'}>
+        
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onUserSubmit)} className="space-y-8">
+            
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="font-headline">{t('identitySettings')}</CardTitle>
+                <CardDescription>{t('identitySettingsDesc')}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="flex items-center space-x-6 rtl:space-x-reverse">
+                  <Avatar className="h-20 w-20">
+                    <AvatarImage src={user?.photoURL || ''} alt={user?.displayName || ''} />
+                    <AvatarFallback>{profile?.firstName ? profile.firstName.charAt(0) : user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <Button variant="outline" type="button" onClick={() => toast({ title: t('comingSoon.title'), description: t('comingSoon.desc') })}>
+                    <Upload className="ml-2 h-4 w-4" /> {t('changePhoto')}
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <FormField control={form.control} name="firstName" render={({ field }) => (<FormItem><FormLabel>{t('firstName')}</FormLabel><FormControl><Input placeholder={t('firstNamePlaceholder')} {...field} /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="lastName" render={({ field }) => (<FormItem><FormLabel>{t('lastName')}</FormLabel><FormControl><Input placeholder={t('lastNamePlaceholder')} {...field} /></FormControl><FormMessage /></FormItem>)} />
+                </div>
+                <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>{t('email')}</FormLabel><FormControl><Input type="email" placeholder={t('emailPlaceholder')} {...field} disabled /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="phoneNumber" render={({ field }) => (<FormItem><FormLabel>{t('phoneNumber')}</FormLabel><FormControl><Input type="tel" placeholder={t('phoneNumberPlaceholder')} {...field} /></FormControl><FormMessage /></FormItem>)} />
+              </CardContent>
+            </Card>
 
-              <div className="flex justify-end">
-                <Button type="submit">{t('saveChanges')}</Button>
-              </div>
-            </form>
-          </Form>
+            <div className="flex justify-end">
+              <Button type="submit">{t('saveChanges')}</Button>
+            </div>
+          </form>
+        </Form>
 
-          <Card className="border-destructive shadow-lg">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-destructive"><ShieldAlert /> {t('dangerZone')}</CardTitle>
-              <CardDescription>{t('dangerZoneDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent><p>{t('dangerZoneWarning')}</p></CardContent>
-            <CardFooter>
-                <Button variant="destructive" onClick={() => setIsDeleteConfirmOpen(true)}>
-                    <Trash2 className="ml-2 h-4 w-4" />
-                    {t('deleteAccount')}
-                </Button>
-            </CardFooter>
-          </Card>
-        </div>
-      </AppLayout>
+        <Card className="border-destructive shadow-lg">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive"><ShieldAlert /> {t('dangerZone')}</CardTitle>
+            <CardDescription>{t('dangerZoneDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent><p>{t('dangerZoneWarning')}</p></CardContent>
+          <CardFooter>
+              <Button variant="destructive" onClick={() => setIsDeleteConfirmOpen(true)}>
+                  <Trash2 className="ml-2 h-4 w-4" />
+                  {t('deleteAccount')}
+              </Button>
+          </CardFooter>
+        </Card>
+      </div>
 
       <AlertDialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
         <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'}>
@@ -197,6 +199,6 @@ export default function ProfilePage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </AppLayout>
   );
 }
