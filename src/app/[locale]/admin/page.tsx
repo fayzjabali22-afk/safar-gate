@@ -12,13 +12,13 @@ import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 
 /**
  * @page AdminDashboard
- * @description THE STRATEGIC COCKPIT (RESTORED - SC-613)
- * [SC-613]: Renaissance Edition. Visualizer is back as the central hero.
- * Tables are removed to maintain a high-level operational focus.
- * Protocol 13: Transition-aware geo-sync.
+ * @description قمرة القيادة الإستراتيجية الموحدة (SC-615 Renaissance)
+ * تمَّ توحيد شريان البيانات لضمان دقة اتخاذ القرار ومنع الهدر في الموارد.
+ * الصفحة الآن هي المايسترو (Orchestrator) الذي يوزع الحقيقة على الأبناء.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
@@ -28,6 +28,9 @@ export default function AdminDashboard() {
   const [mounted, setMounted] = useState(false);
   
   const selectedCountry = searchParams.get('country') || 'all';
+
+  // [SC-615] المصدر الوحيد والنهائي للحقيقة الجغرافية والزمنية
+  const { metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   useEffect(() => {
     setMounted(true);
@@ -42,7 +45,9 @@ export default function AdminDashboard() {
     });
   };
 
-  if (isAdminLoading || !mounted) {
+  const isLoading = isAdminLoading || !mounted;
+
+  if (isLoading) {
     return (
         <div className="space-y-6 p-6">
             <header className="flex justify-between items-center">
@@ -97,8 +102,12 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* 📊 High-Level Metrics */}
-      <AdminDashboardStats countryFilter={selectedCountry} />
+      {/* 📊 High-Level Metrics - [SC-615] متزامن تماماً مع المفاعلات */}
+      <AdminDashboardStats 
+        countryFilter={selectedCountry} 
+        data={metrics} 
+        isLoading={isIntelLoading} 
+      />
 
       {/* ⚡ Strategic Guidance Banner */}
       <Card className="border-primary/20 bg-primary/5 shadow-none overflow-hidden relative border-dashed">

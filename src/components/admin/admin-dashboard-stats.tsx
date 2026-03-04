@@ -1,94 +1,31 @@
 'use client';
 
-import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, Ship, TrendingUp, Handshake, ArrowRightCircle, Loader2 } from 'lucide-react';
-import { collection, query, where, getCountFromServer } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import { Users, Ship, TrendingUp, Handshake, ArrowRightCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 interface AdminDashboardStatsProps {
   countryFilter: string;
+  data: {
+    totalUsers: number;
+    activeTrips: number;
+    dailyBrokerageFlow: number;
+    todayTrips: number;
+  };
+  isLoading: boolean;
 }
 
 /**
  * @component AdminDashboardStats
- * @description THE INTERACTIVE GATEWAY (SC-612-DEEP-DIVE)
- * [SC-612]: Cards are now clickable portals to detailed analytics pages.
- * Protocol 88: Lightweight counting only.
+ * @description المكون الصامت للعدادات (STERILIZED - SC-615)
+ * البروتوكول 14: مكون عرض نقي (Dumb UI) لا يطلب البيانات بنفسه.
+ * يتلقى الحقيقة من شريان الاستخبارات المركزي لضمان التزامن المطلق.
  */
-export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps) {
-  const firestore = useFirestore();
+export function AdminDashboardStats({ countryFilter, data, isLoading }: AdminDashboardStatsProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  
-  const [counts, setCounts] = useState({ 
-    totalUsers: 0, 
-    activeTrips: 0,
-    dailyBrokerageFlow: 0, 
-    todayTrips: 0 
-  });
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (!firestore) return;
-
-    const fetchStrategicPulse = async () => {
-      setIsLoading(true);
-      try {
-        const now = new Date();
-        const startOfDay = new Date(now.setHours(0,0,0,0)).toISOString();
-        const endOfDay = new Date(now.setHours(23,59,59,999)).toISOString();
-        
-        let usersQuery = query(
-            collection(firestore, 'users'),
-            where('role', 'in', ['carrier', 'traveler'])
-        );
-
-        let tripsQuery = query(collection(firestore, 'trips'), where('status', 'in', ['Planned', 'In-Transit']));
-        
-        let flowQuery = query(
-            collection(firestore, 'bookings'), 
-            where('status', 'in', ['Confirmed', 'Pending-Payment'])
-        );
-
-        let todayTripsQuery = query(
-            collection(firestore, 'trips'), 
-            where('status', '==', 'Planned'),
-            where('departureDate', '>=', startOfDay),
-            where('departureDate', '<=', endOfDay)
-        );
-
-        if (countryFilter !== 'all') {
-            usersQuery = query(usersQuery, where('operatingCountry', '==', countryFilter));
-            todayTripsQuery = query(todayTripsQuery, where('origin', '==', countryFilter));
-        }
-        
-        const [usersSnap, tripsSnap, flowSnap, todaySnap] = await Promise.all([
-          getCountFromServer(usersQuery),
-          getCountFromServer(tripsQuery),
-          getCountFromServer(flowQuery),
-          getCountFromServer(todayTripsQuery),
-        ]);
-
-        setCounts({
-          totalUsers: usersSnap.data().count,
-          activeTrips: tripsSnap.data().count,
-          dailyBrokerageFlow: flowSnap.data().count,
-          todayTrips: todaySnap.data().count
-        });
-
-      } catch (error) {
-        console.error("[Sovereign Stats] Pulse Rupture:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    
-    fetchStrategicPulse();
-  }, [firestore, countryFilter]);
 
   const navigateTo = (path: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -100,7 +37,7 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     { 
         id: 'growth',
         title: 'إجمالي الجمهور', 
-        value: counts.totalUsers, 
+        value: data.totalUsers, 
         desc: 'تحليل النمو والاكتساب ↗', 
         icon: Users, 
         color: "text-blue-600", 
@@ -109,7 +46,7 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     { 
         id: 'pulse',
         title: 'النبض اليومي', 
-        value: counts.todayTrips, 
+        value: data.todayTrips, 
         desc: 'رصد التدفق الأسبوعي ↗', 
         icon: TrendingUp, 
         color: "text-primary", 
@@ -118,7 +55,7 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     { 
         id: 'brokerage',
         title: 'تدفق الوساطة', 
-        value: counts.dailyBrokerageFlow, 
+        value: data.dailyBrokerageFlow, 
         desc: 'حجوزات نشطة مؤكدة', 
         icon: Handshake, 
         color: "text-green-600", 
@@ -127,7 +64,7 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
     { 
         id: 'routes',
         title: 'إجمالي الميدان', 
-        value: counts.activeTrips, 
+        value: data.activeTrips, 
         desc: 'خارطة المسارات الحيوية ↗', 
         icon: Ship, 
         color: "text-slate-600", 
