@@ -4,8 +4,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 11 - SC-621)
- * Completed the Operational Loop: Injected missing confirmArrival and acceptTransfer handshakes.
+ * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 12 - SC-629)
+ * Eradicated Ghost Commands: Implemented deleteTravelerAccount and onRatingCreated.
+ * Enforced Backend-First Integrity.
  */
 
 if (!admin.apps.length) {
@@ -90,6 +91,39 @@ export const onChatMessageCreated = onDocumentCreated('chats/{chatId}/messages/{
     for (const recipientId of recipients) {
         await sendSovereignNotification(recipientId, '💬 رسالة جديدة', `${msgData.senderName}: ${msgData.content}`, 'group_chat_message', event.params.chatId);
     }
+});
+
+// [SC-629] THE INTELLIGENT RATING SENSOR
+export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const carrierId = data.carrierId;
+    const ratingValue = data.details?.serviceStars || 0;
+
+    return db.runTransaction(async (t) => {
+        const carrierRef = db.collection('users').doc(carrierId);
+        const carrierSnap = await t.get(carrierRef);
+        if (!carrierSnap.exists()) return;
+
+        const stats = carrierSnap.data()?.ratingStats || { average: 0, count: 0, tier: 'BRONZE' };
+        const newCount = stats.count + 1;
+        const newAverage = ((stats.average * stats.count) + ratingValue) / newCount;
+
+        let newTier = 'BRONZE';
+        if (newAverage >= 4.8 && newCount >= 50) newTier = 'PLATINUM';
+        else if (newAverage >= 4.5 && newCount >= 20) newTier = 'GOLD';
+        else if (newAverage >= 4.0 && newCount >= 5) newTier = 'SILVER';
+
+        t.update(carrierRef, {
+            ratingStats: {
+                average: newAverage,
+                count: newCount,
+                tier: newTier
+            },
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+    });
 });
 
 // --- ⚖️ DOMAIN 3: SOVEREIGN ENFORCEMENT (CALLABLES) ---
@@ -179,6 +213,30 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
     });
 
     return { success: true, newState: shouldFreeze };
+});
+
+// [SC-629] THE SOVEREIGN DELETION COMMAND
+export const deleteTravelerAccount = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    const uid = request.auth.uid;
+
+    // Integrity Check: No active missions allowed
+    const activeBookings = await db.collection('bookings')
+        .where('userId', '==', uid)
+        .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
+        .limit(1)
+        .get();
+
+    if (!activeBookings.empty) {
+        throw new HttpsError('failed-precondition', 'ACTIVE_BOOKING_EXISTS');
+    }
+
+    // Atomic wipe from record
+    await db.collection('users').doc(uid).delete();
+    // Wipe from Identity Provider
+    await admin.auth().deleteUser(uid);
+
+    return { success: true };
 });
 
 // --- 🏦 DOMAIN 4: TREASURY & MANIFEST ---

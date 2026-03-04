@@ -27,7 +27,6 @@ import { Badge } from '@/components/ui/badge';
 import { ChatDialog } from '@/components/chat/chat-dialog';
 import { useFirestore, useDoc } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { writeNotification } from '@/lib/notification-writer';
 import { cn } from '@/lib/utils';
 import { useTripActions } from '@/hooks/use-trip-actions';
 import {
@@ -50,8 +49,8 @@ interface BookingActionCardProps {
 
 /**
  * @component BookingActionCard
- * @description THE REINFORCED IDENTITY CARD (SC-621)
- * Injected internal identity sensor to ensure traveler data is always matched.
+ * @description THE REINFORCED IDENTITY CARD (SC-629-STERILIZED)
+ * [SC-629]: Eradicated Ghost Echoes. Redundant client-side notifications removed.
  */
 export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
   const [loading, setLoading] = useState(false);
@@ -76,18 +75,11 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
     try {
       const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');
       const bookingRef = doc(firestore!, 'bookings', booking.id);
+      
+      // [PROTOCOL 88]: Single Artery Pulse. Cloud function handles the notification on status change.
       await updateDoc(bookingRef, { status: 'Pending-Payment', updatedAt: serverTimestamp() });
+      
       toast({ title: 'تم قبول الرحلة بنجاح ✅', className: 'bg-green-50 text-green-800' });
-      if (firestore && booking.userId) {
-        await writeNotification({
-          firestore,
-          userId: booking.userId,
-          type: 'booking_confirmed',
-          title: '✅ تم قبول حجزك!',
-          message: 'وافق الناقل على طلب حجزك. تفقد تفاصيل الرحلة.',
-          link: '/history',
-        });
-      }
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'خطأ', description: 'حدث خطأ أثناء المعالجة.' });
     } finally {
@@ -98,16 +90,7 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
   const handleReject = async () => {
       setLoading(true);
       await onReject(booking.id);
-      if (firestore && booking.userId) {
-        await writeNotification({
-          firestore,
-          userId: booking.userId,
-          type: 'booking_confirmed',
-          title: '❌ تم رفض حجزك',
-          message: 'اعتذر الناقل عن قبول طلب حجزك. يمكنك البحث عن رحلة أخرى.',
-          link: '/dashboard',
-        });
-      }
+      // Logic for rejection notification is also handled by Cloud Artery [onBookingUpdated]
       setLoading(false);
   };
 

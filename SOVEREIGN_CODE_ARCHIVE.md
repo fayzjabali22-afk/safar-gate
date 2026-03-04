@@ -1,34 +1,30 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (SOVEREIGN CODE ARCHIVE)
 **الحالة:** مُعقم ومُطهر ماسياً | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**تاريخ آخر تحديث:** 04/03/2026 - الجلسة النهائية (SC-618-STERILIZED)
+**تاريخ آخر تحديث:** 04/03/2026 - الجلسة النهائية (SC-629-GHOST-COMMAND-PURGE)
 
 ---
 
 ## 💎 [SESSION-UPDATE] 04/03/2026 - FINAL PHASE (INTELLIGENCE CONSOLIDATION)
 
-### [SC-618-PULSE-UPGRADE] DAILY FLOW ENHANCEMENT
-- **Status:** ✅ **ACTIVATED & STERILIZED**
-- **Tab:** [TAB-LOGIC] & [TAB-UI]
+### [SC-629-GHOST-COMMAND-PURGE] API & CLOUD ALIGNMENT
+- **Status:** ✅ **ACTIVATED & SEALED**
 - **Outcome:** 
-  - **تثبيت النبض:** توحيد المرجع الزمني عند منتصف الليل في `usePulseReactor` لضمان دقة التقارير الأسبوعية.
-  - **التمييز الحراري:** تلوين أعمدة الذروة بالأخضر لتمكين الإدراك البصري الفوري (Heat-Map Logic).
+  - **تجسيد الأوامر:** حقن وظائف `deleteTravelerAccount` و `onRatingCreated` في النواة السحابية لسد الفجوة بين الواجهة والسيرفر.
+  - **بتر الأصداء:** استئصال منطق الإشعارات المكرر من العميل والاعتماد كلياً على المحرك السحابي الذكي.
+  - **النزاهة المالية:** تفعيل حساب متوسط التقييمات آلياً لضمان دقة "سجل الثقة" للناقل.
 
-### [SC-617-VITALITY-INJECTION] ROUTE INTELLIGENCE UPGRADE
+### [SC-628-NETWORK-SILENCE] NETWORK PURITY
 - **Status:** ✅ **ACTIVATED**
-- **Outcome:** 
-  - **بروتوكول 88:** تقييد استعلام المسارات بـ `limit(50)` وفلتر `Planned/In-Transit` فقط.
-  - **مصفوفة الحيوية:** إدراج قائمة الشرف (Leaderboard) للمسارات الذهبية بجانب الرسم الدائري.
+- **Outcome:** فرض الصمت الإستراتيجي على كافة المفاعلات حتى استقرار حالة المصادقة.
 
-### [SC-616-TEMPORAL-FIX] TIME ANCHOR & VISUAL STABILITY
+### [SC-627-TWIN-ERADICATION] GHOST TWIN ELIMINATION
 - **Status:** ✅ **ACTIVATED**
-- **Outcome:** 
-  - **تثبيت النمو:** توحيد مرجع الوقت (`anchorDate`) لمنع انزلاق البيانات التاريخية.
-  - **الثبات البصري:** توحيد ارتفاع الحاويات (`CHART_HEIGHT`) لمنع اهتزاز التخطيط (CLS).
+- **Outcome:** استئصال كافة التوائم الهيكلية والمنطقية وتوحيد شريان الانشغال.
 
-### [SC-615-UNIFICATION] STRATEGIC DATA FUSION
+### [SC-626-SSOT] TRAVELER PULSE UNIFICATION
 - **Status:** ✅ **ACTIVATED**
-- **Outcome:** دمج العدادات الكبرى مع المفاعلات الذرية لضمان تطابق الأرقام 100% (Zero Desync).
+- **Outcome:** القضاء على متلازمة الصدى المزدوج في قطاع المسافر.
 
 ---
 
@@ -37,14 +33,15 @@
 ### [TAB-FIREBASE] قواعد البيانات والمصادقة
 - إنفاذ استعلامات التجميع (Aggregation) للعدادات السيادية.
 - تثبيت فهارس الرقابة (role + createdAt).
+- [NEW]: حقن المستشعرات السحابية للتقييمات وحذف الحسابات.
 
 ### [TAB-LOGIC] المنطق والدوال
 - زرع المفاعلات الذرية الإحصائية المستقلة (Growth, Pulse, Routes, Counters).
 - تعقيم المنطق الزمني باستخدام Native JS (Snapshot Time Fixed).
-- توحيد مصدر الحقيقة (SSOT) في المفاعلات الجغرافية عبر الـ URL Params.
+- توحيد مصدر الحقيقة (SSOT) في كافة الأدوار (ناقل/مسافر/إدارة).
 
 ### [TAB-UI] الواجهات والمكونات
-- تحويل واجهة الإدارة إلى "أجساد صامتة" (Dumb Components) تعتمد على الـ Props الموحدة.
+- تحويل واجهة الإدارة والناقل والمسافر إلى "أجساد صامتة" (Dumb Components).
 - إنفاذ بروتوكول **CSS Freeze** الشامل وثبات الواجهة (Anti-CLS Skeletons).
 
 ---
