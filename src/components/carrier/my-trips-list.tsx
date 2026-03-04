@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Edit, Trash2, Loader2, CheckCircle2, Users, Play, Pause, Route, Plus, Minus, AlertTriangle } from 'lucide-react';
-import type { Trip } from '@/lib/data';
+import { Edit, Trash2, Loader2, CheckCircle2, Users, Route, Plus, Minus, AlertTriangle } from 'lucide-react';
+import type { Trip, UserProfile } from '@/lib/data';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,12 +14,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from '@/components/ui/alert-dialog';
-import { TransferRequestDialog } from './transfer-request-dialog';
 import { TripManifestDialog } from './trip-manifest-dialog';
 import { useTripActions } from '@/hooks/use-trip-actions';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import Image from 'next/image';
-import { useUserProfile } from '@/hooks/use-user-profile';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 
@@ -33,20 +31,23 @@ interface MyTripsListProps {
   trips: Trip[];
   isLoading: boolean;
   onEdit: (trip: Trip) => void;
+  carrierProfile: UserProfile | null;
 }
 
-export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
+/**
+ * @component MyTripsList
+ * @description THE REINFORCED COMMAND LIST (SC-625-SSOT)
+ * [SC-625]: Receives carrierProfile as a prop. Eradicated internal useUserProfile echo.
+ */
+export function MyTripsList({ trips, isLoading, onEdit, carrierProfile }: MyTripsListProps) {
   const t = useTranslations('myTripsList');
   const [tripToCancel, setTripToCancel] = useState<Trip | null>(null);
-  const [tripToTransfer, setTripToTransfer] = useState<Trip | null>(null);
   const [manifestTrip, setManifestTrip] = useState<Trip | null>(null);
   const [showTransferBlockingAlert, setShowTransferBlockingAlert] = useState(false);
 
   const { isProcessing, completeTrip, cancelTrip, changeSeats } = useTripActions();
-  const { profile: userProfile } = useUserProfile();
 
   const handleAttemptCancel = (trip: Trip) => {
-      // SOVEREIGN ord-518: Transfer-First Check
       if (trip.bookingIds && trip.bookingIds.length > 0) {
           setShowTransferBlockingAlert(true);
           return;
@@ -75,7 +76,7 @@ export function MyTripsList({ trips, isLoading, onEdit }: MyTripsListProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {trips.map((trip) => {
           const isThisTripProcessing = isProcessing?.endsWith(trip.id);
-          const capacity = userProfile?.vehicleCapacity || 0;
+          const capacity = carrierProfile?.vehicleCapacity || 0;
           const available = trip.availableSeats || 0;
           const booked = Math.max(0, capacity - available);
           const fillPercentage = capacity > 0 ? Math.min(100, (booked / capacity) * 100) : 0;

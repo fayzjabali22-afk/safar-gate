@@ -9,9 +9,19 @@ import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
 import { Progress } from "@/components/ui/progress";
 import { TopupDialog } from "@/components/carrier/topup-dialog";
 import { useTranslations } from "next-intl";
+import type { UserProfile } from '@/lib/data';
 
-export function SubscriptionStatusCard() {
-  const { subscriptionState, daysRemaining, gracePeriodTotal, status } = useCarrierSubscription();
+interface SubscriptionStatusCardProps {
+  profile?: UserProfile | null;
+}
+
+/**
+ * @component SubscriptionStatusCard
+ * @description THE SILENT SUBSCRIPTION SENSOR (SC-625-SSOT)
+ * [SC-625]: Receives profile as a prop to eliminate redundant data fetching.
+ */
+export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps) {
+  const { subscriptionState, daysRemaining, gracePeriodTotal, status } = useCarrierSubscription(profile);
   const [isTopupOpen, setIsTopupOpen] = useState(false);
 
   const t = useTranslations("subscriptionCard");

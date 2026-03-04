@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useUser, useFirestore, useCollection, updateDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Link } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
@@ -11,38 +11,20 @@ import { MyTripsList } from '@/components/carrier/my-trips-list';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import type { Trip, CarrierTier } from '@/lib/data';
+import type { Trip } from '@/lib/data';
 import { EditTripDialog, type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 import { CarrierTrustSheet } from '@/components/carrier/carrier-trust-sheet';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { SubscriptionStatusCard } from '@/components/carrier/subscription-status-card';
 
-// Helper: Get Icon
-const getTierIcon = (tier?: CarrierTier) => {
-    switch(tier) {
-        case 'PLATINUM': return <Sparkles className="h-4 w-4 text-cyan-400" />;
-        case 'GOLD': return <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />;
-        case 'SILVER': return <ShieldCheck className="h-4 w-4 text-slate-400" />;
-        default: return <Award className="h-4 w-4 text-orange-400" />;
-    }
-};
-
-// Helper: Get Label & Style
-const getTierLabel = (locale: string, tier?: CarrierTier) => {
-
-    const labels = {
-        'PLATINUM': { ar: 'نخبة', en: 'Elite', bg: 'bg-slate-900 text-white border-slate-700' },
-        'GOLD': { ar: 'ذهبي', en: 'Gold', bg: 'bg-yellow-50 text-yellow-700 border-yellow-200' },
-        'SILVER': { ar: 'فضي', en: 'Silver', bg: 'bg-slate-50 text-slate-700 border-slate-200' },
-        'BRONZE': { ar: 'برونزي', en: 'Bronze', bg: 'bg-orange-50 text-orange-700 border-orange-200' }
-    };
-    const key = tier || 'BRONZE';
-    return { text: labels[key][locale as 'ar' | 'en'], bg: labels[key].bg };
-};
-
+/**
+ * @page CarrierDashboard
+ * @description THE ARTERIAL COMMAND CENTER (SC-625-SSOT)
+ * [SC-625]: Acts as the Artery Dispatcher. Fetches profile once and distributes to all children.
+ * Eradicated "The Double Echo Syndrome".
+ */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
   const firestore = useFirestore();
@@ -53,15 +35,12 @@ export default function CarrierDashboardPage() {
   const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
   const [isMyTrustSheetOpen, setIsMyTrustSheetOpen] = useState(false);
   
-  // --- 1. Queries (The Eyes of the Operations Room) ---
-  
-  // A. Pending Confirmations (Standard)
+  // 🛰️ Operational Pulse: Fetches everything from source
   const pendingBookingsQuery = useMemo(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), limit(3));
   }, [user, firestore]);
 
-  // B. Next Trip - جلب مباشر بدون الاعتماد على currentActiveTripId
   const nextTripQuery = useMemo(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -71,31 +50,28 @@ export default function CarrierDashboardPage() {
     );
   }, [firestore, user]);
 
-  // [SC-148] C. Urgent Transfers (Emergency Radar)
   const urgentTransfersQuery = useMemo(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'), limit(1));
   }, [user, firestore]);
 
-  // [SC-148] D. Direct Requests (VIP Radar)
   const directRequestsQuery = useMemo(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'), limit(1));
   }, [user, firestore]);
 
-  // --- Data Fetching ---
   const { data: pendingBookings, isLoading: loadingBookings } = useCollection(pendingBookingsQuery);
   const { data: nextTripsRaw, isLoading: loadingTrip } = useCollection<Trip>(nextTripQuery);
+  const { data: urgentTransfers } = useCollection(urgentTransfersQuery);
+  const { data: directRequests } = useCollection(directRequestsQuery);
+
   const upcomingTrips = nextTripsRaw
   ? [...nextTripsRaw].sort((a, b) => new Date(a.departureDate || 0).getTime() - new Date(b.departureDate || 0).getTime())
   : [];
-  const { data: urgentTransfers } = useCollection(urgentTransfersQuery); // [SC-148]
-  const { data: directRequests } = useCollection(directRequestsQuery);   // [SC-148]
 
   const hasUrgentTransfers = urgentTransfers && urgentTransfers.length > 0;
   const hasDirectRequests = directRequests && directRequests.length > 0;
 
-  // --- Handlers ---
   const handleBookingReject = async (bookingId: string) => {
       if (!firestore) return;
       const bookingRef = doc(firestore, 'bookings', bookingId);
@@ -113,7 +89,7 @@ export default function CarrierDashboardPage() {
   const handleConfirmEdit = async (trip: Trip, data: EditTripFormValues) => {
     if (!firestore) return;
     const tripRef = doc(firestore, 'trips', trip.id);
-    updateDocumentNonBlocking(tripRef, { ...data, updatedAt: serverTimestamp() });
+    await updateDoc(tripRef, { ...data, updatedAt: serverTimestamp() });
     toast({ title: t('tripUpdated'), description: t('tripUpdatedDesc') });
     setTripToEdit(null);
   };
@@ -124,7 +100,6 @@ export default function CarrierDashboardPage() {
     <>
       <div className="space-y-6 p-4 pb-20 animate-in fade-in slide-in-from-bottom-2">
          
-         {/* 1. Identity & Reputation Card (Visual Anchor) */}
          <div className="mb-6 space-y-4">
             <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-primary/5 via-background to-background">
                 <div className="absolute top-0 left-0 w-24 h-24 bg-primary/10 rounded-full blur-3xl -translate-x-10 -translate-y-10" />
@@ -136,9 +111,6 @@ export default function CarrierDashboardPage() {
                                 <AvatarImage src={userProfile?.photoURL || ""} alt="User" />
                                 <AvatarFallback>{userProfile?.firstName?.[0]}</AvatarFallback>
                             </Avatar>
-                            {/* <div className="absolute -bottom-1 -right-1 bg-background p-1 rounded-full shadow-sm border border-border">
-                                {getTierIcon(userProfile?.ratingStats?.tier)}
-                            </div> */}
                         </div>
                         <div>
                             <h1 className="font-bold text-lg text-foreground flex items-center gap-2">
@@ -162,9 +134,9 @@ export default function CarrierDashboardPage() {
             </Card>
          </div>
 
-         <SubscriptionStatusCard />
+         {/* [SC-625] PASSING PROFILE TO PREVENT ECHO */}
+         <SubscriptionStatusCard profile={userProfile} />
 
-         {/* [SC-148] 2. Emergency & Direct Alerts (The Radar) */}
          {(hasUrgentTransfers || hasDirectRequests) && (
              <div className="space-y-3 animate-pulse">
                  {hasUrgentTransfers && (
@@ -188,7 +160,6 @@ export default function CarrierDashboardPage() {
              </div>
          )}
 
-         {/* 3. Action Section */}
          <section className="space-y-3">
             <div className="flex items-center justify-between">
                <h3 className="text-sm font-bold text-orange-600 flex items-center gap-2"><AlertCircle className="h-4 w-4"/> {t('pendingRequests')}</h3>
@@ -213,11 +184,12 @@ export default function CarrierDashboardPage() {
          </section>
 
         {isLoading ? <Skeleton className="h-48 w-full" /> : upcomingTrips.length > 0 ? (
-    <section className="space-y-3">
-       <h3 className="text-sm font-bold flex items-center gap-2"><Route className="h-4 w-4 text-blue-600"/> {t('nextTrip')}</h3>
-       <MyTripsList trips={upcomingTrips} isLoading={false} onEdit={handleEditTrip} />
-    </section>
-) : null}
+            <section className="space-y-3">
+               <h3 className="text-sm font-bold flex items-center gap-2"><Route className="h-4 w-4 text-blue-600"/> {t('nextTrip')}</h3>
+               {/* [SC-625] PASSING PROFILE TO PREVENT ECHO */}
+               <MyTripsList trips={upcomingTrips} isLoading={false} onEdit={handleEditTrip} carrierProfile={userProfile} />
+            </section>
+        ) : null}
       </div>
 
       <EditTripDialog isOpen={!!tripToEdit} onOpenChange={(open) => !open && setTripToEdit(null)} trip={tripToEdit} onConfirm={handleConfirmEdit} />
