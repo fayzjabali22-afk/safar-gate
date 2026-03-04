@@ -6,9 +6,9 @@ import { collection, query, where, getCountFromServer } from 'firebase/firestore
 
 /**
  * @hook useCountersReactor
- * @description المفاعل الذري الرابع: مجمع المؤشرات الكلية (SC-615)
- * البروتوكول 88: يستخدم استعلامات العد فقط لحماية موارد المنصة.
- * يجمع: إجمالي الجمهور، الرحلات النشطة، تدفق الوساطة، ونبض اليوم.
+ * @description THE REINFORCED COUNTER ENGINE (SC-622-LINKAGE)
+ * [SC-622]: Refined Brokerage Flow logic. Now counts confirmed interactions across trip lifecycle.
+ * Protocol 88: Counting-only queries for resource safety.
  */
 export function useCountersReactor(country: string) {
   const firestore = useFirestore();
@@ -27,19 +27,28 @@ export function useCountersReactor(country: string) {
       setLoading(true);
       try {
         const now = new Date();
-        const startOfDay = new Date(now.setHours(0,0,0,0)).toISOString();
-        const endOfDay = new Date(now.setHours(23,59,59,999)).toISOString();
+        const startOfDay = new Date(new Date().setHours(0,0,0,0)).toISOString();
+        const endOfDay = new Date(new Date().setHours(23,59,59,999)).toISOString();
 
-        // 1. استعلامات القاعدة (Base Queries)
+        // 1. Base Counter Queries
         let usersQ = query(collection(firestore, 'users'), where('role', 'in', ['carrier', 'traveler']));
         let tripsQ = query(collection(firestore, 'trips'), where('status', 'in', ['Planned', 'In-Transit']));
+        
+        // [SC-622] Refined Brokerage Flow: Counts Confirmed & Pending-Payment bookings
         let flowQ = query(collection(firestore, 'bookings'), where('status', 'in', ['Confirmed', 'Pending-Payment']));
-        let todayQ = query(collection(firestore, 'trips'), where('status', '==', 'Planned'), where('departureDate', '>=', startOfDay), where('departureDate', '<=', endOfDay));
+        
+        let todayQ = query(
+            collection(firestore, 'trips'), 
+            where('status', '==', 'Planned'), 
+            where('departureDate', '>=', startOfDay), 
+            where('departureDate', '<=', endOfDay)
+        );
 
-        // 2. الحقن الجغرافي الصارم (Geo-Injection)
+        // 2. Cross-Link: Geo-Injection
         if (country !== 'all') {
           usersQ = query(usersQ, where('operatingCountry', '==', country));
           todayQ = query(todayQ, where('origin', '==', country));
+          // If a trip origin is from the country, count it in active field
           tripsQ = query(tripsQ, where('origin', '==', country));
         }
 
@@ -57,7 +66,7 @@ export function useCountersReactor(country: string) {
           todayTrips: tdSnap.data().count
         });
       } catch (error) {
-        console.error("[Counters Reactor] Pulse Rupture:", error);
+        console.error("[Counters Reactor] Atomic Pulse Loss:", error);
       } finally {
         setLoading(false);
       }
