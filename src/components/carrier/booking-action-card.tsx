@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { Booking, UserProfile } from '@/lib/data';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { ChatDialog } from '@/components/chat/chat-dialog';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useDoc } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { writeNotification } from '@/lib/notification-writer';
 import { cn } from '@/lib/utils';
@@ -41,22 +41,31 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { doc } from 'firebase/firestore';
 
 interface BookingActionCardProps {
   booking: Booking;
-  userProfile?: UserProfile;
   onReject: (bookingId: string) => Promise<void>;
 }
 
-export function BookingActionCard({ booking, userProfile, onReject }: BookingActionCardProps) {
+/**
+ * @component BookingActionCard
+ * @description THE REINFORCED IDENTITY CARD (SC-621)
+ * Injected internal identity sensor to ensure traveler data is always matched.
+ */
+export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
   const [loading, setLoading] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
   const { cancelTrip } = useTripActions();
 
-  const isGhost = !userProfile || userProfile.isDeactivated || userProfile.firstName?.includes('Deleted');
-  const displayName = isGhost ? booking.passengersDetails?.[0]?.name || 'مسافر (حساب محذوف)' : userProfile?.firstName;
+  // 🛰️ Operational Pulse: Fetch traveler profile directly if missing from props
+  const travelerRef = useMemo(() => firestore ? doc(firestore, 'users', booking.userId) : null, [firestore, booking.userId]);
+  const { data: travelerProfile, isLoading: isIdentityLoading } = useDoc<UserProfile>(travelerRef);
+
+  const isGhost = !travelerProfile || travelerProfile.isDeactivated || travelerProfile.firstName?.includes('Deleted');
+  const displayName = isGhost ? booking.passengersDetails?.[0]?.name || 'مسافر (حساب محذوف)' : travelerProfile?.firstName;
 
   const getTicketId = (index: number) => `#${booking.id.slice(-4).toUpperCase()}-${index + 1}`;
   const depositAmount = (booking.totalPrice * 0.10).toFixed(2);
@@ -118,15 +127,17 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
           <div className="flex justify-between items-start">
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10 border">
-                <AvatarImage src={userProfile?.photoURL || ""} alt="User Avatar" />
+                <AvatarImage src={travelerProfile?.photoURL || ""} alt="User Avatar" />
                 <AvatarFallback><User className="h-5 w-5 text-muted-foreground" /></AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
                   <div className="flex items-center gap-2">
-                      <span className={cn("font-bold text-sm", isGhost && "text-muted-foreground line-through decoration-destructive/50")}>
-                          {displayName}
-                      </span>
-                      {isGhost && (
+                      {isIdentityLoading ? <Skeleton className="h-4 w-20" /> : (
+                        <span className={cn("font-bold text-sm", isGhost && "text-muted-foreground line-through decoration-destructive/50")}>
+                            {displayName}
+                        </span>
+                      )}
+                      {isGhost && !isIdentityLoading && (
                           <Badge variant="outline" className="px-1.5 py-0 h-5 text-[10px] bg-slate-100 text-slate-500 border-slate-200 gap-1">
                               <Ghost className="h-3 w-3" />
                               <span>محذوف</span>
@@ -143,13 +154,13 @@ export function BookingActionCard({ booking, userProfile, onReject }: BookingAct
                   size="icon" 
                   className="h-8 w-8 rounded-full"
                   onClick={() => !isGhost && setIsChatOpen(true)} 
-                  disabled={isGhost}
+                  disabled={isGhost || isIdentityLoading}
                   title={isGhost ? "لا يمكن مراسلة حساب محذوف" : "مراسلة المسافر"}
               >
                   <MessageCircle className={cn("h-4 w-4", isGhost ? "text-muted-foreground" : "text-primary")} />
               </Button>
-              {userProfile?.phoneNumber && !isGhost && (
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" onClick={() => window.open(`tel:${userProfile.phoneNumber}`, '_self')}>
+              {travelerProfile?.phoneNumber && !isGhost && (
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" onClick={() => window.open(`tel:${travelerProfile.phoneNumber}`, '_self')}>
                   <Phone className="h-4 w-4" />
                 </Button>
               )}

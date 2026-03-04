@@ -4,8 +4,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE STERILIZED SOVEREIGN BRAIN (PHASE 9 - SC-602)
- * Organized into Logical Domains. Purged dead code and debug chatter.
+ * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 11 - SC-621)
+ * Completed the Operational Loop: Injected missing confirmArrival and acceptTransfer handshakes.
  */
 
 if (!admin.apps.length) {
@@ -121,6 +121,32 @@ export const cancelBookingSovereign = onCall(async (request) => {
     });
 });
 
+export const confirmArrivalSovereign = onCall(async (request) => {
+    const { tripId } = request.data;
+    if (!tripId || !request.auth) throw new HttpsError('invalid-argument', 'TRIP_ID_REQUIRED');
+
+    return db.runTransaction(async (t) => {
+        const tripRef = db.collection('trips').doc(tripId);
+        const tripSnap = await t.get(tripRef);
+        if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
+
+        // Update Trip Status
+        t.update(tripRef, { 
+            status: 'Completed', 
+            actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+        });
+
+        // Batch Update all related bookings to Completed
+        const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
+        bookingsSnap.docs.forEach(doc => {
+            t.update(doc.ref, { status: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        });
+
+        return { success: true };
+    });
+});
+
 export const toggleUserFreezeStatus = onCall(async (request) => {
     if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
         throw new HttpsError('permission-denied', 'ADMIN_ONLY');
@@ -176,6 +202,21 @@ export const approveTopup = onCall(async (request) => {
     });
 });
 
+export const rejectTopup = onCall(async (request) => {
+    if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
+        throw new HttpsError('permission-denied', 'ADMIN_ONLY');
+    }
+    const { requestId, reason } = request.data;
+    const reqRef = db.collection('topup_requests').doc(requestId);
+    await reqRef.update({ 
+        status: 'REJECTED', 
+        rejectionReason: reason || 'Invalid Proof',
+        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedBy: request.auth.uid
+    });
+    return { success: true };
+});
+
 export const generateOfficialManifestSovereign = onCall(async (request) => {
     const { tripId } = request.data;
     if (!tripId || !request.auth) throw new HttpsError('invalid-argument', 'TRIP_ID_REQUIRED');
@@ -198,4 +239,38 @@ export const generateOfficialManifestSovereign = onCall(async (request) => {
             generatedAt: new Date().toISOString()
         }
     };
+});
+
+export const acceptTransferSovereign = onCall(async (request) => {
+    const { transferRequestId } = request.data;
+    if (!transferRequestId || !request.auth) throw new HttpsError('invalid-argument', 'REQUEST_ID_REQUIRED');
+
+    return db.runTransaction(async (t) => {
+        const transferRef = db.collection('transferRequests').doc(transferRequestId);
+        const transferSnap = await t.get(transferRef);
+        if (!transferSnap.exists) throw new HttpsError('not-found', 'TRANSFER_NOT_FOUND');
+        
+        const transferData = transferSnap.data()!;
+        if (transferData.status !== 'pending') throw new HttpsError('failed-precondition', 'REQUEST_NOT_PENDING');
+        if (transferData.toCarrierId !== request.auth.uid) throw new HttpsError('permission-denied', 'NOT_TARGET_CARRIER');
+
+        const tripRef = db.collection('trips').doc(transferData.originalTripId);
+        
+        t.update(tripRef, { 
+            carrierId: transferData.toCarrierId,
+            transferStatus: 'Transferred',
+            originalCarrierId: transferData.fromCarrierId,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // Update all related bookings
+        const bookingsSnap = await db.collection('bookings').where('tripId', '==', transferData.originalTripId).get();
+        bookingsSnap.docs.forEach(doc => {
+            t.update(doc.ref, { carrierId: transferData.toCarrierId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        });
+
+        t.update(transferRef, { status: 'accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+
+        return { success: true };
+    });
 });
