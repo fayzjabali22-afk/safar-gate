@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, getDocs, doc, setDoc, serverTimestamp, addDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { PricingRule } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -19,9 +19,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (REINFORCED AUDIT - SC-637)
- * [SC-637]: Linked to Sovereign Audit Logs with Snapshotting.
- * Protocol 12: No ghost financial actions allowed.
+ * @description THE REINFORCED FINANCIAL VAULT (DIAMOND INTEGRITY - SC-637)
+ * [SC-637]: Enforced Atomic Snapshotting via writeBatch. No ghost pricing updates.
+ * Protocol 12: Every financial shift documents Old vs New state.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -61,28 +61,29 @@ export default function PricingSettingsPage() {
   const handleSave = async () => {
     if (!firestore || !formData.id || !auth.currentUser) return;
     
-    // [SC-637] Snapshot Integrity: Capture old state before write
-    const oldRule = rules.find(r => r.id === formData.id);
     const adminId = auth.currentUser.uid;
     const adminEmail = auth.currentUser.email || 'Unknown Admin';
+    const oldRule = rules.find(r => r.id === formData.id);
 
     try {
+      const batch = writeBatch(firestore);
       const ruleRef = doc(firestore, 'pricing_rules', formData.id);
+      const logRef = doc(collection(firestore, 'admin_logs'));
       
-      // 1. Sovereign Update
-      await setDoc(ruleRef, {
+      // 1. ATOMIC: Sovereign Financial Update
+      batch.set(ruleRef, {
         ...formData,
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      // 2. [SC-637] CROSS-LINKAGE: Document the decision in the Criminal Registry
-      await addDoc(collection(firestore, 'admin_logs'), {
+      // 2. ATOMIC: [SC-637] Criminal Registry Snapshot
+      batch.set(logRef, {
           action: 'PRICING_UPDATE',
           targetUserId: formData.id,
           adminId: adminId,
           adminEmail: adminEmail,
           timestamp: serverTimestamp(),
-          reason: `تحديث السياسة المالية لدولة: ${formData.countryName || formData.id}`,
+          reason: `تعديل السياسة المالية: ${formData.countryName || formData.id}`,
           snapshot: {
               old: oldRule || null,
               new: formData,
@@ -90,6 +91,8 @@ export default function PricingSettingsPage() {
           },
           freezeType: 'financial'
       });
+
+      await batch.commit();
       
       toast({ title: tCommon('success') });
       setIsDialogOpen(false);

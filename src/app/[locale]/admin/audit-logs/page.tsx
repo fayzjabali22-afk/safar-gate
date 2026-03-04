@@ -16,7 +16,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { FileText, Activity, ShieldAlert, Coins, UserCog, User, Info } from 'lucide-react';
+import { FileText, Activity, ShieldAlert, Coins, User, Info, ScanEye } from 'lucide-react';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,8 +36,9 @@ import {
 
 /**
  * @page AuditLogsPage
- * @description THE REINFORCED SOVEREIGN REGISTRY (SC-637-SNAPSHOTS)
- * [SC-637]: Enhanced with JSON Snapshots and Detailed Decision View.
+ * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND - SC-637)
+ * [SC-637]: Enhanced JSON Snapshot Inspector for deep forensics.
+ * Protocol 13: High contrast, thumb-friendly details.
  */
 
 interface AdminLog {
@@ -49,18 +50,12 @@ interface AdminLog {
     adminId: string;
     adminEmail?: string;
     timestamp: any; 
-    snapshot?: {
-      old?: any;
-      new?: any;
-      adminEmail?: string;
-      userEmail?: string;
-    }
+    snapshot?: any;
 }
 
 export default function AuditLogsPage() {
   const firestore = useFirestore();
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
-  const router = useRouter();
   const locale = useLocale();
 
   const logsQuery = useMemo(() => {
@@ -112,7 +107,7 @@ export default function AuditLogsPage() {
     return logs.map(log => (
         <Dialog key={log.id}>
             <DialogTrigger asChild>
-                <TableRow className="cursor-pointer hover:bg-muted/50 transition-colors">
+                <TableRow className="cursor-pointer hover:bg-muted/50 transition-colors group">
                     <TableCell>{getActionBadge(log)}</TableCell>
                     <TableCell>
                         <div className="flex flex-col">
@@ -128,44 +123,56 @@ export default function AuditLogsPage() {
                     </TableCell>
                     <TableCell>
                         <div className="flex flex-col">
-                            <span className="font-bold text-[10px]">{log.adminEmail || log.snapshot?.adminEmail || 'Admin'}</span>
+                            <span className="font-bold text-[10px]">{log.adminEmail || 'مسؤول'}</span>
                             <span className="font-mono text-[9px] text-muted-foreground">{log.adminId.slice(0,8)}...</span>
                         </div>
                     </TableCell>
-                    <TableCell className="font-mono text-[10px] whitespace-nowrap">{safeFormatTimestamp(log.timestamp)}</TableCell>
+                    <TableCell className="font-mono text-[10px] whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                            {safeFormatTimestamp(log.timestamp)}
+                            <ScanEye className="h-4 w-4 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
+                        </div>
+                    </TableCell>
                 </TableRow>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl" dir="rtl">
+            <DialogContent className="max-w-2xl bg-card border-primary/20" dir="rtl">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <ShieldAlert className="h-5 w-5 text-primary" />
+                    <DialogTitle className="flex items-center gap-2 text-xl font-black">
+                        <ShieldAlert className="h-6 w-6 text-primary" />
                         تفاصيل القرار السيادي
                     </DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 py-4">
+                <div className="space-y-6 py-4">
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-muted/30 p-3 rounded-lg border">
-                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">المنفذ</p>
+                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed">
+                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">المنفذ ( المسؤول )</p>
                             <p className="text-sm font-bold">{log.adminEmail || 'مسؤول القلعة'}</p>
                             <p className="text-[10px] font-mono opacity-50">{log.adminId}</p>
                         </div>
-                        <div className="bg-muted/30 p-3 rounded-lg border">
-                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">الهدف</p>
+                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed">
+                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">الهدف ( المعرف )</p>
                             <p className="text-sm font-bold">{log.targetUserId}</p>
-                            <p className="text-[10px] font-mono opacity-50">{log.action}</p>
+                            <p className="text-[10px] font-mono opacity-50 uppercase">{log.action}</p>
                         </div>
                     </div>
                     
-                    <div className="bg-primary/5 p-4 rounded-xl border border-primary/20">
-                        <h4 className="text-xs font-black text-primary mb-2 flex items-center gap-2"><Info className="h-3 w-3"/> الحيثيات الموثقة</h4>
-                        <p className="text-sm leading-relaxed">{log.reason}</p>
+                    <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
+                        <h4 className="text-xs font-black text-primary mb-2 flex items-center gap-2"><Info className="h-4 w-4"/> الحيثيات الموثقة</h4>
+                        <p className="text-sm leading-relaxed font-medium">{log.reason}</p>
                     </div>
 
                     {log.snapshot && (
-                        <div className="space-y-2">
-                            <h4 className="text-xs font-black text-muted-foreground">لقطة البيانات (JSON Snapshot)</h4>
-                            <div className="bg-slate-950 p-4 rounded-lg overflow-x-auto">
-                                <pre className="text-[10px] text-green-400 font-mono">
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <h4 className="text-xs font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2">
+                                    <ScanEye className="h-4 w-4 text-green-500" />
+                                    لقطة البيانات ( الحقيقة الجزيئية )
+                                </h4>
+                                <Badge variant="outline" className="text-[9px] font-mono">JSON SNAPSHOT</Badge>
+                            </div>
+                            <div className="bg-black/90 p-5 rounded-2xl border border-green-500/20 overflow-x-auto shadow-inner">
+                                <pre className="text-[11px] text-green-400 font-mono leading-relaxed">
                                     {JSON.stringify(log.snapshot, null, 2)}
                                 </pre>
                             </div>
@@ -178,21 +185,21 @@ export default function AuditLogsPage() {
   }
 
   return (
-    <Card className="border-0 shadow-xl overflow-hidden bg-card/50 backdrop-blur-md">
-      <CardHeader className="bg-muted/30 border-b">
-        <CardTitle className="flex items-center gap-2 text-xl font-black">
-            <Activity className="h-6 w-6 text-primary animate-pulse"/>
+    <Card className="border-0 shadow-2xl overflow-hidden bg-card/50 backdrop-blur-md">
+      <CardHeader className="bg-muted/30 border-b p-6">
+        <CardTitle className="flex items-center gap-3 text-2xl font-black">
+            <Activity className="h-8 w-8 text-primary animate-pulse"/>
             سجل الرقابة والعدالة الفوري
         </CardTitle>
-        <CardDescription>
-            توثيق تاريخي لكافة الإجراءات السيادية والمالية المتخذة داخل القلعة.
+        <CardDescription className="text-sm font-medium">
+            توثيق تاريخي جزيئي لكافة الإجراءات السيادية والمالية المتخذة داخل القلعة [SC-637].
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
         <Table>
           <TableHeader className="bg-muted/10">
             <TableRow>
-              <TableHead className="w-[120px]">الإجراء</TableHead>
+              <TableHead className="w-[140px] py-4">نوع الإجراء</TableHead>
               <TableHead>الهدف</TableHead>
               <TableHead>السبب الموثق</TableHead>
               <TableHead>المنفذ</TableHead>

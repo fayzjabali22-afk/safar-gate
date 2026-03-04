@@ -6,7 +6,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 /**
  * @file functions/src/index.ts
  * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 12 - SC-637)
- * [SC-637]: Reinforced Audit Logging with Snapshotting and Contextual Linkage.
+ * [SC-637]: Atomic Snapshotting for Audit Logging and Criminal Integrity.
  */
 
 if (!admin.apps.length) {
@@ -197,26 +197,31 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
     if (isBehavioral) updatePayload.isDeactivated = shouldFreeze;
     else updatePayload.isFinancialFrozen = shouldFreeze;
 
-    await userRef.update(updatePayload);
+    // [SC-637] ATOMIC TRANSACTION: Enforce Update + Snapshot Log
+    await db.runTransaction(async (t) => {
+        t.update(userRef, updatePayload);
+        
+        const logRef = db.collection('admin_logs').doc();
+        t.set(logRef, {
+            action: shouldFreeze ? 'FREEZE' : 'UNFREEZE',
+            freezeType,
+            targetUserId,
+            adminId: request.auth!.uid,
+            adminEmail: request.auth!.token.email || 'Admin',
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            reason: reason || 'Sovereign Directive',
+            snapshot: {
+                userEmail: userData.email || 'N/A',
+                oldState: { isDeactivated: !!userData.isDeactivated, isFinancialFrozen: !!userData.isFinancialFrozen },
+                newState: updatePayload
+            }
+        });
+    });
+
+    // Update Auth Claims
     await admin.auth().setCustomUserClaims(targetUserId, {
         ...(isBehavioral && { isDeactivated: shouldFreeze }),
         ...(!isBehavioral && { isFinancialFrozen: shouldFreeze })
-    });
-
-    // [SC-637] REINFORCED AUDIT: Include user email and snapshot in logs
-    await db.collection('admin_logs').add({
-        action: shouldFreeze ? 'FREEZE' : 'UNFREEZE',
-        freezeType,
-        targetUserId,
-        adminId: request.auth.uid,
-        adminEmail: request.auth.token.email || 'Admin',
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        reason: reason || 'Sovereign Directive',
-        snapshot: {
-            userEmail: userData.email || 'N/A',
-            oldState: { isDeactivated: !!userData.isDeactivated, isFinancialFrozen: !!userData.isFinancialFrozen },
-            newState: updatePayload
-        }
     });
 
     return { success: true, newState: shouldFreeze };
