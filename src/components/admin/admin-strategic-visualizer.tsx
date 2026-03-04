@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, Cell, PieChart, Pie } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, PieChart, Pie } from 'recharts';
 import { TrendingUp, MapPin, BarChart3, Info, Zap, Loader2 } from 'lucide-react';
 import { useGrowthReactor } from '@/hooks/analytics/use-growth-reactor';
 import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
@@ -16,14 +17,15 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE ATOMIC ANALYTICS ENGINE (SC-608-FISSION)
- * [SC-608]: Linked individual tabs to specific Atomic Reactors.
- * Protocol 13: Full Hydration Protection with Selective Loading.
+ * @description THE STERILIZED STRATEGIC MIRROR (SC-609)
+ * Protocol 16: Consumes Atomic Reactors directly. Zero duplication.
+ * Protocol 13: Skeleton-first rendering to ensure UI stability.
+ * CSS Freeze: Uses standardized HSL variables and Radix UI components.
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
   const [mounted, setMounted] = useState(false);
   
-  // Independent Reactors - No cross-failure
+  // Independent Atomic Reactors - Isolated failure zones
   const { growth, loading: loadGrowth } = useGrowthReactor(country);
   const { dailyVolume, loading: loadPulse } = usePulseReactor(country);
   const { routes, loading: loadRoutes } = useRoutesReactor(country);
@@ -32,7 +34,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
     setMounted(true);
   }, []);
 
-  const COLORS = ['#beae77', '#632139', '#321118', '#463661'];
+  const CHART_COLORS = ['#beae77', '#632139', '#321118', '#463661'];
 
   if (!mounted) {
       return <Skeleton className="h-[500px] w-full rounded-xl" />;
@@ -44,10 +46,10 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
         <div className="flex justify-between items-center">
             <div>
                 <CardTitle className="text-xl font-black">مركز الذكاء الإستراتيجي</CardTitle>
-                <CardDescription>تحليل كثافة التدفق، حيوية المسارات، والنبض الحقيقي: {country === 'all' ? 'عالمي' : country}</CardDescription>
+                <CardDescription>تحليل حيوية المسارات والنبض الحقيقي: {country === 'all' ? 'النطاق العالمي' : country}</CardDescription>
             </div>
             <div className="bg-primary/10 px-3 py-1 rounded-full text-[10px] font-bold text-primary flex items-center gap-2">
-                <Info className="h-3 w-3" /> بيانات حية من المفاعلات الذرية
+                <Info className="h-3 w-3" /> بيانات معقمة من المفاعلات الذرية
             </div>
         </div>
       </CardHeader>
@@ -112,7 +114,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                                     dataKey="value"
                                 >
                                     {routes.map((entry: any, index: number) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                                     ))}
                                 </Pie>
                                 <Tooltip contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77' }} />
@@ -120,16 +122,16 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                         </ResponsiveContainer>
                     </div>
                     <div className="space-y-4">
-                        <h4 className="font-bold text-sm border-b pb-2">المسارات التشغيلية الأكثر نشاطاً</h4>
-                        {routes && routes.length > 0 ? routes.map((route: any, i: number) => (
+                        <h4 className="font-bold text-sm border-b pb-2">أكثر المسارات تدفقاً</h4>
+                        {routes.length > 0 ? routes.map((route: any, i: number) => (
                             <div key={i} className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }} />
                                     <span className="text-sm">{route.name}</span>
                                 </div>
                                 <span className="font-mono text-sm font-bold">{route.value} رحلة</span>
                             </div>
-                        )) : <p className="text-xs text-muted-foreground text-center py-10">لا توجد بيانات مسارات كافية.</p>}
+                        )) : <p className="text-xs text-muted-foreground text-center py-10">لا توجد بيانات مسارات كافية حالياً.</p>}
                     </div>
                 </>
             )}
@@ -153,10 +155,10 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                     </div>
                     <div className="space-y-4 bg-muted/10 p-4 rounded-xl border border-primary/10">
                         <h4 className="font-black text-sm text-primary flex items-center gap-2">
-                            <BarChart3 className="h-4 w-4" /> مؤشر التدفق الأسبوعي
+                            <BarChart3 className="h-4 w-4" /> مؤشر التدفق الأسبوعي الحقيقي
                         </h4>
                         <p className="text-[10px] text-muted-foreground leading-relaxed">
-                            يراقب حجم الرحلات المجدولة على مدار أيام الأسبوع، مما يساعد في تحديد "أيام الذروة" وتوجيه الكوادر لزيادة الرقابة.
+                            يستعرض هذا المخطط كثافة الرحلات المجدولة والجارية لكل يوم من أيام الأسبوع، مستخرجاً الحقيقة مباشرة من أنابيب السحابة المعقمة.
                         </p>
                     </div>
                 </div>

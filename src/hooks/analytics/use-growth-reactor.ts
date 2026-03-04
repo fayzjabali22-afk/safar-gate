@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -7,8 +8,9 @@ import { collection, query, where, getCountFromServer, Timestamp } from 'firebas
 /**
  * @hook useGrowthReactor
  * @description ATOMIC REACTOR 1: Monthly Growth Aggregator
- * Protocol 16: Native JS Implementation.
- * Protocol 88: Count Queries Only.
+ * Protocol 16: Native JS Implementation (No date-fns).
+ * Protocol 88: Count Queries only for peak resource protection.
+ * Scope: Excludes Staff, focuses on Market Audience (Carriers/Travelers).
  */
 export function useGrowthReactor(country: string) {
   const firestore = useFirestore();
@@ -21,9 +23,10 @@ export function useGrowthReactor(country: string) {
     const fetchGrowth = async () => {
       setLoading(true);
       try {
+        const now = new Date();
+        // Generate last 6 months using native date logic
         const months = Array.from({ length: 6 }, (_, i) => {
-            const d = new Date();
-            d.setMonth(d.getMonth() - (5 - i));
+            const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
             const start = new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0);
             const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
             return {
@@ -57,7 +60,11 @@ export function useGrowthReactor(country: string) {
                 getCountFromServer(tripsQ)
             ]);
 
-            return { name: m.name, users: uSnap.data().count, trips: tSnap.data().count };
+            return { 
+                name: m.name, 
+                users: uSnap.data().count, 
+                trips: tSnap.data().count 
+            };
         });
 
         const results = await Promise.all(promises);
