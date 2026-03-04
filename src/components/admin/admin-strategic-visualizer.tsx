@@ -9,6 +9,7 @@ import { useGrowthReactor } from '@/hooks/analytics/use-growth-reactor';
 import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
 import { useRoutesReactor } from '@/hooks/analytics/use-routes-reactor';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
 
 interface AdminStrategicVisualizerProps {
   country: string;
