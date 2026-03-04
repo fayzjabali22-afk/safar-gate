@@ -1,10 +1,16 @@
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (SOVEREIGN CODE ARCHIVE)
 **الحالة:** مُعقم ومُطهر ماسياً | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**تاريخ آخر تحديث:** 04/03/2026 - الجلسة الصباحية (SC-602)
+**تاريخ آخر تحديث:** 04/03/2026 - الجلسة الصباحية (SC-603)
 
 ---
 
 ## 💎 [SESSION-OPEN] 04/03/2026 - MORNING SESSION
+
+### [SC-603-METRIC-PURGE] ELIMINATING METRIC LEAK
+- **Status:** ✅ **ACTIVATED**
+- **Tab:** [TAB-LOGIC] & [TAB-FIREBASE]
+- **Outcome:** استئصال متلازمة التسريب المنطقي في إحصائيات لوحة القيادة؛ تمَّ حقن فلتر الأدوار (Carriers/Travelers) في كافة عدادات المجموع لضمان عزل الكوادر الإدارية عن أرقام السوق. تمَّ استخدام `getCountFromServer` لضمان كفاءة الموارد (Protocol 88).
+
 ### [SC-602-STERILIZATION] THE DIAMOND CLEANUP
 - **Status:** ✅ **ACTIVATED**
 - **Tab:** [TAB-LOGIC] & [TAB-FIREBASE]
@@ -28,6 +34,7 @@
 - تشغيل وظائف الإلغاء الذري (`cancelBookingSovereign`).
 - تفعيل مستشعرات الإشعارات (`onOfferCreated`, `onBookingUpdated`).
 - تثبيت فهارس الرقابة المالية والأمنية.
+- إنفاذ استعلامات التجميع (Aggregation) للعدادات السيادية.
 
 ### [TAB-LOGIC] المنطق والدوال
 - زرع "محرك الطرد السيادي" في هوك الهوية.

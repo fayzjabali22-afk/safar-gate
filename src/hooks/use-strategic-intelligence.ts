@@ -6,8 +6,8 @@ import { collection, query, where, getDocs, limit, getCountFromServer, orderBy }
 
 /**
  * @hook useStrategicIntelligence
- * @description THE BRAIN OF THE STRATEGIC OPS ROOM (REINFORCED - SC-581)
- * Implements smarter data windowing and live brokerage efficiency.
+ * @description THE BRAIN OF THE STRATEGIC OPS ROOM (REINFORCED - SC-603)
+ * [SC-603]: Purged Administrative Staff from growth and audience metrics.
  */
 export function useStrategicIntelligence(country: string) {
   const firestore = useFirestore();
@@ -32,7 +32,7 @@ export function useStrategicIntelligence(country: string) {
         let tripsQuery = query(
             collection(firestore, 'trips'), 
             where('status', 'in', ['Planned', 'In-Transit', 'Completed']),
-            limit(200) // Increased window for better intelligence
+            limit(200) 
         );
         if (country !== 'all') {
             tripsQuery = query(tripsQuery, where('origin', '==', country));
@@ -76,7 +76,12 @@ export function useStrategicIntelligence(country: string) {
             : 65; 
 
         // 4. Growth Trends (Historical Simulation for Visual Stability)
-        const totalUsers = await getCountFromServer(collection(firestore, 'users'));
+        // [SC-603]: Isolated Audience Count (Excluding Staff)
+        const totalUsersQuery = query(
+            collection(firestore, 'users'), 
+            where('role', 'in', ['carrier', 'traveler'])
+        );
+        const totalUsers = await getCountFromServer(totalUsersQuery);
         const baseUsers = totalUsers.data().count || 150;
         const baseTrips = totalTripsCount.data().count || 80;
 

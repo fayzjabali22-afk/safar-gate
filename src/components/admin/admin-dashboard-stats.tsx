@@ -14,9 +14,9 @@ interface AdminDashboardStatsProps {
 
 /**
  * @component AdminDashboardStats
- * @description THE REINFORCED BROKERAGE SENSOR (SC-575-FIX)
+ * @description THE REINFORCED BROKERAGE SENSOR (SC-603-LEAK-FIX)
  * Doctrine: Daily Flow and Market Vitality metrics.
- * Focus: Today's Volume and Brokerage Efficiency.
+ * [SC-603]: Strict isolation of Public Audience (Carriers/Travelers) from Staff.
  */
 export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps) {
   const firestore = useFirestore();
@@ -38,7 +38,12 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
         const startOfDay = new Date(now.setHours(0,0,0,0)).toISOString();
         const endOfDay = new Date(now.setHours(23,59,59,999)).toISOString();
         
-        let usersQuery = collection(firestore, 'users');
+        // [SC-603]: Isolated Audience Query - Excludes Staff
+        let usersQuery = query(
+            collection(firestore, 'users'),
+            where('role', 'in', ['carrier', 'traveler'])
+        );
+
         let tripsQuery = query(collection(firestore, 'trips'), where('status', 'in', ['Planned', 'In-Transit']));
         
         // [SC-575]: Brokerage Pulse - Active confirmed bookings
@@ -60,7 +65,7 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
             todayTripsQuery = query(todayTripsQuery, where('origin', '==', countryFilter));
         }
         
-        // Protocol 88: Atomic Batch Request
+        // Protocol 88: Atomic Batch Aggregation
         const [usersSnap, tripsSnap, flowSnap, todaySnap] = await Promise.all([
           getCountFromServer(usersQuery),
           getCountFromServer(tripsQuery),
@@ -86,7 +91,7 @@ export function AdminDashboardStats({ countryFilter }: AdminDashboardStatsProps)
   }, [firestore, countryFilter]);
 
   const strategicMetrics = [
-    { title: 'إجمالي الجمهور', value: counts.totalUsers, desc: 'مواطنون نشطون', icon: Users, color: "text-blue-600", trend: "up" },
+    { title: 'إجمالي الجمهور', value: counts.totalUsers, desc: 'ناقلون ومسافرون فقط', icon: Users, color: "text-blue-600", trend: "up" },
     { title: 'النبض اليومي', value: counts.todayTrips, desc: 'رحلات تنطلق اليوم', icon: TrendingUp, color: "text-primary", trend: "up" },
     { title: 'تدفق الوساطة', value: counts.dailyBrokerageFlow, desc: 'حجوزات نشطة مؤكدة', icon: Handshake, color: "text-green-600", trend: "stable" },
     { title: 'إجمالي الميدان', value: counts.activeTrips, desc: 'كافة الرحلات الجارية', icon: Ship, color: "text-slate-600", trend: "none" },
