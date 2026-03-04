@@ -6,10 +6,9 @@ import { collection, query, where, getCountFromServer, Timestamp } from 'firebas
 
 /**
  * @hook useGrowthReactor
- * @description ATOMIC REACTOR 1: Growth Engine (FIXED SC-616)
+ * @description ATOMIC REACTOR 1: Growth Engine (DIAMOND STERILIZED - SC-616)
  * [SC-616]: Temporal Anchor Fixed. Prevents data drift near midnight.
  * Protocol 88: Efficient Counting.
- * Protocol 16: Native JS Dates (No external libs).
  */
 export function useGrowthReactor(country: string) {
   const firestore = useFirestore();
@@ -26,7 +25,6 @@ export function useGrowthReactor(country: string) {
         const anchorDate = new Date(); 
         
         const months = Array.from({ length: 6 }, (_, i) => {
-            // Clone anchor to avoid mutation side-effects
             const d = new Date(anchorDate);
             d.setMonth(anchorDate.getMonth() - (5 - i));
             
@@ -63,7 +61,7 @@ export function useGrowthReactor(country: string) {
                 tripsQ = query(tripsQ, where('origin', '==', country));
             }
 
-            // Atomic Execution
+            // Atomic Execution (Protocol 88)
             const [u, t] = await Promise.all([
                 getCountFromServer(usersQ),
                 getCountFromServer(tripsQ)

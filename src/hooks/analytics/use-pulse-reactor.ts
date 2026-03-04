@@ -6,9 +6,8 @@ import { collection, query, where, getCountFromServer } from 'firebase/firestore
 
 /**
  * @hook usePulseReactor
- * @description ATOMIC REACTOR 2: Weekly Flow Aggregator (FIXED SC-618)
- * [SC-618]: Fixed Sovereign Time Anchor. Unified weekly window.
- * Protocol 16: Zero Dependencies.
+ * @description ATOMIC REACTOR 2: Weekly Flow Aggregator (DIAMOND STERILIZED - SC-618)
+ * [SC-618]: Fixed Sovereign Time Anchor. Heat-Map data ready.
  * Protocol 88: Efficient Counting.
  */
 export function usePulseReactor(country: string) {
@@ -22,8 +21,7 @@ export function usePulseReactor(country: string) {
     const fetchPulse = async () => {
       setLoading(true);
       try {
-        // [SC-618] THE SOVEREIGN TIME ANCHOR
-        // We set the anchor to exactly midnight of today to prevent drifting queries
+        // [SC-618] THE SOVEREIGN TIME ANCHOR: Midnight of today
         const anchor = new Date();
         anchor.setHours(0, 0, 0, 0);
 

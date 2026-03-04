@@ -6,9 +6,9 @@ import { collection, query, where, getDocs, limit, orderBy } from 'firebase/fire
 
 /**
  * @hook useRoutesReactor
- * @description ATOMIC REACTOR 3: Deep Route Vitality (STERILIZED - SC-617)
- * Protocol 16: Business logic only. Returns memoized statistics.
- * Protocol 88: Server-side filtering to minimize payload.
+ * @description ATOMIC REACTOR 3: Deep Route Vitality (DIAMOND STERILIZED - SC-617)
+ * [SC-617]: Strictly focused on Active Field Vitality.
+ * Protocol 88: Limited reads (50) to sample vitality.
  */
 export function useRoutesReactor(country: string) {
   const firestore = useFirestore();
@@ -20,7 +20,7 @@ export function useRoutesReactor(country: string) {
     
     setLoading(true);
     try {
-      // Sovereign Limit: last 50 active trips to measure CURRENT vitality
+      // [SC-617] Sovereign Filter: Active trips only
       let routeQuery = query(
           collection(firestore, 'trips'), 
           where('status', 'in', ['Planned', 'In-Transit']),

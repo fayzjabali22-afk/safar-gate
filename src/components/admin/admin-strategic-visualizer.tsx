@@ -8,7 +8,6 @@ import { TrendingUp, MapPin, Zap, Info, Loader2, Activity } from 'lucide-react';
 import { useGrowthReactor } from '@/hooks/analytics/use-growth-reactor';
 import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
 import { useRoutesReactor } from '@/hooks/analytics/use-routes-reactor';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 
 interface AdminStrategicVisualizerProps {
@@ -17,15 +16,14 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE MASTER COCKPIT (DIAMOND STERILIZED - SC-618)
- * [SC-618]: Injected Heat-Map Coloring for the Daily Pulse.
- * Protocol 16: Zero logic inside UI. Only rendering memoized data.
- * Protocol 88: Heavy computations wrapped in useMemo.
+ * @description THE MASTER COCKPIT (DIAMOND STERILIZED - SC-618 FINAL)
+ * Protocol 16: Zero logic in UI. Memoized reactors.
+ * Protocol 13: Height stabilization (Anti-CLS).
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
   const [mounted, setMounted] = useState(false);
   
-  // 1. Parallel Atomic Reactors (Isolated Sub-systems)
+  // 1. Reactors Initialization
   const { growth, loading: loadGrowth } = useGrowthReactor(country);
   const { dailyVolume, loading: loadPulse } = usePulseReactor(country);
   const { routes, loading: loadRoutes } = useRoutesReactor(country);
@@ -34,26 +32,19 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
     setMounted(true);
   }, []);
 
-  // 2. Sovereign Visual Constants (SSOT)
+  // 2. Sovereign Styling (SSOT)
   const COLORS = useMemo(() => ['#beae77', '#632139', '#3b82f6', '#22c55e', '#f59e0b'], []);
   const CHART_HEIGHT = "h-[450px]";
 
-  // 3. Performance Guards: Aggregating stats only when data changes
-  const routeStats = useMemo(() => {
-    if (!routes) return { total: 0, items: [] };
-    return {
-      total: routes.reduce((acc, curr) => acc + curr.value, 0),
-      items: routes
-    };
-  }, [routes]);
+  // [SC-618] Heat-Map Logic for Pulse Visualization
+  const maxPulseValue = useMemo(() => {
+    return Math.max(...dailyVolume.map(d => d.trips), 0);
+  }, [dailyVolume]);
 
-  // [SC-618] Heat-Map Logic for Pulse
-  const maxPulse = useMemo(() => Math.max(...dailyVolume.map(d => d.trips), 0), [dailyVolume]);
-
-  if (!mounted) return <Skeleton className="h-[500px] w-full rounded-2xl" />;
+  if (!mounted) return <div className="h-[500px] w-full bg-muted/10 animate-pulse rounded-2xl" />;
 
   return (
-    <Card className="border-primary/10 shadow-2xl overflow-hidden bg-card/50 backdrop-blur-md animate-in fade-in duration-700 relative z-10">
+    <Card className="border-primary/10 shadow-2xl overflow-hidden bg-card/50 backdrop-blur-md relative z-10">
       <CardHeader className="bg-muted/30 border-b p-6 flex flex-row items-center justify-between">
             <div>
                 <CardTitle className="text-xl font-black flex items-center gap-2">
@@ -114,7 +105,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             )}
           </TabsContent>
 
-          {/* 🗺️ TAB 2: ROUTES (Vitality Matrix) */}
+          {/* 🗺️ TAB 2: ROUTES (Vitality Leaderboard) */}
           <TabsContent value="routes" className="animate-in zoom-in-95 duration-500">
             {loadRoutes ? (
                 <div className={`${CHART_HEIGHT} w-full flex items-center justify-center opacity-20`}><Loader2 className="h-12 w-12 animate-spin" /></div>
@@ -123,8 +114,8 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                     <div className="md:col-span-2 h-full relative">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
-                                <Pie data={routeStats.items} cx="50%" cy="50%" innerRadius={60} outerRadius={90} paddingAngle={5} dataKey="value" stroke="none">
-                                    {routeStats.items.map((entry, index) => (
+                                <Pie data={routes} cx="50%" cy="50%" innerRadius={60} outerRadius={90} paddingAngle={5} dataKey="value" stroke="none">
+                                    {routes.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                     ))}
                                 </Pie>
@@ -132,18 +123,18 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                             </PieChart>
                         </ResponsiveContainer>
                         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                            <span className="text-3xl font-black text-primary">{routeStats.total}</span>
-                            <span className="text-[10px] text-muted-foreground font-black tracking-widest">رحلة نشطة</span>
+                            <span className="text-3xl font-black text-primary">{routes.reduce((a, b) => a + b.value, 0)}</span>
+                            <span className="text-[10px] text-muted-foreground font-black tracking-widest uppercase">مجموع الحيوية</span>
                         </div>
                     </div>
                     
-                    <div className="md:col-span-3 h-full overflow-y-auto space-y-4 flex flex-col justify-center">
+                    <div className="md:col-span-3 h-full overflow-y-auto space-y-4 flex flex-col justify-center pr-2">
                         <div className="flex items-center justify-between border-b pb-2">
                             <h4 className="font-black text-sm text-primary uppercase flex items-center gap-2">
                                 <MapPin className="h-4 w-4" /> قائمة الشرف للمسارات
                             </h4>
                         </div>
-                        {routeStats.items.length > 0 ? routeStats.items.map((route, i) => (
+                        {routes.length > 0 ? routes.map((route, i) => (
                             <div key={i} className="group flex flex-col gap-1.5 p-3 rounded-xl hover:bg-muted/10 transition-colors border border-transparent hover:border-primary/10">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
@@ -153,21 +144,21 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                                     <Badge variant="secondary" className="h-5 px-1.5 font-mono text-[10px] font-black">{route.value}</Badge>
                                 </div>
                                 <div className="h-1.5 w-full bg-muted/20 rounded-full overflow-hidden">
-                                    <div className="h-full transition-all duration-1000" style={{ width: `${(route.value / (routeStats.items[0]?.value || 1)) * 100}%`, backgroundColor: COLORS[i % COLORS.length] }} />
+                                    <div className="h-full transition-all duration-1000" style={{ width: `${(route.value / (routes[0]?.value || 1)) * 100}%`, backgroundColor: COLORS[i % COLORS.length] }} />
                                 </div>
                             </div>
-                        )) : <div className="text-center text-xs opacity-50">لا توجد بيانات كافية.</div>}
+                        )) : <div className="text-center text-xs opacity-50">لا توجد بيانات مسارات كافية.</div>}
                     </div>
                 </div>
             )}
           </TabsContent>
 
-          {/* ⚡ TAB 3: DAILY PULSE (HEAT-MAP ENFORCED) */}
+          {/* ⚡ TAB 3: DAILY PULSE (HEAT-MAP COLORING) */}
           <TabsContent value="daily" className="animate-in slide-in-from-left-4 duration-500">
             {loadPulse ? (
                 <div className={`${CHART_HEIGHT} w-full flex flex-col items-center justify-center bg-muted/5 rounded-xl border border-dashed border-muted`}>
                     <Loader2 className="h-10 w-10 animate-spin text-primary/50" />
-                    <p className="text-xs font-bold mt-4 text-muted-foreground animate-pulse">جاري قياس النبض الأسبوعي...</p>
+                    <p className="text-xs font-bold mt-4 text-muted-foreground animate-pulse">جاري معايرة النبض...</p>
                 </div>
             ) : (
                 <div className={CHART_HEIGHT}>
@@ -178,11 +169,11 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                             <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} dx={-10} />
                             <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77', borderRadius: '12px' }} />
                             <Bar dataKey="trips" radius={[10, 10, 0, 0]} barSize={60}>
-                                {dailyVolume.map((entry: any, index: number) => {
-                                    // [SC-618] HEAT-MAP LOGIC: Green for peak, Primary for active, Gray for zero
-                                    let fill = '#333'; // Default zero
+                                {dailyVolume.map((entry, index) => {
+                                    // [SC-618] HEAT-MAP: Green for Peak, Gray for Zero, Primary for Active
+                                    let fill = '#333'; 
                                     if (entry.trips > 0) {
-                                        fill = entry.trips === maxPulse ? '#22c55e' : '#beae77';
+                                        fill = (entry.trips === maxPulseValue) ? '#22c55e' : '#beae77';
                                     }
                                     return <Cell key={`cell-${index}`} fill={fill} />;
                                 })}
