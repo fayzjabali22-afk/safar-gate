@@ -1,19 +1,25 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (SOVEREIGN CODE ARCHIVE)
 **الحالة:** مُعقم ومُطهر ماسياً | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**تاريخ آخر تحديث:** 04/03/2026 - الجلسة المسائية (SC-616)
+**تاريخ آخر تحديث:** 04/03/2026 - الجلسة المسائية (SC-617)
 
 ---
 
-## 💎 [SESSION-UPDATE] 04/03/2026 - LATE SESSION
+## 💎 [SESSION-UPDATE] 04/03/2026 - FINAL PHASE
 
-### [SC-616-TEMPORAL-FIX] TIME ANCHOR & VISUAL STABILITY
+### [SC-617-VITALITY-INJECTION] ROUTE INTELLIGENCE UPGRADE
 - **Status:** ✅ **ACTIVATED**
 - **Tab:** [TAB-LOGIC] & [TAB-UI]
 - **Outcome:** 
+  - **بروتوكول 88:** تم تقييد استعلام المسارات بـ `limit(50)` وفلتر `Planned/In-Transit` فقط، مما خفض تكلفة القراءة بشكل كبير.
+  - **مصفوفة الحيوية (Leaderboard):** تم استبدال القائمة القديمة بمصفوفة حيوية (Vitality Matrix) تعرض اسم المسار، لونه، وشريط تقدم نسبي بجانب الرسم الدائري.
+  - **التزامن الهيكلي:** فصل المنطق الإحصائي في المفاعل لضمان سرعة الاستجابة في قمرة القيادة.
+
+### [SC-616-TEMPORAL-FIX] TIME ANCHOR & VISUAL STABILITY
+- **Status:** ✅ **ACTIVATED**
+- **Outcome:** 
   - **تثبيت الزمن:** تم توحيد مرجع الوقت (`anchorDate`) خارج حلقة المعالجة في `useGrowthReactor` لمنع انزلاق البيانات عند منتصف الليل.
   - **الثبات البصري:** تم توحيد ارتفاع حاويات التحميل (`CHART_HEIGHT`) لمنع اهتزاز التخطيط (CLS) عند تبديل الدول في قمرة القيادة.
-  - **الامتثال:** الالتزام التام ببروتوكول 13 (PWA User Experience) وبروتوكول 88 (الكفاءة السحابية).
 
 ### [SC-613-VISUAL-RESTORATION] MASTER COCKPIT RESTORED
 - **Status:** ✅ **STERILIZED & ACTIVATED**

@@ -15,11 +15,15 @@ interface AdminStrategicVisualizerProps {
   country: string;
 }
 
+// [SC-617] Shared Sovereign Colors (SSOT)
+const COLORS = ['#beae77', '#632139', '#3b82f6', '#22c55e', '#f59e0b'];
+
 /**
  * @component AdminStrategicVisualizer
- * @description THE MASTER COCKPIT (SC-616 STABILIZED)
- * Rebuilt to provide instant visual decision support with Temporal Fix.
+ * @description THE MASTER COCKPIT (SC-617 VITALITY EDITION)
+ * Rebuilt to provide instant visual decision support with Temporal Fix and Route Leaderboard.
  * [SC-616]: Visual Stabilization Layer (Anti-CLS) applied.
+ * [SC-617]: Vitality Matrix for Routes injected.
  */
 export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
   const [mounted, setMounted] = useState(false);
@@ -32,8 +36,6 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  const COLORS = ['#beae77', '#632139', '#3b82f6', '#22c55e', '#f59e0b'];
 
   // [SC-616] Visual Stabilization Layer: Enforce height to prevent layout shift
   const CHART_HEIGHT = "h-[450px]"; 
@@ -109,68 +111,86 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             )}
           </TabsContent>
 
-          {/* 🗺️ TAB 2: ROUTES (Stabilized) */}
-          <TabsContent value="routes" className="grid md:grid-cols-2 gap-12 items-center animate-in zoom-in-95 duration-500">
+          {/* 🗺️ TAB 2: ROUTES (SC-617 VITALITY MATRIX) */}
+          <TabsContent value="routes" className="animate-in zoom-in-95 duration-500">
             {loadRoutes ? (
-                <div className="col-span-2 h-[450px] flex items-center justify-center opacity-20"><Loader2 className="h-12 w-12 animate-spin" /></div>
+                <div className={`${CHART_HEIGHT} w-full flex items-center justify-center opacity-20`}><Loader2 className="h-12 w-12 animate-spin" /></div>
             ) : (
-                <>
-                    <div className="h-[350px] relative">
+                <div className="grid md:grid-cols-5 gap-8 items-center h-[400px]">
+                    {/* 1. The Visual Donut (Left Side) */}
+                    <div className="md:col-span-2 h-full relative">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
                                     data={routes}
                                     cx="50%"
                                     cy="50%"
-                                    innerRadius={80}
-                                    outerRadius={120}
-                                    paddingAngle={8}
+                                    innerRadius={60}
+                                    outerRadius={90}
+                                    paddingAngle={5}
                                     dataKey="value"
-                                    animationBegin={0}
-                                    animationDuration={1500}
+                                    stroke="none"
                                 >
                                     {routes.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} stroke="rgba(0,0,0,0.2)" strokeWidth={2} />
+                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                     ))}
                                 </Pie>
                                 <Tooltip contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77', borderRadius: '12px' }} />
                             </PieChart>
                         </ResponsiveContainer>
+                        {/* The Core Metric Center */}
                         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                            <span className="text-4xl font-black text-primary">{routes.reduce((a, b) => a + b.value, 0)}</span>
-                            <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">إجمالي الميدان</span>
+                            <span className="text-3xl font-black text-primary">{routes.reduce((a, b) => a + b.value, 0)}</span>
+                            <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">رحلة نشطة</span>
                         </div>
                     </div>
                     
-                    <div className="space-y-4">
-                        <h4 className="font-black text-lg border-b pb-4 mb-4 text-primary uppercase tracking-widest flex items-center gap-2">
-                            <MapPin className="h-5 w-5" /> المسارات الأكثر حيوية
-                        </h4>
+                    {/* 2. The Vitality Leaderboard (Right Side) */}
+                    <div className="md:col-span-3 h-full overflow-y-auto pr-2 space-y-4 flex flex-col justify-center">
+                        <div className="flex items-center justify-between border-b pb-2 mb-2">
+                            <h4 className="font-black text-sm text-primary uppercase tracking-widest flex items-center gap-2">
+                                <MapPin className="h-4 w-4" /> قائمة الشرف للمسارات
+                            </h4>
+                            <span className="text-[10px] text-muted-foreground">أعلى 5 خطوط</span>
+                        </div>
+
                         {routes.length > 0 ? routes.map((route, i) => (
-                            <div key={i} className="flex items-center justify-between p-4 bg-muted/20 rounded-xl hover:bg-muted/40 transition-all cursor-default border border-transparent hover:border-primary/20">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-3 h-3 rounded-full shadow-[0_0_10px_rgba(0,0,0,0.2)]" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                                    <span className="text-sm font-black">{route.name}</span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="h-1.5 w-24 bg-muted rounded-full overflow-hidden hidden sm:block">
-                                        <div className="h-full bg-primary" style={{ width: `${(route.value / routes[0].value) * 100}%` }} />
+                            <div key={i} className="group flex flex-col gap-1.5 p-3 rounded-xl hover:bg-muted/10 transition-colors border border-transparent hover:border-primary/10">
+                                {/* Route Name & Count */}
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                                        <span className="text-xs font-bold text-foreground">{route.name}</span>
                                     </div>
-                                    <Badge variant="outline" className="font-mono font-black text-primary border-primary/20 bg-primary/5">{route.value}</Badge>
+                                    <Badge variant="secondary" className="h-5 px-1.5 font-mono text-[10px] font-black">{route.value}</Badge>
+                                </div>
+                                {/* Visual Progress Bar */}
+                                <div className="h-1.5 w-full bg-muted/20 rounded-full overflow-hidden">
+                                    <div 
+                                        className="h-full rounded-full transition-all duration-1000 ease-out group-hover:brightness-110" 
+                                        style={{ 
+                                            width: `${(route.value / routes[0].value) * 100}%`,
+                                            backgroundColor: COLORS[i % COLORS.length] 
+                                        }} 
+                                    />
                                 </div>
                             </div>
-                        )) : <div className="text-center text-muted-foreground p-10 font-bold">لا توجد بيانات كافية للتحليل.</div>}
+                        )) : (
+                            <div className="text-center py-10 text-muted-foreground text-xs">
+                                لا توجد رحلات نشطة في هذا النطاق حالياً.
+                            </div>
+                        )}
                     </div>
-                </>
+                </div>
             )}
           </TabsContent>
 
           {/* ⚡ TAB 3: PULSE (Stabilized) */}
           <TabsContent value="daily" className="animate-in slide-in-from-left-4 duration-500">
             {loadPulse ? (
-                <div className="h-[450px] flex items-center justify-center opacity-30"><Loader2 className="h-10 w-10 animate-spin" /></div>
+                <div className={`${CHART_HEIGHT} w-full flex items-center justify-center opacity-30`}><Loader2 className="h-10 w-10 animate-spin" /></div>
             ) : (
-                <div className="h-[450px] w-full">
+                <div className={`${CHART_HEIGHT} w-full`}>
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={dailyVolume} margin={{ top: 20 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
