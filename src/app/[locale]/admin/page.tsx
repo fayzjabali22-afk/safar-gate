@@ -16,8 +16,9 @@ import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 
 /**
  * @page AdminDashboard
- * @description قمرة القيادة الإستراتيجية الموحدة (SC-619 Persistence Upgrade)
- * [SC-619]: تمَّ حقن الذاكرة الجغرافية (Geo-Memory) لضمان ثبات السياق عند التحديث.
+ * @description THE ARTERIAL CONTROL CENTER (DIAMOND STERILIZED - SC-624)
+ * Protocol 16: Centralized Intelligence. This page is the "Single Source of Truth".
+ * [SC-624]: Eradicated "Double Echo Syndrome". Fetches once and distributes to all children.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
@@ -28,7 +29,6 @@ export default function AdminDashboard() {
   
   const selectedCountry = searchParams.get('country') || 'all';
 
-  // [SC-619] Sovereign Persistence: Restore from memory if URL is empty
   useEffect(() => {
     setMounted(true);
     const memory = localStorage.getItem('safar_admin_geo_memory');
@@ -39,12 +39,11 @@ export default function AdminDashboard() {
     }
   }, [searchParams, router]);
 
-  const { metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
+  // 🛰️ THE ARTERY: Fetches everything once for the entire dashboard
+  const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   const handleCountryChange = (val: string) => {
-    // [SC-619] Save to local persistence
     localStorage.setItem('safar_admin_geo_memory', val);
-    
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       if (val === 'all') params.delete('country');
@@ -89,7 +88,7 @@ export default function AdminDashboard() {
                 </Badge>
             )}
           </div>
-          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [SC-619 Persistence].</p>
+          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [SSOT Artery].</p>
         </div>
 
         <div className="flex items-center gap-3 bg-card p-2 rounded-xl border shadow-sm ring-primary/10 focus-within:ring-2 transition-all">
@@ -109,6 +108,7 @@ export default function AdminDashboard() {
         </div>
       </header>
 
+      {/* Distribution of data to silent children (No Double Echo) */}
       <AdminDashboardStats 
         countryFilter={selectedCountry} 
         data={metrics} 
@@ -122,7 +122,7 @@ export default function AdminDashboard() {
                   <Zap className="h-5 w-5 text-primary animate-pulse" />
                   <div>
                       <CardTitle className="text-xs font-black text-primary uppercase tracking-widest">وضع الاستعداد الأقصى</CardTitle>
-                      <CardDescription className="text-[10px]">استخدم المخطط أدناه لتحليل التدفق الحركي والنمو اللحظي.</CardDescription>
+                      <CardDescription className="text-[10px]">تحليل النبض والنمو من خلال الشريان الموحد.</CardDescription>
                   </div>
               </div>
               <div className="bg-background/50 px-2 py-1 rounded border text-[9px] font-bold text-muted-foreground flex items-center gap-1">
@@ -133,14 +133,20 @@ export default function AdminDashboard() {
 
       <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-purple-600/20 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200" />
-          <AdminStrategicVisualizer country={selectedCountry} />
+          <AdminStrategicVisualizer 
+            country={selectedCountry} 
+            growth={growth}
+            dailyVolume={dailyVolume}
+            routes={routes}
+            isLoading={isIntelLoading}
+          />
       </div>
 
       <div className="flex flex-col items-center justify-center gap-2 py-10 opacity-30">
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Intelligence Core v4.5
+              Sovereign Artery v5.0
           </div>
       </div>
 

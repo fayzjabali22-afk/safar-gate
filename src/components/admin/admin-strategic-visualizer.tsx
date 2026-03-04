@@ -5,38 +5,34 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import { TrendingUp, MapPin, Zap, Info, Loader2, Activity } from 'lucide-react';
-import { useGrowthReactor } from '@/hooks/analytics/use-growth-reactor';
-import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
-import { useRoutesReactor } from '@/hooks/analytics/use-routes-reactor';
 import { Badge } from '@/components/ui/badge';
 
 interface AdminStrategicVisualizerProps {
   country: string;
+  growth: any[];
+  dailyVolume: any[];
+  routes: any[];
+  isLoading: boolean;
 }
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE MASTER COCKPIT (DIAMOND STERILIZED - SC-618 FINAL)
- * Protocol 16: Zero logic in UI. Memoized reactors.
- * Protocol 13: Height stabilization (Anti-CLS).
+ * @description THE PURE SOVEREIGN VISUALIZER (STERILIZED - SC-624)
+ * Protocol 16: Zero Data Fetching. This is a Dumb UI Component.
+ * Protocol 88: Receives data from the "Intelligence Artery" to eliminate Double Echo.
  */
-export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerProps) {
+export function AdminStrategicVisualizer({ country, growth, dailyVolume, routes, isLoading }: AdminStrategicVisualizerProps) {
   const [mounted, setMounted] = useState(false);
   
-  // 1. Reactors Initialization
-  const { growth, loading: loadGrowth } = useGrowthReactor(country);
-  const { dailyVolume, loading: loadPulse } = usePulseReactor(country);
-  const { routes, loading: loadRoutes } = useRoutesReactor(country);
-
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // 2. Sovereign Styling (SSOT)
+  // Sovereign Styling (SSOT)
   const COLORS = useMemo(() => ['#beae77', '#632139', '#3b82f6', '#22c55e', '#f59e0b'], []);
   const CHART_HEIGHT = "h-[450px]";
 
-  // [SC-618] Heat-Map Logic for Pulse Visualization
+  // Heat-Map Logic for Pulse Visualization (Computed once from Props)
   const maxPulseValue = useMemo(() => {
     return Math.max(...dailyVolume.map(d => d.trips), 0);
   }, [dailyVolume]);
@@ -74,7 +70,7 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
 
           {/* 📈 TAB 1: GROWTH */}
           <TabsContent value="growth" className="animate-in slide-in-from-bottom-4 duration-500">
-            {loadGrowth ? (
+            {isLoading ? (
                 <div className={`${CHART_HEIGHT} w-full flex flex-col items-center justify-center bg-muted/5 rounded-xl border border-dashed`}>
                     <Loader2 className="h-10 w-10 animate-spin text-primary/50" />
                     <p className="text-xs font-bold mt-4 text-muted-foreground animate-pulse">جاري مزامنة التاريخ...</p>
@@ -105,9 +101,9 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             )}
           </TabsContent>
 
-          {/* 🗺️ TAB 2: ROUTES (Vitality Leaderboard) */}
+          {/* 🗺️ TAB 2: ROUTES */}
           <TabsContent value="routes" className="animate-in zoom-in-95 duration-500">
-            {loadRoutes ? (
+            {isLoading ? (
                 <div className={`${CHART_HEIGHT} w-full flex items-center justify-center opacity-20`}><Loader2 className="h-12 w-12 animate-spin" /></div>
             ) : (
                 <div className="grid md:grid-cols-5 gap-8 items-center h-[400px]">
@@ -153,9 +149,9 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
             )}
           </TabsContent>
 
-          {/* ⚡ TAB 3: DAILY PULSE (HEAT-MAP COLORING) */}
+          {/* ⚡ TAB 3: DAILY PULSE */}
           <TabsContent value="daily" className="animate-in slide-in-from-left-4 duration-500">
-            {loadPulse ? (
+            {isLoading ? (
                 <div className={`${CHART_HEIGHT} w-full flex flex-col items-center justify-center bg-muted/5 rounded-xl border border-dashed border-muted`}>
                     <Loader2 className="h-10 w-10 animate-spin text-primary/50" />
                     <p className="text-xs font-bold mt-4 text-muted-foreground animate-pulse">جاري معايرة النبض...</p>
@@ -170,7 +166,6 @@ export function AdminStrategicVisualizer({ country }: AdminStrategicVisualizerPr
                             <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77', borderRadius: '12px' }} />
                             <Bar dataKey="trips" radius={[10, 10, 0, 0]} barSize={60}>
                                 {dailyVolume.map((entry, index) => {
-                                    // [SC-618] HEAT-MAP: Green for Peak, Gray for Zero, Primary for Active
                                     let fill = '#333'; 
                                     if (entry.trips > 0) {
                                         fill = (entry.trips === maxPulseValue) ? '#22c55e' : '#beae77';
