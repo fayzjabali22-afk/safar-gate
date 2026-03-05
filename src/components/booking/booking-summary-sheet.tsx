@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
@@ -21,8 +22,8 @@ interface BookingSummaryProps {
 
 /**
  * @component BookingSummarySheet
- * @description THE REINFORCED BILLING SHEET (SC-639-CLEAN)
- * [SC-639-CLEAN]: Strictly memoized financial logic.
+ * @description THE REINFORCED BILLING SHEET (SC-640 - FREEDOM)
+ * [SC-640]: Synced with Absolute Freedom pricing fields.
  */
 export function BookingSummarySheet({
   isOpen, onClose, onConfirm, trip, countryCode = 'JO', confirmedEmail = '',
@@ -32,9 +33,9 @@ export function BookingSummarySheet({
   const { rule, loading } = useCountryPricing(countryCode);
   const [isConfirming, setIsConfirming] = useState(false);
 
-  // [SC-639-CLEAN]: Memory Protection
+  // [SC-640]: Synced with freedom fields (travelerCommissionFee)
   const financials = useMemo(() => {
-    const platformFee = rule?.travelerBookingFee ?? 0;
+    const platformFee = rule?.travelerCommissionFee ?? 0;
     const discount = rule?.travelerDiscount ?? 0;
     const totalDue = FinancialLogic.calculatePlatformFeeDue(platformFee, discount);
     const currency = rule?.currency ?? 'JOD';
@@ -94,7 +95,7 @@ export function BookingSummarySheet({
             <div className="space-y-3">
               <div className="flex justify-between items-center font-extrabold text-white">
                 <span>رسوم مزود الخدمة</span>
-                <span className="font-mono line-through decoration-red-500 decoration-2">
+                <span className="font-mono">
                   {financials.platformFee.toFixed(2)} {financials.currency}
                 </span>
               </div>

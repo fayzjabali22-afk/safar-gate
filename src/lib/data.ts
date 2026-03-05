@@ -268,10 +268,9 @@ export interface PricingRule {
   id: string;
   countryName: string;
   currency: string;
-  travelerBookingFee: number;
+  travelerCommissionFee: number; // [SC-640] Absolute Freedom Field
   travelerDiscount: number;
-  carrierSeatPrice: number;
-  carrierMonthlySub: number;
+  carrierMonthlyFee: number; // [SC-640] Absolute Freedom Field
   trialDurationDays: number; // [SC-640] Sovereign Time Control
   isActive: boolean;
   updatedAt?: any;
