@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ShieldAlert, User, Loader2, ShieldCheck, Mail, Fingerprint, Activity, Ban, CheckCircle2, RefreshCw, Eye } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
@@ -17,8 +17,8 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @page StaffRegistry
- * @description THE LIVE CIVIL RECORD (SC-644-LINKAGE)
- * Added navigation link to individual staff profiles.
+ * @description THE LIVE CIVIL RECORD (SC-644-SEALED)
+ * [SC-644-SEALED]: Functions sterilized with useCallback (Protocol 16).
  */
 export default function StaffPage() {
   const firestore = useFirestore();
@@ -31,7 +31,7 @@ export default function StaffPage() {
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
-  const fetchRegistry = async () => {
+  const fetchRegistry = useCallback(async () => {
     if (!firestore) return;
     setLoading(true);
     try {
@@ -42,13 +42,13 @@ export default function StaffPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [firestore]);
 
   useEffect(() => {
     fetchRegistry();
-  }, [firestore]);
+  }, [fetchRegistry]);
 
-  const handleToggleStatus = async (staff: Staff) => {
+  const handleToggleStatus = useCallback(async (staff: Staff) => {
     if (!firestore) return;
     setProcessingId(staff.id);
     try {
@@ -67,7 +67,7 @@ export default function StaffPage() {
     } finally {
       setProcessingId(null);
     }
-  };
+  }, [firestore, fetchRegistry, toast, tCommon, tError]);
 
   return (
     <div className="space-y-6" dir="rtl">
