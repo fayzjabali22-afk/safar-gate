@@ -65,6 +65,10 @@ export type PassengerDetails = {
   type: 'adult' | 'minor' | 'infant';
 };
 
+/**
+ * @interface WalletTransaction
+ * @description THE GENETIC IDENTITY OF A FINANCIAL PULSE [SC-638]
+ */
 export interface WalletTransaction {
   id: string;
   userId: string;
@@ -73,9 +77,11 @@ export interface WalletTransaction {
   type: 'TOPUP' | 'COMMISSION' | 'REFUND' | 'WITHDRAWAL';
   status: 'COMPLETED' | 'PENDING' | 'FAILED';
   description: string;
-  relatedId?: string; 
+  relatedId?: string; // e.g., tripId or requestId
   balanceBefore: number;
   balanceAfter: number;
+  adminId?: string;
+  adminEmail?: string;
   createdAt: any;
 }
 
@@ -128,6 +134,7 @@ export type UserProfile = {
   jurisdictionType?: string;
   hasUsedEmergencyCredit?: boolean;
   nationalId?: string; 
+  trialEndsAt?: any; // [SC-639] Prep
 };
 
 export type Trip = {
@@ -280,18 +287,6 @@ export type TransferRequest = {
 };
 
 export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL' | 'TRIP_COMMISSION' | 'SUBSCRIPTION_FEE' | 'PENALTY';
-
-export interface WalletTransaction {
-  id: string;
-  userId: string;
-  amount: number; 
-  currency: string;
-  type: TransactionType;
-  description: string;
-  relatedTripId?: string; 
-  createdAt: any;
-  balanceAfter: number; 
-}
 
 export interface PricingRule {
   id: string; 
