@@ -88,7 +88,6 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
   const conditionsValue = form.watch('conditions');
   const depositPercentageValue = form.watch('depositPercentage');
 
-  // [SC-639-CLEAN]: Loose Coupling - Using central constant map
   const carrierCountryCode = useMemo(() => {
     return (profile?.jurisdiction?.origin && COUNTRY_CODE_MAP[profile.jurisdiction.origin]) || 'JO';
   }, [profile?.jurisdiction?.origin]);
@@ -118,7 +117,6 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
     }
   }, [isOpen, profile]);
 
-  // [SC-639-CLEAN]: Memory Protection
   const saveTemplate = useCallback(async () => {
       if (!templateName || !priceValue) return;
       const newTemplate = { name: templateName, price: priceValue, notes: notesValue || '' };

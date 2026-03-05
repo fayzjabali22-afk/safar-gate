@@ -84,40 +84,36 @@ export function useUserProfile() {
     );
 
     // 2. مستشعر الانشغال الموحد (Unified Engagement Pulse - SC-627)
-    // يراقب النظام بناءً على الدور (ناقل أم مسافر) لمنع "التوأمة المنطقية"
     const setupEngagementPulse = (userRole: string) => {
         if (unsubscribeEngage.current) unsubscribeEngage.current();
 
-        const queries = [];
+        const queries: { q: any, type: any }[] = [];
         
         if (userRole === 'carrier') {
-            // رادار الناقل: البحث عن رحلة مجدولة أو جارية
             queries.push({
                 q: query(
                     collection(firestore!, 'trips'),
                     where('carrierId', '==', user.uid),
                     where('status', 'in', ['Planned', 'In-Transit'])
                 ),
-                type: 'ACTIVE_TRIP' as const
+                type: 'ACTIVE_TRIP'
             });
-        } else {
-            // رادار المسافر: البحث عن حجوزات نشطة
+        } else if (userRole === 'traveler') {
             queries.push({
                 q: query(
                     collection(firestore!, 'bookings'),
                     where('userId', '==', user.uid),
                     where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
                 ),
-                type: 'BOOKING' as const
+                type: 'BOOKING'
             });
-            // رادار النوايا: البحث عن طلبات عامة تنتظر العروض
             queries.push({
                 q: query(
                     collection(firestore!, 'trips'),
                     where('userId', '==', user.uid),
                     where('status', '==', 'Awaiting-Offers')
                 ),
-                type: 'INTENT' as const
+                type: 'INTENT'
             });
         }
 
@@ -132,9 +128,8 @@ export function useUserProfile() {
                         data: snap.docs[0].data()
                     });
                 } else {
-                    // Only reset if ALL monitored queries for this role are empty
-                    // This logic is slightly simplified; in complex multi-engagement it needs more care.
-                    // For Safar-Gate "Single Trip Policy", this is sufficient.
+                    // Check if other queries in the same role still have active items
+                    // For the "Single Trip Policy", the logic stays simple.
                     setIsEngaged(false);
                     setEngagementType('NONE');
                     setActiveEngagement(null);
@@ -145,7 +140,6 @@ export function useUserProfile() {
         unsubscribeEngage.current = () => unsubs.forEach(u => u());
     };
 
-    // Trigger engagement pulse setup once profile is loaded and role is known
     if (profile?.role) {
         setupEngagementPulse(profile.role);
     }
@@ -154,7 +148,7 @@ export function useUserProfile() {
       if (unsubscribeProfile.current) unsubscribeProfile.current();
       if (unsubscribeEngage.current) unsubscribeEngage.current();
     };
-  }, [userProfileRef, isUserLoading, user, profile?.role, auth]);
+  }, [userProfileRef, isUserLoading, user, profile?.role, auth, firestore]);
 
   return {
     user,

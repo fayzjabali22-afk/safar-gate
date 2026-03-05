@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -31,7 +30,8 @@ export function useCarrierSubscription(passedProfile?: UserProfile | null) {
   }
 
   // [SC-639] SSOT: Trial is now an absolute date in the profile
-  const endDate = profile.trialEndsAt?.toDate ? profile.trialEndsAt.toDate() : new Date(profile.trialEndsAt || 0);
+  const trialEnds = profile.trialEndsAt;
+  const endDate = (trialEnds && typeof trialEnds.toDate === 'function') ? trialEnds.toDate() : new Date(trialEnds || 0);
   const today = new Date();
   
   const daysRemaining = Math.max(0, differenceInDays(endDate, today));

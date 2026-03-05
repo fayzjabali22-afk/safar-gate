@@ -29,7 +29,6 @@ interface HeroTicketProps {
 
 type TicketState = 'scheduled' | 'active' | 'archived';
 
-// [SC-639-CLEAN]: Memory Protection - Move static styles outside the body
 const STATE_STYLES = {
     scheduled: { card: "border-primary", header: "from-blue-600 to-blue-800", badge: "bg-primary", badgeText: "تذكرة مؤكدة" },
     active: { card: "border-green-500 ring-1 ring-green-500/50", header: "from-green-600 to-green-800", badge: "bg-green-500 animate-pulse", badgeText: "الرحلة جارية الآن 🚌" },
@@ -70,16 +69,9 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
     const displayCarrierName = liveCarrier?.firstName || trip.carrierName;
     const isTransferred = trip.transferStatus === 'Transferred';
     
-    // [SC-639-CLEAN]: Enforced SSOT Memoization
     const currentTotalPrice = booking.totalPrice;
     const depositAmount = useMemo(() => FinancialLogic.calculateDeposit(currentTotalPrice, trip.depositPercentage), [currentTotalPrice, trip.depositPercentage]);
     const remainingAmount = useMemo(() => FinancialLogic.calculateRemaining(currentTotalPrice, depositAmount), [currentTotalPrice, depositAmount]);
-
-    const arrivalDate = useMemo(() => {
-        if (!trip.estimatedDurationHours || !trip.departureDate) return null;
-        const calc = addHours(new Date(trip.departureDate), trip.estimatedDurationHours);
-        return isValid(calc) ? calc : null;
-    }, [trip.departureDate, trip.estimatedDurationHours]);
 
     const currentStyle = STATE_STYLES[ticketState];
     const isConfirming = isProcessing === `traveler-confirm-${trip.id}`;
