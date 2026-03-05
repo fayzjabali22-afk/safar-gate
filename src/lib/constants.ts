@@ -2,8 +2,8 @@
 
 /**
  * @file src/lib/constants.ts
- * @description THE GEOGRAPHIC CONSTITUTION (STERILIZED - SC-639-CLEAN)
- * [SC-639-CLEAN]: Injected COUNTRY_CODE_MAP for centralized financial routing.
+ * @description THE GEOGRAPHIC CONSTITUTION (STERILIZED - SC-667)
+ * [SC-667]: Injected COUNTRY_CODE_MAP for centralized financial routing.
  */
 
 export const CITIES: { [key: string]: { name: string; cities: string[] } } = {

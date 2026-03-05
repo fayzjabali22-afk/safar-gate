@@ -5,8 +5,8 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SC-666)
- * [SC-666]: Master Email diplomatic immunity enforced at edge.
+ * @description THE SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SC-667)
+ * [SC-667]: Master Email diplomatic immunity enforced at edge. Case-insensitive security.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -44,7 +44,7 @@ export default function middleware(request: NextRequest) {
   try {
     const payload = decodeJwt(session);
     const role = payload.role as string | undefined;
-    const email = payload.email as string | undefined;
+    const email = (payload.email as string || '').toLowerCase().trim();
     const isDeactivated = payload.isDeactivated as boolean | undefined;
 
     if (isDeactivated) {
@@ -53,8 +53,8 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // [SC-666] MASTER IMMUNITY: FAYZ@safar.com has diplomatic passage
-    const isRootOwner = email?.toLowerCase() === 'fayz@safar.com';
+    // [SC-667] MASTER IMMUNITY: Case-insensitive check
+    const isRootOwner = email === 'fayz@safar.com';
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
 
     // ADMIN ZONE ENFORCEMENT

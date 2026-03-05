@@ -14,9 +14,8 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-627-UNIFIED)
- * [SC-627]: Eradicated "Logical Twinning". Now centralizes Engagement detection for ALL roles.
- * Acts as the Single Source of Truth (SSOT) for Active Trips, Bookings, and Intents.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-667-UNIFIED)
+ * [SC-667]: Eradicated "Logical Twinning". Centralizes engagement detection for ALL roles.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -58,7 +57,7 @@ export function useUserProfile() {
 
     setPulseStatus('IDENTIFIED');
 
-    // 1. نبضة الهوية والرقابة السلوكية (Identity & Behavioral Pulse)
+    // 1. نبضة الهوية والرقابة السلوكية
     unsubscribeProfile.current = onSnapshot(
       userProfileRef!,
       (docSnapshot) => {
@@ -80,75 +79,94 @@ export function useUserProfile() {
           setProfile(null);
           setPulseStatus('STABLE');
         }
+      },
+      (error) => {
+        console.error("[Pulse Artery] Connection Rupture:", error);
+        setProfileError(error);
+        setPulseStatus('ERR_RUPTURE');
       }
     );
 
-    // 2. مستشعر الانشغال الموحد (Unified Engagement Pulse - SC-627)
-    const setupEngagementPulse = (userRole: string) => {
-        if (unsubscribeEngage.current) unsubscribeEngage.current();
+    return () => {
+      if (unsubscribeProfile.current) unsubscribeProfile.current();
+    };
+  }, [userProfileRef, isUserLoading, user, auth]);
 
-        const queries: { q: any, type: any }[] = [];
+  // 2. مستشعر الانشغال الموحد (SC-667)
+  useEffect(() => {
+    if (unsubscribeEngage.current) unsubscribeEngage.current();
+    if (!firestore || !user || !profile?.role) return;
+
+    const setupEngagementPulse = () => {
+        let q;
+        let type: 'NONE' | 'INTENT' | 'BOOKING' | 'ACTIVE_TRIP' = 'NONE';
         
-        if (userRole === 'carrier') {
-            queries.push({
-                q: query(
-                    collection(firestore!, 'trips'),
-                    where('carrierId', '==', user.uid),
-                    where('status', 'in', ['Planned', 'In-Transit'])
-                ),
-                type: 'ACTIVE_TRIP'
-            });
-        } else if (userRole === 'traveler') {
-            queries.push({
-                q: query(
-                    collection(firestore!, 'bookings'),
-                    where('userId', '==', user.uid),
-                    where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
-                ),
-                type: 'BOOKING'
-            });
-            queries.push({
-                q: query(
-                    collection(firestore!, 'trips'),
-                    where('userId', '==', user.uid),
-                    where('status', '==', 'Awaiting-Offers')
-                ),
-                type: 'INTENT'
-            });
+        if (profile.role === 'carrier') {
+            q = query(
+                collection(firestore, 'trips'),
+                where('carrierId', '==', user.uid),
+                where('status', 'in', ['Planned', 'In-Transit'])
+            );
+            type = 'ACTIVE_TRIP';
+        } else if (profile.role === 'traveler') {
+            // First check for active bookings
+            q = query(
+                collection(firestore, 'bookings'),
+                where('userId', '==', user.uid),
+                where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
+            );
+            type = 'BOOKING';
         }
 
-        const unsubs = queries.map(({ q, type }) => 
-            onSnapshot(q, (snap) => {
-                if (!snap.empty) {
-                    setIsEngaged(true);
-                    setEngagementType(type);
-                    setActiveEngagement({ 
-                        id: snap.docs[0].id, 
-                        status: snap.docs[0].data().status,
-                        data: snap.docs[0].data()
+        if (!q) return;
+
+        unsubscribeEngage.current = onSnapshot(q, (snap) => {
+            if (!snap.empty) {
+                setIsEngaged(true);
+                setEngagementType(type);
+                setActiveEngagement({ 
+                    id: snap.docs[0].id, 
+                    status: snap.docs[0].data().status,
+                    data: snap.docs[0].data()
+                });
+            } else {
+                // Special Fallback for travelers: check for intents if no bookings
+                if (profile.role === 'traveler' && type === 'BOOKING') {
+                    const intentQ = query(
+                        collection(firestore, 'trips'),
+                        where('userId', '==', user.uid),
+                        where('status', '==', 'Awaiting-Offers')
+                    );
+                    onSnapshot(intentQ, (intentSnap) => {
+                        if (!intentSnap.empty) {
+                            setIsEngaged(true);
+                            setEngagementType('INTENT');
+                            setActiveEngagement({ 
+                                id: intentSnap.docs[0].id, 
+                                status: intentSnap.docs[0].data().status,
+                                data: intentSnap.docs[0].data()
+                            });
+                        } else {
+                            setIsEngaged(false);
+                            setEngagementType('NONE');
+                            setActiveEngagement(null);
+                        }
                     });
                 } else {
-                    // Check if other queries in the same role still have active items
-                    // For the "Single Trip Policy", the logic stays simple.
                     setIsEngaged(false);
                     setEngagementType('NONE');
                     setActiveEngagement(null);
                 }
-            })
-        );
-
-        unsubscribeEngage.current = () => unsubs.forEach(u => u());
+            }
+        });
     };
 
-    if (profile?.role) {
-        setupEngagementPulse(profile.role);
-    }
+    setupEngagementPulse();
 
     return () => {
-      if (unsubscribeProfile.current) unsubscribeProfile.current();
       if (unsubscribeEngage.current) unsubscribeEngage.current();
     };
-  }, [userProfileRef, isUserLoading, user, profile?.role, auth, firestore]);
+  }, [firestore, user, profile?.role]);
 
   return {
     user,
