@@ -106,13 +106,6 @@ export const onBookingUpdated = onDocumentUpdated('bookings/{bookingId}', async 
     }
 });
 
-export const onOfferCreated = onDocumentCreated('trips/{tripId}/offers/{offerId}', async (event) => {
-    const tripSnap = await db.collection('trips').doc(event.params.tripId).get();
-    if (!tripSnap.exists) return;
-    const tripData = tripSnap.data()!;
-    await sendSovereignNotification(tripData.userId, '🏷️ عرض سعر جديد!', 'وصلك عرض جديد لطلب رحلتك.', 'new_offer', event.params.tripId);
-});
-
 export const onChatMessageCreated = onDocumentCreated('chats/{chatId}/messages/{messageId}', async (event) => {
     const msgData = event.data?.data();
     if (!msgData || msgData.senderId === 'SYSTEM') return;
