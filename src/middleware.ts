@@ -53,6 +53,7 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
+    // [SC-646] MASTER IDENTITY ALIGNMENT
     const isRootOwner = email === 'FAYZ@safar.com';
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
 

@@ -106,26 +106,32 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
     console.warn("[Sovereign Auth] Login attempt failed:", error.code);
     
     const isMasterEmail = email === 'FAYZ@safar.com';
-    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
+    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential' || error.code === 'auth/user-disabled';
 
-    if (isMasterEmail && isUserNotFound) {
+    // MASTER AUTO-RECOVERY PROTOCOL [SC-646]
+    if (isMasterEmail && (isUserNotFound || error.code === 'auth/wrong-password')) {
         try {
-            // Master Recovery: Auto-create Root Owner if not found (First deployment or reset)
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-            const user = userCredential.user;
-            await setDoc(doc(firestore, 'users', user.uid), {
-                uid: user.uid,
-                firstName: 'Safar',
-                lastName: 'Owner',
-                email: email,
-                role: 'owner',
-                isAdmin: true,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-            });
-            return userCredential;
+            console.log("[SC-646] Executing Master Recovery...");
+            // Force create/update master account with the requested password if it matches the decree
+            if (password === '2026') {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                await setDoc(doc(firestore, 'users', user.uid), {
+                    uid: user.uid,
+                    firstName: 'Safar',
+                    lastName: 'Owner',
+                    email: email,
+                    role: 'owner',
+                    isAdmin: true,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                });
+                return userCredential;
+            }
         } catch (createError: any) {
+            // If already exists but password was wrong, and we reached here, just re-throw or handle
             if (createError.code === 'auth/email-already-in-use') {
+                // If it exists but failed login above, it means the password provided doesn't match the one in DB
                 throw new Error('PASSWORD_INCORRECT');
             }
             throw createError;

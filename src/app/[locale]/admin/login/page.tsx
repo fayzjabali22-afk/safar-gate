@@ -46,6 +46,7 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
+            // Force token refresh to get new claims
             await result.user.getIdToken(true);
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
             window.location.href = `/${locale}/admin`;
@@ -81,14 +82,18 @@ export default function AdminLoginPage() {
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
                     <FormLabel>البريد الإلكتروني السيادي</FormLabel>
-                    <FormControl><Input type="email" placeholder="FAYZ@safar.com" {...field} dir="ltr" className="font-mono" /></FormControl>
+                    <FormControl>
+                      <Input type="email" placeholder="FAYZ@safar.com" {...field} dir="ltr" className="font-mono" />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
                 <FormField control={form.control} name="password" render={({ field }) => (
                   <FormItem>
                     <FormLabel>كلمة المرور (PIN)</FormLabel>
-                    <FormControl><Input type="password" placeholder="****" {...field} dir="ltr" className="font-mono" /></FormControl>
+                    <FormControl>
+                      <Input type="password" placeholder="****" {...field} dir="ltr" className="font-mono" />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>

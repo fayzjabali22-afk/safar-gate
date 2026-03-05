@@ -50,6 +50,7 @@ export default function LandingScreen() {
     try {
       const result = await signInWithEmail(auth, firestore, email, password);
       if (result?.user) {
+        // Force token refresh to get new claims
         await result.user.getIdToken(true);
         toast({ title: 'تم التحقق من الهوية السيادية ✅' });
         window.location.href = `/${locale}/admin`;
