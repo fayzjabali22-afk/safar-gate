@@ -4,6 +4,7 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION
+ * [SC-639-INTEGRITY] Added trialEndsAt and trialDurationDays for Server-Side time dictatorship.
  * [SC-638-FINAL] Added WalletTransaction for Financial Ledger Integrity.
  */
 
@@ -125,7 +126,7 @@ export type UserProfile = {
   officePhone?: string;
   sidePanelNumber?: string;
   vehicleClass?: VehicleClass;
-  subscriptionStatus?: 'active' | 'frozen' | 'expired';
+  subscriptionStatus?: 'active' | 'frozen' | 'expired' | 'trial';
   subscriptionExpiresAt?: any;
   walletBalance?: number;
   isFinancialFrozen?: boolean;
@@ -134,7 +135,7 @@ export type UserProfile = {
   jurisdictionType?: string;
   hasUsedEmergencyCredit?: boolean;
   nationalId?: string; 
-  trialEndsAt?: any; // [SC-639] Prep
+  trialEndsAt?: any; // [SC-639] Server-Side Trial End Date
 };
 
 export type Trip = {

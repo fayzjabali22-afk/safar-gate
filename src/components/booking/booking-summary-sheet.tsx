@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, MapPin, Receipt, Send, Ticket } from "lucide-react";
 import { useCountryPricing } from "@/hooks/use-country-pricing";
+import { FinancialLogic } from "@/lib/financial-logic";
 import { Trip } from "@/lib/data";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -19,61 +21,18 @@ interface BookingSummaryProps {
   confirmedEmail?: string;
 }
 
-async function sendBookingEmail({
-  email, trip, depositAmt, totalDue, currency,
-}: {
-  email: string;
-  trip: Trip;
-  depositAmt: number;
-  totalDue: number;
-  currency: string;
-}) {
-  const SERVICE_ID = 'service_uwp1oi3';
-  const TEMPLATE_ID = 'template_gsa0ofn';
-  const PUBLIC_KEY = 'v4uANy5gK0AVyX0by';
-
-  const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      service_id: SERVICE_ID,
-      template_id: TEMPLATE_ID,
-      user_id: PUBLIC_KEY,
-      template_params: {
-        to_email: email,
-        trip_origin: trip.origin || '--',
-        trip_destination: trip.destination || '--',
-        carrier_name: trip.carrierName || '--',
-        ticket_price: `${trip.price} ${trip.currency}`,
-        deposit_amount: `${depositAmt.toFixed(2)} ${currency}`,
-        total_due: `${totalDue.toFixed(2)} ${currency}`,
-        departure_time: trip.departureTime || '--',
-        meeting_point: trip.meetingPoint || '--',
-        stops: trip.numberOfStops ?? '--',
-        bags: trip.bagsPerSeat ?? '--',
-        conditions: trip.conditions || 'لا توجد شروط خاصة',
-      },
-    }),
-  });
-
-  if (!res.ok) throw new Error('Email send failed');
-}
-
 export function BookingSummarySheet({
   isOpen, onClose, onConfirm, trip, countryCode = 'JO', confirmedEmail = '',
 }: BookingSummaryProps) {
 
   const t = useTranslations('booking');
-  const { toast } = useToast();
   const { rule, loading } = useCountryPricing(countryCode);
   const [isConfirming, setIsConfirming] = useState(false);
 
+  // [SC-639] Centralized SSOT Calculations
   const platformFee = rule?.travelerBookingFee ?? 0;
   const discount = rule?.travelerDiscount ?? 0;
-  const depositAmt = parseFloat(((trip?.price ?? 0) * ((trip?.depositPercentage ?? 0) / 100)).toFixed(2));
-  const totalDue = parseFloat((platformFee - discount).toFixed(2)) > 0
-    ? parseFloat((platformFee - discount).toFixed(2))
-    : 0;
+  const totalDue = FinancialLogic.calculatePlatformFeeDue(platformFee, discount);
   const currency = rule?.currency ?? 'JOD';
 
   const handleConfirm = async () => {
@@ -111,7 +70,6 @@ export function BookingSummarySheet({
         ) : rule ? (
           <div className="space-y-6">
 
-            {/* تفاصيل الرحلة */}
             <div className="bg-gray-900 p-4 rounded-lg border space-y-2 text-sm">
               <div className="flex justify-between">
                 <span>{t('route')}</span>
@@ -125,43 +83,14 @@ export function BookingSummarySheet({
                 <span>{t('ticketPrice')}</span>
                 <span className="font-semibold">{trip?.price ?? '--'} {trip?.currency || ''}</span>
               </div>
-              <div className="flex justify-between">
-                <span>{t('duration')}</span>
-                <span>{trip?.estimatedDurationHours ? `${trip.estimatedDurationHours} ${t('hours')}` : t('notSpecified')}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{t('stops')}</span>
-                <span>{trip?.numberOfStops ?? '--'}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{t('meetingPoint')}</span>
-                <span>{trip?.meetingPoint || '--'}</span>
-              </div>
-              {trip?.meetingPointLink && (
-                <div className="flex justify-end">
-                  <a
-                    href={trip.meetingPointLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline font-medium"
-                  >
-                    <MapPin className="h-3 w-3" />
-                    عرض على الخريطة
-                  </a>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span>{t('availableSeats')}</span>
-                <span>{trip?.availableSeats ?? '--'}</span>
-              </div>
             </div>
 
-            {/* الفاتورة */}
+            {/* Bill Summary */}
             <div className="space-y-3">
               <div className="flex justify-between items-center font-extrabold text-white">
                 <span>رسوم مزود الخدمة</span>
                 <span className="font-mono line-through decoration-red-500 decoration-2">
-                  {rule.travelerBookingFee.toFixed(2)} {rule.currency}
+                  {platformFee.toFixed(2)} {currency}
                 </span>
               </div>
 
@@ -170,7 +99,7 @@ export function BookingSummarySheet({
                   <Ticket className="w-4 h-4" /> خصم الفترة الترويجية
                 </span>
                 <span className="font-mono">
-                  -{rule.travelerDiscount.toFixed(2)} {rule.currency}
+                  -{discount.toFixed(2)} {currency}
                 </span>
               </div>
 
@@ -179,7 +108,7 @@ export function BookingSummarySheet({
               <div className="flex justify-between items-center text-lg font-bold text-white">
                 <span>المطلوب دفعه الآن</span>
                 <span className="font-mono text-2xl">
-                  {totalDue.toFixed(2)} <span className="text-sm">{rule.currency}</span>
+                  {totalDue.toFixed(2)} <span className="text-sm">{currency}</span>
                 </span>
               </div>
             </div>

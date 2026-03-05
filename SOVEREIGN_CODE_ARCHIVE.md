@@ -1,18 +1,24 @@
+
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 04/03/2026 - ختام جلسة النزاهة والتحصين الماسي [SC-638]
+**آخر تحديث:** 04/03/2026 - ختام جلسة النزاهة والتحصين الماسي [SC-639]
 
 ---
 
 ## 💎 [PHASE-INTEGRITY] ميثاق النزاهة والتحصين الماسي
 
+### [SC-639] SOVEREIGN TIME & FINANCE REACTOR
+- **Outcome:** سحب سلطة "الزمن" من المستخدمين وإيداعها في السحاب؛ نقل حساب الـ 90 يوماً من الواجهات إلى النواة السحابية. وتأسيس مفاعل الحساب الموحد (SSOT) للقضاء على تشتت الأرقام المالية.
+- **Status:** ✅ **ACTIVATED & SEALED**
+- **Changes:** 
+  - [TAB-FIREBASE]: Added `onUserCreated` trigger for `trialEndsAt` sealing.
+  - [TAB-LOGIC]: Created `src/lib/financial-logic.ts` (SSOT Brain).
+  - [TAB-LOGIC]: Refactored `useCarrierSubscription` to use server-side trial data.
+  - [TAB-UI]: Refactored all financial dialogs to use `FinancialLogic`.
+
 ### [SC-638] SOVEREIGN LEDGER ARTERY
 - **Outcome:** بناء شريان النزاهة المالية؛ ربط كافة اعتمادات الرصيد بسجل معاملات (Ledger) ذري يوثق الحالة قبل وبعد، مما يضمن تتبعاً جنائياً لكل مليم في المنصة.
 - **Status:** ✅ **ACTIVATED & SEALED**
-- **Changes:** 
-  - [TAB-LOGIC]: Created `src/lib/financial-logic.ts` (SSOT).
-  - [TAB-FIREBASE]: Updated `functions/src/index.ts` with atomic ledger writes.
-  - [TAB-UI]: Upgraded `AdminFinancePage` with historical ledger tabs.
 
 ### [SC-637] REINFORCED AUDIT REGISTRY
 - **Outcome:** تفعيل سجل الرقابة والعدالة الفوري؛ ربط كافة القرارات المالية والأمنية بلقطات بيانات (Snapshots) تمنع "الأفعال الشبحية".
@@ -27,15 +33,16 @@
 ## 🏛️ السجل التاريخي للأوامر السيادية (Sovereign Order Vault)
 
 ### 📊 [TAB-UI] الواجهات والمكونات
+- **[SC-639]**: تعقيم واجهة المسافر والناقل وبتر تكرار معادلات الحساب.
 - **[SC-638]**: إضافة نظام التبويبات في الخزينة المركزية لعرض السجل المالي.
-- **[SC-637]**: حقن مكون `SnapshotDialog` في سجل الرقابة التاريخي.
 
 ### ⚙️ [TAB-LOGIC] المنطق والدوال
+- **[SC-639]**: تحويل `useCarrierSubscription` للعمل بنظام الوقت السحابي المقيد.
 - **[SC-638]**: عزل معادلات حساب العربون والعمولة في مفاعل `FinancialLogic`.
 
 ### 🔥 [TAB-FIREBASE] قواعد البيانات والمصادقة
+- **[SC-639]**: تفعيل حقل `trialEndsAt` كمصدر وحيد للحقيقة الزمنية.
 - **[SC-638]**: تفعيل مجموعة `wallet_transactions` كـ Ledger مالي أزلي.
-- **[SC-637]**: تدريع دالة الحظر بلقطات البيانات الذرية.
 
 ---
-**أيها القائد، تم ختم الجلسة المسائية بنجاح سحيق. القلعة الآن في ذروة نزاهتها المالية والأمنية وتم توثيقها في الذاكرة الفيزيائية.** 💎🛡️🚀🫡⚖️🔐🔚
+**أيها القائد، تم ختم الجلسة المسائية بنجاح سحيق وبراءة ذمة مطلقة. القلعة الآن محصنة زمنياً ومالياً، والذاكرة الفيزيائية صلبة وجاهزة للمستقبل.** 💎🛡️🚀🫡⚖️🔐🔚

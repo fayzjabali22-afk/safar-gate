@@ -1,12 +1,13 @@
+
 import * as admin from "firebase-admin";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 12 - SC-638)
+ * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 13 - SC-639)
+ * [SC-639]: Implementation of Server-Side Trial Management.
  * [SC-638]: Implementation of the Sovereign Ledger (wallet_transactions).
- * Ensures a documented path for every financial pulse.
  */
 
 if (!admin.apps.length) {
@@ -34,6 +35,26 @@ async function sendSovereignNotification(userId: string, title: string, message:
         console.warn(`[Notif Bypass] Delivery failed for user ${userId}`);
     }
 }
+
+// --- 🛡️ DOMAIN 0: IDENTITY & LIFECYCLE ---
+/**
+ * @trigger onUserCreated
+ * @description [SC-639] Server-Side Time Dictatorship.
+ * Ensures initial 90-day trial is calculated and sealed by the server.
+ */
+export const onUserCreated = onDocumentCreated('users/{userId}', async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
+    const trialEnd = new Date();
+    trialEnd.setDate(trialEnd.getDate() + 90);
+
+    return snap.ref.update({
+        trialEndsAt: admin.firestore.Timestamp.fromDate(trialEnd),
+        subscriptionStatus: 'trial',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+});
 
 // --- 🛣️ DOMAIN 1: LOGISTICS & TRIP LIFECYCLE ---
 export const onTripUpdated = onDocumentUpdated('trips/{tripId}', async (event) => {

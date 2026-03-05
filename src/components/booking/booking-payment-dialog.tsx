@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -19,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import { FinancialLogic } from '@/lib/financial-logic';
 
 interface BookingPaymentDialogProps {
   isOpen: boolean;
@@ -29,6 +31,10 @@ interface BookingPaymentDialogProps {
   isProcessing?: boolean;
 }
 
+/**
+ * @component BookingPaymentDialog
+ * @description [SC-639-STERILIZED] Using FinancialLogic SSOT.
+ */
 export function BookingPaymentDialog({ 
   isOpen, 
   onOpenChange, 
@@ -48,12 +54,13 @@ export function BookingPaymentDialog({
     const { data: carrierProfile } = useDoc<UserProfile>(carrierProfileRef);
 
     const { totalAmount, depositAmount, remainingAmount, currency, depositPercentage } = useMemo(() => {
-        const pricePerSeat = booking?.totalPrice && booking?.seats ? booking.totalPrice / booking.seats : (trip.price || 0);
-        const seatCount = booking?.seats || 1;
-        const total = pricePerSeat * seatCount;
+        const total = booking?.totalPrice || (trip.price || 0) * (booking?.seats || 1);
         const depositPerc = trip.depositPercentage || 20;
-        const deposit = total * (depositPerc / 100);
-        const remaining = total - deposit;
+        
+        // [SC-639] SSOT Calculation
+        const deposit = FinancialLogic.calculateDeposit(total, depositPerc);
+        const remaining = FinancialLogic.calculateRemaining(total, deposit);
+        
         return { 
             totalAmount: total, 
             depositAmount: deposit, 
