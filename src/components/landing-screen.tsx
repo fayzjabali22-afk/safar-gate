@@ -19,8 +19,8 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @file src/components/landing-screen.tsx
- * @description THE REINFORCED SECRET ENTRANCE (SC-645-REPAIR)
- * [SC-645-REPAIR]: Fixed error handling to show specific password errors and reinforced visuals.
+ * @description THE REINFORCED SECRET ENTRANCE (SC-646)
+ * [SC-646]: Master Email updated to FAYZ@safar.com.
  */
 export default function LandingScreen() {
   const t = useTranslations();
@@ -31,7 +31,7 @@ export default function LandingScreen() {
   const auth = useAuth();
   const firestore = useFirestore();
   const [showAdminModal, setShowAdminModal] = useState(false);
-  const [email, setEmail] = useState('owner@safar.com');
+  const [email, setEmail] = useState('FAYZ@safar.com');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -50,7 +50,6 @@ export default function LandingScreen() {
     try {
       const result = await signInWithEmail(auth, firestore, email, password);
       if (result?.user) {
-        // Force token sync to update Custom Claims immediately
         await result.user.getIdToken(true);
         toast({ title: 'تم التحقق من الهوية السيادية ✅' });
         window.location.href = `/${locale}/admin`;
@@ -59,7 +58,6 @@ export default function LandingScreen() {
       console.error("[Sovereign Login Error]:", err);
       let msg = 'فشل في عملية المصادقة الرقمية.';
       
-      // Detailed error mapping for the owner's convenience
       if (err.message === 'PASSWORD_INCORRECT' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
           msg = 'كلمة المرور غير صحيحة لهذا الحساب. يرجى التأكد والمحاولة مجدداً.';
       } else if (err.code === 'auth/too-many-requests') {

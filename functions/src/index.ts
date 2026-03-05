@@ -4,10 +4,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-645-REPAIR)
- * [SC-642]: Staff Recruitment Forge & Finance Vault Access.
- * [SC-643]: HR Core Expansion (Financial & Operational Genome).
- * [SC-645-REPAIR]: Robust PIN verification with Master Owner Override to bypass token lag.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-646)
+ * [SC-646]: Root Owner updated to FAYZ@safar.com. Financial PIN set to 9000.
  */
 
 if (!admin.apps.length) {
@@ -70,7 +68,8 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
  * @description THE C2 FORGE [SC-643]: Atomic staff recruitment with Financial Genome.
  */
 export const recruitSovereignStaff = onCall(async (request) => {
-    if (!request.auth || request.auth.token.role !== 'owner') {
+    const isRootOwner = request.auth?.token.email === 'FAYZ@safar.com';
+    if (!request.auth || (!isRootOwner && request.auth.token.role !== 'owner')) {
         throw new HttpsError('permission-denied', 'OWNER_ONLY');
     }
 
@@ -107,7 +106,6 @@ export const recruitSovereignStaff = onCall(async (request) => {
             phoneNumber: phoneNumber || '',
             permissions,
             role,
-            // [SC-643]: Operational & Financial Injection
             workType: workType || 'office',
             paymentSystem: paymentSystem || 'monthly',
             baseSalary: baseSalary || 0,
@@ -144,17 +142,16 @@ export const recruitSovereignStaff = onCall(async (request) => {
     }
 });
 
-// --- 🔒 DOMAIN 5: VAULT SECURITY [SC-645-REPAIR] ---
+// --- 🔒 DOMAIN 5: VAULT SECURITY [SC-646] ---
 /**
  * @callable verifySovereignPin
- * @description Decoupled PIN verification for administrative vaults.
- * Updated [SC-645-REPAIR]: Added absolute override for Root Owner email.
+ * @description Updated [SC-646]: Financial PIN set to 9000. Root Override for FAYZ@safar.com.
  */
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     
-    // [SC-645-REPAIR] ROOT OVERRIDE: The master email is the ultimate key.
-    const isRootOwner = request.auth.token.email === 'owner@safar.com';
+    // [SC-646] MASTER OVERRIDE: FAYZ@safar.com is the absolute key.
+    const isRootOwner = request.auth.token.email === 'FAYZ@safar.com';
     const isOwnerRole = request.auth.token.role === 'owner';
     const hasVaultPermission = request.auth.token.permissions?.financeVault === true;
 
@@ -164,7 +161,9 @@ export const verifySovereignPin = onCall(async (request) => {
 
     const { pin } = request.data;
     const vaultSnap = await db.collection('system_config').doc('sovereign_vault').get();
-    const correctPin = vaultSnap.exists ? vaultSnap.data()?.pin : '2026';
+    
+    // Default PIN updated to 9000 per SC-646
+    const correctPin = vaultSnap.exists ? vaultSnap.data()?.pin : '9000';
 
     const isMatch = pin === correctPin;
 
@@ -183,8 +182,7 @@ export const verifySovereignPin = onCall(async (request) => {
 });
 
 export const updateSovereignPin = onCall(async (request) => {
-    // Only Root Owner can change the master PIN
-    const isRootOwner = request.auth?.token.email === 'owner@safar.com';
+    const isRootOwner = request.auth?.token.email === 'FAYZ@safar.com';
     if (!request.auth || (!isRootOwner && request.auth.token.role !== 'owner')) {
         throw new HttpsError('permission-denied', 'OWNER_ONLY');
     }
@@ -199,5 +197,3 @@ export const updateSovereignPin = onCall(async (request) => {
 
     return { success: true };
 });
-
-// ... (Rest of trip/booking lifecycle functions remain unchanged) ...

@@ -5,10 +5,8 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-623-ARTERIAL)
- * Protocol 30: Recognizing Staff Roles and enforcing Security Freeze Ejection.
- * [SC-623]: Fixed Artery Rupture - returnTo now captures full URL search parameters to prevent State Loss.
- * [SC-643]: Updated Admin zone access for new HR roles.
+ * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-646)
+ * [SC-646]: Updated Root Owner email to FAYZ@safar.com.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -35,11 +33,8 @@ export default function middleware(request: NextRequest) {
     if (isProtectedRoute && !isLoginRoute) {
       const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
       const loginUrl = new URL(targetLogin, request.url);
-      
-      // [SC-623] ARTERIAL SYNC: Preserve full intent (path + query params)
       const fullPath = pathname + search;
       loginUrl.searchParams.set('returnTo', fullPath);
-      
       return NextResponse.redirect(loginUrl);
     }
     return intlMiddleware(request);
@@ -52,15 +47,13 @@ export default function middleware(request: NextRequest) {
     const email = payload.email as string | undefined;
     const isDeactivated = payload.isDeactivated as boolean | undefined;
 
-    // [SC-566-REVISED] THE SOVEREIGN EJECTION: Instant ban enforcement via JWT (Behavioral)
     if (isDeactivated) {
       const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
       response.cookies.delete('__session');
       return response;
     }
 
-    const isRootOwner = email === 'owner@safar.com';
-    // [SC-643] Expanded Admin Zone Access
+    const isRootOwner = email === 'FAYZ@safar.com';
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
 
     // ADMIN ZONE ENFORCEMENT

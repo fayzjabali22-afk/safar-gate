@@ -19,8 +19,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-645-REPAIR)
- * [SC-645-REPAIR]: Fixed incorrect Tabs import path and enhanced error diagnostics for owner access.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-646-FIX)
+ * [SC-646-FIX]: Fixed Tabs import path and updated master PIN logic.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -133,7 +133,7 @@ export default function PricingSettingsPage() {
           adminId: adminId,
           adminEmail: adminEmail,
           timestamp: serverTimestamp(),
-          reason: `تعديل الدستور المالي: ${rule.countryName} (حرية التسعير المطلقة)`,
+          reason: `تعديل الدستور المالي: ${rule.countryName}`,
           snapshot: {
               old: rules.find(r => r.id === rule.id) || null,
               new: rule,
@@ -198,7 +198,7 @@ export default function PricingSettingsPage() {
                 <Globe className="w-10 h-10 text-primary animate-pulse" />
                 البنك المركزي للقلعة
             </h1>
-            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-645].</p>
+            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-646].</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold">
             <RefreshCw className={loading ? "animate-spin" : ""} /> تحديث النبضة

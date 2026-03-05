@@ -26,8 +26,8 @@ import type { UserProfile } from '@/lib/data';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (SC-645-REPAIR)
- * Hardened to ensure the Root Owner always gains access and provides clear feedback.
+ * @description THE REINFORCED AUTH GATEWAY (SC-646-ULTIMATE)
+ * [SC-646]: Updated Root Owner to FAYZ@safar.com with Sovereign Immunity.
  */
 
 export async function checkUserExistence(db: Firestore, phone: string) {
@@ -81,7 +81,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 }
 
 /**
- * [SC-645-REPAIR]: Enhanced sign-in with explicit root owner recovery and detailed error mapping.
+ * [SC-646]: Enhanced sign-in with Root Master FAYZ@safar.com recovery.
  */
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   try {
@@ -89,7 +89,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
     const user = userCredential.user;
 
     // Ensure Root Owner document always exists and has the correct role
-    if (email === 'owner@safar.com') {
+    if (email === 'FAYZ@safar.com') {
         await setDoc(doc(firestore, 'users', user.uid), {
             uid: user.uid,
             firstName: 'Safar',
@@ -105,12 +105,12 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
   } catch (error: any) {
     console.warn("[Sovereign Auth] Login attempt failed:", error.code);
     
-    const isMasterEmail = email === 'owner@safar.com';
+    const isMasterEmail = email === 'FAYZ@safar.com';
     const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
 
     if (isMasterEmail && isUserNotFound) {
         try {
-            // Master Recovery: If account doesn't exist, create it with the provided password.
+            // Master Recovery: Auto-create Root Owner if not found (First deployment or reset)
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
             await setDoc(doc(firestore, 'users', user.uid), {
@@ -125,7 +125,6 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
             });
             return userCredential;
         } catch (createError: any) {
-            // If creation fails because the email is taken, the password was just wrong.
             if (createError.code === 'auth/email-already-in-use') {
                 throw new Error('PASSWORD_INCORRECT');
             }
@@ -133,8 +132,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
         }
     }
     
-    // Explicit mapping for better UI feedback
-    if (error.code === 'auth/wrong-password') {
+    if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         throw new Error('PASSWORD_INCORRECT');
     }
     
