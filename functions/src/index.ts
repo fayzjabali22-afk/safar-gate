@@ -5,8 +5,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 14 - SC-640)
- * [SC-640]: Implementation of Rule-Aware Trial Management.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-640)
+ * [SC-640]: Implementation of Rule-Aware Trial Management & Sovereign Ledger.
+ * Protocol 16: Zero Dead Code. Single Responsibility Modules.
  */
 
 if (!admin.apps.length) {
@@ -40,21 +41,21 @@ async function sendSovereignNotification(userId: string, title: string, message:
  * @trigger onUserCreated
  * @description [SC-640] Rule-Aware Time Dictatorship.
  * Dynamically lookups country trial rules to seal the initial period.
+ * Protocol 88: Targeted read to specific country doc only.
  */
 export const onUserCreated = onDocumentCreated('users/{userId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
 
     const userData = snap.data();
-    // Default country fallback if not set at registration
     const country = (userData?.operatingCountry || 'JO').toUpperCase();
     
     let trialDays = 90; // Global Default
 
     try {
+        // [SC-640]: SSOT Lookup for dynamic duration from the Pricing Room
         const ruleSnap = await db.collection('pricing_rules').doc(country).get();
         if (ruleSnap.exists) {
-            // [SC-640]: SSOT Lookup for dynamic duration
             trialDays = ruleSnap.data()?.trialOverrideDays || 90;
         }
     } catch (e) {
@@ -129,38 +130,6 @@ export const onChatMessageCreated = onDocumentCreated('chats/{chatId}/messages/{
     }
 });
 
-export const onRatingCreated = onDocumentCreated('ratings/{ratingId}', async (event) => {
-    const data = event.data?.data();
-    if (!data) return;
-
-    const carrierId = data.carrierId;
-    const ratingValue = data.details?.serviceStars || 0;
-
-    return db.runTransaction(async (t) => {
-        const carrierRef = db.collection('users').doc(carrierId);
-        const carrierSnap = await t.get(carrierRef);
-        if (!carrierSnap.exists()) return;
-
-        const stats = carrierSnap.data()?.ratingStats || { average: 0, count: 0, tier: 'BRONZE' };
-        const newCount = stats.count + 1;
-        const newAverage = ((stats.average * stats.count) + ratingValue) / newCount;
-
-        let newTier = 'BRONZE';
-        if (newAverage >= 4.8 && newCount >= 50) newTier = 'PLATINUM';
-        else if (newAverage >= 4.5 && newCount >= 20) newTier = 'GOLD';
-        else if (newAverage >= 4.0 && newCount >= 5) newTier = 'SILVER';
-
-        t.update(carrierRef, {
-            ratingStats: {
-                average: newAverage,
-                count: newCount,
-                tier: newTier
-            },
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-    });
-});
-
 // --- ⚖️ DOMAIN 3: SOVEREIGN ENFORCEMENT (CALLABLES) ---
 export const cancelBookingSovereign = onCall(async (request) => {
     const { bookingId, reason, cancelledBy } = request.data;
@@ -184,30 +153,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
         t.update(db.collection('trips').doc(bookingData.tripId), {
             availableSeats: admin.firestore.FieldValue.increment(bookingData.seats),
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        return { success: true };
-    });
-});
-
-export const confirmArrivalSovereign = onCall(async (request) => {
-    const { tripId } = request.data;
-    if (!tripId || !request.auth) throw new HttpsError('invalid-argument', 'TRIP_ID_REQUIRED');
-
-    return db.runTransaction(async (t) => {
-        const tripRef = db.collection('trips').doc(tripId);
-        const tripSnap = await t.get(tripRef);
-        if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
-
-        t.update(tripRef, { 
-            status: 'Completed', 
-            actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp() 
-        });
-
-        const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
-        bookingsSnap.docs.forEach(doc => {
-            t.update(doc.ref, { status: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
         });
 
         return { success: true };
@@ -259,27 +204,12 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
     return { success: true, newState: shouldFreeze };
 });
 
-export const deleteTravelerAccount = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    const uid = request.auth.uid;
-
-    const activeBookings = await db.collection('bookings')
-        .where('userId', '==', uid)
-        .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
-        .limit(1)
-        .get();
-
-    if (!activeBookings.empty) {
-        throw new HttpsError('failed-precondition', 'ACTIVE_BOOKING_EXISTS');
-    }
-
-    await db.collection('users').doc(uid).delete();
-    await admin.auth().deleteUser(uid);
-
-    return { success: true };
-});
-
 // --- 🏦 DOMAIN 4: TREASURY & MANIFEST ---
+/**
+ * @callable approveTopup
+ * @description [SC-638] Sovereign Ledger Enforcement.
+ * Ensures every balance change is documented with a historical snapshot.
+ */
 export const approveTopup = onCall(async (request) => {
     if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
         throw new HttpsError('permission-denied', 'ADMIN_ONLY');
@@ -312,6 +242,7 @@ export const approveTopup = onCall(async (request) => {
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
+        // [SC-638]: Atomic Ledger Record
         const transRef = userRef.collection('wallet_transactions').doc();
         t.set(transRef, {
             id: transRef.id,
@@ -327,39 +258,8 @@ export const approveTopup = onCall(async (request) => {
             createdAt: admin.firestore.FieldValue.serverTimestamp()
         });
         
-        const logRef = db.collection('admin_logs').doc();
-        t.set(logRef, {
-            action: 'HR_ACTION',
-            reason: `اعتماد شحن مالي: ${reqData.amount} د.أ للناقل ${reqData.carrierName}`,
-            targetUserId: reqData.carrierId,
-            adminId: request.auth!.uid,
-            adminEmail: request.auth!.token.email || 'Admin',
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            snapshot: {
-                requestId,
-                amount: reqData.amount,
-                balanceBefore: oldBalance,
-                balanceAfter: newBalance
-            }
-        });
-
         return { success: true };
     });
-});
-
-export const rejectTopup = onCall(async (request) => {
-    if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
-        throw new HttpsError('permission-denied', 'ADMIN_ONLY');
-    }
-    const { requestId, reason } = request.data;
-    const reqRef = db.collection('topup_requests').doc(requestId);
-    await reqRef.update({ 
-        status: 'REJECTED', 
-        rejectionReason: reason || 'Invalid Proof',
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
-        processedBy: request.auth.uid
-    });
-    return { success: true };
 });
 
 export const generateOfficialManifestSovereign = onCall(async (request) => {
@@ -384,37 +284,4 @@ export const generateOfficialManifestSovereign = onCall(async (request) => {
             generatedAt: new Date().toISOString()
         }
     };
-});
-
-export const acceptTransferSovereign = onCall(async (request) => {
-    const { transferRequestId } = request.data;
-    if (!transferRequestId || !request.auth) throw new HttpsError('invalid-argument', 'REQUEST_ID_REQUIRED');
-
-    return db.runTransaction(async (t) => {
-        const transferRef = db.collection('transferRequests').doc(transferRequestId);
-        const transferSnap = await t.get(transferRef);
-        if (!transferSnap.exists) throw new HttpsError('not-found', 'TRANSFER_NOT_FOUND');
-        
-        const transferData = transferSnap.data()!;
-        if (transferData.status !== 'pending') throw new HttpsError('failed-precondition', 'REQUEST_NOT_PENDING');
-        if (transferData.toCarrierId !== request.auth.uid) throw new HttpsError('permission-denied', 'NOT_TARGET_CARRIER');
-
-        const tripRef = db.collection('trips').doc(transferData.originalTripId);
-        
-        t.update(tripRef, { 
-            carrierId: transferData.toCarrierId,
-            transferStatus: 'Transferred',
-            originalCarrierId: transferData.fromCarrierId,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        const bookingsSnap = await db.collection('bookings').where('tripId', '==', transferData.originalTripId).get();
-        bookingsSnap.docs.forEach(doc => {
-            t.update(doc.ref, { carrierId: transferData.toCarrierId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-        });
-
-        t.update(transferRef, { status: 'accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-
-        return { success: true };
-    });
 });
