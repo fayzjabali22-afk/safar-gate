@@ -2,9 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-643)
- * [SC-640]: Integrated Absolute Pricing Freedom and Sovereign Time Control.
- * [SC-643]: Updated Role Genome for HR Expansion.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-645)
+ * [SC-645]: Establishing the Staff Ledger and Timesheet Genome for ERP expansion.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -68,6 +67,37 @@ export interface WalletTransaction {
   balanceAfter: number;
   adminId?: string;
   adminEmail?: string;
+  createdAt: any;
+}
+
+/**
+ * [SC-645] Ledger Entry for Staff Salaries, Advances, and Bonuses.
+ */
+export interface StaffLedgerEntry {
+  id: string;
+  staffId: string;
+  staffName: string;
+  amount: number;
+  currency: string;
+  type: 'salary' | 'advance' | 'bonus' | 'deduction';
+  status: 'pending' | 'paid' | 'cancelled';
+  description: string;
+  approvedBy: string; // Admin Email
+  paidAt?: any;
+  createdAt: any;
+}
+
+/**
+ * [SC-645] Staff Timesheet record for hourly/daily work tracking.
+ */
+export interface StaffTimesheet {
+  id: string;
+  staffId: string;
+  date: string; // YYYY-MM-DD
+  hours: number;
+  task: string;
+  status: 'pending' | 'approved' | 'processed';
+  approvedBy?: string;
   createdAt: any;
 }
 
