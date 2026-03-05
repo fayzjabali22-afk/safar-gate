@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { Shield, MessageSquare, Activity, Share2, Banknote, Lock } from 'lucide-react';
+import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, KeyRound } from 'lucide-react';
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - PHASE 4 REINFORCED
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - PHASE 4 REINFORCED [SC-642]
  * Protocol 30: Unified Matrix and Strict Typing.
+ * Added: financeVault permission for Sovereign PIN access.
  */
 
 // مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات)
@@ -15,6 +16,7 @@ export const PERMISSION_MATRIX = [
   { id: 'socialMedia', label: 'الإعلام الرقمي', desc: 'الرد على السوشيال ميديا', icon: Share2 },
   { id: 'treasury', label: 'الخزينة', desc: 'اعتماد شحن الأرصدة', icon: Banknote },
   { id: 'securityAdmin', label: 'إدارة الهوية', desc: 'تصفير كلمات المرور', icon: Lock },
+  { id: 'financeVault', label: 'القفل المالي', desc: 'صلاحية فك تشفير غرفة التسعير (PIN)', icon: KeyRound },
 ] as const;
 
 export const StaffPermissionsSchema = z.object({
@@ -24,6 +26,7 @@ export const StaffPermissionsSchema = z.object({
   socialMedia: z.boolean().default(false),
   treasury: z.boolean().default(false),
   securityAdmin: z.boolean().default(false),
+  financeVault: z.boolean().default(false),
 });
 
 export const StaffSchema = z.object({
@@ -37,6 +40,7 @@ export const StaffSchema = z.object({
   createdBy: z.string(),
   isActive: z.boolean().default(true),
   tempPassword: z.string().optional(),
+  authUid: z.string().optional(), // [SC-642] Linked Identity
   isFirstLogin: z.boolean().default(true),
   trustedDeviceId: z.string().optional(),
   lastLoginAt: z.any().optional(),

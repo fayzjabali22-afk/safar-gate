@@ -16,16 +16,18 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, Globe, Coins, ShieldCheck, Save, Clock, Lock, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
+import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-641 - SOVEREIGN VAULT)
- * [SC-641]: PIN verification moved to Backend. Added 15-min lockout for failed attempts.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-642 - SOVEREIGN ACCESS)
+ * [SC-642]: Updated access check to allow Staff with financeVault permission.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
   const auth = useAuth();
   const functions = useFunctions();
+  const { profile } = useUserProfile();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
   const { toast } = useToast();
@@ -67,7 +69,7 @@ export default function PricingSettingsPage() {
     if (firestore) fetchRules();
   }, [firestore, fetchRules]);
 
-  const handleVerifyPin = async () => {
+  const handleVerifyPin = useCallback(async () => {
     if (!functions) return;
     if (lockoutUntil && Date.now() < lockoutUntil) return;
 
@@ -94,18 +96,18 @@ export default function PricingSettingsPage() {
                 toast({ variant: "destructive", title: "رمز العبور غير صحيح", description: `محاولة ${newAttempts} من 3` });
             }
         }
-    } catch (e) {
-        toast({ variant: "destructive", title: "خطأ في الاتصال" });
+    } catch (e: any) {
+        toast({ variant: "destructive", title: "خطأ في العبور", description: e.message === 'VAULT_ACCESS_DENIED' ? "ليس لديك صلاحية العبور للمنطقة المالية." : "خطأ في الاتصال" });
     } finally {
         setIsVerifying(false);
     }
-  };
+  }, [functions, pin, attempts, lockoutUntil, toast]);
 
-  const handleUpdateField = (id: string, field: keyof PricingRule, value: any) => {
+  const handleUpdateField = useCallback((id: string, field: keyof PricingRule, value: any) => {
     setRules(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
-  };
+  }, []);
 
-  const handleSaveBatch = async (rule: PricingRule) => {
+  const handleSaveBatch = useCallback(async (rule: PricingRule) => {
     if (!firestore || !auth.currentUser) return;
     
     setIsSaving(rule.id);
@@ -143,7 +145,7 @@ export default function PricingSettingsPage() {
     } finally {
       setIsSaving(null);
     }
-  };
+  }, [firestore, auth.currentUser, rules, tCommon, tError, toast]);
 
   if (!isPinVerified) {
       const isLocked = lockoutUntil && Date.now() < lockoutUntil;
@@ -193,7 +195,7 @@ export default function PricingSettingsPage() {
                 <Globe className="w-10 h-10 text-primary animate-pulse" />
                 البنك المركزي للقلعة
             </h1>
-            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-641].</p>
+            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-642].</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold">
             <RefreshCw className={loading ? "animate-spin" : ""} /> تحديث النبضة

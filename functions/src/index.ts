@@ -5,8 +5,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-641)
- * [SC-641]: Implementation of Sovereign Vault PIN verification & management.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-642)
+ * [SC-642]: Staff Recruitment Forge & Finance Vault Access.
  */
 
 if (!admin.apps.length) {
@@ -36,10 +36,6 @@ async function sendSovereignNotification(userId: string, title: string, message:
 }
 
 // --- 🛡️ DOMAIN 0: IDENTITY & LIFECYCLE ---
-/**
- * @trigger onUserCreated
- * @description [SC-640] Rule-Aware Time Dictatorship.
- */
 export const onUserCreated = onDocumentCreated('users/{userId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -66,6 +62,74 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
         subscriptionStatus: 'trial',
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+});
+
+/**
+ * @callable recruitSovereignStaff
+ * @description THE C2 FORGE [SC-642]: Atomic staff recruitment.
+ */
+export const recruitSovereignStaff = onCall(async (request) => {
+    if (!request.auth || request.auth.token.role !== 'owner') {
+        throw new HttpsError('permission-denied', 'OWNER_ONLY');
+    }
+
+    const { fullName, nationalId, email, permissions, role, tempPassword, phoneNumber } = request.data;
+
+    try {
+        // 1. Create Auth Identity
+        const userRecord = await admin.auth().createUser({
+            email,
+            password: tempPassword,
+            displayName: fullName,
+            phoneNumber: phoneNumber || undefined
+        });
+
+        // 2. Inject Custom Claims (Custom Passport)
+        await admin.auth().setCustomUserClaims(userRecord.uid, {
+            role: role,
+            isAdmin: true,
+            permissions: permissions
+        });
+
+        // 3. Dual Registry Atomic Pulse
+        const batch = db.batch();
+        const registryRef = db.collection('staff_registry').doc();
+        const userRef = db.collection('users').doc(userRecord.uid);
+
+        batch.set(registryRef, {
+            fullName,
+            nationalId,
+            email,
+            phoneNumber: phoneNumber || '',
+            permissions,
+            role,
+            authUid: userRecord.uid,
+            isActive: true,
+            createdBy: request.auth.token.email || 'Owner',
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        batch.set(userRef, {
+            uid: userRecord.uid,
+            firstName: fullName.split(' ')[0],
+            lastName: fullName.split(' ').slice(1).join(' ') || '',
+            email,
+            phoneNumber: phoneNumber || '',
+            role,
+            isAdmin: true,
+            isActive: true,
+            permissions,
+            staffRegistryId: registryRef.id,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        await batch.commit();
+
+        return { success: true, uid: userRecord.uid };
+    } catch (error: any) {
+        console.error("[C2 Forge] Recruitment Rupture:", error);
+        throw new HttpsError('internal', error.message || 'RECRUITMENT_FAILED');
+    }
 });
 
 // --- 🛣️ DOMAIN 1: LOGISTICS & TRIP LIFECYCLE ---
@@ -195,8 +259,8 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
 
 // --- 🏦 DOMAIN 4: TREASURY & MANIFEST ---
 export const approveTopup = onCall(async (request) => {
-    if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
-        throw new HttpsError('permission-denied', 'ADMIN_ONLY');
+    if (!request.auth || (request.auth.token.role !== 'owner' && !request.auth.token.permissions?.financeVault)) {
+        throw new HttpsError('permission-denied', 'VAULT_ACCESS_DENIED');
     }
     const { requestId } = request.data;
     
@@ -273,11 +337,19 @@ export const generateOfficialManifestSovereign = onCall(async (request) => {
 /**
  * @callable verifySovereignPin
  * @description Decoupled PIN verification for administrative vaults.
+ * Updated [SC-642]: Allows staff with financeVault permission.
  */
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    const { pin } = request.data;
     
+    const isOwner = request.auth.token.role === 'owner';
+    const hasVaultPermission = request.auth.token.permissions?.financeVault === true;
+
+    if (!isOwner && !hasVaultPermission) {
+        throw new HttpsError('permission-denied', 'VAULT_ACCESS_DENIED');
+    }
+
+    const { pin } = request.data;
     const vaultSnap = await db.collection('system_config').doc('sovereign_vault').get();
     const correctPin = vaultSnap.exists ? vaultSnap.data()?.pin : '2026';
 
@@ -297,10 +369,6 @@ export const verifySovereignPin = onCall(async (request) => {
     return { success: isMatch };
 });
 
-/**
- * @callable updateSovereignPin
- * @description Allows owners to reset the administrative master key.
- */
 export const updateSovereignPin = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') {
         throw new HttpsError('permission-denied', 'OWNER_ONLY');

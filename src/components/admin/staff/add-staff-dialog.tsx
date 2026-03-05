@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { StaffSchema, type Staff, PERMISSION_MATRIX } from '@/types/staff';
@@ -29,21 +29,19 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ShieldCheck, Activity, RefreshCcw, Copy, UserPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
-import { useFirestore, useUser } from '@/firebase';
-import { StaffService } from '@/services/staff-service';
-import { getApp, initializeApp, deleteApp } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { useFunctions } from '@/firebase';
+import { httpsCallable } from 'firebase/functions';
 
 /**
  * @component AddStaffDialog
- * @description THE ARTERIAL RECRUITER (STERILIZED - SC-560-PHASE-4-SYNC)
- * Protocol 16: Purged redundant logic. Unified identity creation.
+ * @description THE REINFORCED RECRUITER (STERILIZED - SC-642)
+ * Protocol 16: Purged all SecondaryApp and direct Auth logic.
+ * Protocol 30: Delegates everything to recruitSovereignStaff Cloud Function.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user: currentUser } = useUser();
+  const functions = useFunctions();
   const [tempPin, setTempPin] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -62,6 +60,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
         socialMedia: false,
         treasury: false,
         securityAdmin: false,
+        financeVault: false,
       }
     }
   });
@@ -84,35 +83,18 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     }
   }, [fullName, form, tempPin]);
 
-  const onSubmit = async (data: Partial<Staff>) => {
-    if (!currentUser?.email || !firestore) return;
+  const onSubmit = useCallback(async (data: Partial<Staff>) => {
+    if (!functions) return;
 
     setIsSubmitting(true);
-    let secondaryApp: any = null;
-
     try {
-      // 1. Digital Identity Creation (Secondary App Context)
-      const app = getApp();
-      secondaryApp = initializeApp(app.options, `Recruiter_${Date.now()}`);
-      const secondaryAuth = getAuth(secondaryApp);
+      // [PROTOCOL 30]: Single Sovereign Pulse to Cloud Forge
+      const recruitFn = httpsCallable(functions, 'recruitSovereignStaff');
+      await recruitFn(data);
       
-      const userCredential = await createUserWithEmailAndPassword(
-        secondaryAuth, 
-        data.email!, 
-        data.tempPassword!
-      );
-      
-      const authUid = userCredential.user.uid;
-
-      // 2. Cross-Linking: Registry and System User
-      await StaffService.recruitStaff(firestore, data as any, currentUser.email, authUid);
-      
-      // 3. Cleanup
-      await signOut(secondaryAuth);
-
       toast({ 
         title: "تم التجنيد بنجاح ✅", 
-        description: `تم إنشاء حساب الموظف ${data.fullName} بنجاح.` 
+        description: `تم إنشاء الهوية السحابية لـ ${data.fullName} بنجاح.` 
       });
       
       setOpen(false);
@@ -121,15 +103,12 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       if (onSuccess) onSuccess();
       
     } catch (error: any) {
-      console.error("Recruitment Rupture:", error);
-      let msg = "حدث خلل في الاتصال السحابي.";
-      if (error.code === 'auth/email-already-in-use') msg = "هذا البريد مستخدم مسبقاً.";
-      toast({ variant: "destructive", title: "فشل التعيين", description: msg });
+      console.error("Forge Rupture:", error);
+      toast({ variant: "destructive", title: "فشل التجنيد", description: error.message || "حدث خلل في النواة السحابية." });
     } finally {
-      if (secondaryApp) await deleteApp(secondaryApp);
       setIsSubmitting(false);
     }
-  };
+  }, [functions, form, onSuccess, toast]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -144,7 +123,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <ShieldCheck className="h-6 w-6" /> تجنيد كادر جديد
           </DialogTitle>
           <DialogDescription className="text-xs">
-            إدخال القيد المدني وتوليد الهوية الرقمية السيادية.
+            إدخال القيد المدني وتوليد الهوية الرقمية السيادية عبر مسبك السحاب.
           </DialogDescription>
         </DialogHeader>
 
@@ -224,7 +203,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <DialogFooter className="pt-4">
               <Button type="submit" className="w-full font-bold text-lg h-12" disabled={!form.watch('email') || isSubmitting}>
                 {isSubmitting ? <Loader2 className="ml-2 h-5 w-5 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
-                {isSubmitting ? "جاري التوثيق السحابي..." : "اعتماد القيد وفتح بوابات الدخول"}
+                {isSubmitting ? "جاري الصهر السحابي..." : "اعتماد القيد وفتح بوابات الدخول"}
               </Button>
             </DialogFooter>
           </form>
