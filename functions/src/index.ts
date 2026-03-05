@@ -5,9 +5,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-640)
- * [SC-640]: Implementation of Rule-Aware Trial Management & Sovereign Ledger.
- * Protocol 16: Zero Dead Code. Single Responsibility Modules.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-641)
+ * [SC-641]: Implementation of Sovereign Vault PIN verification & management.
  */
 
 if (!admin.apps.length) {
@@ -40,8 +39,6 @@ async function sendSovereignNotification(userId: string, title: string, message:
 /**
  * @trigger onUserCreated
  * @description [SC-640] Rule-Aware Time Dictatorship.
- * Dynamically lookups country trial rules to seal the initial period.
- * Protocol 88: Targeted read to specific country doc only.
  */
 export const onUserCreated = onDocumentCreated('users/{userId}', async (event) => {
     const snap = event.data;
@@ -53,7 +50,6 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
     let trialDays = 90; // Global Default
 
     try {
-        // [SC-640]: SSOT Lookup for dynamic duration from the Pricing Room
         const ruleSnap = await db.collection('pricing_rules').doc(country).get();
         if (ruleSnap.exists) {
             trialDays = ruleSnap.data()?.trialOverrideDays || 90;
@@ -205,11 +201,6 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
 });
 
 // --- 🏦 DOMAIN 4: TREASURY & MANIFEST ---
-/**
- * @callable approveTopup
- * @description [SC-638] Sovereign Ledger Enforcement.
- * Ensures every balance change is documented with a historical snapshot.
- */
 export const approveTopup = onCall(async (request) => {
     if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.role !== 'admin')) {
         throw new HttpsError('permission-denied', 'ADMIN_ONLY');
@@ -242,7 +233,6 @@ export const approveTopup = onCall(async (request) => {
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // [SC-638]: Atomic Ledger Record
         const transRef = userRef.collection('wallet_transactions').doc();
         t.set(transRef, {
             id: transRef.id,
@@ -284,4 +274,52 @@ export const generateOfficialManifestSovereign = onCall(async (request) => {
             generatedAt: new Date().toISOString()
         }
     };
+});
+
+// --- 🔒 DOMAIN 5: VAULT SECURITY [SC-641] ---
+/**
+ * @callable verifySovereignPin
+ * @description Decoupled PIN verification for administrative vaults.
+ */
+export const verifySovereignPin = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    const { pin } = request.data;
+    
+    const vaultSnap = await db.collection('system_config').doc('sovereign_vault').get();
+    const correctPin = vaultSnap.exists ? vaultSnap.data()?.pin : '2026';
+
+    const isMatch = pin === correctPin;
+
+    // Log the audit trial
+    const logRef = db.collection('admin_logs').doc();
+    await logRef.set({
+        action: isMatch ? 'VAULT_ACCESS_GRANTED' : 'VAULT_ACCESS_DENIED',
+        adminId: request.auth.uid,
+        adminEmail: request.auth.token.email || 'Admin',
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        reason: isMatch ? 'Successful PIN verification' : 'Failed PIN verification attempt',
+        targetUserId: 'SYSTEM_VAULT'
+    });
+
+    return { success: isMatch };
+});
+
+/**
+ * @callable updateSovereignPin
+ * @description Allows owners to reset the administrative master key.
+ */
+export const updateSovereignPin = onCall(async (request) => {
+    if (!request.auth || request.auth.token.role !== 'owner') {
+        throw new HttpsError('permission-denied', 'OWNER_ONLY');
+    }
+    const { newPin } = request.data;
+    if (!newPin || newPin.length < 4) throw new HttpsError('invalid-argument', 'INVALID_PIN_LENGTH');
+
+    await db.collection('system_config').doc('sovereign_vault').set({
+        pin: newPin,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedBy: request.auth.uid
+    }, { merge: true });
+
+    return { success: true };
 });

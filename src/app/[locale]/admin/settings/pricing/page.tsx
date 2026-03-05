@@ -2,8 +2,9 @@
 'use client';
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { useFirestore, useAuth } from '@/firebase';
+import { useFirestore, useAuth, useFunctions } from '@/firebase';
 import { collection, getDocs, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { PricingRule } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,24 +16,38 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, Globe, Coins, ShieldCheck, Save, Clock, Lock, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
-import { COUNTRY_CODE_MAP } from '@/lib/constants';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-640 - ABSOLUTE FREEDOM)
- * [SC-640]: Implemented Tabs-based Sovereign Control Room with PIN protection.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-641 - SOVEREIGN VAULT)
+ * [SC-641]: PIN verification moved to Backend. Added 15-min lockout for failed attempts.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
   const auth = useAuth();
+  const functions = useFunctions();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
+  const { toast } = useToast();
+
   const [rules, setRules] = useState<PricingRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [isPinVerified, setIsPinVerified] = useState(false);
   const [pin, setPin] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
   const [isSaving, setIsSaving] = useState<string | null>(null);
-  const { toast } = useToast();
+  
+  const [attempts, setAttempts] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
+
+  useEffect(() => {
+    const locked = localStorage.getItem('safar_vault_lockout');
+    if (locked) {
+      const until = parseInt(locked);
+      if (until > Date.now()) setLockoutUntil(until);
+      else localStorage.removeItem('safar_vault_lockout');
+    }
+  }, []);
 
   const fetchRules = useCallback(async () => {
     if (!firestore) return;
@@ -52,13 +67,37 @@ export default function PricingSettingsPage() {
     if (firestore) fetchRules();
   }, [firestore, fetchRules]);
 
-  const handleVerifyPin = () => {
-    // Protocol 30: Sovereign PIN access
-    if (pin === '2026') {
-        setIsPinVerified(true);
-        toast({ title: "تم تأمين الجلسة السيادية ✅" });
-    } else {
-        toast({ variant: "destructive", title: "رمز العبور غير صحيح" });
+  const handleVerifyPin = async () => {
+    if (!functions) return;
+    if (lockoutUntil && Date.now() < lockoutUntil) return;
+
+    setIsVerifying(true);
+    try {
+        const verifyFn = httpsCallable(functions, 'verifySovereignPin');
+        const result = await verifyFn({ pin });
+        const { success } = result.data as { success: boolean };
+
+        if (success) {
+            setIsPinVerified(true);
+            toast({ title: "تم تأمين الجلسة السيادية ✅" });
+            setAttempts(0);
+            localStorage.removeItem('safar_vault_lockout');
+        } else {
+            const newAttempts = attempts + 1;
+            setAttempts(newAttempts);
+            if (newAttempts >= 3) {
+                const until = Date.now() + 15 * 60 * 1000;
+                setLockoutUntil(until);
+                localStorage.setItem('safar_vault_lockout', until.toString());
+                toast({ variant: "destructive", title: "تم حظر الدخول مؤقتاً", description: "3 محاولات خاطئة. يرجى الانتظار 15 دقيقة." });
+            } else {
+                toast({ variant: "destructive", title: "رمز العبور غير صحيح", description: `محاولة ${newAttempts} من 3` });
+            }
+        }
+    } catch (e) {
+        toast({ variant: "destructive", title: "خطأ في الاتصال" });
+    } finally {
+        setIsVerifying(false);
     }
   };
 
@@ -74,7 +113,6 @@ export default function PricingSettingsPage() {
     const adminEmail = auth.currentUser.email || 'Unknown Admin';
 
     try {
-      // Protocol 88: Atomic Save with Ledger Logging
       const batch = writeBatch(firestore);
       const ruleRef = doc(firestore, 'pricing_rules', rule.id);
       const logRef = doc(collection(firestore, 'admin_logs'));
@@ -99,20 +137,16 @@ export default function PricingSettingsPage() {
       });
 
       await batch.commit();
-      
       toast({ title: tCommon('success'), description: `تم إنفاذ موازين ${rule.countryName} بنجاح.` });
     } catch (error: any) {
-      toast({ 
-          variant: 'destructive', 
-          title: tCommon('error'), 
-          description: tError(error.message || 'DEFAULT') 
-      });
+      toast({ variant: 'destructive', title: tCommon('error'), description: tError(error.message || 'DEFAULT') });
     } finally {
       setIsSaving(null);
     }
   };
 
   if (!isPinVerified) {
+      const isLocked = lockoutUntil && Date.now() < lockoutUntil;
       return (
           <div className="flex items-center justify-center min-h-[60vh] p-4">
               <Card className="w-full max-w-sm border-primary/20 shadow-2xl animate-in zoom-in duration-300">
@@ -122,15 +156,29 @@ export default function PricingSettingsPage() {
                       <CardDescription>أدخل رمز العبور السيادي لتعديل موازين القلعة.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                      <Input 
-                        type="password" 
-                        placeholder="****" 
-                        className="text-center text-3xl font-black tracking-[0.5em] h-16 border-2 focus:ring-primary"
-                        value={pin}
-                        onChange={e => setPin(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && handleVerifyPin()}
-                      />
-                      <Button onClick={handleVerifyPin} className="w-full h-12 font-bold text-lg shadow-lg">فك التشفير السيادي</Button>
+                      {isLocked ? (
+                          <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-center text-xs font-bold text-destructive animate-pulse">
+                              تم حظر الدخول مؤقتاً بسبب محاولات خاطئة.<br/>
+                              يرجى المحاولة بعد: {Math.ceil((lockoutUntil! - Date.now()) / 60000)} دقيقة.
+                          </div>
+                      ) : (
+                          <Input 
+                            type="password" 
+                            placeholder="****" 
+                            className="text-center text-3xl font-black tracking-[0.5em] h-16 border-2 focus:ring-primary"
+                            value={pin}
+                            onChange={e => setPin(e.target.value)}
+                            onKeyDown={e => e.key === 'Enter' && handleVerifyPin()}
+                            disabled={isVerifying}
+                          />
+                      )}
+                      <Button 
+                        onClick={handleVerifyPin} 
+                        className="w-full h-12 font-bold text-lg shadow-lg"
+                        disabled={isVerifying || isLocked || pin.length < 4}
+                      >
+                        {isVerifying ? <Loader2 className="animate-spin" /> : "فك التشفير السيادي"}
+                      </Button>
                   </CardContent>
               </Card>
           </div>
@@ -145,7 +193,7 @@ export default function PricingSettingsPage() {
                 <Globe className="w-10 h-10 text-primary animate-pulse" />
                 البنك المركزي للقلعة
             </h1>
-            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-640].</p>
+            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-641].</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold">
             <RefreshCw className={loading ? "animate-spin" : ""} /> تحديث النبضة
@@ -170,7 +218,6 @@ export default function PricingSettingsPage() {
               {rules.map(rule => (
                   <TabsContent key={rule.id} value={rule.id} className="animate-in slide-in-from-bottom-4">
                       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                          {/* 1. Global Settings Card */}
                           <Card className="lg:col-span-2 border-primary/10 shadow-xl bg-card/50 backdrop-blur-md relative overflow-hidden">
                               <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
                               <CardHeader>
@@ -192,7 +239,6 @@ export default function PricingSettingsPage() {
                                             onChange={e => handleUpdateField(rule.id, 'carrierSubscriptionFee', parseFloat(e.target.value))}
                                             className="text-2xl font-black h-14 bg-muted/20 border-primary/20"
                                           />
-                                          <p className="text-[10px] text-muted-foreground">الرسوم الشهرية التي تُخصم من محفظة القائد.</p>
                                       </div>
                                       <div className="space-y-3">
                                           <Label className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2">
@@ -204,7 +250,6 @@ export default function PricingSettingsPage() {
                                             onChange={e => handleUpdateField(rule.id, 'travelerCommissionFee', parseFloat(e.target.value))}
                                             className="text-2xl font-black h-14 bg-muted/20 border-primary/20"
                                           />
-                                          <p className="text-[10px] text-muted-foreground">رسوم الوساطة الثابتة لكل تذكرة يتم تأكيدها.</p>
                                       </div>
                                   </div>
 
@@ -214,7 +259,7 @@ export default function PricingSettingsPage() {
                                               <Label className="text-sm font-black text-amber-600 flex items-center gap-2">
                                                   <Clock className="h-4 w-4" /> فترة السماح المجانية (يوم)
                                               </Label>
-                                              <p className="text-[10px] text-muted-foreground">يتم ختم هذا التاريخ آلياً في السحاب لكل منتسب جديد من {rule.countryName}.</p>
+                                              <p className="text-[10px] text-muted-foreground">يتم ختم هذا التاريخ آلياً في السحاب لكل منتسب جديد.</p>
                                           </div>
                                           <Input 
                                             type="number" 
@@ -230,7 +275,7 @@ export default function PricingSettingsPage() {
                                           <Switch checked={rule.isActive} onCheckedChange={c => handleUpdateField(rule.id, 'isActive', c)} />
                                           <div>
                                               <p className="text-sm font-bold">تفعيل السوق في {rule.countryName}</p>
-                                              <p className="text-[10px] text-muted-foreground">تعطيل هذا الخيار سيجمد كافة عمليات البحث والحجز في هذا القطاع.</p>
+                                              <p className="text-[10px] text-muted-foreground">تعطيل هذا الخيار سيجمد كافة العمليات في هذا القطاع.</p>
                                           </div>
                                       </div>
                                       <Badge variant={rule.isActive ? 'default' : 'destructive'} className="font-black">
@@ -250,7 +295,6 @@ export default function PricingSettingsPage() {
                               </div>
                           </Card>
 
-                          {/* 2. Intelligence Side Card */}
                           <div className="space-y-6">
                               <Card className="border-accent/20 bg-accent/5">
                                   <CardHeader>
@@ -264,28 +308,8 @@ export default function PricingSettingsPage() {
                                       <ul className="list-decimal mr-4 mt-2 space-y-2 font-medium">
                                           <li>تحديث النواة السحابية للتحكم بالزمن.</li>
                                           <li>تغيير قيمة "المطلوب دفعه الآن" للمسافرين.</li>
-                                          <li>توثيق لقطة جنائية (Snapshot) بالقيم القديمة والجديدة في سجل الرقابة.</li>
+                                          <li>توثيق لقطة جنائية (Snapshot) في سجل الرقابة.</li>
                                       </ul>
-                                  </CardContent>
-                              </Card>
-                              
-                              <Card className="border-primary/10">
-                                  <CardHeader>
-                                      <CardTitle className="text-sm font-black uppercase tracking-widest">معلومات القطاع</CardTitle>
-                                  </CardHeader>
-                                  <CardContent className="space-y-4">
-                                      <div className="flex justify-between text-xs">
-                                          <span className="opacity-60">رمز الدولة:</span>
-                                          <span className="font-mono font-bold text-primary">{rule.id}</span>
-                                      </div>
-                                      <div className="flex justify-between text-xs">
-                                          <span className="opacity-60">العملة السيادية:</span>
-                                          <span className="font-bold">{rule.currency}</span>
-                                      </div>
-                                      <div className="flex justify-between text-xs border-t pt-2 mt-2">
-                                          <span className="opacity-60">آخر تحديث:</span>
-                                          <span className="font-mono text-[10px]">{rule.updatedAt?.toDate?.()?.toLocaleString('ar-EG') || '---'}</span>
-                                      </div>
                                   </CardContent>
                               </Card>
                           </div>

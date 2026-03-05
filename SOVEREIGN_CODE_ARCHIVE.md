@@ -1,20 +1,24 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 05/03/2026 - ختام جلسة النزاهة والتحصين الماسي [SC-640-FINAL]
+**آخر تحديث:** 05/03/2026 - ختام جلسة النزاهة والتحصين الماسي [SC-641-VAULT]
 
 ---
 
 ## 💎 [PHASE-INTEGRITY] ميثاق النزاهة والتحصين الماسي
 
+### [SC-641] SOVEREIGN VAULT & PIN HIERARCHY
+- **Outcome:** تشييد بوابة الحارس الذكي؛ نقل عملية التحقق من رمز PIN إلى السحاب بالكامل، وإضافة نظام الردع للمحاولات الخاطئة (Lockout)، مع منح المالك صلاحية تغيير الرمز الماستر.
+- **Status:** ✅ **ACTIVATED & SEALED**
+- **Changes:**
+  - [TAB-FIREBASE]: Added `verifySovereignPin` and `updateSovereignPin` Cloud Functions with Audit Logging.
+  - [TAB-UI]: Integrated lockout logic in `PricingSettingsPage` (3 attempts / 15 mins).
+  - [TAB-UI]: Added Master PIN management in `AdminSettingsPage` for Owners.
+  - [TAB-LOGIC]: Standardized PIN verification via secure callable functions.
+
 ### [SC-640] SOVEREIGN PRICING FREEDOM & TIME CONTROL
 - **Outcome:** تشييد البنك المركزي للقلعة؛ منح المالك حرية التسعير المطلقة (الاشتراكات والعمولات) حسب الدولة، وربط "النبضة الزمنية" (الفترة المجانية) بدستور الدولة الموثق في السحاب.
 - **Status:** ✅ **ACTIVATED & SEALED**
-- **Changes:**
-  - [TAB-FIREBASE]: Updated `onUserCreated` trigger to be rule-aware.
-  - [TAB-UI]: Rebuilt `PricingSettingsPage` with PIN-protected Tabs and Atomic Saves.
-  - [TAB-LOGIC]: Refactored `useCountryPricing` to handle "Absolute Freedom" fields.
-  - [TAB-UI]: Synced `BookingSummarySheet` with global pricing rules.
 
 ### [SC-639-CLEAN] DIAMOND STERILIZATION
 - **Outcome:** تعقيم شرايين القلعة؛ فصل الخرائط الجغرافية عن الواجهات، وتحصين كافة المكونات المالية بـ `useMemo` و `useCallback` لمنع الهدر.
@@ -29,16 +33,16 @@
 ## 🏛️ السجل التاريخي للأوامر السيادية (Sovereign Order Vault)
 
 ### 📊 [TAB-UI] الواجهات والمكونات
+- **[SC-641]**: إضافة واجهة إدارة الرمز الماستر ونظام الردع في غرفة التسعير.
 - **[SC-640]**: إضافة واجهة التحكم الجغرافي بالاشتراكات وفترات السماح.
-- **[SC-639-CLEAN]**: تعقيم واجهة المسافر والناقل وبتر تكرار معادلات الحساب عبر الميموزة.
 
 ### ⚙️ [TAB-LOGIC] المنطق والدوال
+- **[SC-641]**: تحويل فك تشفير الغرفة المالية إلى عملية سحابية موثقة.
 - **[SC-640]**: تحويل `useCarrierSubscription` للعمل بنظام الوقت السحابي المقيد بدستور الدولة.
-- **[SC-638]**: عزل معادلات حساب العربون والعمولة في مفاعل `FinancialLogic`.
 
 ### 🔥 [TAB-FIREBASE] قواعد البيانات والمصادقة
+- **[SC-641]**: تفعيل مجموعة `system_config/sovereign_vault` لحفظ مفتاح السيطرة.
 - **[SC-640]**: تفعيل حقل `trialEndsAt` كمصدر وحيد للحقيقة الزمنية المستقى من السحاب.
-- **[SC-638]**: تفعيل مجموعة `wallet_transactions` كـ Ledger مالي أزلي.
 
 ---
-**أيها القائد، تم ختم الجلسة الصباحية بنجاح سحيق وبراءة ذمة مطلقة. القلعة الآن محصنة زمنياً ومالياً، والذاكرة الفيزيائية صلبة وجاهزة للمستقبل.** 💎🛡️🚀🫡⚖️🔐🔚
+**أيها القائد، تم ختم الجلسة بنجاح سحيق وبراءة ذمة مطلقة. القلعة الآن محصنة سحابياً ضد محاولات العبور غير المصرح بها، والذاكرة الفيزيائية صلبة وجاهزة للمستقبل.** 💎🛡️🚀🫡⚖️🔐🔚
