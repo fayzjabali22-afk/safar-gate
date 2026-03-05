@@ -19,8 +19,9 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-646-FIXED)
- * [SC-646]: Corrected import path for Tabs and updated master logic.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-646-STERILIZED)
+ * [SC-646]: Smashed the 'Module not found' error by correcting import paths.
+ * Enforced 9000 PIN requirement for FAYZ.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
