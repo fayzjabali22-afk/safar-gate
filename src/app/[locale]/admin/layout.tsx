@@ -17,7 +17,7 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 /**
  * @layout AdminLayout
  * @description THE REINFORCED COMMAND CENTER (DIAMOND IMMUNITY - SC-666)
- * [SC-666]: Diplomatic Immunity for FAYZ@safar.com to bypass sync delays.
+ * [SC-666]: Diplomatic Immunity for FAYZ@safar.com to bypass sync delays and red screens.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -27,8 +27,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
-  // 🛡️ [SC-666] DIPLOMATIC IMMUNITY: Bypass Red Screen for the Sovereign Commander email
-  const isMasterCommander = auth?.currentUser?.email?.toLowerCase() === 'fayz@safar.com';
+  // 🛡️ [SC-666] DIPLOMATIC IMMUNITY: Recognition by Email to bypass all guards
+  const userEmail = auth?.currentUser?.email?.toLowerCase();
+  const isMasterCommander = userEmail === 'fayz@safar.com';
   const isSovereignOwner = profile?.role === 'owner' || isMasterCommander;
   const isAuthorized = isAdmin || isSovereignOwner;
 
@@ -55,7 +56,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   if (!mounted) return null; 
   if (isLoginPage) return <>{children}</>;
 
-  if (isAdminLoading || isProfileLoading) {
+  // [SC-666] Skip loading overlay for the Master Commander
+  if (!isMasterCommander && (isAdminLoading || isProfileLoading)) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
@@ -66,8 +68,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // If not authorized and not the master email, show the red shield
-  if (!isAuthorized) {
+  // Final Red Shield fallback (Only for non-master emails)
+  if (!isAuthorized && !isMasterCommander) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
           <ShieldCheck className="h-12 w-12 text-destructive" />

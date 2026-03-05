@@ -48,7 +48,7 @@ export default function AdminLoginPage() {
     const isMasterEmail = inputEmail === 'fayz@safar.com';
 
     try {
-        // 1. محاولة تسجيل الدخول
+        // 1. محاولة تسجيل الدخول الكلاسيكية
         const result = await signInWithEmailAndPassword(auth, inputEmail, data.password);
         if (result.user) {
             // [SC-666] Force Immediate Identity Welding
@@ -57,15 +57,15 @@ export default function AdminLoginPage() {
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
-        // 2. بروتوكول الخلق الماسي: إذا كان القائد والحساب غير موجود
+        // 2. بروتوكول الخلق الماسي القسري لبريد المالك
         if (isMasterEmail && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password')) {
             try {
-                // محاولة خلق الحساب في حالة الطوارئ (كلمة مرور 2026)
+                // خلق الحساب فيزيائياً في سجلات جوجل بقوة المتصفح
                 const userCred = await createUserWithEmailAndPassword(auth, inputEmail, data.password);
                 
                 await updateProfile(userCred.user, { displayName: "Sovereign Commander" });
 
-                // تثبيت رتبة المالك في Firestore فوراً
+                // تثبيت رتبة المالك المطلقة في Firestore فوراً
                 await setDoc(doc(firestore, 'users', userCred.user.uid), {
                     uid: userCred.user.uid,
                     firstName: 'FAYZ',
@@ -78,6 +78,7 @@ export default function AdminLoginPage() {
                     updatedAt: serverTimestamp(),
                 }, { merge: true });
 
+                // إنعاش التوكن لإثبات الملكية للسيرفر
                 await userCred.user.getIdToken(true);
                 toast({ title: 'تم خلق الهوية السيادية والعبور بنجاح ✅' });
                 window.location.href = `/${locale}/admin`;

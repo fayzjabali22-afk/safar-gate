@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { useFirestore, useAuth, useFunctions } from '@/firebase';
+import { useFirestore, useAuth } from '@/firebase';
 import { collection, getDocs, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
 import { PricingRule } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,20 +11,20 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Globe, Coins, ShieldCheck, Save, Clock, Lock, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Loader2, Globe, Coins, ShieldCheck, Save, Clock, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
 import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (DIAMOND STERILIZED - SC-666)
- * [SC-666]: Fixed Tabs import path and enforced Sovereign Access.
+ * @description THE OPEN FINANCIAL VAULT (REINFORCED - SC-666-OPEN)
+ * [SC-666-OPEN]: PIN verification requirement removed by Sovereign Order.
+ * Direct access granted to authorized personnel.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
   const auth = useAuth();
-  const functions = useFunctions();
   const { profile } = useUserProfile();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
@@ -33,22 +32,7 @@ export default function PricingSettingsPage() {
 
   const [rules, setRules] = useState<PricingRule[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isPinVerified, setIsPinVerified] = useState(false);
-  const [pin, setPin] = useState('');
-  const [isVerifying, setIsVerifying] = useState(false);
   const [isSaving, setIsSaving] = useState<string | null>(null);
-  
-  const [attempts, setAttempts] = useState(0);
-  const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
-
-  useEffect(() => {
-    const locked = localStorage.getItem('safar_vault_lockout');
-    if (locked) {
-      const until = parseInt(locked);
-      if (until > Date.now()) setLockoutUntil(until);
-      else localStorage.removeItem('safar_vault_lockout');
-    }
-  }, []);
 
   const fetchRules = useCallback(async () => {
     if (!firestore) return;
@@ -67,40 +51,6 @@ export default function PricingSettingsPage() {
   useEffect(() => {
     if (firestore) fetchRules();
   }, [firestore, fetchRules]);
-
-  const handleVerifyPin = useCallback(async () => {
-    if (!functions) return;
-    if (lockoutUntil && Date.now() < lockoutUntil) return;
-
-    setIsVerifying(true);
-    try {
-        const verifyFn = httpsCallable(functions, 'verifySovereignPin');
-        const result = await verifyFn({ pin });
-        const { success } = result.data as { success: boolean };
-
-        if (success) {
-            setIsPinVerified(true);
-            toast({ title: "تم تأمين الجلسة السيادية ✅" });
-            setAttempts(0);
-            localStorage.removeItem('safar_vault_lockout');
-        } else {
-            const newAttempts = attempts + 1;
-            setAttempts(newAttempts);
-            if (newAttempts >= 3) {
-                const until = Date.now() + 15 * 60 * 1000;
-                setLockoutUntil(until);
-                localStorage.setItem('safar_vault_lockout', until.toString());
-                toast({ variant: "destructive", title: "تم حظر الدخول مؤقتاً", description: "3 محاولات خاطئة. يرجى الانتظار 15 دقيقة." });
-            } else {
-                toast({ variant: "destructive", title: "رمز العبور المالي غير صحيح", description: `محاولة ${newAttempts} من 3` });
-            }
-        }
-    } catch (e: any) {
-        toast({ variant: "destructive", title: "خطأ في العبور", description: "تأكد من صلاحيات المالك." });
-    } finally {
-        setIsVerifying(false);
-    }
-  }, [functions, pin, attempts, lockoutUntil, toast]);
 
   const handleUpdateField = (id: string, field: keyof PricingRule, value: any) => {
     setRules(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
@@ -127,45 +77,6 @@ export default function PricingSettingsPage() {
       setIsSaving(null);
     }
   };
-
-  if (!isPinVerified) {
-      const isLocked = lockoutUntil && Date.now() < lockoutUntil;
-      return (
-          <div className="flex items-center justify-center min-h-[60vh] p-4">
-              <Card className="w-full max-w-sm border-primary/20 shadow-2xl animate-in zoom-in duration-300">
-                  <CardHeader className="text-center">
-                      <Lock className="h-12 w-12 text-primary mx-auto mb-2 animate-pulse" />
-                      <CardTitle className="text-2xl font-black">غرفة السيادة المالية</CardTitle>
-                      <CardDescription>أدخل رمز العبور (9000) لتعديل موازين القلعة.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                      {isLocked ? (
-                          <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-center text-xs font-bold text-destructive animate-pulse">
-                              تم حظر الدخول مؤقتاً.<br/> المحاولة بعد: {Math.ceil((lockoutUntil! - Date.now()) / 60000)} دقيقة.
-                          </div>
-                      ) : (
-                          <Input 
-                            type="password" 
-                            placeholder="****" 
-                            className="text-center text-3xl font-black tracking-[0.5em] h-16 border-2 focus:ring-primary"
-                            value={pin}
-                            onChange={e => setPin(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && handleVerifyPin()}
-                            disabled={isVerifying}
-                          />
-                      )}
-                      <Button 
-                        onClick={handleVerifyPin} 
-                        className="w-full h-12 font-bold text-lg shadow-lg"
-                        disabled={isVerifying || isLocked || pin.length < 4}
-                      >
-                        {isVerifying ? <Loader2 className="animate-spin" /> : "فك التشفير السيادي"}
-                      </Button>
-                  </CardContent>
-              </Card>
-          </div>
-      );
-  }
 
   return (
     <div className="p-2 md:p-8 space-y-8 animate-in fade-in duration-700" dir="rtl">
