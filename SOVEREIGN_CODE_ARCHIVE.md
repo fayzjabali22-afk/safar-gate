@@ -11,10 +11,10 @@
 - **Status:** ✅ **ACTIVATED, STERILIZED & SEALED**
 - **Changes:**
   - [TAB-IDENTITY] تحديث البريد الماستر إلى `FAYZ@safar.com` وكلمة المرور إلى `2026`.
-  - [TAB-FIREBASE] تحديث الرمز المالي الافتراضي إلى `9000` في دالة `verifySovereignPin`.
-  - [TAB-ROUTING] إصلاح مسار استيراد التبويبات (Tabs) في `PricingSettingsPage`.
-  - [TAB-LOGIC] حقن "التجاوز السيادي" لبريد المالك الجديد لضمان العبور الفوري للخزينة.
-  - [TAB-UI] تحديث شاشات الدخول (Landing, Admin Login) بالبيانات الجديدة وتعديل رسائل الخطأ الجراحية.
+  - [TAB-FIREBASE] تحديث الرمز المالي الافتراضي إلى `9000` في دالة `verifySovereignPin` وجعل التحقق غير حساس للحالة.
+  - [TAB-ROUTING] سحق خطأ "Module not found" بتصحيح مسار استيراد التبويبات (Tabs) في `PricingSettingsPage`.
+  - [TAB-LOGIC] حقن "بروتوكول الخلق السيادي" في `simple-auth.ts` لضمان وجود حساب المالك فور محاولة الدخول.
+  - [TAB-UI] تحديث شاشات الدخول والقيادة بالبيانات الجديدة وتصحيح رسائل الخطأ الجراحية.
 
 ### [SC-645-REPAIR] SOVEREIGN PATH & ACCESS REPAIR
 - **Outcome:** سحق خطأ "Module not found" الخاص بالتبويبات وتحصين دخول المالك الرئيسي للخزينة.

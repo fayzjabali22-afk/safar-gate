@@ -68,7 +68,7 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
  * @description THE C2 FORGE [SC-643]: Atomic staff recruitment with Financial Genome.
  */
 export const recruitSovereignStaff = onCall(async (request) => {
-    const isRootOwner = request.auth?.token.email === 'FAYZ@safar.com';
+    const isRootOwner = request.auth?.token.email?.toLowerCase() === 'fayz@safar.com';
     if (!request.auth || (!isRootOwner && request.auth.token.role !== 'owner')) {
         throw new HttpsError('permission-denied', 'OWNER_ONLY');
     }
@@ -150,8 +150,8 @@ export const recruitSovereignStaff = onCall(async (request) => {
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     
-    // [SC-646] MASTER OVERRIDE: FAYZ@safar.com is the absolute key.
-    const isRootOwner = request.auth.token.email === 'FAYZ@safar.com';
+    // [SC-646] MASTER OVERRIDE: FAYZ@safar.com is the absolute key (Case-Insensitive).
+    const isRootOwner = request.auth.token.email?.toLowerCase() === 'fayz@safar.com';
     const isOwnerRole = request.auth.token.role === 'owner';
     const hasVaultPermission = request.auth.token.permissions?.financeVault === true;
 
@@ -182,7 +182,7 @@ export const verifySovereignPin = onCall(async (request) => {
 });
 
 export const updateSovereignPin = onCall(async (request) => {
-    const isRootOwner = request.auth?.token.email === 'FAYZ@safar.com';
+    const isRootOwner = request.auth?.token.email?.toLowerCase() === 'fayz@safar.com';
     if (!request.auth || (!isRootOwner && request.auth.token.role !== 'owner')) {
         throw new HttpsError('permission-denied', 'OWNER_ONLY');
     }

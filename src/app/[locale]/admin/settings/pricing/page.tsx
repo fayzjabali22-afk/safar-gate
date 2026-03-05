@@ -19,8 +19,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-646-FIX)
- * [SC-646-FIX]: Fixed Tabs import path and updated master PIN logic to 9000.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-646-ULTIMATE)
+ * [SC-646-ULTIMATE]: Fixed import path for Tabs and updated master PIN logic.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();

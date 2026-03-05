@@ -27,8 +27,8 @@ import type { UserProfile } from '@/lib/data';
 /**
  * @file src/lib/simple-auth.ts
  * @description THE REINFORCED AUTH GATEWAY (SC-646-ULTIMATE)
- * [SC-646]: Updated Root Owner to FAYZ@safar.com with Sovereign Immunity.
- * Added Auto-Creation logic to prevent "User Not Found" errors for the Master account.
+ * [SC-646]: Updated Root Owner to FAYZ@safar.com.
+ * Added Auto-Creation logic to prevent "User Not Found" for the Master account.
  */
 
 export async function checkUserExistence(db: Firestore, phone: string) {
@@ -83,20 +83,20 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 
 /**
  * [SC-646]: SIGN IN WITH MASTER RECOVERY.
- * Automatically creates the master account if it doesn't exist to prevent login failure.
+ * Automatically creates the master account if it doesn't exist.
  */
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
-  const MASTER_EMAIL = 'FAYZ@safar.com';
+  const MASTER_EMAIL = 'fayz@safar.com';
   const MASTER_PASS = '2026';
+  const inputEmail = email.toLowerCase().trim();
 
   try {
     // Attempt standard login first
-    return await signInWithEmailAndPassword(auth, email, password);
+    return await signInWithEmailAndPassword(auth, inputEmail, password);
   } catch (error: any) {
     console.warn("[Sovereign Auth] Primary Login failed, checking recovery eligibility...");
     
-    // Check if this is the Master trying to log in for the first time or after a reset
-    const isMasterEmail = email === MASTER_EMAIL;
+    const isMasterEmail = inputEmail === MASTER_EMAIL;
     const isMasterAuthMatch = isMasterEmail && password === MASTER_PASS;
     const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
 
@@ -104,17 +104,18 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
         try {
             console.log("[SC-646] Executing Sovereign Master Genesis...");
             // Create the account physically in Auth
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const userCredential = await createUserWithEmailAndPassword(auth, inputEmail, password);
             const user = userCredential.user;
 
-            // Seal the Identity in Firestore with Owner role
+            // Seal the Identity in Firestore with Owner role and vault access
             await setDoc(doc(firestore, 'users', user.uid), {
                 uid: user.uid,
                 firstName: 'Safar',
                 lastName: 'Owner',
-                email: email,
+                email: inputEmail,
                 role: 'owner',
                 isAdmin: true,
+                permissions: { financeVault: true },
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             });
@@ -122,11 +123,10 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
             return userCredential;
         } catch (createError: any) {
             console.error("[Sovereign Genesis Failure]:", createError.message);
-            throw error; // Throw original error if genesis fails
+            throw error; 
         }
     }
     
-    // Standard error mapping
     if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         throw new Error('PASSWORD_INCORRECT');
     }
