@@ -5,8 +5,8 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-646)
- * [SC-646]: Updated Root Owner email to FAYZ@safar.com.
+ * @description THE SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SC-666)
+ * [SC-666]: Master Email diplomatic immunity enforced at edge.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -53,8 +53,8 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // [SC-646] MASTER IDENTITY ALIGNMENT
-    const isRootOwner = email === 'FAYZ@safar.com';
+    // [SC-666] MASTER IMMUNITY: FAYZ@safar.com has diplomatic passage
+    const isRootOwner = email?.toLowerCase() === 'fayz@safar.com';
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
 
     // ADMIN ZONE ENFORCEMENT

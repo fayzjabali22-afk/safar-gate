@@ -12,13 +12,13 @@ import { useToast } from '@/hooks/use-toast';
 import { Shield, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { useState } from 'react';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (SC-666-PURITY)
- * Protocol: Sovereign Auto-Creation for FAYZ@safar.com.
+ * @description THE REINFORCED SOVEREIGN PORTAL (DIAMOND IMMUNITY - SC-666)
+ * Protocol: Sovereign Auto-Creation and Immediate Identity Welding.
  */
 
 const adminLoginSchema = z.object({
@@ -48,24 +48,28 @@ export default function AdminLoginPage() {
     const isMasterEmail = inputEmail === 'fayz@safar.com';
 
     try {
-        // 1. محاولة تسجيل الدخول الكلاسيكية
+        // 1. محاولة تسجيل الدخول
         const result = await signInWithEmailAndPassword(auth, inputEmail, data.password);
         if (result.user) {
+            // [SC-666] Force Immediate Identity Welding
             await result.user.getIdToken(true);
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
-        // 2. بروتوكول الطوارئ: إذا كان القائد والحساب غير موجود، نقوم بخلقه فوراً
-        if (isMasterEmail && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
+        // 2. بروتوكول الخلق الماسي: إذا كان القائد والحساب غير موجود
+        if (isMasterEmail && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password')) {
             try {
+                // محاولة خلق الحساب في حالة الطوارئ
                 const userCred = await createUserWithEmailAndPassword(auth, inputEmail, data.password);
                 
-                // تثبيت رتبة المالك في Firestore
+                await updateProfile(userCred.user, { displayName: "Sovereign Commander" });
+
+                // تثبيت رتبة المالك في Firestore فوراً
                 await setDoc(doc(firestore, 'users', userCred.user.uid), {
                     uid: userCred.user.uid,
-                    firstName: 'Safar',
-                    lastName: 'Owner',
+                    firstName: 'FAYZ',
+                    lastName: 'Safar',
                     email: inputEmail,
                     role: 'owner',
                     isAdmin: true,
@@ -79,7 +83,8 @@ export default function AdminLoginPage() {
                 window.location.href = `/${locale}/admin`;
                 return;
             } catch (createErr: any) {
-                setError('فشل بروتوكول الخلق التلقائي.');
+                // إذا كان الحساب موجوداً والباسورد خطأ، سنعرض رسالة الخطأ الأصلية
+                setError('بيانات الدخول غير صحيحة لهذا الحساب السيادي.');
             }
         }
 
@@ -99,7 +104,7 @@ export default function AdminLoginPage() {
           </CardHeader>
           <CardContent>
             {error && (
-                <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold flex items-center gap-2 mb-6">
+                <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold flex items-center gap-2 mb-6 animate-in shake duration-300">
                     <AlertCircle className="h-5 w-5 shrink-0" />
                     {error}
                 </div>
@@ -110,7 +115,7 @@ export default function AdminLoginPage() {
                   <FormItem>
                     <FormLabel>البريد الإلكتروني السيادي</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="FAYZ@safar.com" {...field} dir="ltr" className="font-mono" />
+                      <Input type="email" placeholder="FAYZ@safar.com" {...field} dir="ltr" className="font-mono h-12" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -119,13 +124,13 @@ export default function AdminLoginPage() {
                   <FormItem>
                     <FormLabel>كلمة المرور (PIN)</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="****" {...field} dir="ltr" className="font-mono" />
+                      <Input type="password" placeholder="****" {...field} dir="ltr" className="font-mono h-12" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
-                <Button type="submit" className="w-full h-12 text-lg font-bold" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : "دخول إلى غرفة القيادة"}
+                <Button type="submit" className="w-full h-14 text-xl font-black shadow-xl" disabled={form.formState.isSubmitting}>
+                  {form.formState.isSubmitting ? <Loader2 className="animate-spin h-6 w-6" /> : "دخول إلى غرفة القيادة"}
                 </Button>
               </form>
             </Form>

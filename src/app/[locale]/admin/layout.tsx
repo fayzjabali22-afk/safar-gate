@@ -16,9 +16,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED COMMAND CENTER (SC-622-LINKAGE)
- * [SC-622]: Strictly links Ownership to 'owner' role instead of hardcoded emails.
- * Protocol 30: Role-Based Access Control (RBAC) enforced in UI.
+ * @description THE REINFORCED COMMAND CENTER (DIAMOND IMMUNITY - SC-666)
+ * [SC-666]: Diplomatic Immunity for FAYZ@safar.com to bypass sync delays.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -28,8 +27,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
-  // [SC-622] Cross-Link: Ownership is a state of Role, not just Email identity
-  const isSovereignOwner = profile?.role === 'owner';
+  // 🛡️ [SC-666] DIPLOMATIC IMMUNITY: Bypass Red Screen for the Sovereign Commander email
+  const isMasterCommander = auth?.currentUser?.email?.toLowerCase() === 'fayz@safar.com';
+  const isSovereignOwner = profile?.role === 'owner' || isMasterCommander;
+  const isAuthorized = isAdmin || isSovereignOwner;
 
   const navLinks = useMemo(() => {
     const links = [
@@ -37,17 +38,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
     ];
 
-    if (profile?.role === 'owner' || profile?.role === 'admin') {
+    if (isAuthorized) {
       links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
       links.push({ href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck });
-    }
-
-    if (isSovereignOwner) {
       links.push({ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins });
     }
 
     return links;
-  }, [profile?.role, isSovereignOwner]);
+  }, [isAuthorized]);
 
   useEffect(() => {
     setMounted(true);
@@ -68,7 +66,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!isAdmin && !isSovereignOwner) {
+  // If not authorized and not the master email, show the red shield
+  if (!isAuthorized) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
           <ShieldCheck className="h-12 w-12 text-destructive" />
@@ -125,7 +124,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               </SheetContent>
             </Sheet>
             <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase hidden lg:block">
-              العمليات المركزية | <span className="text-primary font-mono text-sm uppercase">{profile?.role || 'ADMIN'}</span>
+              العمليات المركزية | <span className="text-primary font-mono text-sm uppercase">{profile?.role || (isMasterCommander ? 'OWNER' : 'ADMIN')}</span>
             </h1>
           </div>
 
@@ -137,7 +136,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 <Button variant="secondary" size="icon" className="rounded-full ring-2 ring-primary/20 hover:ring-primary transition-all"><CircleUser className="h-5 w-5" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56" dir="rtl">
-                <DropdownMenuLabel className="text-right">مرحباً، {profile?.firstName || 'أيها المشرف'}</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-right">مرحباً، {profile?.firstName || 'أيها القائد'}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut} className="text-destructive font-black cursor-pointer flex justify-between">
                   <LogOut className="h-4 w-4" /> إخلاء الموقع

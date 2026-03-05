@@ -19,8 +19,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-666-PURITY)
- * [SC-666]: Fixed Tabs import path. Corrected PIN verification logic.
+ * @description THE REINFORCED FINANCIAL VAULT (DIAMOND STERILIZED - SC-666)
+ * [SC-666]: Enforced correct component paths. Sterilized for Sovereign Access.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
