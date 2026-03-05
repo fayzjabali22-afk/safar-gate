@@ -12,8 +12,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (REINFORCED - SC-630)
- * Centralizes trip lifecycle management with SSOT error mapping.
+ * @description THE OPERATIONAL ENGINE (REINFORCED - SC-634-SSOT)
+ * Centralizes trip lifecycle management with strict SSOT dictionary mapping.
+ * Protocol 16: Sterilized error handling.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -26,14 +27,14 @@ export function useTripActions() {
 
     /**
      * Maps raw technical error codes to localized sovereign guidance messages.
-     * Enforces SSOT Error Dictionary.
+     * Enforces SSOT Error Dictionary exclusivity.
      */
     const getSovereignMessage = (code: string) => {
+        // [SC-634] PURE DICTIONARY MAPPING
+        const normalizedCode = code?.toUpperCase() || 'DEFAULT';
         try {
-            // Check if the code exists in our dictionary
-            return tError(code);
+            return tError(normalizedCode);
         } catch {
-            // Fallback to default if code is unknown or technical
             return tError('DEFAULT');
         }
     };
@@ -49,7 +50,7 @@ export function useTripActions() {
                 actualArrivalTime: serverTimestamp(),
                 updatedAt: serverTimestamp() 
             });
-            toast({ title: t('common.success'), description: "تم إنهاء الرحلة بنجاح! ✅" });
+            toast({ title: t('common.success') });
         } catch (error: any) {
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
         } finally {
@@ -63,10 +64,9 @@ export function useTripActions() {
         try {
             const confirmFn = httpsCallable(functions, 'confirmArrivalSovereign');
             await confirmFn({ tripId });
-            toast({ title: t('common.success'), description: "تم توثيق وصولك وتحرير المسار بنجاح! ✅" });
+            toast({ title: t('common.success') });
         } catch (error: any) {
-            const msg = getSovereignMessage(error.message);
-            toast({ variant: "destructive", title: t('common.error'), description: msg });
+            toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
         } finally {
             setIsProcessing(null);
         }
@@ -84,12 +84,10 @@ export function useTripActions() {
                 reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'إلغاء من طرف المسافر',
                 cancelledBy 
             });
-            toast({ title: t('common.success'), description: "تم توثيق الإلغاء سيادياً." });
+            toast({ title: t('common.success') });
             return 'cancelled';
         } catch (error: any) {
-            console.error('[cancelTrip]', error);
-            const msg = getSovereignMessage(error.message);
-            toast({ variant: "destructive", title: t('common.error'), description: msg });
+            toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
             return 'error';
         } finally {
             setIsProcessing(null);
@@ -105,7 +103,7 @@ export function useTripActions() {
                 departureDate: data.departureDate.toISOString(),
                 updatedAt: serverTimestamp()
             });
-            toast({ title: t('common.success'), description: "تم تحديث بيانات الرحلة." });
+            toast({ title: t('common.success') });
             return true;
         } catch (error: any) {
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
