@@ -1,14 +1,16 @@
+
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useRouter } from '@/i18n/routing';
+import { useMemo, useState, useEffect } from 'react';
+import { useRouter, usePathname } from '@/i18n/routing';
+import { useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useUser, useFirestore, useCollection, useDoc, useFunctions } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking } from '@/lib/data';
-import { PackageOpen, LayoutGrid } from 'lucide-react';
+import { PackageOpen, LayoutGrid, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { doc, serverTimestamp, collection, query, where, runTransaction, increment, deleteDoc, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -75,8 +77,9 @@ function AwaitingOffersWrapper({
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED OPS ROOM (REINFORCED ISOLATION - SC-635)
- * [SC-635]: Implemented Graceful Degradation for all operational status units.
+ * @description THE REINFORCED OPS ROOM (SC-670-ARTERIAL)
+ * [SC-670]: Persisted UI State in URL to prevent Memory Loss on refresh.
+ * Protocol 16: Context Integrity Enforcement.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -85,9 +88,20 @@ export default function HistoryPage() {
   const firestore = useFirestore();
   const functions = useFunctions();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // [SC-670] Arterial Switch: Move state to URL
+  const showDecisionRoom = searchParams.get('view') === 'decision';
+
+  const setView = (view: 'list' | 'decision') => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (view === 'decision') params.set('view', 'decision');
+    else params.delete('view');
+    router.replace(`${pathname}?${params.toString()}`);
+  };
 
   const [isProcessing, setIsProcessing] = useState(false);
-  const [showDecisionRoom, setShowDecisionRoom] = useState(false);
   const [isRatingDialogOpen, setIsRatingDialogOpen] = useState(false);
   const [selectedTripForClosure, setSelectedTripForClosure] = useState<Trip | null>(null);
   const [isCancellationDialogOpen, setIsCancellationDialogOpen] = useState(false);
@@ -153,7 +167,7 @@ export default function HistoryPage() {
       });
 
       toast({ title: "تم قبول العرض بنجاح! 🎉", description: "بانتظار تأكيد الناقل النهائي." });
-      setShowDecisionRoom(false);
+      setView('list');
     } catch (e: any) {
       toast({ variant: "destructive", title: "فشل قبول العرض", description: e.message });
     } finally {
@@ -247,6 +261,11 @@ export default function HistoryPage() {
                             <LayoutGrid className="ml-2 h-4 w-4" /> العودة للساحة
                         </Button>
                     )}
+                    {showDecisionRoom && (
+                        <Button variant="ghost" size="sm" onClick={() => setView('list')} className="gap-1">
+                            <ArrowRight className="h-4 w-4" /> رجوع للموجز
+                        </Button>
+                    )}
                 </div>
             </CardHeader>
         </Card>
@@ -260,12 +279,12 @@ export default function HistoryPage() {
                             offers={offers || []}
                             onAcceptOffer={handleAcceptOffer}
                             isProcessing={isProcessing}
-                            onBack={() => setShowDecisionRoom(false)}
+                            onBack={() => setView('list')}
                         />
                     ) : (
                         <AwaitingOffersWrapper 
                             trip={activeIntent} 
-                            onClick={() => setShowDecisionRoom(true)} 
+                            onClick={() => setView('decision')} 
                             onWithdraw={() => handleWithdrawRequest(activeIntent.id)} 
                         />
                     )}

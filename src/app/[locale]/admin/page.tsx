@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -10,45 +11,50 @@ import { Badge } from '@/components/ui/badge';
 import { Globe, LayoutGrid, AlertCircle, Zap, Info } from 'lucide-react';
 import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (REINFORCED ISOLATION - SC-635)
- * Protocol 16: Centralized Intelligence.
- * [SC-635]: Implemented Graceful Degradation for stats and visualizers.
+ * @description THE ARTERIAL CONTROL CENTER (REINFORCED ARTERY - SC-670)
+ * [SC-670]: Enforced strict URL persistence for Geo-Memory to prevent Context Rupture.
  */
 export default function AdminDashboard() {
   const { isLoading: isAdminLoading } = useAdmin();
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);
   
+  // [SC-670] Artery Persistence: URL is the Source of Truth
   const selectedCountry = searchParams.get('country') || 'all';
 
   useEffect(() => {
     setMounted(true);
+    // [PROTOCOL 55] Restore Memory Artery
     const memory = localStorage.getItem('safar_admin_geo_memory');
     if (!searchParams.get('country') && memory && memory !== 'all') {
       const params = new URLSearchParams(searchParams.toString());
       params.set('country', memory);
-      router.replace(`?${params.toString()}`);
+      router.replace(`${pathname}?${params.toString()}`);
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, pathname]);
 
   const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   const handleCountryChange = (val: string) => {
+    // 1. Sync Physical Memory (LocalStorage)
     localStorage.setItem('safar_admin_geo_memory', val);
+    
+    // 2. Sync Arterial Memory (URL)
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       if (val === 'all') params.delete('country');
       else params.set('country', val);
-      router.push(`?${params.toString()}`);
+      router.push(`${pathname}?${params.toString()}`);
     });
   };
 
@@ -88,7 +94,7 @@ export default function AdminDashboard() {
                 </Badge>
             )}
           </div>
-          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [SSOT Artery].</p>
+          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [Arterial Synced].</p>
         </div>
 
         <div className="flex items-center gap-3 bg-card p-2 rounded-xl border shadow-sm ring-primary/10 focus-within:ring-2 transition-all">
@@ -127,7 +133,7 @@ export default function AdminDashboard() {
                   </div>
               </div>
               <div className="bg-background/50 px-2 py-1 rounded border text-[9px] font-bold text-muted-foreground flex items-center gap-1">
-                  <Info className="h-3 w-3" /> تمَّ تحديث النبض الآن
+                  <Info className="h-3 w-3" /> تمَّ تحديث النبض الآن
               </div>
           </CardHeader>
       </Card>
@@ -149,7 +155,7 @@ export default function AdminDashboard() {
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Sovereign Artery v5.0
+              Sovereign Artery v5.5 [SC-670]
           </div>
       </div>
 
