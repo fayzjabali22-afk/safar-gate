@@ -20,7 +20,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 /**
  * @page PricingSettingsPage
  * @description THE REINFORCED FINANCIAL VAULT (SC-645-REPAIR)
- * [SC-645-REPAIR]: Fixed incorrect Tabs import and enhanced error diagnostics.
+ * [SC-645-REPAIR]: Fixed incorrect Tabs import path and enhanced error diagnostics for owner access.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -98,7 +98,7 @@ export default function PricingSettingsPage() {
     } catch (e: any) {
         let errorMsg = "خطأ في الاتصال بالسحاب";
         if (e.message?.includes('permission-denied') || e.code === 'permission-denied') {
-            errorMsg = "ليس لديك صلاحية العبور (مشكلة في مزامنة الرتبة). يرجى تسجيل الخروج والدخول مرة أخرى.";
+            errorMsg = "ليس لديك صلاحية العبور (مشكلة في مزامنة الرتبة). يرجى تسجيل الخروج والدخول مرة أخرى لتحديث الختم.";
         }
         toast({ variant: "destructive", title: "خطأ في العبور", description: errorMsg });
     } finally {
@@ -198,7 +198,7 @@ export default function PricingSettingsPage() {
                 <Globe className="w-10 h-10 text-primary animate-pulse" />
                 البنك المركزي للقلعة
             </h1>
-            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-642].</p>
+            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-645].</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold">
             <RefreshCw className={loading ? "animate-spin" : ""} /> تحديث النبضة

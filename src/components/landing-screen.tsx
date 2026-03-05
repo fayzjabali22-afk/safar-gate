@@ -3,11 +3,10 @@
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { MapPinned, ArrowLeft, Bus, Shield, Loader2 } from 'lucide-react';
+import { MapPinned, ArrowLeft, Bus, Shield, Loader2, AlertCircle } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Logo } from '@/components/logo';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmail } from '@/lib/simple-auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -21,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 /**
  * @file src/components/landing-screen.tsx
  * @description THE REINFORCED SECRET ENTRANCE (SC-645-REPAIR)
- * [SC-645]: Fixed error handling to show specific password errors.
+ * [SC-645-REPAIR]: Fixed error handling to show specific password errors and reinforced visuals.
  */
 export default function LandingScreen() {
   const t = useTranslations();
@@ -51,22 +50,24 @@ export default function LandingScreen() {
     try {
       const result = await signInWithEmail(auth, firestore, email, password);
       if (result?.user) {
-        // Force token sync
+        // Force token sync to update Custom Claims immediately
         await result.user.getIdToken(true);
         toast({ title: 'تم التحقق من الهوية السيادية ✅' });
         window.location.href = `/${locale}/admin`;
       }
     } catch (err: any) {
       console.error("[Sovereign Login Error]:", err);
-      let msg = 'فشل تسجيل الدخول';
+      let msg = 'فشل في عملية المصادقة الرقمية.';
       
-      // [SC-645] Explicit mapping for wrong passwords
+      // Detailed error mapping for the owner's convenience
       if (err.message === 'PASSWORD_INCORRECT' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-          msg = 'كلمة المرور غير صحيحة لهذا الحساب.';
+          msg = 'كلمة المرور غير صحيحة لهذا الحساب. يرجى التأكد والمحاولة مجدداً.';
+      } else if (err.code === 'auth/too-many-requests') {
+          msg = 'تم حظر المحاولات مؤقتاً لكثرة الأخطاء. يرجى المحاولة لاحقاً.';
       }
       
       setError(msg);
-      toast({ variant: 'destructive', title: 'خطأ في المصادقة', description: msg });
+      toast({ variant: 'destructive', title: 'خطأ في الختم السيادي', description: msg });
     } finally {
       setIsLoading(false);
     }
@@ -138,7 +139,6 @@ export default function LandingScreen() {
                 </CardTitle>
                 <CardDescription className="text-gray-300 text-base">
                   {t('carrier.addTrip')}
-                  
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -175,7 +175,8 @@ export default function LandingScreen() {
               </DialogHeader>
               <div className="grid gap-4 py-4">
                   {error && (
-                    <div className="bg-destructive/10 p-3 rounded-lg border border-destructive/20 text-destructive text-sm text-center font-bold animate-in shake duration-300">
+                    <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold flex items-center gap-2 animate-in shake duration-300">
+                      <AlertCircle className="h-5 w-5 shrink-0" />
                       {error}
                     </div>
                   )}
@@ -191,6 +192,7 @@ export default function LandingScreen() {
                           required
                           dir="ltr"
                           disabled={isLoading}
+                          className="font-mono"
                       />
                   </div>
                   <div className="space-y-2">
@@ -205,6 +207,7 @@ export default function LandingScreen() {
                           required
                           dir="ltr"
                           disabled={isLoading}
+                          className="font-mono"
                       />
                   </div>
               </div>
@@ -212,8 +215,8 @@ export default function LandingScreen() {
                   <Button type="button" variant="secondary" onClick={() => setShowAdminModal(false)} disabled={isLoading}>
                     {t('common.cancel')}
                   </Button>
-                  <Button type="submit" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : t('nav.login')}
+                  <Button type="submit" disabled={isLoading} className="min-w-[120px]">
+                    {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : "دخول سيادي"}
                   </Button>
               </DialogFooter>
           </form>

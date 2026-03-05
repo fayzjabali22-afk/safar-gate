@@ -27,7 +27,7 @@ import type { UserProfile } from '@/lib/data';
 /**
  * @file src/lib/simple-auth.ts
  * @description THE REINFORCED AUTH GATEWAY (SC-645-REPAIR)
- * Hardened to ensure the Root Owner always gains access.
+ * Hardened to ensure the Root Owner always gains access and provides clear feedback.
  */
 
 export async function checkUserExistence(db: Firestore, phone: string) {
@@ -81,13 +81,14 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 }
 
 /**
- * [SC-645]: Enhanced sign-in with explicit owner recovery.
+ * [SC-645-REPAIR]: Enhanced sign-in with explicit root owner recovery and detailed error mapping.
  */
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   try {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
 
+    // Ensure Root Owner document always exists and has the correct role
     if (email === 'owner@safar.com') {
         await setDoc(doc(firestore, 'users', user.uid), {
             uid: user.uid,
@@ -104,11 +105,12 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
   } catch (error: any) {
     console.warn("[Sovereign Auth] Login attempt failed:", error.code);
     
+    const isMasterEmail = email === 'owner@safar.com';
     const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
 
-    if (isUserNotFound && email === 'owner@safar.com') {
+    if (isMasterEmail && isUserNotFound) {
         try {
-            // If it's the owner and account doesn't exist yet, create it.
+            // Master Recovery: If account doesn't exist, create it with the provided password.
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
             await setDoc(doc(firestore, 'users', user.uid), {
@@ -123,13 +125,19 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
             });
             return userCredential;
         } catch (createError: any) {
-            // If creation fails with email-already-in-use, it means the password provided was simply wrong.
+            // If creation fails because the email is taken, the password was just wrong.
             if (createError.code === 'auth/email-already-in-use') {
                 throw new Error('PASSWORD_INCORRECT');
             }
             throw createError;
         }
     }
+    
+    // Explicit mapping for better UI feedback
+    if (error.code === 'auth/wrong-password') {
+        throw new Error('PASSWORD_INCORRECT');
+    }
+    
     throw error;
   }
 }
