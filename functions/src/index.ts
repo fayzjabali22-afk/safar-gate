@@ -1,6 +1,6 @@
 import * as admin from "firebase-admin";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
@@ -62,7 +62,7 @@ export const verifySovereignPin = onCall(async (request) => {
 
     const { pin } = request.data;
     
-    // الرمز الماسي الجديد
+    // الرمز الماسي الجديد (9000)
     const correctPin = '9000';
     const isMatch = pin === correctPin;
 

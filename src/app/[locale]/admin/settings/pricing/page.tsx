@@ -20,7 +20,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 /**
  * @page PricingSettingsPage
  * @description THE REINFORCED FINANCIAL VAULT (DIAMOND STERILIZED - SC-666)
- * [SC-666]: Enforced correct component paths. Sterilized for Sovereign Access.
+ * [SC-666]: Fixed Tabs import path and enforced Sovereign Access.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -92,7 +92,7 @@ export default function PricingSettingsPage() {
                 localStorage.setItem('safar_vault_lockout', until.toString());
                 toast({ variant: "destructive", title: "تم حظر الدخول مؤقتاً", description: "3 محاولات خاطئة. يرجى الانتظار 15 دقيقة." });
             } else {
-                toast({ variant: "destructive", title: "رمز العبور غير صحيح", description: `محاولة ${newAttempts} من 3` });
+                toast({ variant: "destructive", title: "رمز العبور المالي غير صحيح", description: `محاولة ${newAttempts} من 3` });
             }
         }
     } catch (e: any) {
@@ -136,7 +136,7 @@ export default function PricingSettingsPage() {
                   <CardHeader className="text-center">
                       <Lock className="h-12 w-12 text-primary mx-auto mb-2 animate-pulse" />
                       <CardTitle className="text-2xl font-black">غرفة السيادة المالية</CardTitle>
-                      <CardDescription>أدخل رمز العبور السيادي لتعديل موازين القلعة.</CardDescription>
+                      <CardDescription>أدخل رمز العبور (9000) لتعديل موازين القلعة.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                       {isLocked ? (

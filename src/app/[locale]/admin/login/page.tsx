@@ -60,7 +60,7 @@ export default function AdminLoginPage() {
         // 2. بروتوكول الخلق الماسي: إذا كان القائد والحساب غير موجود
         if (isMasterEmail && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password')) {
             try {
-                // محاولة خلق الحساب في حالة الطوارئ
+                // محاولة خلق الحساب في حالة الطوارئ (كلمة مرور 2026)
                 const userCred = await createUserWithEmailAndPassword(auth, inputEmail, data.password);
                 
                 await updateProfile(userCred.user, { displayName: "Sovereign Commander" });
@@ -83,7 +83,6 @@ export default function AdminLoginPage() {
                 window.location.href = `/${locale}/admin`;
                 return;
             } catch (createErr: any) {
-                // إذا كان الحساب موجوداً والباسورد خطأ، سنعرض رسالة الخطأ الأصلية
                 setError('بيانات الدخول غير صحيحة لهذا الحساب السيادي.');
             }
         }
