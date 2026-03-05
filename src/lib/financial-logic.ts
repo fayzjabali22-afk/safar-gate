@@ -1,10 +1,10 @@
-
 'use client';
 
 /**
  * @file src/lib/financial-logic.ts
  * @description THE REINFORCED FINANCIAL BRAIN (SSOT - SC-638)
  * Centralizes all financial calculations to eradicate code stacking and inconsistency.
+ * Protocol 16: Diamond Sterilization Enforcement.
  */
 
 export const FinancialLogic = {
