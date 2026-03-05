@@ -5,8 +5,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-642)
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-643)
  * [SC-642]: Staff Recruitment Forge & Finance Vault Access.
+ * [SC-643]: HR Core Expansion (Financial & Operational Genome).
  */
 
 if (!admin.apps.length) {
@@ -66,14 +67,17 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
 
 /**
  * @callable recruitSovereignStaff
- * @description THE C2 FORGE [SC-642]: Atomic staff recruitment.
+ * @description THE C2 FORGE [SC-643]: Atomic staff recruitment with Financial Genome.
  */
 export const recruitSovereignStaff = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') {
         throw new HttpsError('permission-denied', 'OWNER_ONLY');
     }
 
-    const { fullName, nationalId, email, permissions, role, tempPassword, phoneNumber } = request.data;
+    const { 
+        fullName, nationalId, email, permissions, role, tempPassword, phoneNumber,
+        workType, paymentSystem, baseSalary, hourlyRate, currency 
+    } = request.data;
 
     try {
         // 1. Create Auth Identity
@@ -103,6 +107,14 @@ export const recruitSovereignStaff = onCall(async (request) => {
             phoneNumber: phoneNumber || '',
             permissions,
             role,
+            // [SC-643]: Operational & Financial Injection
+            workType: workType || 'office',
+            paymentSystem: paymentSystem || 'monthly',
+            baseSalary: baseSalary || 0,
+            hourlyRate: hourlyRate || 0,
+            currency: currency || 'JOD',
+            startDate: admin.firestore.FieldValue.serverTimestamp(),
+            
             authUid: userRecord.uid,
             isActive: true,
             createdBy: request.auth.token.email || 'Owner',

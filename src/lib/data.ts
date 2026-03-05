@@ -1,10 +1,10 @@
-
 'use client';
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-640)
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-643)
  * [SC-640]: Integrated Absolute Pricing Freedom and Sovereign Time Control.
+ * [SC-643]: Updated Role Genome for HR Expansion.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -84,7 +84,7 @@ export type UserProfile = {
   email: string;
   phoneNumber?: string;
   photoURL?: string;
-  role?: 'traveler' | 'carrier' | 'admin' | 'owner';
+  role?: 'traveler' | 'carrier' | 'admin' | 'owner' | 'operations_manager' | 'developer';
   isDeactivated?: boolean;
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;

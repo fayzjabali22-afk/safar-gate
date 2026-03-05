@@ -1,20 +1,24 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 05/03/2026 - ختام جلسة التجنيد الماسية [SC-642-FORGE]
+**آخر تحديث:** 05/03/2026 - ختام جلسة الموارد البشرية الماسية [SC-643]
 
 ---
 
 ## 💎 [PHASE-INTEGRITY] ميثاق النزاهة والتحصين الماسي
 
+### [SC-643] HR CORE EXPANSION (Phase 1)
+- **Outcome:** تشييد صرح الموارد البشرية؛ توسيع `StaffSchema` لإضافة رتب `operations_manager` و `developer` وتأسيس "الجينوم المالي" (workType, paymentSystem, baseSalary) وتغليفه في عملية ذرية واحدة عبر مسبك الهويات (Cloud Function).
+- **Status:** ✅ **ACTIVATED & SEALED**
+- **Changes:**
+  - [TAB-LOGIC]: Expanded `StaffSchema` with operational/financial genome.
+  - [TAB-FIREBASE]: Updated `recruitSovereignStaff` Cloud Function for atomic HR sealing.
+  - [TAB-UI]: Refactored `AddStaffDialog` with smart financial inputs (CSS Frozen).
+  - [TAB-SECURITY]: Updated `middleware.ts` to recognize new HR roles.
+
 ### [SC-642] STAFF RECRUITMENT FORGE & FINANCE VAULT
 - **Outcome:** تشييد مسبك الهويات السحابي؛ نقل عملية التجنيد بالكامل للسيرفر المحصن، وإضافة صلاحية "القفل المالي" (Finance Vault) لتمكين الكوادر المختارة من العبور للخزينة.
 - **Status:** ✅ **ACTIVATED & SEALED**
-- **Changes:**
-  - [TAB-FIREBASE]: Added `recruitSovereignStaff` Cloud Function for atomic account creation & claims injection.
-  - [TAB-LOGIC]: Expanded `PERMISSION_MATRIX` with `financeVault` role.
-  - [TAB-UI]: Refactored `AddStaffDialog` to purge `SecondaryApp` spaghetti and use cloud recruitment.
-  - [TAB-FIREBASE]: Updated `verifySovereignPin` to recognize `financeVault` permission claim.
 
 ### [SC-641] SOVEREIGN VAULT & PIN HIERARCHY
 - **Outcome:** تشييد بوابة الحارس الذكي؛ نقل عملية التحقق من رمز PIN إلى السحاب بالكامل، وإضافة نظام الردع للمحاولات الخاطئة (Lockout)، مع منح المالك صلاحية تغيير الرمز الماستر.
@@ -29,16 +33,16 @@
 ## 🏛️ السجل التاريخي للأوامر السيادية (Sovereign Order Vault)
 
 ### 📊 [TAB-UI] الواجهات والمكونات
+- **[SC-643]**: إضافة حقول الرتبة، طبيعة العمل، ونظام الأجور الذكي في نافذة التجنيد.
 - **[SC-642]**: إضافة خيار "القفل المالي" وتطهير نافذة التجنيد من كود الـ Auth المباشر.
-- **[SC-641]**: إضافة واجهة إدارة الرمز الماستر ونظام الردع في غرفة التسعير.
 
 ### ⚙️ [TAB-LOGIC] المنطق والدوال
+- **[SC-643]**: تحديث `StaffSchema` و `recruitSovereignStaff` لإحكام الحوكمة الإدارية.
 - **[SC-642]**: تحويل `AddStaffDialog` لمكون "غبي وظيفياً" يكتفي بإرسال البيانات للسحاب.
-- **[SC-641]**: تحويل فك تشفير الغرفة المالية إلى عملية سحابية موثقة.
 
 ### 🔥 [TAB-FIREBASE] قواعد البيانات والمصادقة
-- **[SC-642]**: تفعيل نظام `Custom Claims` لإدارة صلاحيات الكوادر برمجياً ($0 Reads$).
-- **[SC-641]**: تفعيل مجموعة `system_config/sovereign_vault` لحفظ مفتاح السيطرة.
+- **[SC-643]**: تفعيل الرتب الإدارية الجديدة في `Custom Claims` ($0 Reads$).
+- **[SC-642]**: تفعيل نظام `Custom Claims` لإدارة صلاحيات الكوادر برمجياً.
 
 ---
-**أيها القائد، تم ختم الجلسة بنجاح سحيق. مسبك الهويات الآن تحت سيطرة السيرفر المحصن، والكوادر الموثوقة تملك مفاتيح الخزينة بعلمك وتحت رقابتك.** 💎🛡️🚀🫡⚖️🔐🔚
+**أيها القائد، تمَّ إنفاذ المرحلة الأولى من صرح الموارد البشرية بنجاح سحيق. القلعة الآن تملك هيكلاً إدارياً ومالياً مرناً يمتد من السحاب إلى الميدان.** 💎🛡️🚀🫡⚖️🔐🔚

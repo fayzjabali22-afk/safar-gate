@@ -8,6 +8,7 @@ import { decodeJwt } from 'jose';
  * @description THE SOVEREIGN BORDER GUARD (REINFORCED - SC-623-ARTERIAL)
  * Protocol 30: Recognizing Staff Roles and enforcing Security Freeze Ejection.
  * [SC-623]: Fixed Artery Rupture - returnTo now captures full URL search parameters to prevent State Loss.
+ * [SC-643]: Updated Admin zone access for new HR roles.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -59,7 +60,8 @@ export default function middleware(request: NextRequest) {
     }
 
     const isRootOwner = email === 'owner@safar.com';
-    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support'].includes(role || '');
+    // [SC-643] Expanded Admin Zone Access
+    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
 
     // ADMIN ZONE ENFORCEMENT
     if (isAdminAllowed) {

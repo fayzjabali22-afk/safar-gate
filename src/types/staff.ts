@@ -3,9 +3,8 @@ import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, KeyRound } fro
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - PHASE 4 REINFORCED [SC-642]
- * Protocol 30: Unified Matrix and Strict Typing.
- * Added: financeVault permission for Sovereign PIN access.
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-643]
+ * Protocol 30 & 88: Unified Matrix, Strict Typing, Financial & Operational Genome.
  */
 
 // مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات)
@@ -35,12 +34,23 @@ export const StaffSchema = z.object({
   phoneNumber: z.string().optional(),
   email: z.string().email(),
   permissions: StaffPermissionsSchema,
-  role: z.enum(['admin', 'moderator', 'support']).default('support'),
+  
+  // [SC-643] Sovereign Role Expansion
+  role: z.enum(['admin', 'moderator', 'support', 'operations_manager', 'developer']).default('support'),
+  
+  // [SC-643] Operational & Financial Genome
+  workType: z.enum(['office', 'remote', 'hybrid']).default('office'),
+  paymentSystem: z.enum(['monthly', 'hourly', 'commission']).default('monthly'),
+  baseSalary: z.coerce.number().min(0).optional(),
+  hourlyRate: z.coerce.number().min(0).optional(),
+  currency: z.string().default('JOD'),
+  startDate: z.any().optional(),
+
   createdAt: z.any(),
   createdBy: z.string(),
   isActive: z.boolean().default(true),
   tempPassword: z.string().optional(),
-  authUid: z.string().optional(), // [SC-642] Linked Identity
+  authUid: z.string().optional(), 
   isFirstLogin: z.boolean().default(true),
   trustedDeviceId: z.string().optional(),
   lastLoginAt: z.any().optional(),
