@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ShieldAlert, User, Loader2, ShieldCheck, Mail, Fingerprint, Activity, Ban, CheckCircle2, RefreshCw } from 'lucide-react';
+import { ShieldAlert, User, Loader2, ShieldCheck, Mail, Fingerprint, Activity, Ban, CheckCircle2, RefreshCw, Eye } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 import { useFirestore } from '@/firebase';
 import { StaffService } from '@/services/staff-service';
@@ -12,15 +13,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 
 /**
  * @page StaffRegistry
- * @description THE LIVE CIVIL RECORD (SC-634-SSOT)
- * Enforced Error Dictionary exclusivity. Removed UI invented error texts.
+ * @description THE LIVE CIVIL RECORD (SC-644-LINKAGE)
+ * Added navigation link to individual staff profiles.
  */
 export default function StaffPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const router = useRouter();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
   
@@ -114,7 +117,7 @@ export default function StaffPage() {
                   <TableHead className="text-right">الهوية والعبور</TableHead>
                   <TableHead className="text-center">الصلاحيات</TableHead>
                   <TableHead className="text-center">الحالة</TableHead>
-                  <TableHead className="text-center">الإجراء</TableHead>
+                  <TableHead className="text-center">إجراء</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -157,16 +160,26 @@ export default function StaffPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center">
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        className={staff.isActive ? "text-destructive hover:bg-destructive/10" : "text-green-600 hover:bg-green-50"}
-                        onClick={() => handleToggleStatus(staff)}
-                        disabled={processingId === staff.id}
-                      >
-                        {processingId === staff.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 
-                         staff.isActive ? <Ban className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-                      </Button>
+                      <div className="flex justify-center gap-2">
+                        <Button 
+                          size="icon" 
+                          variant="ghost" 
+                          className="text-primary hover:bg-primary/10 h-8 w-8"
+                          onClick={() => router.push(`/admin/staff/${staff.id}`)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className={staff.isActive ? "text-destructive hover:bg-destructive/10 h-8 w-8 p-0" : "text-green-600 hover:bg-green-50 h-8 w-8 p-0"}
+                          onClick={() => handleToggleStatus(staff)}
+                          disabled={processingId === staff.id}
+                        >
+                          {processingId === staff.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 
+                           staff.isActive ? <Ban className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
