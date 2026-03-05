@@ -5,9 +5,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 13 - SC-639)
- * [SC-639]: Implementation of Server-Side Trial Management.
- * [SC-638]: Implementation of the Sovereign Ledger (wallet_transactions).
+ * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 14 - SC-640)
+ * [SC-640]: Implementation of Rule-Aware Trial Management.
  */
 
 if (!admin.apps.length) {
@@ -39,15 +38,30 @@ async function sendSovereignNotification(userId: string, title: string, message:
 // --- 🛡️ DOMAIN 0: IDENTITY & LIFECYCLE ---
 /**
  * @trigger onUserCreated
- * @description [SC-639] Server-Side Time Dictatorship.
- * Ensures initial 90-day trial is calculated and sealed by the server.
+ * @description [SC-640] Rule-Aware Time Dictatorship.
+ * Dynamically lookups country trial rules to seal the initial period.
  */
 export const onUserCreated = onDocumentCreated('users/{userId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
 
+    const userData = snap.data();
+    // Default country fallback if not set at registration
+    const country = (userData?.operatingCountry || 'JO').toUpperCase();
+    
+    let trialDays = 90; // Global Default
+
+    try {
+        const ruleSnap = await db.collection('pricing_rules').doc(country).get();
+        if (ruleSnap.exists) {
+            trialDays = ruleSnap.data()?.trialDurationDays || 90;
+        }
+    } catch (e) {
+        console.warn(`[Trial Sensor] Rule lookup failed for ${country}, using fallback.`);
+    }
+
     const trialEnd = new Date();
-    trialEnd.setDate(trialEnd.getDate() + 90);
+    trialEnd.setDate(trialEnd.getDate() + trialDays);
 
     return snap.ref.update({
         trialEndsAt: admin.firestore.Timestamp.fromDate(trialEnd),
@@ -184,14 +198,12 @@ export const confirmArrivalSovereign = onCall(async (request) => {
         const tripSnap = await t.get(tripRef);
         if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
 
-        // Update Trip Status
         t.update(tripRef, { 
             status: 'Completed', 
             actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp() 
         });
 
-        // Batch Update all related bookings to Completed
         const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
         bookingsSnap.docs.forEach(doc => {
             t.update(doc.ref, { status: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
@@ -218,7 +230,6 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
     if (isBehavioral) updatePayload.isDeactivated = shouldFreeze;
     else updatePayload.isFinancialFrozen = shouldFreeze;
 
-    // [SC-637] ATOMIC TRANSACTION: Enforce Update + Snapshot Log
     await db.runTransaction(async (t) => {
         t.update(userRef, updatePayload);
         
@@ -239,7 +250,6 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
         });
     });
 
-    // Update Auth Claims
     await admin.auth().setCustomUserClaims(targetUserId, {
         ...(isBehavioral && { isDeactivated: shouldFreeze }),
         ...(!isBehavioral && { isFinancialFrozen: shouldFreeze })
@@ -252,7 +262,6 @@ export const deleteTravelerAccount = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const uid = request.auth.uid;
 
-    // Integrity Check: No active missions allowed
     const activeBookings = await db.collection('bookings')
         .where('userId', '==', uid)
         .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation'])
@@ -263,9 +272,7 @@ export const deleteTravelerAccount = onCall(async (request) => {
         throw new HttpsError('failed-precondition', 'ACTIVE_BOOKING_EXISTS');
     }
 
-    // Atomic wipe from record
     await db.collection('users').doc(uid).delete();
-    // Wipe from Identity Provider
     await admin.auth().deleteUser(uid);
 
     return { success: true };
@@ -292,21 +299,18 @@ export const approveTopup = onCall(async (request) => {
         const oldBalance = userData.walletBalance || 0;
         const newBalance = oldBalance + reqData.amount;
 
-        // 1. Update Request
         t.update(reqRef, { 
             status: 'APPROVED', 
             processedAt: admin.firestore.FieldValue.serverTimestamp(),
             processedBy: request.auth!.uid 
         });
 
-        // 2. Update User Wallet
         t.update(userRef, {
             walletBalance: newBalance,
             isFinancialFrozen: false,
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // 3. [SC-638] Sovereign Ledger Entry (The Trail)
         const transRef = userRef.collection('wallet_transactions').doc();
         t.set(transRef, {
             id: transRef.id,
@@ -322,7 +326,6 @@ export const approveTopup = onCall(async (request) => {
             createdAt: admin.firestore.FieldValue.serverTimestamp()
         });
         
-        // 4. Global Audit Log
         const logRef = db.collection('admin_logs').doc();
         t.set(logRef, {
             action: 'HR_ACTION',
@@ -404,7 +407,6 @@ export const acceptTransferSovereign = onCall(async (request) => {
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // Update all related bookings
         const bookingsSnap = await db.collection('bookings').where('tripId', '==', transferData.originalTripId).get();
         bookingsSnap.docs.forEach(doc => {
             t.update(doc.ref, { carrierId: transferData.toCarrierId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });

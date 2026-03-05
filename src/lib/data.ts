@@ -3,28 +3,22 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION
- * [SC-639-INTEGRITY] Added trialEndsAt and trialDurationDays for Server-Side time dictatorship.
- * [SC-638-FINAL] Added WalletTransaction for Financial Ledger Integrity.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-640)
+ * [SC-640]: Integrated Geo-Trial duration and refined pricing metadata.
  */
 
 export const SOVEREIGN_ERRORS = {
-  // Auth & Identity
   AUTH_REQUIRED: 'AUTH_REQUIRED',
   TRAVELER_ONLY: 'TRAVELER_ONLY',
   CARRIER_ONLY: 'CARRIER_ONLY',
   UNAUTHORIZED_ACCESS: 'UNAUTHORIZED_ACCESS',
   ADMIN_ONLY: 'ADMIN_ONLY',
   USER_NOT_FOUND: 'USER_NOT_FOUND',
-  
-  // Trip Lifecycle
   TRIP_NOT_FOUND: 'TRIP_NOT_FOUND',
   TRIP_ID_REQUIRED: 'TRIP_ID_REQUIRED',
   STALE_TRIP: 'STALE_TRIP',
   ALREADY_CANCELLED: 'ALREADY_CANCELLED',
   DURATION_REQUIRED: 'DURATION_REQUIRED',
-  
-  // Booking & Payments
   BOOKING_NOT_FOUND: 'BOOKING_NOT_FOUND',
   MISSING_DATA: 'MISSING_DATA',
   INSUFFICIENT_CAPACITY: 'INSUFFICIENT_CAPACITY',
@@ -32,14 +26,10 @@ export const SOVEREIGN_ERRORS = {
   ACTIVE_TRIP_EXISTS: 'ACTIVE_TRIP_EXISTS',
   ACTIVE_ENGAGEMENT_EXISTS: 'ACTIVE_ENGAGEMENT_EXISTS',
   ACTIVE_BOOKING_EXISTS: 'ACTIVE_BOOKING_EXISTS',
-  
-  // Tokens & Verification
   TOKEN_INVALID: 'TOKEN_INVALID',
   TOKEN_USED: 'TOKEN_USED',
   TOKEN_EXPIRED: 'TOKEN_EXPIRED',
   VERIFICATION_FAILED: 'VERIFICATION_FAILED',
-
-  // Transfers & System
   INVALID_REQUEST: 'INVALID_REQUEST',
   REQUEST_NOT_FOUND: 'REQUEST_NOT_FOUND',
   REQUEST_NOT_PENDING: 'REQUEST_NOT_PENDING',
@@ -50,7 +40,6 @@ export const SOVEREIGN_ERRORS = {
 };
 
 export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
-
 export type CarrierTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
 
 export interface RatingStats {
@@ -66,10 +55,6 @@ export type PassengerDetails = {
   type: 'adult' | 'minor' | 'infant';
 };
 
-/**
- * @interface WalletTransaction
- * @description THE GENETIC IDENTITY OF A FINANCIAL PULSE [SC-638]
- */
 export interface WalletTransaction {
   id: string;
   userId: string;
@@ -78,7 +63,7 @@ export interface WalletTransaction {
   type: 'TOPUP' | 'COMMISSION' | 'REFUND' | 'WITHDRAWAL';
   status: 'COMPLETED' | 'PENDING' | 'FAILED';
   description: string;
-  relatedId?: string; // e.g., tripId or requestId
+  relatedId?: string;
   balanceBefore: number;
   balanceAfter: number;
   adminId?: string;
@@ -109,11 +94,8 @@ export type UserProfile = {
   plateNumber?: string;
   vehicleCapacity?: number;
   vehicleImageUrls?: string[];
-  jurisdiction?: {
-    origin: string;      
-    destination: string; 
-  };
-  paymentInformation?: string; 
+  jurisdiction?: { origin: string; destination: string; };
+  paymentInformation?: string;
   bagsPerSeat?: number;
   numberOfStops?: number;
   createdAt?: any;
@@ -134,8 +116,8 @@ export type UserProfile = {
   baseCity?: string;
   jurisdictionType?: string;
   hasUsedEmergencyCredit?: boolean;
-  nationalId?: string; 
-  trialEndsAt?: any; // [SC-639] Server-Side Trial End Date
+  nationalId?: string;
+  trialEndsAt?: any;
 };
 
 export type Trip = {
@@ -279,24 +261,18 @@ export type TransferRequest = {
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: any;
   updatedAt: any;
-  tripDetails: {
-      origin: string;
-      destination: string;
-      departureDate: string;
-      passengerCount: number;
-  };
+  tripDetails: { origin: string; destination: string; departureDate: string; passengerCount: number; };
 };
 
-export type TransactionType = 'DEPOSIT' | 'WITHDRAWAL' | 'TRIP_COMMISSION' | 'SUBSCRIPTION_FEE' | 'PENALTY';
-
 export interface PricingRule {
-  id: string; 
+  id: string;
   countryName: string;
-  currency: string; 
-  travelerBookingFee: number; 
-  travelerDiscount: number;   
-  carrierSeatPrice: number;   
-  carrierMonthlySub: number;  
+  currency: string;
+  travelerBookingFee: number;
+  travelerDiscount: number;
+  carrierSeatPrice: number;
+  carrierMonthlySub: number;
+  trialDurationDays: number; // [SC-640] Sovereign Time Control
   isActive: boolean;
   updatedAt?: any;
 }
@@ -309,12 +285,12 @@ export interface TopupRequest {
   carrierId: string;
   carrierName: string;
   amount: number;
-  currency: string; 
+  currency: string;
   method: PaymentMethod;
-  proofImageUrl: string; 
+  proofImageUrl: string;
   status: TopupRequestStatus;
   createdAt: any;
   processedAt?: any;
-  processedBy?: string; 
+  processedBy?: string;
   rejectionReason?: string;
 }
