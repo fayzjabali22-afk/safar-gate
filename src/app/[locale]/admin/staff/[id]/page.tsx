@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useDoc, useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useDoc, useFirestore, useCollection } from '@/firebase';
+import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,18 +21,23 @@ import {
   Calendar,
   Activity,
   Lock,
-  Loader2
+  Loader2,
+  Table as TableIcon,
+  Clock,
+  History
 } from 'lucide-react';
 import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
+import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /**
  * @page StaffProfileDetail
- * @description THE INDEPENDENT SOVEREIGN DOSSIER (SC-644)
- * Tab-based isolation for Identity, Financials, and Permissions.
- * Protocol 30: Restricted Financial access.
+ * @description THE REINFORCED SOVEREIGN DOSSIER (SC-669-INTEGRATED)
+ * [SC-669]: Re-integrated the HR Ledger and Timesheet structures into the UI.
+ * Protocol 30: Multi-collection synchronization for financial integrity.
  */
 export default function StaffProfilePage() {
   const { id } = useParams();
@@ -48,6 +52,30 @@ export default function StaffProfilePage() {
   }, [firestore, id]);
 
   const { data: staff, isLoading } = useDoc<Staff>(staffRef);
+
+  // [SC-669] ARTERIAL SYNC: Fetch Ledger Entries for this staff
+  const ledgerQuery = useMemo(() => {
+    if (!firestore || !id) return null;
+    return query(
+        collection(firestore, 'staff_ledger'),
+        where('staffId', '==', id),
+        orderBy('createdAt', 'desc'),
+        limit(10)
+    );
+  }, [firestore, id]);
+  const { data: ledgerEntries, isLoading: loadingLedger } = useCollection<StaffLedgerEntry>(ledgerQuery);
+
+  // [SC-669] ARTERIAL SYNC: Fetch Timesheet records
+  const timesheetQuery = useMemo(() => {
+    if (!firestore || !id) return null;
+    return query(
+        collection(firestore, 'staff_timesheets'),
+        where('staffId', '==', id),
+        orderBy('date', 'desc'),
+        limit(10)
+    );
+  }, [firestore, id]);
+  const { data: timesheetEntries, isLoading: loadingTimes } = useCollection<StaffTimesheet>(timesheetQuery);
 
   // Protocol 30: Security Check for Financial Tab
   const canSeeFinancials = adminProfile?.role === 'owner' || adminProfile?.permissions?.financeVault;
@@ -129,7 +157,7 @@ export default function StaffProfilePage() {
             </TabsList>
 
             {/* 1. IDENTITY TAB */}
-            <TabsContent value="identity" className="mt-6 animate-in slide-in-from-bottom-2">
+            <TabsContent value="identity" className="mt-6 animate-in slide-in-from-bottom-2 space-y-6">
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -167,10 +195,47 @@ export default function StaffProfilePage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* [SC-669] Work Tracking Section */}
+              <Card className="border-dashed border-primary/20 bg-muted/10">
+                <CardHeader>
+                    <CardTitle className="text-sm font-black flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-primary" /> سجل الدوام (آخر 10 أيام)
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                    <Table>
+                        <TableHeader className="bg-muted/30">
+                            <TableRow>
+                                <TableHead className="text-right text-[10px] uppercase">التاريخ</TableHead>
+                                <TableHead className="text-right text-[10px] uppercase">الساعات</TableHead>
+                                <TableHead className="text-right text-[10px] uppercase">المهمة</TableHead>
+                                <TableHead className="text-right text-[10px] uppercase">الحالة</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {loadingTimes ? (
+                                <TableRow><TableCell colSpan={4} className="text-center py-4"><Loader2 className="h-4 w-4 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
+                            ) : !timesheetEntries || timesheetEntries.length === 0 ? (
+                                <TableRow><TableCell colSpan={4} className="text-center py-8 text-xs text-muted-foreground">لا توجد سجلات دوام موثقة حالياً.</TableCell></TableRow>
+                            ) : timesheetEntries.map((entry) => (
+                                <TableRow key={entry.id}>
+                                    <TableCell className="text-[10px] font-bold">{entry.date}</TableCell>
+                                    <TableCell className="text-[10px] font-mono">{entry.hours} س</TableCell>
+                                    <TableCell className="text-[10px] truncate max-w-[150px]">{entry.task}</TableCell>
+                                    <TableCell>
+                                        <Badge variant="outline" className="text-[8px] h-4">{entry.status}</Badge>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             {/* 2. FINANCIALS TAB (SECURED) */}
-            <TabsContent value="financials" className="mt-6 animate-in slide-in-from-bottom-2">
+            <TabsContent value="financials" className="mt-6 animate-in slide-in-from-bottom-2 space-y-6">
               <Card className="border-amber-500/20 bg-amber-50/5">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2 text-amber-600">
@@ -200,12 +265,45 @@ export default function StaffProfilePage() {
                       </p>
                     </div>
                   </div>
-                  <div className="p-4 rounded-xl border border-dashed flex items-center gap-3">
-                    <Lock className="h-5 w-5 text-amber-600" />
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      يتم تحديث هذه القيم حصراً من قبل المالك. أي تعديل يتم توثيقه في سجل الرقابة المالي (HR Ledger) لضمان النزاهة المطلقة.
-                    </p>
-                  </div>
+                </CardContent>
+              </Card>
+
+              {/* [SC-669] THE FINANCIAL LEDGER: Real Evidence of built constraints */}
+              <Card className="border-amber-500/10 bg-card">
+                <CardHeader className="bg-amber-500/5 border-b border-amber-500/10">
+                    <CardTitle className="text-sm font-black flex items-center gap-2 text-amber-700">
+                        <History className="h-4 w-4" /> سجل السندات المالية (Ledger)
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="bg-muted/20">
+                                <TableHead className="text-right text-[10px]">نوع السند</TableHead>
+                                <TableHead className="text-right text-[10px]">المبلغ</TableHead>
+                                <TableHead className="text-right text-[10px]">التاريخ</TableHead>
+                                <TableHead className="text-right text-[10px]">الحالة</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {loadingLedger ? (
+                                <TableRow><TableCell colSpan={4} className="text-center py-4"><Loader2 className="h-4 w-4 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
+                            ) : !ledgerEntries || ledgerEntries.length === 0 ? (
+                                <TableRow><TableCell colSpan={4} className="text-center py-8 text-xs text-muted-foreground">لا توجد حركة مالية موثقة لهذا الكادر.</TableCell></TableRow>
+                            ) : ledgerEntries.map((entry) => (
+                                <TableRow key={entry.id} className="hover:bg-amber-50/20">
+                                    <TableCell className="text-[10px] font-bold uppercase">{entry.type}</TableCell>
+                                    <TableCell className="text-[10px] font-black text-amber-700">{entry.amount} {entry.currency}</TableCell>
+                                    <TableCell className="text-[10px] text-muted-foreground">{formatDate(entry.createdAt, 'dd/MM/yyyy', locale)}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={entry.status === 'paid' ? 'default' : 'outline'} className="text-[8px] h-4">
+                                            {entry.status === 'paid' ? 'تم الصرف' : 'معلق'}
+                                        </Badge>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
                 </CardContent>
               </Card>
             </TabsContent>

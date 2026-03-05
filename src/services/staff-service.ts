@@ -1,7 +1,7 @@
-
 /**
  * @file src/services/staff-service.ts
- * @description SOVEREIGN STAFF SERVICE (SSOT)
+ * @description SOVEREIGN STAFF SERVICE (REINFORCED - SC-669)
+ * [SC-669]: Added Ledger and Timesheet management protocols.
  * Protocol 16: Sterilized and Atomic operations.
  * Protocol 30: Multi-collection synchronization.
  */
@@ -15,12 +15,16 @@ import {
   doc, 
   updateDoc,
   setDoc,
+  where,
   type Firestore 
 } from 'firebase/firestore';
 import { type Staff } from '@/types/staff';
+import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
 
 const REGISTRY_COLLECTION = 'staff_registry';
 const USERS_COLLECTION = 'users';
+const LEDGER_COLLECTION = 'staff_ledger';
+const TIMESHEET_COLLECTION = 'staff_timesheets';
 
 export const StaffService = {
   /**
@@ -63,6 +67,30 @@ export const StaffService = {
       id: doc.id,
       ...doc.data()
     })) as Staff[];
+  },
+
+  /**
+   * [SC-669]: جلب السجلات المالية لموظف محدد.
+   */
+  async getStaffLedger(db: Firestore, staffId: string) {
+    const q = query(
+        collection(db, LEDGER_COLLECTION),
+        where('staffId', '==', staffId),
+        orderBy('createdAt', 'desc')
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(d => ({ id: d.id, ...d.data() })) as StaffLedgerEntry[];
+  },
+
+  /**
+   * [SC-669]: توثيق ساعات دوام جديدة.
+   */
+  async logWorkHours(db: Firestore, entry: Omit<StaffTimesheet, 'id' | 'createdAt'>) {
+    return addDoc(collection(db, TIMESHEET_COLLECTION), {
+        ...entry,
+        createdAt: serverTimestamp(),
+        status: 'pending'
+    });
   },
 
   /**
