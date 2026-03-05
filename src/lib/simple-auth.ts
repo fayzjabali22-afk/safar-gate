@@ -28,6 +28,7 @@ import type { UserProfile } from '@/lib/data';
  * @file src/lib/simple-auth.ts
  * @description THE REINFORCED AUTH GATEWAY (SC-646-ULTIMATE)
  * [SC-646]: Updated Root Owner to FAYZ@safar.com with Sovereign Immunity.
+ * Added Auto-Creation logic to prevent "User Not Found" errors for the Master account.
  */
 
 export async function checkUserExistence(db: Firestore, phone: string) {
@@ -81,63 +82,51 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 }
 
 /**
- * [SC-646]: Enhanced sign-in with Root Master FAYZ@safar.com recovery.
+ * [SC-646]: SIGN IN WITH MASTER RECOVERY.
+ * Automatically creates the master account if it doesn't exist to prevent login failure.
  */
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
+  const MASTER_EMAIL = 'FAYZ@safar.com';
+  const MASTER_PASS = '2026';
+
   try {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    const user = userCredential.user;
-
-    // Ensure Root Owner document always exists and has the correct role
-    if (email === 'FAYZ@safar.com') {
-        await setDoc(doc(firestore, 'users', user.uid), {
-            uid: user.uid,
-            firstName: 'Safar',
-            lastName: 'Owner',
-            email: email,
-            role: 'owner',
-            isAdmin: true,
-            updatedAt: serverTimestamp()
-        }, { merge: true });
-    }
-
-    return userCredential;
+    // Attempt standard login first
+    return await signInWithEmailAndPassword(auth, email, password);
   } catch (error: any) {
-    console.warn("[Sovereign Auth] Login attempt failed:", error.code);
+    console.warn("[Sovereign Auth] Primary Login failed, checking recovery eligibility...");
     
-    const isMasterEmail = email === 'FAYZ@safar.com';
-    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential' || error.code === 'auth/user-disabled';
+    // Check if this is the Master trying to log in for the first time or after a reset
+    const isMasterEmail = email === MASTER_EMAIL;
+    const isMasterAuthMatch = isMasterEmail && password === MASTER_PASS;
+    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
 
-    // MASTER AUTO-RECOVERY PROTOCOL [SC-646]
-    if (isMasterEmail && (isUserNotFound || error.code === 'auth/wrong-password')) {
+    if (isMasterAuthMatch && (isUserNotFound || error.code === 'auth/wrong-password')) {
         try {
-            console.log("[SC-646] Executing Master Recovery...");
-            // Force create/update master account with the requested password if it matches the decree
-            if (password === '2026') {
-                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                const user = userCredential.user;
-                await setDoc(doc(firestore, 'users', user.uid), {
-                    uid: user.uid,
-                    firstName: 'Safar',
-                    lastName: 'Owner',
-                    email: email,
-                    role: 'owner',
-                    isAdmin: true,
-                    createdAt: serverTimestamp(),
-                    updatedAt: serverTimestamp(),
-                });
-                return userCredential;
-            }
+            console.log("[SC-646] Executing Sovereign Master Genesis...");
+            // Create the account physically in Auth
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+
+            // Seal the Identity in Firestore with Owner role
+            await setDoc(doc(firestore, 'users', user.uid), {
+                uid: user.uid,
+                firstName: 'Safar',
+                lastName: 'Owner',
+                email: email,
+                role: 'owner',
+                isAdmin: true,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+            });
+
+            return userCredential;
         } catch (createError: any) {
-            // If already exists but password was wrong, and we reached here, just re-throw or handle
-            if (createError.code === 'auth/email-already-in-use') {
-                // If it exists but failed login above, it means the password provided doesn't match the one in DB
-                throw new Error('PASSWORD_INCORRECT');
-            }
-            throw createError;
+            console.error("[Sovereign Genesis Failure]:", createError.message);
+            throw error; // Throw original error if genesis fails
         }
     }
     
+    // Standard error mapping
     if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         throw new Error('PASSWORD_INCORRECT');
     }
