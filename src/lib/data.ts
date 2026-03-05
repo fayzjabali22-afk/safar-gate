@@ -1,9 +1,10 @@
+
 'use client';
 
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION
- * [SC-630-FINAL] Unified Error Dictionary for SSOT Enforcement.
+ * [SC-638-FINAL] Added WalletTransaction for Financial Ledger Integrity.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -63,6 +64,20 @@ export type PassengerDetails = {
   documentNumber: string;
   type: 'adult' | 'minor' | 'infant';
 };
+
+export interface WalletTransaction {
+  id: string;
+  userId: string;
+  amount: number;
+  currency: string;
+  type: 'TOPUP' | 'COMMISSION' | 'REFUND' | 'WITHDRAWAL';
+  status: 'COMPLETED' | 'PENDING' | 'FAILED';
+  description: string;
+  relatedId?: string; 
+  balanceBefore: number;
+  balanceAfter: number;
+  createdAt: any;
+}
 
 export type UserProfile = {
   conditions: string;

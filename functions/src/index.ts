@@ -5,8 +5,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 12 - SC-637)
- * [SC-637]: Atomic Snapshotting for Audit Logging and Criminal Integrity.
+ * @description THE REINFORCED SOVEREIGN BRAIN (PHASE 12 - SC-638)
+ * [SC-638]: Implementation of the Sovereign Ledger (wallet_transactions).
+ * Ensures a documented path for every financial pulse.
  */
 
 if (!admin.apps.length) {
@@ -256,19 +257,52 @@ export const approveTopup = onCall(async (request) => {
         throw new HttpsError('permission-denied', 'ADMIN_ONLY');
     }
     const { requestId } = request.data;
+    
     return db.runTransaction(async (t) => {
         const reqRef = db.collection('topup_requests').doc(requestId);
         const reqSnap = await t.get(reqRef);
         if (!reqSnap.exists) throw new HttpsError('not-found', 'REQUEST_NOT_FOUND');
         
         const reqData = reqSnap.data()!;
-        t.update(reqRef, { status: 'APPROVED', processedAt: admin.firestore.FieldValue.serverTimestamp() });
-        t.update(db.collection('users').doc(reqData.carrierId), {
-            walletBalance: admin.firestore.FieldValue.increment(reqData.amount),
-            isFinancialFrozen: false
+        const userRef = db.collection('users').doc(reqData.carrierId);
+        const userSnap = await t.get(userRef);
+        if (!userSnap.exists) throw new HttpsError('not-found', 'CARRIER_NOT_FOUND');
+
+        const userData = userSnap.data()!;
+        const oldBalance = userData.walletBalance || 0;
+        const newBalance = oldBalance + reqData.amount;
+
+        // 1. Update Request
+        t.update(reqRef, { 
+            status: 'APPROVED', 
+            processedAt: admin.firestore.FieldValue.serverTimestamp(),
+            processedBy: request.auth!.uid 
+        });
+
+        // 2. Update User Wallet
+        t.update(userRef, {
+            walletBalance: newBalance,
+            isFinancialFrozen: false,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // 3. [SC-638] Sovereign Ledger Entry (The Trail)
+        const transRef = userRef.collection('wallet_transactions').doc();
+        t.set(transRef, {
+            id: transRef.id,
+            userId: reqData.carrierId,
+            amount: reqData.amount,
+            currency: reqData.currency || 'JOD',
+            type: 'TOPUP',
+            status: 'COMPLETED',
+            description: `شحن رصيد معتمد - طلب رقم: ${requestId}`,
+            relatedId: requestId,
+            balanceBefore: oldBalance,
+            balanceAfter: newBalance,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
         });
         
-        // Log Audit
+        // 4. Global Audit Log
         const logRef = db.collection('admin_logs').doc();
         t.set(logRef, {
             action: 'HR_ACTION',
@@ -280,7 +314,8 @@ export const approveTopup = onCall(async (request) => {
             snapshot: {
                 requestId,
                 amount: reqData.amount,
-                carrierName: reqData.carrierName
+                balanceBefore: oldBalance,
+                balanceAfter: newBalance
             }
         });
 
