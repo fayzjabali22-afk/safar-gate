@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { MapPinned, ArrowLeft, Bus, Shield } from 'lucide-react';
+import { MapPinned, ArrowLeft, Bus, Shield, Loader2 } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Logo } from '@/components/logo';
 import { useState } from 'react';
@@ -16,23 +16,25 @@ import { Label } from '@/components/ui/label';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { LanguageSwitcher } from './language-switcher';
+import { useToast } from '@/hooks/use-toast';
 
 /**
  * @file src/components/landing-screen.tsx
- * @description THE REINFORCED SECRET ENTRANCE (SC-544-SYNC-FIX)
- * Upgraded admin login to use Sovereign helper and force hard reload for cookie sync.
+ * @description THE REINFORCED SECRET ENTRANCE (SC-645-REPAIR)
+ * [SC-645]: Fixed error handling to show specific password errors.
  */
 export default function LandingScreen() {
   const t = useTranslations();
   const locale = useLocale();
+  const { toast } = useToast();
   const bgImage = PlaceHolderImages.find((img) => img.id === 'login-background');
   
-  const router = useRouter();
   const auth = useAuth();
   const firestore = useFirestore();
   const [showAdminModal, setShowAdminModal] = useState(false);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('owner@safar.com');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleLogoClick = () => {
@@ -41,22 +43,32 @@ export default function LandingScreen() {
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth || !firestore) {
-        setError(t('errors.unauthorized'));
-        return;
-    }
+    if (!auth || !firestore) return;
+    
+    setIsLoading(true);
+    setError('');
+    
     try {
-      // [FIX]: Use the Sovereign helper to ensure owner auto-creation if needed
       const result = await signInWithEmail(auth, firestore, email, password);
-      if (result) {
-        setShowAdminModal(false);
-        // [FIX]: Use hard reload to ensure the Middleware sees the newly set session cookie
+      if (result?.user) {
+        // Force token sync
+        await result.user.getIdToken(true);
+        toast({ title: 'تم التحقق من الهوية السيادية ✅' });
         window.location.href = `/${locale}/admin`;
-      } else {
-        setError(t('errors.loginFailed'));
       }
-    } catch (err) {
-      setError(t('errors.loginFailed'));
+    } catch (err: any) {
+      console.error("[Sovereign Login Error]:", err);
+      let msg = 'فشل تسجيل الدخول';
+      
+      // [SC-645] Explicit mapping for wrong passwords
+      if (err.message === 'PASSWORD_INCORRECT' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+          msg = 'كلمة المرور غير صحيحة لهذا الحساب.';
+      }
+      
+      setError(msg);
+      toast({ variant: 'destructive', title: 'خطأ في المصادقة', description: msg });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -162,7 +174,11 @@ export default function LandingScreen() {
                   </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
-                  {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+                  {error && (
+                    <div className="bg-destructive/10 p-3 rounded-lg border border-destructive/20 text-destructive text-sm text-center font-bold animate-in shake duration-300">
+                      {error}
+                    </div>
+                  )}
                   <div className="space-y-2">
                       <Label htmlFor="email-secret" className="text-right">
                           {t('auth.email')}
@@ -174,6 +190,7 @@ export default function LandingScreen() {
                           onChange={(e) => setEmail(e.target.value)}
                           required
                           dir="ltr"
+                          disabled={isLoading}
                       />
                   </div>
                   <div className="space-y-2">
@@ -187,14 +204,17 @@ export default function LandingScreen() {
                           onChange={(e) => setPassword(e.target.value)}
                           required
                           dir="ltr"
+                          disabled={isLoading}
                       />
                   </div>
               </div>
               <DialogFooter>
-                  <Button type="button" variant="secondary" onClick={() => setShowAdminModal(false)}>
+                  <Button type="button" variant="secondary" onClick={() => setShowAdminModal(false)} disabled={isLoading}>
                     {t('common.cancel')}
                   </Button>
-                  <Button type="submit">{t('nav.login')}</Button>
+                  <Button type="submit" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : t('nav.login')}
+                  </Button>
               </DialogFooter>
           </form>
         </DialogContent>

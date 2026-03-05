@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
@@ -21,7 +20,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 /**
  * @page PricingSettingsPage
  * @description THE REINFORCED FINANCIAL VAULT (SC-645-REPAIR)
- * [SC-645-REPAIR]: Enhanced error diagnostics for PIN verification.
+ * [SC-645-REPAIR]: Fixed incorrect Tabs import and enhanced error diagnostics.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
