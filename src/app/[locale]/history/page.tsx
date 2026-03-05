@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -7,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useUser, useFirestore, useCollection, useDoc, useFunctions } from '@/firebase';
+import { useUser, useFirestore, useCollection, useFunctions } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking } from '@/lib/data';
 import { PackageOpen, LayoutGrid, ArrowRight } from 'lucide-react';
@@ -77,9 +76,8 @@ function AwaitingOffersWrapper({
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED OPS ROOM (SC-670-ARTERIAL)
- * [SC-670]: Persisted UI State in URL to prevent Memory Loss on refresh.
- * Protocol 16: Context Integrity Enforcement.
+ * @description THE REINFORCED OPS ROOM (SC-671-SSOT)
+ * [SC-671]: Eradicated Double Echo. Uses pre-fetched data from useUserProfile.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -113,16 +111,10 @@ export default function HistoryPage() {
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [selectedBookingForPayment, setSelectedBookingForPayment] = useState<Booking | null>(null);
 
-  const activeBookingRef = useMemo(() => 
-    (firestore && engagementType === 'BOOKING' && activeEngagement) ? doc(firestore, 'bookings', activeEngagement.id) : null,
-  [firestore, engagementType, activeEngagement]);
-  
-  const activeIntentRef = useMemo(() => 
-    (firestore && engagementType === 'INTENT' && activeEngagement) ? doc(firestore, 'trips', activeEngagement.id) : null,
-  [firestore, engagementType, activeEngagement]);
-
-  const { data: activeBooking } = useDoc<Booking>(activeBookingRef);
-  const { data: activeIntent } = useDoc<Trip>(activeIntentRef);
+  // [SC-671] SSOT ENFORCEMENT: No manual re-fetching of active documents.
+  // The data is already injected by the artery (useUserProfile).
+  const activeBooking = engagementType === 'BOOKING' ? activeEngagement?.data as Booking : null;
+  const activeIntent = engagementType === 'INTENT' ? activeEngagement?.data as Trip : null;
 
   const offersQuery = useMemo(() => {
     if (!firestore || !activeIntent) return null;

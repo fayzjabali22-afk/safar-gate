@@ -22,8 +22,8 @@ import { useTranslations, useLocale } from 'next-intl';
 
 /**
  * @file src/app/[locale]/carrier/opportunities/page.tsx
- * @description THE REINFORCED MARKET (SC-627-UNIFIED)
- * [SC-627]: Eradicated Ghost Twinning. Now uses centralized Artery for Geo-Lock.
+ * @description THE REINFORCED MARKET (SC-671-STERILIZED)
+ * [SC-671]: Eradicated Double Echo. Uses centralized Artery for all active data.
  */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
@@ -39,7 +39,7 @@ export default function OpportunitiesPage() {
     setSessionNowISO(new Date().toISOString());
   }, []);
 
-  // [SC-627] SSOT ENFORCEMENT: Use active engagement from artery for Geo-Lock
+  // [SC-671] SSOT ENFORCEMENT: Zero manual fetching. Artery provides the active trip data.
   const activeTrip = (isEngaged && engagementType === 'ACTIVE_TRIP') ? activeEngagement?.data as Trip : null;
 
   // [SC-489] Fetch Carrier's Planned Trips to prevent temporal collisions
@@ -74,7 +74,7 @@ export default function OpportunitiesPage() {
       limit(50)
     ];
 
-    // [SC-627] Geo-Lock enforced via Artery
+    // [SC-671] Geo-Lock enforced via SSOT Artery data
     if (activeTrip) {
        constraints.push(where('origin', '==', activeTrip.destination));
     }

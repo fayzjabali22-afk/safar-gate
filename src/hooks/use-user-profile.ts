@@ -14,8 +14,8 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-667-UNIFIED)
- * [SC-667]: Eradicated "Logical Twinning". Centralizes engagement detection for ALL roles.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-671-UNIFIED)
+ * [SC-671]: Eradicated "Double Echo Syndrome". Returns full engagement data to prevent secondary fetches.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -92,7 +92,7 @@ export function useUserProfile() {
     };
   }, [userProfileRef, isUserLoading, user, auth]);
 
-  // 2. مستشعر الانشغال الموحد (SC-667)
+  // 2. مستشعر الانشغال الموحد (SC-671 - Full Data Injection)
   useEffect(() => {
     if (unsubscribeEngage.current) unsubscribeEngage.current();
     if (!firestore || !user || !profile?.role) return;
@@ -109,7 +109,6 @@ export function useUserProfile() {
             );
             type = 'ACTIVE_TRIP';
         } else if (profile.role === 'traveler') {
-            // First check for active bookings
             q = query(
                 collection(firestore, 'bookings'),
                 where('userId', '==', user.uid),
@@ -127,7 +126,7 @@ export function useUserProfile() {
                 setActiveEngagement({ 
                     id: snap.docs[0].id, 
                     status: snap.docs[0].data().status,
-                    data: snap.docs[0].data()
+                    data: { ...snap.docs[0].data(), id: snap.docs[0].id }
                 });
             } else {
                 // Special Fallback for travelers: check for intents if no bookings
@@ -144,7 +143,7 @@ export function useUserProfile() {
                             setActiveEngagement({ 
                                 id: intentSnap.docs[0].id, 
                                 status: intentSnap.docs[0].data().status,
-                                data: intentSnap.docs[0].data()
+                                data: { ...intentSnap.docs[0].data(), id: intentSnap.docs[0].id }
                             });
                         } else {
                             setIsEngaged(false);

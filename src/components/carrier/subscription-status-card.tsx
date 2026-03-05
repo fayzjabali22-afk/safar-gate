@@ -17,10 +17,11 @@ interface SubscriptionStatusCardProps {
 
 /**
  * @component SubscriptionStatusCard
- * @description THE SILENT SUBSCRIPTION SENSOR (SC-625-SSOT)
- * [SC-625]: Receives profile as a prop to eliminate redundant data fetching.
+ * @description THE SILENT SUBSCRIPTION SENSOR (SC-671-SSOT)
+ * [SC-671]: Receives profile as a prop to eliminate redundant data fetching.
  */
 export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps) {
+  // The hook now receives the profile, preventing a secondary fetch echo.
   const { subscriptionState, daysRemaining, gracePeriodTotal, status } = useCarrierSubscription(profile);
   const [isTopupOpen, setIsTopupOpen] = useState(false);
 

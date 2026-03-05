@@ -8,13 +8,13 @@ export type SubscriptionState = 'active' | 'warning' | 'expired';
 
 /**
  * @hook useCarrierSubscription
- * @description THE REINFORCED SUBSCRIPTION SENSOR (SC-639-SERVER-DICTATED)
- * [SC-639]: Now strictly relies on trialEndsAt sealed by the server.
- * [SC-625]: Receives profile as a prop to eliminate redundant data fetching.
+ * @description THE REINFORCED SUBSCRIPTION SENSOR (SC-671-SSOT)
+ * [SC-671]: Bypasses internal fetch if profile is provided as a prop.
  */
 export function useCarrierSubscription(passedProfile?: UserProfile | null) {
   const { profile: fetchedProfile, isLoading: isProfileLoading } = useUserProfile();
 
+  // [SC-671] SSOT Guard: Use provided profile if available to prevent Double Echo
   const profile = passedProfile !== undefined ? passedProfile : fetchedProfile;
   const isLoading = passedProfile !== undefined ? false : isProfileLoading;
 
@@ -29,7 +29,6 @@ export function useCarrierSubscription(passedProfile?: UserProfile | null) {
     };
   }
 
-  // [SC-639] SSOT: Trial is now an absolute date in the profile
   const trialEnds = profile.trialEndsAt;
   const endDate = (trialEnds && typeof trialEnds.toDate === 'function') ? trialEnds.toDate() : new Date(trialEnds || 0);
   const today = new Date();

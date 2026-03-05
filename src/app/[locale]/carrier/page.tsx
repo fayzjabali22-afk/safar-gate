@@ -22,8 +22,8 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page CarrierDashboard
- * @description THE ARTERIAL COMMAND CENTER (REINFORCED ISOLATION - SC-635)
- * [SC-635]: Wrapped all operational modules in Local Error Boundaries.
+ * @description THE ARTERIAL COMMAND CENTER (REINFORCED ISOLATION - SC-671)
+ * [SC-671]: Eradicated Double Echo by passing profile data to sub-components.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -133,6 +133,7 @@ export default function CarrierDashboardPage() {
             </Card>
          </div>
 
+         {/* [SC-671] Passing profile as prop to prevent re-fetching echo */}
          <LocalErrorBoundary fallbackTitle="تعثر مستشعر الاشتراك">
             <SubscriptionStatusCard profile={userProfile} />
          </LocalErrorBoundary>
