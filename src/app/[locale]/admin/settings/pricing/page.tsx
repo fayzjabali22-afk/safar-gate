@@ -19,9 +19,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-646-STERILIZED)
- * [SC-646]: Smashed the 'Module not found' error by correcting import paths.
- * Enforced 9000 PIN requirement for FAYZ.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-666-PURITY)
+ * [SC-666]: Fixed Tabs import path. Corrected PIN verification logic.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -97,7 +96,7 @@ export default function PricingSettingsPage() {
             }
         }
     } catch (e: any) {
-        toast({ variant: "destructive", title: "خطأ في العبور", description: "ليس لديك صلاحية العبور أو مشكلة في المزامنة." });
+        toast({ variant: "destructive", title: "خطأ في العبور", description: "تأكد من صلاحيات المالك." });
     } finally {
         setIsVerifying(false);
     }

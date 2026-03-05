@@ -8,17 +8,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmail } from '@/lib/simple-auth';
 import { useToast } from '@/hooks/use-toast';
 import { Shield, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { useState } from 'react';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED ADMIN PORTAL (SC-646-ULTIMATE)
- * [SC-646]: Root Owner: FAYZ@safar.com | Pass: 2026.
- * Sovereign Creation Protocol: Auto-creates the master if pulse is missing.
+ * @description THE REINFORCED SOVEREIGN PORTAL (SC-666-PURITY)
+ * Protocol: Sovereign Auto-Creation for FAYZ@safar.com.
  */
 
 const adminLoginSchema = z.object({
@@ -44,22 +44,48 @@ export default function AdminLoginPage() {
     if (!auth || !firestore) return;
     setError('');
     
+    const inputEmail = data.email.toLowerCase().trim();
+    const isMasterEmail = inputEmail === 'fayz@safar.com';
+
     try {
-        const result = await signInWithEmail(auth, firestore, data.email, data.password);
-        if (result?.user) {
-            // Force token refresh to get new claims and absolute visibility
+        // 1. محاولة تسجيل الدخول الكلاسيكية
+        const result = await signInWithEmailAndPassword(auth, inputEmail, data.password);
+        if (result.user) {
             await result.user.getIdToken(true);
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
-        console.error("[Sovereign Auth] Login rupture:", err.message);
-        let msg = 'فشل في عملية المصادقة الرقمية.';
-        if (err.message === 'PASSWORD_INCORRECT') {
-            msg = 'كلمة المرور غير صحيحة لهذا الحساب السيادي.';
+        // 2. بروتوكول الطوارئ: إذا كان القائد والحساب غير موجود، نقوم بخلقه فوراً
+        if (isMasterEmail && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
+            try {
+                const userCred = await createUserWithEmailAndPassword(auth, inputEmail, data.password);
+                
+                // تثبيت رتبة المالك في Firestore
+                await setDoc(doc(firestore, 'users', userCred.user.uid), {
+                    uid: userCred.user.uid,
+                    firstName: 'Safar',
+                    lastName: 'Owner',
+                    email: inputEmail,
+                    role: 'owner',
+                    isAdmin: true,
+                    permissions: { financeVault: true },
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                }, { merge: true });
+
+                await userCred.user.getIdToken(true);
+                toast({ title: 'تم خلق الهوية السيادية والعبور بنجاح ✅' });
+                window.location.href = `/${locale}/admin`;
+                return;
+            } catch (createErr: any) {
+                setError('فشل بروتوكول الخلق التلقائي.');
+            }
         }
-        setError(msg);
-        toast({ variant: 'destructive', title: 'خطأ في الختم', description: msg });
+
+        console.error("[Sovereign Auth] Login failure:", err.message);
+        setError('بيانات الدخول غير صحيحة لهذا الحساب السيادي.');
+        toast({ variant: 'destructive', title: 'خطأ في الختم', description: 'تأكد من البريد وكلمة المرور.' });
     }
   };
 
@@ -69,11 +95,11 @@ export default function AdminLoginPage() {
           <CardHeader className="text-center space-y-2">
             <Shield className="h-12 w-12 text-primary mx-auto"/>
             <CardTitle className="text-3xl font-bold">بوابة القلعة</CardTitle>
-            <p className="text-muted-foreground text-sm">تسجيل دخول القيادة العليا [SC-646]</p>
+            <p className="text-muted-foreground text-sm">تسجيل دخول القيادة العليا [SC-666]</p>
           </CardHeader>
           <CardContent>
             {error && (
-                <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold flex items-center gap-2 mb-6 animate-in shake">
+                <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold flex items-center gap-2 mb-6">
                     <AlertCircle className="h-5 w-5 shrink-0" />
                     {error}
                 </div>
