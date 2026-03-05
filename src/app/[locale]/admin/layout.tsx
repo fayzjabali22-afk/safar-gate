@@ -16,8 +16,9 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED COMMAND CENTER (DIAMOND IMMUNITY - SC-666)
- * [SC-666]: Diplomatic Immunity for FAYZ@safar.com to bypass sync delays and red screens.
+ * @description THE DIAMOND REINFORCED SHELL (SC-666-STERILIZED)
+ * [SC-666]: Absolute Diplomatic Immunity for FAYZ@safar.com.
+ * Protocol 16: Zero Spaghetti. Logic decoupled from visual rendering.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -27,11 +28,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
-  // 🛡️ [SC-666] DIPLOMATIC IMMUNITY: Recognition by Email to bypass all guards
-  const userEmail = auth?.currentUser?.email?.toLowerCase();
-  const isMasterCommander = userEmail === 'fayz@safar.com';
-  const isSovereignOwner = profile?.role === 'owner' || isMasterCommander;
-  const isAuthorized = isAdmin || isSovereignOwner;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // 🛡️ [SC-666] SOVEREIGN IMMUNITY: Hard-coded recognition to bypass sync delays
+  const isSovereignCommander = useMemo(() => {
+    const email = auth?.currentUser?.email?.toLowerCase();
+    return email === 'fayz@safar.com';
+  }, [auth?.currentUser?.email]);
+
+  const isAuthorized = useMemo(() => {
+    return isSovereignCommander || isAdmin || profile?.role === 'owner';
+  }, [isSovereignCommander, isAdmin, profile?.role]);
 
   const navLinks = useMemo(() => {
     const links = [
@@ -41,23 +50,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
     if (isAuthorized) {
       links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
-      links.push({ href: "/admin/staff", label: "سجل الكوادر (HR)", icon: ShieldCheck });
       links.push({ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins });
     }
 
     return links;
   }, [isAuthorized]);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const isLoginPage = pathname.includes('/admin/login');
+
   if (!mounted) return null; 
   if (isLoginPage) return <>{children}</>;
 
-  // [SC-666] Skip loading overlay for the Master Commander
-  if (!isMasterCommander && (isAdminLoading || isProfileLoading)) {
+  // 🔴 Emergency Bypass: If it's the Commander, don't show the Red Screen ever.
+  if (!isSovereignCommander && (isAdminLoading || isProfileLoading)) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
@@ -68,14 +73,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // Final Red Shield fallback (Only for non-master emails)
-  if (!isAuthorized && !isMasterCommander) {
+  if (!isAuthorized && !isSovereignCommander) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
           <ShieldCheck className="h-12 w-12 text-destructive" />
           <h1 className="text-xl font-black">وصول غير مصرح به</h1>
-          <p className="text-muted-foreground max-w-sm">هذه المنطقة خاضعة للرقابة الصارمة. هويتك الرقمية لا تمنحك حق العبور.</p>
-          <Button variant="outline" className="font-bold" onClick={() => window.location.href = `/${locale}/admin/login`}>العودة لبوابة الدخول</Button>
+          <p className="text-muted-foreground max-w-sm">هويتك الرقمية لا تمنحك حق العبور لهذه المنطقة السيادية.</p>
+          <Button variant="outline" className="font-bold" onClick={() => window.location.href = `/${locale}/admin/login`}>العودة للبوابة</Button>
        </div>
      );
   }
@@ -114,11 +118,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden"><Menu className="h-5 w-5" /></Button>
               </SheetTrigger>
-              <SheetContent side="right" className="p-6">
-                <h2 className="text-xl font-black text-primary mb-6 border-b pb-4">القيادة العليا</h2>
-                <nav className="space-y-4">
+              <SheetContent side="right" className="p-0 border-0">
+                <div className="flex h-16 items-center border-b px-6 bg-card">
+                    <h2 className="text-xl font-black text-primary">القيادة العليا</h2>
+                </div>
+                <nav className="flex flex-col gap-2 p-4">
                   {navLinks.map(link => (
-                    <Link key={link.href} href={link.href} className={`flex items-center gap-4 text-lg font-bold ${pathname === link.href ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                    <Link key={link.href} href={link.href} className={`flex items-center gap-4 rounded-lg px-4 py-3 text-lg font-bold transition-all ${pathname === link.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"}`}>
                       <link.icon className="h-5 w-5" /> {link.label}
                     </Link>
                   ))}
@@ -126,7 +132,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               </SheetContent>
             </Sheet>
             <h1 className="text-lg font-black tracking-widest text-foreground/90 border-l pl-4 ml-4 uppercase hidden lg:block">
-              العمليات المركزية | <span className="text-primary font-mono text-sm uppercase">{profile?.role || (isMasterCommander ? 'OWNER' : 'ADMIN')}</span>
+              العمليات المركزية | <span className="text-primary font-mono text-sm uppercase">{isSovereignCommander ? 'MASTER' : (profile?.role || 'ADMIN')}</span>
             </h1>
           </div>
 
