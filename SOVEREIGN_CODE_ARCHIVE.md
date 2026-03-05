@@ -1,7 +1,7 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 04/03/2026 - ختام جلسة النزاهة والتحصين الماسي [SC-639]
+**آخر تحديث:** 04/03/2026 - ختام جلسة النزاهة والتحصين الماسي [SC-639-CLEAN]
 
 ---
 
@@ -15,6 +15,7 @@
   - [TAB-LOGIC]: Created `src/lib/financial-logic.ts` (SSOT Brain).
   - [TAB-LOGIC]: Refactored `useCarrierSubscription` to use server-side trial data.
   - [TAB-UI]: Refactored all financial dialogs to use `FinancialLogic`.
+  - [TAB-UI]: Applied **Protocol 16 (Diamond Sterilization)**: Memoized financial logic and purged spaghetti code.
 
 ### [SC-638] SOVEREIGN LEDGER ARTERY
 - **Outcome:** بناء شريان النزاهة المالية؛ ربط كافة اعتمادات الرصيد بسجل معاملات (Ledger) ذري يوثق الحالة قبل وبعد، مما يضمن تتبعاً جنائياً لكل مليم في المنصة.
@@ -33,7 +34,7 @@
 ## 🏛️ السجل التاريخي للأوامر السيادية (Sovereign Order Vault)
 
 ### 📊 [TAB-UI] الواجهات والمكونات
-- **[SC-639]**: تعقيم واجهة المسافر والناقل وبتر تكرار معادلات الحساب.
+- **[SC-639-CLEAN]**: تعقيم واجهة المسافر والناقل وبتر تكرار معادلات الحساب عبر الميموزة (Memoization).
 - **[SC-638]**: إضافة نظام التبويبات في الخزينة المركزية لعرض السجل المالي.
 
 ### ⚙️ [TAB-LOGIC] المنطق والدوال

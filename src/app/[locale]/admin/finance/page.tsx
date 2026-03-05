@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useCollection, useFunctions, useFirestore } from '@/firebase';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -19,8 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /**
  * @page AdminFinancePage
- * @description THE REINFORCED TREASURY (SC-638-LEDGER)
- * [SC-638]: Integrated Ledger history view for forensic financial tracking.
+ * @description THE REINFORCED TREASURY (SC-639-CLEAN)
+ * [SC-639-CLEAN]: Implemented strict memoization for operational functions.
  */
 export default function AdminFinancePage() {
   const firestore = useFirestore();
@@ -50,7 +49,8 @@ export default function AdminFinancePage() {
     ) : null
   );
   
-  const handleApprove = async (request: TopupRequest) => {
+  // [SC-639-CLEAN]: Memory Protection
+  const handleApprove = useCallback(async (request: TopupRequest) => {
     if (!functions) return;
     if (!confirm(`هل أنت متأكد من الموافقة على شحن ${request.amount} د.أ للناقل ${request.carrierName}؟`)) return;
 
@@ -69,9 +69,9 @@ export default function AdminFinancePage() {
     } finally {
         setProcessingId(null);
     }
-  };
+  }, [functions, tCommon, tError, toast]);
 
-  const handleReject = async (request: any) => {
+  const handleReject = useCallback(async (request: any) => {
       if (!functions) return;
       
       const reason = prompt(`سبب رفض طلب الناقل ${request.carrierName}:`, "صورة الإيصال غير واضحة / المبلغ غير مطابق");
@@ -96,7 +96,7 @@ export default function AdminFinancePage() {
       } finally {
           setProcessingRejectId(null);
       }
-  };
+  }, [functions, tCommon, tError, toast]);
 
 
   return (

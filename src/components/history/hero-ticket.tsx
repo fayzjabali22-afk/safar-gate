@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -30,10 +29,17 @@ interface HeroTicketProps {
 
 type TicketState = 'scheduled' | 'active' | 'archived';
 
+// [SC-639-CLEAN]: Memory Protection - Move static styles outside the body
+const STATE_STYLES = {
+    scheduled: { card: "border-primary", header: "from-blue-600 to-blue-800", badge: "bg-primary", badgeText: "تذكرة مؤكدة" },
+    active: { card: "border-green-500 ring-1 ring-green-500/50", header: "from-green-600 to-green-800", badge: "bg-green-500 animate-pulse", badgeText: "الرحلة جارية الآن 🚌" },
+    archived: { card: "border-muted-foreground/30 grayscale opacity-90", header: "from-slate-700 to-slate-900", badge: "bg-muted-foreground", badgeText: "مكتملة" }
+};
+
 /**
  * @component HeroTicket
- * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-639)
- * [SC-639]: Centralized financial calculation using SSOT logic.
+ * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-639-CLEAN)
+ * [SC-639-CLEAN]: Strictly memoized financial logic and purged redundant state.
  */
 export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
     const firestore = useFirestore();
@@ -48,7 +54,7 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
         return doc(firestore, 'users', trip.carrierId);
     }, [firestore, trip.carrierId]);
     
-    const { data: liveCarrier } = useDoc<UserProfile>(carrierProfileRef);
+    const { data: liveCarrier, isLoading } = useDoc<UserProfile>(carrierProfileRef);
 
     useEffect(() => {
         const departureDate = new Date(trip.departureDate);
@@ -64,10 +70,10 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
     const displayCarrierName = liveCarrier?.firstName || trip.carrierName;
     const isTransferred = trip.transferStatus === 'Transferred';
     
-    // [SC-639] SSOT Calculations
+    // [SC-639-CLEAN]: Enforced SSOT Memoization
     const currentTotalPrice = booking.totalPrice;
-    const depositAmount = FinancialLogic.calculateDeposit(currentTotalPrice, trip.depositPercentage);
-    const remainingAmount = FinancialLogic.calculateRemaining(currentTotalPrice, depositAmount);
+    const depositAmount = useMemo(() => FinancialLogic.calculateDeposit(currentTotalPrice, trip.depositPercentage), [currentTotalPrice, trip.depositPercentage]);
+    const remainingAmount = useMemo(() => FinancialLogic.calculateRemaining(currentTotalPrice, depositAmount), [currentTotalPrice, depositAmount]);
 
     const arrivalDate = useMemo(() => {
         if (!trip.estimatedDurationHours || !trip.departureDate) return null;
@@ -75,13 +81,7 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
         return isValid(calc) ? calc : null;
     }, [trip.departureDate, trip.estimatedDurationHours]);
 
-    const stateStyles = {
-        scheduled: { card: "border-primary", header: "from-blue-600 to-blue-800", badge: "bg-primary", badgeText: "تذكرة مؤكدة" },
-        active: { card: "border-green-500 ring-1 ring-green-500/50", header: "from-green-600 to-green-800", badge: "bg-green-500 animate-pulse", badgeText: "الرحلة جارية الآن 🚌" },
-        archived: { card: "border-muted-foreground/30 grayscale opacity-90", header: "from-slate-700 to-slate-900", badge: "bg-muted-foreground", badgeText: booking.status === 'Cancelled' ? 'ملغاة' : 'مكتملة' }
-    };
-    
-    const currentStyle = stateStyles[ticketState];
+    const currentStyle = STATE_STYLES[ticketState];
     const isConfirming = isProcessing === `traveler-confirm-${trip.id}`;
 
     return (
@@ -97,7 +97,9 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
                 </div>
 
                 <CardHeader className={cn("text-white transition-colors duration-700", currentStyle.header)}>
-                    <Badge variant="default" className={cn("w-fit mb-2 shadow-sm border-0", currentStyle.badge)}>{currentStyle.badgeText}</Badge>
+                    <Badge variant="default" className={cn("w-fit mb-2 shadow-sm border-0", currentStyle.badge)}>
+                        {booking.status === 'Cancelled' ? 'ملغاة' : currentStyle.badgeText}
+                    </Badge>
                     <CardTitle className="pt-1 text-xl">{getCityName(trip.origin, locale)} <span className="text-white/70 mx-1">◄</span> {getCityName(trip.destination, locale)}</CardTitle>
                 </CardHeader>
 

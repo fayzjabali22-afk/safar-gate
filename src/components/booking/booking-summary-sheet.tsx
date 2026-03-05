@@ -1,16 +1,14 @@
-
 'use client';
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, MapPin, Receipt, Send, Ticket } from "lucide-react";
+import { Loader2, Receipt, Send, Ticket } from "lucide-react";
 import { useCountryPricing } from "@/hooks/use-country-pricing";
 import { FinancialLogic } from "@/lib/financial-logic";
 import { Trip } from "@/lib/data";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import { useState, useMemo, useCallback } from "react";
 
 interface BookingSummaryProps {
   isOpen: boolean;
@@ -21,6 +19,11 @@ interface BookingSummaryProps {
   confirmedEmail?: string;
 }
 
+/**
+ * @component BookingSummarySheet
+ * @description THE REINFORCED BILLING SHEET (SC-639-CLEAN)
+ * [SC-639-CLEAN]: Strictly memoized financial logic.
+ */
 export function BookingSummarySheet({
   isOpen, onClose, onConfirm, trip, countryCode = 'JO', confirmedEmail = '',
 }: BookingSummaryProps) {
@@ -29,20 +32,23 @@ export function BookingSummarySheet({
   const { rule, loading } = useCountryPricing(countryCode);
   const [isConfirming, setIsConfirming] = useState(false);
 
-  // [SC-639] Centralized SSOT Calculations
-  const platformFee = rule?.travelerBookingFee ?? 0;
-  const discount = rule?.travelerDiscount ?? 0;
-  const totalDue = FinancialLogic.calculatePlatformFeeDue(platformFee, discount);
-  const currency = rule?.currency ?? 'JOD';
+  // [SC-639-CLEAN]: Memory Protection
+  const financials = useMemo(() => {
+    const platformFee = rule?.travelerBookingFee ?? 0;
+    const discount = rule?.travelerDiscount ?? 0;
+    const totalDue = FinancialLogic.calculatePlatformFeeDue(platformFee, discount);
+    const currency = rule?.currency ?? 'JOD';
+    return { platformFee, discount, totalDue, currency };
+  }, [rule]);
 
-  const handleConfirm = async () => {
+  const handleConfirm = useCallback(async () => {
     setIsConfirming(true);
     try {
       await onConfirm();
     } finally {
       setIsConfirming(false);
     }
-  };
+  }, [onConfirm]);
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
@@ -85,12 +91,11 @@ export function BookingSummarySheet({
               </div>
             </div>
 
-            {/* Bill Summary */}
             <div className="space-y-3">
               <div className="flex justify-between items-center font-extrabold text-white">
                 <span>رسوم مزود الخدمة</span>
                 <span className="font-mono line-through decoration-red-500 decoration-2">
-                  {platformFee.toFixed(2)} {currency}
+                  {financials.platformFee.toFixed(2)} {financials.currency}
                 </span>
               </div>
 
@@ -99,7 +104,7 @@ export function BookingSummarySheet({
                   <Ticket className="w-4 h-4" /> خصم الفترة الترويجية
                 </span>
                 <span className="font-mono">
-                  -{discount.toFixed(2)} {currency}
+                  -{financials.discount.toFixed(2)} {financials.currency}
                 </span>
               </div>
 
@@ -108,7 +113,7 @@ export function BookingSummarySheet({
               <div className="flex justify-between items-center text-lg font-bold text-white">
                 <span>المطلوب دفعه الآن</span>
                 <span className="font-mono text-2xl">
-                  {totalDue.toFixed(2)} <span className="text-sm">{currency}</span>
+                  {financials.totalDue.toFixed(2)} <span className="text-sm">{financials.currency}</span>
                 </span>
               </div>
             </div>
