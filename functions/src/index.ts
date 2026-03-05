@@ -8,6 +8,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
  * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-643)
  * [SC-642]: Staff Recruitment Forge & Finance Vault Access.
  * [SC-643]: HR Core Expansion (Financial & Operational Genome).
+ * [SC-645-FIX]: Robust PIN verification with Root Owner Fallback.
  */
 
 if (!admin.apps.length) {
@@ -349,15 +350,18 @@ export const generateOfficialManifestSovereign = onCall(async (request) => {
 /**
  * @callable verifySovereignPin
  * @description Decoupled PIN verification for administrative vaults.
- * Updated [SC-642]: Allows staff with financeVault permission.
+ * Updated [SC-645-FIX]: Added safety fallback for Root Owner email to bypass token lag.
  */
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     
-    const isOwner = request.auth.token.role === 'owner';
+    // [SC-645-FIX] ROOT OVERRIDE: Allow the master email to always verify, 
+    // even if Custom Claims haven't synced to the local token yet.
+    const isRootEmail = request.auth.token.email === 'owner@safar.com';
+    const isOwnerRole = request.auth.token.role === 'owner';
     const hasVaultPermission = request.auth.token.permissions?.financeVault === true;
 
-    if (!isOwner && !hasVaultPermission) {
+    if (!isRootEmail && !isOwnerRole && !hasVaultPermission) {
         throw new HttpsError('permission-denied', 'VAULT_ACCESS_DENIED');
     }
 
@@ -374,7 +378,7 @@ export const verifySovereignPin = onCall(async (request) => {
         adminId: request.auth.uid,
         adminEmail: request.auth.token.email || 'Admin',
         timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        reason: isMatch ? 'Successful PIN verification' : 'Failed PIN verification attempt',
+        reason: isMatch ? 'Successful PIN verification' : `Failed PIN attempt: ${pin}`,
         targetUserId: 'SYSTEM_VAULT'
     });
 
@@ -382,7 +386,7 @@ export const verifySovereignPin = onCall(async (request) => {
 });
 
 export const updateSovereignPin = onCall(async (request) => {
-    if (!request.auth || request.auth.token.role !== 'owner') {
+    if (!request.auth || (request.auth.token.role !== 'owner' && request.auth.token.email !== 'owner@safar.com')) {
         throw new HttpsError('permission-denied', 'OWNER_ONLY');
     }
     const { newPin } = request.data;

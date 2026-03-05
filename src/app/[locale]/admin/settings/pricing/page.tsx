@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useFirestore, useAuth, useFunctions } from '@/firebase';
 import { collection, getDocs, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -20,8 +20,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-642 - SOVEREIGN ACCESS)
- * [SC-642]: Updated access check to allow Staff with financeVault permission.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-645-REPAIR)
+ * [SC-645-REPAIR]: Enhanced error diagnostics for PIN verification.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -97,7 +97,11 @@ export default function PricingSettingsPage() {
             }
         }
     } catch (e: any) {
-        toast({ variant: "destructive", title: "خطأ في العبور", description: e.message === 'VAULT_ACCESS_DENIED' ? "ليس لديك صلاحية العبور للمنطقة المالية." : "خطأ في الاتصال" });
+        let errorMsg = "خطأ في الاتصال بالسحاب";
+        if (e.message?.includes('permission-denied') || e.code === 'permission-denied') {
+            errorMsg = "ليس لديك صلاحية العبور (مشكلة في مزامنة الرتبة). يرجى تسجيل الخروج والدخول مرة أخرى.";
+        }
+        toast({ variant: "destructive", title: "خطأ في العبور", description: errorMsg });
     } finally {
         setIsVerifying(false);
     }
