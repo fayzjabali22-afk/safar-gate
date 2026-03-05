@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -5,6 +6,11 @@ import { useFirestore } from '@/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { PricingRule } from '@/lib/data';
 
+/**
+ * @hook useCountryPricing
+ * @description THE REINFORCED PRICING SENSOR (SC-640)
+ * [SC-640]: Synced with Absolute Freedom naming convention.
+ */
 export function useCountryPricing(countryCode: string = 'JO') {
   const firestore = useFirestore();
   const [rule, setRule] = useState<PricingRule | null>(null);
@@ -23,11 +29,16 @@ export function useCountryPricing(countryCode: string = 'JO') {
         if (snapshot.exists()) {
           setRule({ id: snapshot.id, ...snapshot.data() } as PricingRule);
         } else {
-          // Fallback to Jordan default if not found
+          // Sovereign Fallback (Reflects SC-640 schema)
           setRule({
-             id: 'JO', countryName: 'Default', currency: 'JOD',
-             travelerBookingFee: 0.5, travelerDiscount: 0.5,
-             carrierSeatPrice: 0.1, carrierMonthlySub: 50, isActive: true
+             id: 'JO', 
+             countryName: 'Jordan', 
+             currency: 'JOD',
+             travelerCommissionFee: 0.5, 
+             travelerDiscount: 0.5,
+             carrierSubscriptionFee: 50, 
+             trialOverrideDays: 90, 
+             isActive: true
           });
         }
       } catch (error) {

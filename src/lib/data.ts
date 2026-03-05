@@ -4,7 +4,7 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-640)
- * [SC-640]: Integrated Geo-Trial duration and refined pricing metadata.
+ * [SC-640]: Integrated Absolute Pricing Freedom and Sovereign Time Control.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -268,10 +268,10 @@ export interface PricingRule {
   id: string;
   countryName: string;
   currency: string;
-  travelerCommissionFee: number; // [SC-640] Absolute Freedom Field
+  travelerCommissionFee: number; 
   travelerDiscount: number;
-  carrierMonthlyFee: number; // [SC-640] Absolute Freedom Field
-  trialDurationDays: number; // [SC-640] Sovereign Time Control
+  carrierSubscriptionFee: number; // [SC-640] Absolute Freedom Field
+  trialOverrideDays: number; // [SC-640] Sovereign Time Control
   isActive: boolean;
   updatedAt?: any;
 }

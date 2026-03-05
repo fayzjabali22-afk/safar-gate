@@ -54,7 +54,8 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
     try {
         const ruleSnap = await db.collection('pricing_rules').doc(country).get();
         if (ruleSnap.exists) {
-            trialDays = ruleSnap.data()?.trialDurationDays || 90;
+            // [SC-640]: SSOT Lookup for dynamic duration
+            trialDays = ruleSnap.data()?.trialOverrideDays || 90;
         }
     } catch (e) {
         console.warn(`[Trial Sensor] Rule lookup failed for ${country}, using fallback.`);
