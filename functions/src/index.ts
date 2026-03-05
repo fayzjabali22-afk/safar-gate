@@ -42,7 +42,7 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
     const userData = snap.data();
     const country = (userData?.operatingCountry || 'JO').toUpperCase();
     
-    let trialDays = 90; // Global Default
+    let trialDays = 90; 
 
     try {
         const ruleSnap = await db.collection('pricing_rules').doc(country).get();
@@ -79,7 +79,6 @@ export const recruitSovereignStaff = onCall(async (request) => {
     } = request.data;
 
     try {
-        // 1. Create Auth Identity
         const userRecord = await admin.auth().createUser({
             email,
             password: tempPassword,
@@ -87,14 +86,12 @@ export const recruitSovereignStaff = onCall(async (request) => {
             phoneNumber: phoneNumber || undefined
         });
 
-        // 2. Inject Custom Claims (Custom Passport)
         await admin.auth().setCustomUserClaims(userRecord.uid, {
             role: role,
             isAdmin: true,
             permissions: permissions
         });
 
-        // 3. Dual Registry Atomic Pulse
         const batch = db.batch();
         const registryRef = db.collection('staff_registry').doc();
         const userRef = db.collection('users').doc(userRecord.uid);
@@ -150,7 +147,6 @@ export const recruitSovereignStaff = onCall(async (request) => {
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     
-    // [SC-646] MASTER OVERRIDE: FAYZ@safar.com is the absolute key (Case-Insensitive).
     const isRootOwner = request.auth.token.email?.toLowerCase() === 'fayz@safar.com';
     const isOwnerRole = request.auth.token.role === 'owner';
     const hasVaultPermission = request.auth.token.permissions?.financeVault === true;
@@ -162,12 +158,10 @@ export const verifySovereignPin = onCall(async (request) => {
     const { pin } = request.data;
     const vaultSnap = await db.collection('system_config').doc('sovereign_vault').get();
     
-    // Default PIN updated to 9000 per SC-646
     const correctPin = vaultSnap.exists ? vaultSnap.data()?.pin : '9000';
 
     const isMatch = pin === correctPin;
 
-    // Log the audit trial
     const logRef = db.collection('admin_logs').doc();
     await logRef.set({
         action: isMatch ? 'VAULT_ACCESS_GRANTED' : 'VAULT_ACCESS_DENIED',

@@ -98,16 +98,14 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
     
     const isMasterEmail = inputEmail === MASTER_EMAIL;
     const isMasterAuthMatch = isMasterEmail && password === MASTER_PASS;
-    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
+    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential' || error.code === 'auth/invalid-email';
 
     if (isMasterAuthMatch && (isUserNotFound || error.code === 'auth/wrong-password')) {
         try {
             console.log("[SC-646] Executing Sovereign Master Genesis...");
-            // Create the account physically in Auth
             const userCredential = await createUserWithEmailAndPassword(auth, inputEmail, password);
             const user = userCredential.user;
 
-            // Seal the Identity in Firestore with Owner role and vault access
             await setDoc(doc(firestore, 'users', user.uid), {
                 uid: user.uid,
                 firstName: 'Safar',

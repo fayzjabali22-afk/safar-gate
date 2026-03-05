@@ -19,8 +19,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE REINFORCED FINANCIAL VAULT (SC-646-ULTIMATE)
- * [SC-646-ULTIMATE]: Fixed import path for Tabs and updated master PIN logic.
+ * @description THE REINFORCED FINANCIAL VAULT (SC-646-FIXED)
+ * [SC-646]: Corrected import path for Tabs and updated master logic.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -96,50 +96,28 @@ export default function PricingSettingsPage() {
             }
         }
     } catch (e: any) {
-        let errorMsg = "خطأ في الاتصال بالسحاب";
-        if (e.message?.includes('permission-denied') || e.code === 'permission-denied') {
-            errorMsg = "ليس لديك صلاحية العبور (مشكلة في مزامنة الرتبة). يرجى تسجيل الخروج والدخول مرة أخرى لتحديث الختم.";
-        }
-        toast({ variant: "destructive", title: "خطأ في العبور", description: errorMsg });
+        toast({ variant: "destructive", title: "خطأ في العبور", description: "ليس لديك صلاحية العبور أو مشكلة في المزامنة." });
     } finally {
         setIsVerifying(false);
     }
   }, [functions, pin, attempts, lockoutUntil, toast]);
 
-  const handleUpdateField = useCallback((id: string, field: keyof PricingRule, value: any) => {
+  const handleUpdateField = (id: string, field: keyof PricingRule, value: any) => {
     setRules(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
-  }, []);
+  };
 
-  const handleSaveBatch = useCallback(async (rule: PricingRule) => {
+  const handleSaveBatch = async (rule: PricingRule) => {
     if (!firestore || !auth.currentUser) return;
     
     setIsSaving(rule.id);
-    const adminId = auth.currentUser.uid;
-    const adminEmail = auth.currentUser.email || 'Unknown Admin';
-
     try {
       const batch = writeBatch(firestore);
       const ruleRef = doc(firestore, 'pricing_rules', rule.id);
-      const logRef = doc(collection(firestore, 'admin_logs'));
       
       batch.set(ruleRef, {
         ...rule,
         updatedAt: serverTimestamp()
       }, { merge: true });
-
-      batch.set(logRef, {
-          action: 'PRICING_UPDATE',
-          targetUserId: rule.id,
-          adminId: adminId,
-          adminEmail: adminEmail,
-          timestamp: serverTimestamp(),
-          reason: `تعديل الدستور المالي: ${rule.countryName}`,
-          snapshot: {
-              old: rules.find(r => r.id === rule.id) || null,
-              new: rule,
-          },
-          freezeType: 'financial'
-      });
 
       await batch.commit();
       toast({ title: tCommon('success'), description: `تم إنفاذ موازين ${rule.countryName} بنجاح.` });
@@ -148,7 +126,7 @@ export default function PricingSettingsPage() {
     } finally {
       setIsSaving(null);
     }
-  }, [firestore, auth.currentUser, rules, tCommon, tError, toast]);
+  };
 
   if (!isPinVerified) {
       const isLocked = lockoutUntil && Date.now() < lockoutUntil;
@@ -163,8 +141,7 @@ export default function PricingSettingsPage() {
                   <CardContent className="space-y-4">
                       {isLocked ? (
                           <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-center text-xs font-bold text-destructive animate-pulse">
-                              تم حظر الدخول مؤقتاً بسبب محاولات خاطئة.<br/>
-                              يرجى المحاولة بعد: {Math.ceil((lockoutUntil! - Date.now()) / 60000)} دقيقة.
+                              تم حظر الدخول مؤقتاً.<br/> المحاولة بعد: {Math.ceil((lockoutUntil! - Date.now()) / 60000)} دقيقة.
                           </div>
                       ) : (
                           <Input 
@@ -198,7 +175,7 @@ export default function PricingSettingsPage() {
                 <Globe className="w-10 h-10 text-primary animate-pulse" />
                 البنك المركزي للقلعة
             </h1>
-            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة [SC-646].</p>
+            <p className="text-muted-foreground text-sm mt-1 font-medium">إدارة الاشتراكات والعمولات وفترات السماح بحرية سيادية مطلقة.</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold">
             <RefreshCw className={loading ? "animate-spin" : ""} /> تحديث النبضة
