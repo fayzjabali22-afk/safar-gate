@@ -105,7 +105,7 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <LocalErrorBoundary fallbackTitle="تعثرت عدادات القيادة">
+      <LocalErrorBoundary fallbackTitle="تعثر عدادات القيادة">
         <AdminDashboardStats 
             countryFilter={selectedCountry} 
             data={metrics} 
@@ -113,13 +113,14 @@ export default function AdminDashboard() {
         />
       </LocalErrorBoundary>
 
-      {/* [SC-677] Sovereign Portals Section */}
+      {/* [SC-677] Sovereign Portals Section - THE REINFORCED GATEWAY */}
       <section className="space-y-4">
           <h2 className="text-sm font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2 px-1">
               <ShieldCheck className="h-4 w-4 text-primary" />
               بوابات الإدارة والسيادة
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* بوابة غرفة التسعير */}
               <Card 
                 className="group cursor-pointer hover:border-primary/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
                 onClick={() => router.push('/admin/settings/pricing')}
@@ -141,6 +142,7 @@ export default function AdminDashboard() {
                   </CardContent>
               </Card>
 
+              {/* بوابة سجل الكوادر */}
               <Card 
                 className="group cursor-pointer hover:border-blue-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
                 onClick={() => router.push('/admin/staff')}
@@ -162,6 +164,7 @@ export default function AdminDashboard() {
                   </CardContent>
               </Card>
 
+              {/* بوابة إدارة الجمهور */}
               <Card 
                 className="group cursor-pointer hover:border-slate-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
                 onClick={() => router.push('/admin/users')}
