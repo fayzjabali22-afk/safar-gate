@@ -9,23 +9,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Globe, Coins, ShieldCheck, Save, Clock, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
-import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE DIAMOND FINANCIAL VAULT (SC-673-STERILIZED)
- * [SC-673]: Enforced URL Geo-Memory integration to prevent context loss.
- * Removed PIN verification for Owner as per command.
+ * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-673-PHASE-2)
+ * [SC-673]: Enforced Protocol 16. Battered unused useUserProfile (Dead Weight).
+ * Arterial Sync Active: Uses URL Memory for context stability.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
   const auth = useAuth();
-  const { profile } = useUserProfile();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
   const { toast } = useToast();
