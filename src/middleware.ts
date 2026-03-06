@@ -5,8 +5,8 @@ import { decodeJwt } from 'jose';
 
 /**
  * @file src/middleware.ts
- * @description THE SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SC-667)
- * [SC-667]: Master Email diplomatic immunity enforced at edge. Case-insensitive security.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SC-674)
+ * [SC-674]: Enforced Hard Deny for Admin Zones. Absolute isolation from Carrier/Traveler sectors.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -15,7 +15,7 @@ export default function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const session = request.cookies.get('__session')?.value;
 
-  // Static Assets & API Bypass
+  // 1. Static Assets & API Bypass
   if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
     return NextResponse.next();
   }
@@ -28,7 +28,7 @@ export default function middleware(request: NextRequest) {
   const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
   const isProtectedRoute = isAdminZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
 
-  // 1. ANONYMOUS GUARD
+  // 2. ANONYMOUS GUARD
   if (!session) {
     if (isProtectedRoute && !isLoginRoute) {
       const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
@@ -40,45 +40,46 @@ export default function middleware(request: NextRequest) {
     return intlMiddleware(request);
   }
 
-  // 2. AUTHENTICATED HIERARCHY GUARD
+  // 3. AUTHENTICATED HIERARCHY GUARD (HARD DENY)
   try {
     const payload = decodeJwt(session);
     const role = payload.role as string | undefined;
     const email = (payload.email as string || '').toLowerCase().trim();
     const isDeactivated = payload.isDeactivated as boolean | undefined;
 
+    // Security Kill-switch
     if (isDeactivated) {
       const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
       response.cookies.delete('__session');
       return response;
     }
 
-    // [SC-667] MASTER IMMUNITY: Case-insensitive check
     const isRootOwner = email === 'fayz@safar.com';
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
 
-    // ADMIN ZONE ENFORCEMENT
-    if (isAdminAllowed) {
-      if (!isAdminZone && !['/profile', '/chats'].some(p => pathWithoutLocale.startsWith(p))) {
-        return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
+    // [SC-674] ADMIN ZONE HARD DENY
+    if (isAdminZone) {
+      if (!isAdminAllowed) {
+        // High-speed rejection for unauthorized roles trying to access admin
+        const fallback = role === 'carrier' ? `/${locale}/carrier` : `/${locale}/dashboard`;
+        return NextResponse.redirect(new URL(fallback, request.url));
       }
+      // Logins are blocked for already authenticated admins
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
     }
 
-    // CARRIER ZONE ENFORCEMENT
+    // CARRIER SECTOR PROTECTION
     if (role === 'carrier') {
-      if (isAdminZone || isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+      if (pathWithoutLocale.startsWith('/dashboard') || isLoginRoute) {
+        return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+      }
     } 
-    // TRAVELER ZONE ENFORCEMENT
+    // TRAVELER SECTOR PROTECTION
     else if (role === 'traveler') {
-      if (isAdminZone || isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
-    } 
-    // FALLBACK: Unknown role purging
-    else {
-      const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
-      response.cookies.delete('__session');
-      return response;
+      if (pathWithoutLocale.startsWith('/carrier') || isLoginRoute) {
+        return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+      }
     }
 
   } catch (error) {

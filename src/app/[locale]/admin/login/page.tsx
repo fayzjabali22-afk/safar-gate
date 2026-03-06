@@ -10,15 +10,14 @@ import { Input } from '@/components/ui/input';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Shield, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, useCallback } from 'react';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { signInWithEmail } from '@/lib/simple-auth';
 
 /**
  * @page AdminLoginPage
- * @description THE DIAMOND GENESIS PORTAL (SC-666-STERILIZED)
- * [SC-666]: Enforced auto-creation for FAYZ@safar.com with 2026 password.
+ * @description THE REINFORCED SOVEREIGN PORTAL (SC-674-STERILIZED)
+ * [SC-674]: Purged inline PIN logic. Linked to Error Dictionary for SSOT.
  */
 
 const adminLoginSchema = z.object({
@@ -33,6 +32,7 @@ export default function AdminLoginPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const locale = useLocale();
+  const tError = useTranslations('errorDictionary');
   const [error, setError] = useState('');
 
   const form = useForm<AdminLoginFormValues>({
@@ -44,47 +44,23 @@ export default function AdminLoginPage() {
     if (!auth || !firestore) return;
     setError('');
     
-    const inputEmail = data.email.toLowerCase().trim();
-    const isMasterEmail = inputEmail === 'fayz@safar.com';
-
     try {
-        const result = await signInWithEmailAndPassword(auth, inputEmail, data.password);
-        if (result.user) {
-            await result.user.getIdToken(true);
+        const result = await signInWithEmail(auth, firestore, data.email, data.password);
+        if (result?.user) {
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
+            // Redirect to Admin Command Center
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
-        if (isMasterEmail && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password')) {
-            try {
-                const userCred = await createUserWithEmailAndPassword(auth, inputEmail, data.password);
-                await updateProfile(userCred.user, { displayName: "Sovereign Commander" });
-
-                await setDoc(doc(firestore, 'users', userCred.user.uid), {
-                    uid: userCred.user.uid,
-                    firstName: 'FAYZ',
-                    lastName: 'Safar',
-                    email: inputEmail,
-                    role: 'owner',
-                    isAdmin: true,
-                    permissions: { financeVault: true },
-                    createdAt: serverTimestamp(),
-                    updatedAt: serverTimestamp(),
-                }, { merge: true });
-
-                await userCred.user.getIdToken(true);
-                toast({ title: 'تم خلق الهوية السيادية والعبور بنجاح ✅' });
-                window.location.href = `/${locale}/admin`;
-                return;
-            } catch (createErr: any) {
-                setError('فشل بروتوكول الخلق: ' + (createErr.message || 'خطأ في الربط'));
-            }
-        }
-
-        setError('بيانات الدخول غير صحيحة لهذه الهوية السيادية.');
-        toast({ variant: 'destructive', title: 'خطأ في الختم', description: 'تأكد من البريد وكلمة المرور.' });
+        const errorCode = err.message === 'PASSWORD_INCORRECT' ? 'PASSWORD_INCORRECT' : 'AUTH_REQUIRED';
+        setError(tError(errorCode) || 'خطأ في المصادقة.');
+        toast({ 
+            variant: 'destructive', 
+            title: 'خطأ في الختم', 
+            description: tError(errorCode) 
+        });
     }
-  }, [auth, firestore, locale, toast]);
+  }, [auth, firestore, locale, toast, tError]);
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4 overflow-hidden relative">
@@ -95,10 +71,15 @@ export default function AdminLoginPage() {
                 <Shield className="h-10 w-10 text-primary animate-pulse"/>
             </div>
             <CardTitle className="text-3xl font-black tracking-tighter">بوابة القلعة</CardTitle>
-            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest">Sovereign Command Access [SC-666]</p>
+            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest">Sovereign Command Access [SC-674]</p>
           </CardHeader>
           <CardContent>
-            {error && <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-xs text-center font-bold mb-6 flex items-center gap-2"><AlertCircle className="h-4 w-4" />{error}</div>}
+            {error && (
+              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-xs text-center font-bold mb-6 flex items-center gap-2">
+                <AlertCircle className="h-4 w-4" />
+                {error}
+              </div>
+            )}
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField control={form.control} name="email" render={({ field }) => (
@@ -110,7 +91,7 @@ export default function AdminLoginPage() {
                 )}/>
                 <FormField control={form.control} name="password" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">كلمة المرور (PIN)</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">كلمة المرور (Master Key)</FormLabel>
                     <FormControl><Input type="password" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10" /></FormControl>
                     <FormMessage />
                   </FormItem>

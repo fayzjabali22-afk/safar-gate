@@ -26,9 +26,8 @@ import type { UserProfile } from '@/lib/data';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (SC-646-ULTIMATE)
- * [SC-646]: Updated Root Owner to FAYZ@safar.com.
- * Added Auto-Creation logic to prevent "User Not Found" for the Master account.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-674)
+ * [SC-674]: Integrated Token Forcing (getIdToken(true)) to eliminate JWT Race Conditions.
  */
 
 export async function checkUserExistence(db: Firestore, phone: string) {
@@ -74,6 +73,9 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
       updatedAt: serverTimestamp()
     });
 
+    // [SC-674] Token Welding
+    await user.getIdToken(true);
+
     return { success: true, user };
   } catch (error) {
     console.error("[simple-auth] Registration Rupture:", error);
@@ -82,8 +84,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 }
 
 /**
- * [SC-646]: SIGN IN WITH MASTER RECOVERY.
- * Automatically creates the master account if it doesn't exist.
+ * [SC-674]: SIGN IN WITH MASTER RECOVERY & TOKEN FORCING.
  */
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   const MASTER_EMAIL = 'fayz@safar.com';
@@ -91,8 +92,10 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
   const inputEmail = email.toLowerCase().trim();
 
   try {
-    // Attempt standard login first
-    return await signInWithEmailAndPassword(auth, inputEmail, password);
+    const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
+    // [SC-674] Force token refresh to ensure custom claims are active instantly
+    if (userCredential.user) await userCredential.user.getIdToken(true);
+    return userCredential;
   } catch (error: any) {
     console.warn("[Sovereign Auth] Primary Login failed, checking recovery eligibility...");
     
@@ -102,7 +105,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
     if (isMasterAuthMatch && (isUserNotFound || error.code === 'auth/wrong-password')) {
         try {
-            console.log("[SC-646] Executing Sovereign Master Genesis...");
+            console.log("[SC-674] Executing Sovereign Master Genesis...");
             const userCredential = await createUserWithEmailAndPassword(auth, inputEmail, password);
             const user = userCredential.user;
 
@@ -118,6 +121,8 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
                 updatedAt: serverTimestamp(),
             });
 
+            // [SC-674] Force welding after genesis
+            await user.getIdToken(true);
             return userCredential;
         } catch (createError: any) {
             console.error("[Sovereign Genesis Failure]:", createError.message);
@@ -154,6 +159,9 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
         isPartial: true
       });
     }
+    
+    // [SC-674] Finalize welding
+    await user.getIdToken(true);
     return true;
   } catch (error) {
     console.error("[simple-auth] Google Sign-In Rupture:", error);
