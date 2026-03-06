@@ -35,7 +35,7 @@ import { useCountryPricing } from '@/hooks/use-country-pricing';
  * [SC-680]: Enforced Market Kill-Switch. Freezes UI if sector is inactive in Pricing Vault.
  */
 export default function DashboardPage() {
-  const { user, isUserLoading } = useUser();
+  const { user, isUserLoading } = userUser();
   const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
   const firestore = useFirestore();
   const router = useRouter();

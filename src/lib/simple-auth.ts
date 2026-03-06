@@ -75,7 +75,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
     }
 
     const trialEndsDate = new Date();
-    trialEndsDate.setDate(trialEndsDate.getDate() + trialDays);
+    trialEndsAtDate.setDate(trialEndsDate.getDate() + trialDays);
 
     await setDoc(doc(db, 'users', user.uid), {
       uid: user.uid,
