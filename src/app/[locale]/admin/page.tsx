@@ -1,10 +1,8 @@
-
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
 import { AdminDashboardStats } from '@/components/admin/admin-dashboard-stats';
 import { AdminStrategicVisualizer } from '@/components/admin/admin-strategic-visualizer'; 
-import { useAdmin } from '@/hooks/use-admin';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from '@/components/ui/badge';
@@ -18,23 +16,23 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (REINFORCED ARTERY - SC-670)
- * [SC-670]: Enforced strict URL persistence for Geo-Memory to prevent Context Rupture.
+ * @description THE ARTERIAL CONTROL CENTER (DIAMOND STERILIZED - SC-673)
+ * [SC-673]: Eradicated "Double Echo Syndrome". Removed internal useAdmin to rely on Layout Artery.
+ * Protocol 88: Zero Redundant Database Reads.
  */
 export default function AdminDashboard() {
-  const { isLoading: isAdminLoading } = useAdmin();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);
   
-  // [SC-670] Artery Persistence: URL is the Source of Truth
+  // [SC-673] Artery Persistence: URL is the Sovereign Source of Truth
   const selectedCountry = searchParams.get('country') || 'all';
 
   useEffect(() => {
     setMounted(true);
-    // [PROTOCOL 55] Restore Memory Artery
+    // [PROTOCOL 55] Restore Memory Artery from physical cache
     const memory = localStorage.getItem('safar_admin_geo_memory');
     if (!searchParams.get('country') && memory && memory !== 'all') {
       const params = new URLSearchParams(searchParams.toString());
@@ -43,13 +41,11 @@ export default function AdminDashboard() {
     }
   }, [searchParams, router, pathname]);
 
+  // [SC-673] Intelligence Artery: Single Pulse for all visualizers
   const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   const handleCountryChange = (val: string) => {
-    // 1. Sync Physical Memory (LocalStorage)
     localStorage.setItem('safar_admin_geo_memory', val);
-    
-    // 2. Sync Arterial Memory (URL)
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       if (val === 'all') params.delete('country');
@@ -58,9 +54,7 @@ export default function AdminDashboard() {
     });
   };
 
-  const isLoading = isAdminLoading || !mounted;
-
-  if (isLoading) {
+  if (!mounted) {
     return (
         <div className="space-y-6 p-6">
             <header className="flex justify-between items-center">
@@ -94,7 +88,7 @@ export default function AdminDashboard() {
                 </Badge>
             )}
           </div>
-          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [Arterial Synced].</p>
+          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [Echo Purged].</p>
         </div>
 
         <div className="flex items-center gap-3 bg-card p-2 rounded-xl border shadow-sm ring-primary/10 focus-within:ring-2 transition-all">
@@ -133,7 +127,7 @@ export default function AdminDashboard() {
                   </div>
               </div>
               <div className="bg-background/50 px-2 py-1 rounded border text-[9px] font-bold text-muted-foreground flex items-center gap-1">
-                  <Info className="h-3 w-3" /> تمَّ تحديث النبض الآن
+                  <Info className="h-3 w-3" /> تمَّ تحديث النبض الماسي
               </div>
           </CardHeader>
       </Card>
@@ -155,7 +149,7 @@ export default function AdminDashboard() {
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Sovereign Artery v5.5 [SC-670]
+              Sovereign Artery v6.0 [SC-673]
           </div>
       </div>
 

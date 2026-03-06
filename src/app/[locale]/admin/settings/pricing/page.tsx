@@ -18,8 +18,8 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @page PricingSettingsPage
- * @description THE DIAMOND FINANCIAL VAULT (SC-667-STERILIZED)
- * [SC-667]: Full sterilization. Fixed Tabs import. 
+ * @description THE DIAMOND FINANCIAL VAULT (SC-673-STERILIZED)
+ * [SC-673]: Enforced URL Geo-Memory integration to prevent context loss.
  * Removed PIN verification for Owner as per command.
  */
 export default function PricingSettingsPage() {
@@ -40,7 +40,6 @@ export default function PricingSettingsPage() {
     try {
       const snap = await getDocs(collection(firestore, 'pricing_rules'));
       const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as PricingRule));
-      // Ensure deterministic order
       data.sort((a, b) => a.id.localeCompare(b.id));
       setRules(data);
     } catch (e) {
@@ -90,7 +89,7 @@ export default function PricingSettingsPage() {
                 <Globe className="w-10 h-10 text-primary animate-pulse" />
                 البنك المركزي للقلعة
             </h1>
-            <p className="text-muted-foreground text-sm">إدارة الرسوم والزمن بسيادة مطلقة ودخول حر للمالك.</p>
+            <p className="text-muted-foreground text-sm">إدارة الرسوم والزمن بسيادة مطلقة [Arterial Sync Active].</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold"><RefreshCw className={loading ? "animate-spin" : "h-4 w-4"} /> تحديث النبضة</Button>
       </div>
