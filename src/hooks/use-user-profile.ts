@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -14,8 +15,8 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-671-UNIFIED)
- * [SC-671]: Eradicated "Double Echo Syndrome". Returns full engagement data to prevent secondary fetches.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-681)
+ * [SC-681]: Atomic Reset of engagement state to prevent "Ghost Engagement" states.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -40,7 +41,12 @@ export function useUserProfile() {
 
   useEffect(() => {
     if (unsubscribeProfile.current) unsubscribeProfile.current();
-    if (unsubscribeEngage.current) unsubscribeEngage.current();
+    
+    // [SC-681] ARTERIAL RESET: Clear engagement when auth changes
+    if (unsubscribeEngage.current) {
+        unsubscribeEngage.current();
+        unsubscribeEngage.current = null;
+    }
 
     if (isUserLoading) {
       setPulseStatus('BOOTING');
@@ -51,13 +57,13 @@ export function useUserProfile() {
       setProfile(null);
       setIsEngaged(false);
       setEngagementType('NONE');
+      setActiveEngagement(null);
       setPulseStatus('ANONYMOUS');
       return;
     }
 
     setPulseStatus('IDENTIFIED');
 
-    // 1. نبضة الهوية والرقابة السلوكية
     unsubscribeProfile.current = onSnapshot(
       userProfileRef!,
       (docSnapshot) => {
@@ -92,7 +98,7 @@ export function useUserProfile() {
     };
   }, [userProfileRef, isUserLoading, user, auth]);
 
-  // 2. مستشعر الانشغال الموحد (SC-671 - Full Data Injection)
+  // 2. مستشعر الانشغال الموحد (SC-681 - Atomic Sync)
   useEffect(() => {
     if (unsubscribeEngage.current) unsubscribeEngage.current();
     if (!firestore || !user || !profile?.role) return;
@@ -120,15 +126,8 @@ export function useUserProfile() {
         if (!q) return;
 
         unsubscribeEngage.current = onSnapshot(q, (snap) => {
-            if (!snap.empty) {
-                setIsEngaged(true);
-                setEngagementType(type);
-                setActiveEngagement({ 
-                    id: snap.docs[0].id, 
-                    status: snap.docs[0].data().status,
-                    data: { ...snap.docs[0].data(), id: snap.docs[0].id }
-                });
-            } else {
+            // [SC-681] ATOMIC RESOLUTION: Clear state if query is empty
+            if (snap.empty) {
                 // Special Fallback for travelers: check for intents if no bookings
                 if (profile.role === 'traveler' && type === 'BOOKING') {
                     const intentQ = query(
@@ -156,7 +155,20 @@ export function useUserProfile() {
                     setEngagementType('NONE');
                     setActiveEngagement(null);
                 }
+            } else {
+                setIsEngaged(true);
+                setEngagementType(type);
+                setActiveEngagement({ 
+                    id: snap.docs[0].id, 
+                    status: snap.docs[0].data().status,
+                    data: { ...snap.docs[0].data(), id: snap.docs[0].id }
+                });
             }
+        }, (err) => {
+            console.warn("[Engagement Pulse] Rupture:", err);
+            setIsEngaged(false);
+            setEngagementType('NONE');
+            setActiveEngagement(null);
         });
     };
 

@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { useRouter } from '@/i18n/routing';
@@ -31,11 +32,11 @@ import { useCountryPricing } from '@/hooks/use-country-pricing';
 
 /**
  * @page DashboardPage
- * @description THE REINFORCED SEARCH CENTER (REINFORCED ISOLATION - SC-680)
- * [SC-680]: Enforced Market Kill-Switch. Freezes UI if sector is inactive in Pricing Vault.
+ * @description THE REINFORCED SEARCH CENTER (ARTERIAL SYNC - SC-681)
+ * [SC-681]: Fixed UI Flow by properly syncing search state with URL.
  */
 export default function DashboardPage() {
-  const { user, isUserLoading } = userUser();
+  const { user, isUserLoading } = useUser();
   const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
   const firestore = useFirestore();
   const router = useRouter();
@@ -64,6 +65,7 @@ export default function DashboardPage() {
     }
   }, [isEngaged, isProfileLoading, router]);
 
+  // [SC-681] THE ARTERIAL MEMORY: Initializing state from URL correctly
   const [searchOriginCountry, setSearchOriginCountry] = useState(searchParams.get('oc') || '');
   const [searchOriginCity, setSearchOriginCity] = useState(searchParams.get('o') || '');
   const [searchDestinationCountry, setSearchDestinationCountry] = useState(searchParams.get('dc') || '');
@@ -79,6 +81,7 @@ export default function DashboardPage() {
     (searchParams.get('v') as any) || 'any'
   );
 
+  // [SC-681] ARTERIAL SYNC: Syncing State to URL without rupture
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchOriginCountry) params.set('oc', searchOriginCountry);
@@ -92,8 +95,10 @@ export default function DashboardPage() {
     const queryString = params.toString();
     const currentPath = window.location.pathname;
     const newUrl = queryString ? `${currentPath}?${queryString}` : currentPath;
-    if (typeof window !== 'undefined') {
-        window.history.replaceState({}, '', newUrl);
+    
+    // Using replaceState to keep browser history clean but artery connected
+    if (typeof window !== 'undefined' && window.location.search !== `?${queryString}`) {
+        window.history.replaceState({ ...window.history.state }, '', newUrl);
     }
   }, [searchOriginCountry, searchOriginCity, searchDestinationCountry, searchDestinationCity, searchDate, searchSeats, searchVehicleType]);
 
@@ -143,7 +148,6 @@ export default function DashboardPage() {
     );
   }
 
-  // [SC-680] KILL-SWITCH: Frozen Sector Feedback
   if (marketRule && !marketRule.isActive) {
     return (
         <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition, useCallback } from 'react';
 import { AdminDashboardStats } from '@/components/admin/admin-dashboard-stats';
 import { AdminStrategicVisualizer } from '@/components/admin/admin-strategic-visualizer'; 
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,8 +17,8 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (REINFORCED - SC-677)
- * [SC-677]: Added "Sovereign Portals" for direct access to key management rooms.
+ * @description THE ARTERIAL CONTROL CENTER (REINFORCED - SC-681)
+ * [SC-681]: Fixed State Loss in portals by propagating search parameters.
  */
 export default function AdminDashboard() {
   const router = useRouter();
@@ -50,6 +50,13 @@ export default function AdminDashboard() {
       router.push(`${pathname}?${params.toString()}`);
     });
   };
+
+  // [SC-681] Arterial Navigation Helper
+  const navigateWithContext = useCallback((targetPath: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    const finalUrl = `${targetPath}${params.toString() ? `?${params.toString()}` : ''}`;
+    router.push(finalUrl);
+  }, [router, searchParams]);
 
   if (!mounted) {
     return (
@@ -85,7 +92,7 @@ export default function AdminDashboard() {
                 </Badge>
             )}
           </div>
-          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [Echo Purged].</p>
+          <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [State Persistent].</p>
         </div>
 
         <div className="flex items-center gap-3 bg-card p-2 rounded-xl border shadow-sm ring-primary/10 focus-within:ring-2 transition-all">
@@ -113,17 +120,16 @@ export default function AdminDashboard() {
         />
       </LocalErrorBoundary>
 
-      {/* [SC-677] Sovereign Portals Section - THE REINFORCED GATEWAY */}
       <section className="space-y-4">
           <h2 className="text-sm font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2 px-1">
               <ShieldCheck className="h-4 w-4 text-primary" />
               بوابات الإدارة والسيادة
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* بوابة غرفة التسعير */}
+              {/* [SC-681] Bypassing State Loss via navigateWithContext */}
               <Card 
                 className="group cursor-pointer hover:border-primary/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
-                onClick={() => router.push('/admin/settings/pricing')}
+                onClick={() => navigateWithContext('/admin/settings/pricing')}
               >
                   <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-primary/10 transition-all" />
                   <CardContent className="p-6">
@@ -142,10 +148,9 @@ export default function AdminDashboard() {
                   </CardContent>
               </Card>
 
-              {/* بوابة سجل الكوادر */}
               <Card 
                 className="group cursor-pointer hover:border-blue-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
-                onClick={() => router.push('/admin/staff')}
+                onClick={() => navigateWithContext('/admin/staff')}
               >
                   <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-blue-500/10 transition-all" />
                   <CardContent className="p-6">
@@ -164,10 +169,9 @@ export default function AdminDashboard() {
                   </CardContent>
               </Card>
 
-              {/* بوابة إدارة الجمهور */}
               <Card 
                 className="group cursor-pointer hover:border-slate-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
-                onClick={() => router.push('/admin/users')}
+                onClick={() => navigateWithContext('/admin/users')}
               >
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">
@@ -220,7 +224,7 @@ export default function AdminDashboard() {
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Sovereign Artery v6.1 [SC-677]
+              Sovereign Artery v6.2 [SC-681]
           </div>
       </div>
 
