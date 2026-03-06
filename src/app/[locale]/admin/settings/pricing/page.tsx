@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
@@ -16,15 +15,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, Globe, Coins, ShieldCheck, Save, Clock, RefreshCw, AlertTriangle, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
+import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-dialog';
 
 /**
  * @page PricingSettingsPage
- * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-679)
- * [SC-679]: Enforced Constitutional Revenue Model (Carrier Subscription + Traveler Fee).
- * Added Surgical Market Expansion Logic (Open Markets 1-by-1 manually).
+ * @description THE DIAMOND FINANCIAL VAULT (REINFORCED - SC-683)
+ * [SC-683]: Enforced Vault Security. Purged window.prompt for PIN-protected execution.
  */
 
-// القائمة المرجعية للأسواق المتاحة قانونياً للفتح بناءً على التصاريح السيادية
 const AVAILABLE_MARKETS = [
   { id: 'JO', name: 'الأردن', currency: 'JOD' },
   { id: 'IQ', name: 'العراق', currency: 'IQD' },
@@ -47,6 +45,10 @@ export default function PricingSettingsPage() {
   const [isSaving, setIsSaving] = useState<string | null>(null);
   const [isOpeningMarket, setIsOpeningMarket] = useState(false);
   const [selectedNewMarket, setSelectedNewMarket] = useState<string>('');
+
+  // Vault State
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [activeRuleForVault, setActiveRuleForVault] = useState<PricingRule | null>(null);
 
   const fetchRules = useCallback(async () => {
     if (!firestore) return;
@@ -71,7 +73,6 @@ export default function PricingSettingsPage() {
     setRules(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
   }, []);
 
-  // --- [SC-679] منطق افتتاح سوق جديد (تأسيس جغرافي يدوي) ---
   const handleOpenNewMarket = async () => {
     if (!firestore || !auth.currentUser || !selectedNewMarket) return;
     
@@ -89,17 +90,16 @@ export default function PricingSettingsPage() {
             id: marketInfo.id,
             countryName: marketInfo.name,
             currency: marketInfo.currency,
-            carrierSubscriptionFee: 0, // الدستور: اشتراك شهري
-            travelerCommissionFee: 0,  // الدستور: رسوم حجز
+            carrierSubscriptionFee: 0,
+            travelerCommissionFee: 0,
             travelerDiscount: 0,
-            trialOverrideDays: 90,     // القيمة الافتراضية للدستور
-            isActive: false,           // يبدأ مجمداً حتى يُسعّره القائد
+            trialOverrideDays: 90,
+            isActive: false,
         };
 
         const ruleRef = doc(firestore, 'pricing_rules', marketInfo.id);
         await setDoc(ruleRef, { ...newRule, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
-        // توثيق جنائي لافتتاح السوق
         const logRef = doc(collection(firestore, 'admin_logs'));
         await setDoc(logRef, {
             action: 'MARKET_OPENED',
@@ -120,15 +120,10 @@ export default function PricingSettingsPage() {
     }
   };
 
-  const handleSaveBatch = useCallback(async (rule: PricingRule) => {
-    if (!firestore || !auth.currentUser) return;
+  const executeSaveBatch = async (reason: string) => {
+    if (!firestore || !auth.currentUser || !activeRuleForVault) return;
     
-    const reason = window.prompt(`أدخل سبب تعديل موازين قطاع ${rule.countryName} (إجباري للسجل الجنائي):`);
-    if (!reason || reason.trim() === '') {
-        toast({ variant: 'destructive', title: 'تم الإلغاء', description: 'يُمنع تعديل الموازين دون تقديم سبب استراتيجي للتدقيق.' });
-        return;
-    }
-    
+    const rule = activeRuleForVault;
     setIsSaving(rule.id);
     try {
       const batch = writeBatch(firestore);
@@ -158,8 +153,14 @@ export default function PricingSettingsPage() {
       toast({ variant: 'destructive', title: 'فشل الإنفاذ السيادي', description: tError(error.message || 'DEFAULT') });
     } finally {
       setIsSaving(null);
+      setActiveRuleForVault(null);
     }
-  }, [firestore, auth.currentUser, tCommon, tError, toast]);
+  };
+
+  const handleAttemptSave = (rule: PricingRule) => {
+      setActiveRuleForVault(rule);
+      setVaultOpen(true);
+  };
 
   if (loading) return <div className="flex h-screen items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
 
@@ -266,7 +267,7 @@ export default function PricingSettingsPage() {
                                 </div>
                             </CardContent>
                             <div className="p-6 bg-muted/10 border-t border-primary/10">
-                                <Button onClick={() => handleSaveBatch(rule)} disabled={isSaving === rule.id} className="w-full h-16 text-xl font-black gap-3 shadow-2xl">
+                                <Button onClick={() => handleAttemptSave(rule)} disabled={isSaving === rule.id} className="w-full h-16 text-xl font-black gap-3 shadow-2xl">
                                     {isSaving === rule.id ? <Loader2 className="h-6 w-6 animate-spin" /> : <Save className="h-6 w-6" />}
                                     إنفاذ الموازين المالية لـ {rule.countryName}
                                 </Button>
@@ -276,7 +277,7 @@ export default function PricingSettingsPage() {
                             <Card className="border-accent/20 bg-accent/5 rounded-2xl">
                                 <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />بروتوكول الذرية الجنائية</CardTitle></CardHeader>
                                 <CardContent className="text-[11px] leading-relaxed text-muted-foreground space-y-4">
-                                    <p>أيها القائد، تمَّ إنفاذ المادة 12. أي تعديل هنا يتطلب تبريراً مكتوباً يُحفظ للأبد في سجل الرقابة المالي مع لقطة (Snapshot) للبيانات القديمة والجديدة.</p>
+                                    <p>أيها القائد، تمَّ إنفاذ المادة 12. أي تعديل هنا يتطلب تبريراً مكتوباً يُحفظ للأبد في سجل الرقابة المالي مع لقطة (Snapshot) للبيانات القديمة والجديدة عبر الخزنة.</p>
                                     <p className="text-primary font-bold">المنصة لا تخصم أي عمولة من أجرة السائق (تنفيذاً للدستور).</p>
                                 </CardContent>
                             </Card>
@@ -285,6 +286,16 @@ export default function PricingSettingsPage() {
                 </TabsContent>
             ))}
         </Tabs>
+      )}
+
+      {activeRuleForVault && (
+          <SovereignVaultDialog 
+            isOpen={vaultOpen}
+            onOpenChange={setVaultOpen}
+            title="تأمين موازين القطاع"
+            description={`أنت على وشك تعديل القوانين المالية لقطاع ${activeRuleForVault.countryName}. هذا الإجراء يتطلب بصمة الـ PIN.`}
+            onVerified={executeSaveBatch}
+          />
       )}
     </div>
   );

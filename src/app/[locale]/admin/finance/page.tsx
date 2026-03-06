@@ -15,11 +15,12 @@ import { formatDate } from '@/lib/formatters';
 import type { TopupRequest } from '@/lib/data';
 import { useLocale, useTranslations } from 'next-intl';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-dialog';
 
 /**
  * @page AdminFinancePage
- * @description THE REINFORCED TREASURY (SC-639-CLEAN)
- * [SC-639-CLEAN]: Implemented strict memoization for operational functions.
+ * @description THE REINFORCED TREASURY (REINFORCED - SC-683)
+ * [SC-683]: Enforced Vault PIN Security for top-up approvals.
  */
 export default function AdminFinancePage() {
   const firestore = useFirestore();
@@ -31,6 +32,10 @@ export default function AdminFinancePage() {
   
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [processingRejectId, setProcessingRejectId] = useState<string | null>(null);
+
+  // Vault State
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [activeRequestForVault, setActiveRuleForVault] = useState<TopupRequest | null>(null);
 
   const { data: requests, isLoading } = useCollection(
     firestore ? query(
@@ -49,17 +54,21 @@ export default function AdminFinancePage() {
     ) : null
   );
   
-  // [SC-639-CLEAN]: Memory Protection
-  const handleApprove = useCallback(async (request: TopupRequest) => {
-    if (!functions) return;
-    if (!confirm(`هل أنت متأكد من الموافقة على شحن ${request.amount} د.أ للناقل ${request.carrierName}؟`)) return;
+  const handleAttemptApprove = (request: TopupRequest) => {
+      setActiveRuleForVault(request);
+      setVaultOpen(true);
+  };
 
+  const executeApproval = async (reason: string) => {
+    if (!functions || !activeRequestForVault) return;
+    
+    const request = activeRequestForVault;
     setProcessingId(request.id);
     const approveFn = httpsCallable(functions, 'approveTopup');
 
     try {
-        await approveFn({ requestId: request.id });
-        toast({ title: tCommon('success'), description: "تم تفعيل الاشتراك وتوثيق المعاملة في السجل." });
+        await approveFn({ requestId: request.id, adminNote: reason });
+        toast({ title: tCommon('success'), description: "تم تفعيل الاشتراك وتوثيق المعاملة في الخزنة." });
     } catch (error: any) {
         toast({ 
             variant: "destructive", 
@@ -68,8 +77,9 @@ export default function AdminFinancePage() {
         });
     } finally {
         setProcessingId(null);
+        setActiveRuleForVault(null);
     }
-  }, [functions, tCommon, tError, toast]);
+  };
 
   const handleReject = useCallback(async (request: any) => {
       if (!functions) return;
@@ -104,7 +114,7 @@ export default function AdminFinancePage() {
       <div className="flex justify-between items-center">
         <div>
             <h1 className="text-3xl font-black text-slate-900 tracking-tight">الخزينة المركزية</h1>
-            <p className="text-slate-500 mt-1 text-sm">مراجعة واعتماد وتوثيق التدفقات المالية السيادية [SC-638].</p>
+            <p className="text-slate-500 mt-1 text-sm">مراجعة واعتماد وتوثيق التدفقات المالية السيادية [Vault Secured].</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
             <RefreshCw className="w-4 h-4 ml-2" /> تحديث البيانات
@@ -185,7 +195,7 @@ export default function AdminFinancePage() {
                                                 <Button 
                                                     size="sm" 
                                                     className="bg-green-600 hover:bg-green-700 text-white min-w-[90px]"
-                                                    onClick={() => handleApprove(req)}
+                                                    onClick={() => handleAttemptApprove(req)}
                                                     disabled={!!processingId}
                                                 >
                                                     {processingId === req.id ? <Loader2 className="w-4 h-4 animate-spin" /> : (
@@ -274,6 +284,16 @@ export default function AdminFinancePage() {
             </Card>
         </TabsContent>
       </Tabs>
+
+      {activeRequestForVault && (
+          <SovereignVaultDialog 
+            isOpen={vaultOpen}
+            onOpenChange={setVaultOpen}
+            title="اعتماد تدفق مالي"
+            description={`أنت على وشك تفعيل رصيد للناقل ${activeRequestForVault.carrierName} بمبلغ ${activeRequestForVault.amount} ${activeRequestForVault.currency}.`}
+            onVerified={executeApproval}
+          />
+      )}
     </div>
   );
 }
