@@ -2,10 +2,10 @@
 
 /**
  * @file src/lib/financial-logic.ts
- * @description THE REINFORCED FINANCIAL BRAIN (SSOT - SC-673-STABLE)
+ * @description THE REINFORCED FINANCIAL BRAIN (SSOT - SC-675-STABLE)
  * Centralizes all financial calculations to eradicate code stacking and inconsistency.
  * Protocol 16: Diamond Sterilization Enforcement.
- * [SC-673]: Injected fixed platform fee calculation for absolute integrity.
+ * [SC-675]: Injected fixed platform fee calculation and Net Value Protocol.
  */
 
 export const FinancialLogic = {
@@ -25,11 +25,21 @@ export const FinancialLogic = {
 
   /**
    * Calculates the platform fee for the traveler after discounts.
-   * [SC-673] SSOT Injection: Enforces a minimum zero floor.
    */
   calculatePlatformFeeDue: (baseFee: number, discount: number): number => {
     const due = baseFee - discount;
     return due > 0 ? parseFloat(due.toFixed(2)) : 0;
+  },
+
+  /**
+   * [SC-675] THE SOVEREIGN NET VALUE PROTOCOL (Atomic Calculation)
+   * @description يحسب القيمة النهائية الصافية بعد العمولات والخصومات لضمان عدم وجود فواتير بالسالب.
+   * SSOT for all geographic pricing conversions.
+   */
+  calculateNetPlatformFee: (baseFee: number, commission: number, discount: number = 0): number => {
+    const net = (baseFee + commission) - discount;
+    // بروتوكول 88: دقة حسابية صارمة تمنع كسور الجافاسكريبت اللانهائية
+    return net > 0 ? Number(net.toFixed(2)) : 0;
   },
 
   /**

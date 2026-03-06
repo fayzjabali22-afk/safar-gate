@@ -17,8 +17,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @page PricingSettingsPage
- * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-673-PHASE-2)
- * [SC-673]: Enforced Protocol 16. Battered unused useUserProfile (Dead Weight).
+ * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-675)
+ * [SC-675]: Enforced Atomic Save Protocol and Cache-First Memory Sync.
  * Arterial Sync Active: Uses URL Memory for context stability.
  */
 export default function PricingSettingsPage() {
@@ -56,10 +56,12 @@ export default function PricingSettingsPage() {
   }, []);
 
   const handleSaveBatch = useCallback(async (rule: PricingRule) => {
+    // بروتوكول 30: التحقق من وجود ختم السيادة قبل إرسال الطلب
     if (!firestore || !auth.currentUser) return;
     
     setIsSaving(rule.id);
     try {
+      // القبضة الذرية: دفعة واحدة لتقليل استهلاك السيرفر (Protocol 88)
       const batch = writeBatch(firestore);
       const ruleRef = doc(firestore, 'pricing_rules', rule.id);
       
@@ -69,9 +71,15 @@ export default function PricingSettingsPage() {
       }, { merge: true });
 
       await batch.commit();
-      toast({ title: tCommon('success'), description: `تم إنفاذ موازين ${rule.countryName} بنجاح.` });
+      
+      // تحديث الذاكرة المحلية فوراً لضمان عدم فقدان السياق
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(`safar_pricing_${rule.id}`, JSON.stringify(rule));
+      }
+      toast({ title: tCommon('success'), description: `تم إنفاذ موازين ${rule.countryName} بضربة ذرية واحدة.` });
+      
     } catch (error: any) {
-      toast({ variant: 'destructive', title: tCommon('error'), description: tError(error.message || 'DEFAULT') });
+      toast({ variant: 'destructive', title: 'فشل الإنفاذ السيادي', description: tError(error.message || 'DEFAULT') });
     } finally {
       setIsSaving(null);
     }

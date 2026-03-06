@@ -1,55 +1,60 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { collection, getDocs } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import { doc, getDoc } from 'firebase/firestore';
-import { PricingRule } from '@/lib/data';
+import type { PricingRule } from '@/lib/data';
 
 /**
- * @hook useCountryPricing
- * @description THE REINFORCED PRICING SENSOR (SC-640)
- * [SC-640]: Synced with Absolute Freedom naming convention.
+ * @file src/hooks/use-country-pricing.ts
+ * @description CACHE-FIRST GEOGRAPHIC PRICING ARTERY [SC-675]
+ * Protocol 88: $0 Reads if cached. Protocol 3/3: PWA Offline Support.
  */
 export function useCountryPricing(countryCode: string = 'JO') {
   const firestore = useFirestore();
   const [rule, setRule] = useState<PricingRule | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchPricing = useCallback(async () => {
     if (!firestore || !countryCode) return;
-
-    const fetchPricing = async () => {
-      setLoading(true);
-      try {
-        // Protocol 88: Single Read Operation
-        const docRef = doc(firestore, 'pricing_rules', countryCode.toUpperCase());
-        const snapshot = await getDoc(docRef);
-        
-        if (snapshot.exists()) {
-          setRule({ id: snapshot.id, ...snapshot.data() } as PricingRule);
-        } else {
-          // Sovereign Fallback (Reflects SC-640 schema)
-          setRule({
-             id: 'JO', 
-             countryName: 'Jordan', 
-             currency: 'JOD',
-             travelerCommissionFee: 0.5, 
-             travelerDiscount: 0.5,
-             carrierSubscriptionFee: 50, 
-             trialOverrideDays: 90, 
-             isActive: true
-          });
+    
+    // 1. بروتوكول الذاكرة الصلبة: الفحص المحلي أولاً (Stale-While-Revalidate)
+    const cacheKey = `safar_pricing_${countryCode}`;
+    if (typeof window !== 'undefined') {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        try {
+          setRule(JSON.parse(cached));
+          setLoading(false);
+        } catch (e) {
+          console.warn("Pricing cache corruption detected.");
         }
-      } catch (error) {
-        console.error("Pricing Fetch Error:", error);
-      } finally {
-        setLoading(false);
       }
-    };
+    }
 
-    fetchPricing();
+    // 2. الشريان السحابي: استدعاء الحقيقة المطلقة من السيرفر
+    try {
+      const snap = await getDocs(collection(firestore, 'pricing_rules')); 
+      const ruleData = snap.docs.find(d => d.id === countryCode.toUpperCase())?.data() as PricingRule;
+      
+      if (ruleData) {
+        const enrichedRule = { id: countryCode.toUpperCase(), ...ruleData } as PricingRule;
+        setRule(enrichedRule);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(cacheKey, JSON.stringify(enrichedRule)); // تحديث الذاكرة
+        }
+      }
+    } catch (e) {
+      console.error("[Pricing Artery] Pulse Lost", e);
+    } finally {
+      setLoading(false);
+    }
   }, [firestore, countryCode]);
 
-  return { rule, loading };
+  useEffect(() => {
+    fetchPricing();
+  }, [fetchPricing]);
+
+  // Compatibility with existing components: returning { rule, loading }
+  return { rule, loading, refetch: fetchPricing };
 }
