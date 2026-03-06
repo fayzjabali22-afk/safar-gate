@@ -28,9 +28,9 @@ interface SovereignVaultDialogProps {
 
 /**
  * @component SovereignVaultDialog
- * @description THE REINFORCED SECURITY GATE (SC-683)
+ * @description THE REINFORCED SECURITY GATE (SC-683-STERILIZED)
+ * [STERILIZED]: Applied Protocol 16. Memoized handlers and purged noise.
  * Protocol 30: Backend-First Verification.
- * Protocol 13: High Contrast & Haptic Feedback.
  */
 export function SovereignVaultDialog({
   isOpen,

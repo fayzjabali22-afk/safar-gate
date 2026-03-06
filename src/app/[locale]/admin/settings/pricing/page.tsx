@@ -19,8 +19,9 @@ import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-d
 
 /**
  * @page PricingSettingsPage
- * @description THE DIAMOND FINANCIAL VAULT (REINFORCED - SC-683)
- * [SC-683]: Enforced Vault Security. Purged window.prompt for PIN-protected execution.
+ * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-683)
+ * [STERILIZED]: Applied Protocol 16. Enforced useCallback for all resource writes.
+ * Protocol 88: Zero-Chatter writes via writeBatch.
  */
 
 const AVAILABLE_MARKETS = [
@@ -73,7 +74,7 @@ export default function PricingSettingsPage() {
     setRules(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
   }, []);
 
-  const handleOpenNewMarket = async () => {
+  const handleOpenNewMarket = useCallback(async () => {
     if (!firestore || !auth.currentUser || !selectedNewMarket) return;
     
     const marketInfo = AVAILABLE_MARKETS.find(m => m.id === selectedNewMarket);
@@ -118,9 +119,9 @@ export default function PricingSettingsPage() {
     } finally {
         setIsOpeningMarket(false);
     }
-  };
+  }, [firestore, auth.currentUser, selectedNewMarket, rules, toast]);
 
-  const executeSaveBatch = async (reason: string) => {
+  const executeSaveBatch = useCallback(async (reason: string) => {
     if (!firestore || !auth.currentUser || !activeRuleForVault) return;
     
     const rule = activeRuleForVault;
@@ -155,12 +156,12 @@ export default function PricingSettingsPage() {
       setIsSaving(null);
       setActiveRuleForVault(null);
     }
-  };
+  }, [firestore, auth.currentUser, activeRuleForVault, tCommon, tError, toast]);
 
-  const handleAttemptSave = (rule: PricingRule) => {
+  const handleAttemptSave = useCallback((rule: PricingRule) => {
       setActiveRuleForVault(rule);
       setVaultOpen(true);
-  };
+  }, []);
 
   if (loading) return <div className="flex h-screen items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
 

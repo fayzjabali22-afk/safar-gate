@@ -19,8 +19,9 @@ import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-d
 
 /**
  * @page AdminFinancePage
- * @description THE REINFORCED TREASURY (REINFORCED - SC-683)
- * [SC-683]: Enforced Vault PIN Security for top-up approvals.
+ * @description THE REINFORCED TREASURY (STERILIZED - SC-683)
+ * [STERILIZED]: Applied Protocol 16. Memoized all action handlers.
+ * Enforced Vault PIN Security for top-up approvals.
  */
 export default function AdminFinancePage() {
   const firestore = useFirestore();
@@ -35,7 +36,7 @@ export default function AdminFinancePage() {
 
   // Vault State
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [activeRequestForVault, setActiveRuleForVault] = useState<TopupRequest | null>(null);
+  const [activeRequestForVault, setActiveRequestForVault] = useState<TopupRequest | null>(null);
 
   const { data: requests, isLoading } = useCollection(
     firestore ? query(
@@ -54,12 +55,12 @@ export default function AdminFinancePage() {
     ) : null
   );
   
-  const handleAttemptApprove = (request: TopupRequest) => {
-      setActiveRuleForVault(request);
+  const handleAttemptApprove = useCallback((request: TopupRequest) => {
+      setActiveRequestForVault(request);
       setVaultOpen(true);
-  };
+  }, []);
 
-  const executeApproval = async (reason: string) => {
+  const executeApproval = useCallback(async (reason: string) => {
     if (!functions || !activeRequestForVault) return;
     
     const request = activeRequestForVault;
@@ -77,9 +78,9 @@ export default function AdminFinancePage() {
         });
     } finally {
         setProcessingId(null);
-        setActiveRuleForVault(null);
+        setActiveRequestForVault(null);
     }
-  };
+  }, [functions, activeRequestForVault, tCommon, tError, toast]);
 
   const handleReject = useCallback(async (request: any) => {
       if (!functions) return;
