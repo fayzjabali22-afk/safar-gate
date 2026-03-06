@@ -17,9 +17,7 @@ export type SubscriptionState = 'active' | 'warning' | 'expired';
  * Protocol 88: Zero redundant listeners.
  */
 export function useCarrierSubscription(passedProfile?: UserProfile | null) {
-  // [SC-686] ECHO SHIELD: Only call the profile hook if no profile is passed.
-  // Note: Hooks must be called unconditionally, so we optimize useUserProfile 
-  // to be the absolute SSOT, but here we prioritize the passed prop to avoid logic desync.
+  // [SC-686] ECHO SHIELD: Use unconditional hook call, but prioritize passed profile for logic
   const { profile: fetchedProfile, isLoading: isProfileLoading } = useUserProfile();
 
   const profile = passedProfile !== undefined ? passedProfile : fetchedProfile;
