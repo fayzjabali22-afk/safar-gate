@@ -25,9 +25,9 @@ import {
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-674)
- * [SC-674]: Integrated Token Forcing (getIdToken(true)) to eliminate JWT Race Conditions.
- * [SC-674-STERILIZED]: Purged unused UserProfile import (Protocol 16).
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-680)
+ * [SC-680]: Integrated Constitutional Trial Genesis. 
+ * Carriers now receive a fixed 'trialEndsAt' based on active market rules during registration.
  */
 
 export async function checkUserExistence(db: Firestore, phone: string) {
@@ -48,7 +48,7 @@ export async function checkUserExistence(db: Firestore, phone: string) {
   }
 }
 
-export async function registerNewUser(db: Firestore, auth: Auth, phone: string, name: string, role: string) {
+export async function registerNewUser(db: Firestore, auth: Auth, phone: string, name: string, role: string, countryCode: string = 'JO') {
   try {
     let user = auth.currentUser;
     if (!user) {
@@ -62,11 +62,30 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
     
     await updateProfile(user, { displayName: name });
 
+    // [SC-680] Constitutional Trial Genesis
+    let trialDays = 90; // Default fallback
+    if (role === 'carrier') {
+        try {
+            const ruleRef = doc(db, 'pricing_rules', countryCode.toUpperCase());
+            const ruleSnap = await getDoc(ruleRef);
+            if (ruleSnap.exists()) {
+                trialDays = ruleSnap.data().trialOverrideDays ?? 90;
+            }
+        } catch (e) {
+            console.warn("[Sovereign Genesis] Rule lookup failed, using fallback.");
+        }
+    }
+
+    const trialEndsAt = new Date();
+    trialEndsAt.setDate(trialEndsAt.getDate() + trialDays);
+
     await setDoc(doc(db, 'users', user.uid), {
       uid: user.uid,
       phoneNumber: phone,
       firstName: name,
       role: role,
+      operatingCountry: countryCode.toLowerCase(),
+      trialEndsAt: trialEndsAt.toISOString(), // [SC-680] Personal Constitutional Right
       createdAt: serverTimestamp(),
       isPartial: true,
       status: 'active',

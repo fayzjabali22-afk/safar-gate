@@ -5,14 +5,14 @@ import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { useRouter } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search, ShipWheel, Filter, Calendar as CalendarIcon, Send, ChevronsUpDown, Check, PlaneTakeoff, PlaneLanding } from 'lucide-react';
+import { Search, ShipWheel, Filter, Calendar as CalendarIcon, Send, ChevronsUpDown, Check, PlaneTakeoff, PlaneLanding, ShieldAlert } from 'lucide-react';
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { RequestDialog } from '@/components/requests/request-dialog';
 import { AuthRedirectDialog } from '@/components/auth-redirect-dialog';
-import { CITIES, getCityName } from '@/lib/constants';
+import { CITIES, getCityName, COUNTRY_CODE_MAP } from '@/lib/constants';
 import type { Trip } from '@/lib/data';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from "@/components/ui/calendar"
@@ -27,11 +27,12 @@ import { useSearchParams } from 'next/navigation';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
+import { useCountryPricing } from '@/hooks/use-country-pricing';
 
 /**
  * @page DashboardPage
- * @description THE REINFORCED SEARCH CENTER (REINFORCED ISOLATION - SC-635)
- * [SC-635]: Result grid protected by Local Error Boundary.
+ * @description THE REINFORCED SEARCH CENTER (REINFORCED ISOLATION - SC-680)
+ * [SC-680]: Enforced Market Kill-Switch. Freezes UI if sector is inactive in Pricing Vault.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -47,6 +48,14 @@ export default function DashboardPage() {
   useEffect(() => {
     setSessionNowISO(new Date().toISOString());
   }, []);
+
+  // [SC-680] Sovereign Sector Pulse
+  const countryCode = useMemo(() => {
+    if (!profile?.operatingCountry) return 'JO';
+    return COUNTRY_CODE_MAP[profile.operatingCountry] || 'JO';
+  }, [profile?.operatingCountry]);
+
+  const { rule: marketRule, loading: marketLoading } = useCountryPricing(countryCode);
 
   // 1. Artery Redirection
   useEffect(() => {
@@ -121,7 +130,8 @@ export default function DashboardPage() {
     return [...allTrips].sort((a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime());
   }, [allTrips]);
 
-  const isInitialLoading = isUserLoading || isProfileLoading || !sessionNowISO;
+  const isInitialLoading = isUserLoading || isProfileLoading || !sessionNowISO || marketLoading;
+  
   if (isInitialLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
@@ -130,6 +140,26 @@ export default function DashboardPage() {
           <p className="text-muted-foreground animate-pulse">{t('securingPath')}</p>
         </div>
       </div>
+    );
+  }
+
+  // [SC-680] KILL-SWITCH: Frozen Sector Feedback
+  if (marketRule && !marketRule.isActive) {
+    return (
+        <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
+            <div className="flex flex-col items-center justify-center min-h-[70vh] text-center p-8 space-y-6 animate-in fade-in zoom-in duration-700 bg-card rounded-2xl border border-destructive/20">
+                <div className="p-6 bg-destructive/10 rounded-full border border-destructive/20">
+                    <ShieldAlert className="h-24 w-24 text-destructive animate-pulse" />
+                </div>
+                <div>
+                    <h2 className="text-3xl font-black text-foreground mb-3">القطاع مغلق مؤقتاً</h2>
+                    <p className="text-muted-foreground font-bold max-w-md mx-auto leading-relaxed">
+                        هذا القطاع الجغرافي ({marketRule.countryName}) يخضع للصيانة السيادية حالياً بناءً على أوامر الإدارة العليا. نعتذر عن استقبال الحجوزات في الوقت الحالي، وسنعود قريباً.
+                    </p>
+                </div>
+                <Button variant="outline" onClick={() => router.push('/')}>العودة للرئيسية</Button>
+            </div>
+        </AppLayout>
     );
   }
 
