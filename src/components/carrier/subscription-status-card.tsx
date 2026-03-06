@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, AlertTriangle, Zap, ArrowLeft } from "lucide-react";
+import { ShieldCheck, AlertTriangle, Zap, ArrowLeft, ShieldAlert } from "lucide-react";
 import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
 import { Progress } from "@/components/ui/progress";
 import { TopupDialog } from "@/components/carrier/topup-dialog";
@@ -17,17 +17,35 @@ interface SubscriptionStatusCardProps {
 
 /**
  * @component SubscriptionStatusCard
- * @description THE SILENT SUBSCRIPTION SENSOR (SC-671-SSOT)
- * [SC-671]: Receives profile as a prop to eliminate redundant data fetching.
+ * @description THE REINFORCED SOVEREIGN SENSOR (DIAMOND SYNC - SC-680)
+ * [SC-680]: Integrated Market Kill-Switch UI. Eradicated Double Echo.
  */
 export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps) {
-  // The hook now receives the profile, preventing a secondary fetch echo.
-  const { subscriptionState, daysRemaining, gracePeriodTotal, status } = useCarrierSubscription(profile);
+  const { subscriptionState, daysRemaining, gracePeriodTotal, status, isMarketActive, marketRule } = useCarrierSubscription(profile);
   const [isTopupOpen, setIsTopupOpen] = useState(false);
 
   const t = useTranslations("subscriptionCard");
 
   if (status === 'loading') return null;
+
+  // [SC-680] ARTERIAL BLOCK: Show critical warning if the entire sector is frozen
+  if (!isMarketActive) {
+    return (
+      <Card className="border-l-4 border-l-destructive bg-destructive/5 shadow-md mb-4 animate-in zoom-in duration-500">
+        <CardContent className="p-4 flex items-start gap-4">
+          <div className="bg-destructive/10 p-2 rounded-full">
+            <ShieldAlert className="h-6 w-6 text-destructive animate-pulse" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="font-black text-sm text-destructive uppercase tracking-tighter">القطاع مجمد سيادياً</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              عذراً كابتن، يخضع قطاع <strong>{marketRule?.countryName || 'الحالي'}</strong> للصيانة الجغرافية حالياً. تم تعليق قبول الطلبات الجديدة مؤقتاً.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const progressValue =
     gracePeriodTotal > 0
@@ -121,9 +139,16 @@ export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps)
                 className={`h-1.5 bg-secondary ${progressColorClass}`}
               />
 
-              <p className="text-[10px] text-muted-foreground text-left">
-                {t("totalDays", { total: gracePeriodTotal })}
-              </p>
+              <div className="flex justify-between items-center mt-1">
+                <p className="text-[10px] text-muted-foreground">
+                  {t("totalDays", { total: gracePeriodTotal })}
+                </p>
+                {marketRule?.carrierSubscriptionFee && (
+                  <p className="text-[10px] font-black text-primary">
+                    قيمة التجديد: {marketRule.carrierSubscriptionFee} {marketRule.currency}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

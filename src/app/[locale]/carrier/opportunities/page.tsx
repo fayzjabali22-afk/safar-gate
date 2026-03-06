@@ -10,7 +10,8 @@ import {
   DollarSign, 
   AlertCircle,
   Navigation,
-  Clock
+  Clock,
+  ShieldAlert
 } from 'lucide-react';
 import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -19,11 +20,12 @@ import { getCityName } from '@/lib/constants';
 import { RequestCard } from '@/components/carrier/request-card';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
+import { useCarrierSubscription } from '@/hooks/use-carrier-subscription';
 
 /**
  * @file src/app/[locale]/carrier/opportunities/page.tsx
- * @description THE REINFORCED MARKET (SC-671-STERILIZED)
- * [SC-671]: Eradicated Double Echo. Uses centralized Artery for all active data.
+ * @description THE REINFORCED MARKET (SC-680-ALIGNED)
+ * [SC-680]: Enforced Market Kill-Switch. Eradicated Double Echo.
  */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
@@ -32,6 +34,7 @@ export default function OpportunitiesPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { profile, isEngaged, engagementType, activeEngagement, isLoading: isLoadingProfile } = useUserProfile();
+  const { isMarketActive, marketRule, status: subStatus } = useCarrierSubscription(profile);
   
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
 
@@ -39,10 +42,8 @@ export default function OpportunitiesPage() {
     setSessionNowISO(new Date().toISOString());
   }, []);
 
-  // [SC-671] SSOT ENFORCEMENT: Zero manual fetching. Artery provides the active trip data.
   const activeTrip = (isEngaged && engagementType === 'ACTIVE_TRIP') ? activeEngagement?.data as Trip : null;
 
-  // [SC-489] Fetch Carrier's Planned Trips to prevent temporal collisions
   const carrierPlannedTripsQuery = useMemo(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -65,7 +66,7 @@ export default function OpportunitiesPage() {
   } = useOfferDialog();
 
   const opportunitiesQuery = useMemo(() => {
-    if (!firestore || !user || !profile || !profile.vehicleCapacity || !sessionNowISO) return null;
+    if (!firestore || !user || !profile || !profile.vehicleCapacity || !sessionNowISO || !isMarketActive) return null;
 
     const constraints: any[] = [
       where('status', '==', 'Awaiting-Offers'),
@@ -74,13 +75,12 @@ export default function OpportunitiesPage() {
       limit(50)
     ];
 
-    // [SC-671] Geo-Lock enforced via SSOT Artery data
     if (activeTrip) {
        constraints.push(where('origin', '==', activeTrip.destination));
     }
 
     return query(collection(firestore, 'trips'), ...constraints);
-  }, [firestore, user, profile, activeTrip, sessionNowISO]);
+  }, [firestore, user, profile, activeTrip, sessionNowISO, isMarketActive]);
 
   const { data: rawOpportunities, isLoading: isFetching } = useCollection<Trip>(opportunitiesQuery);
 
@@ -115,11 +115,29 @@ export default function OpportunitiesPage() {
     });
   }, [rawOpportunities, user, profile, myCategory, carrierPlannedTrips]);
 
-  if (isLoadingProfile || isFetching || !sessionNowISO) {
+  if (isLoadingProfile || isFetching || !sessionNowISO || subStatus === 'loading') {
     return (
       <div className="space-y-4 p-4">
         <Skeleton className="h-24 w-full rounded-lg" />
         <Skeleton className="h-48 w-full rounded-lg" />
+      </div>
+    );
+  }
+
+  // [SC-680] KILL-SWITCH: Block market access if sector is inactive
+  if (!isMarketActive) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-8 space-y-6 animate-in fade-in zoom-in duration-700 bg-card rounded-2xl border border-destructive/20 mx-4">
+          <div className="p-6 bg-destructive/10 rounded-full border border-destructive/20">
+              <ShieldAlert className="h-24 w-24 text-destructive animate-pulse" />
+          </div>
+          <div>
+              <h2 className="text-3xl font-black text-foreground mb-3">السوق متوقف مؤقتاً</h2>
+              <p className="text-muted-foreground font-bold max-w-md mx-auto leading-relaxed">
+                  عذراً كابتن، تم تعليق عمليات "سوق الفرص" في قطاع <strong>{marketRule?.countryName || 'الحالي'}</strong> لإجراء تحديثات سيادية على موازين المنطقة. سنعود قريباً.
+              </p>
+          </div>
+          <Button variant="outline" onClick={() => router.push('/carrier')}>العودة للقيادة</Button>
       </div>
     );
   }

@@ -35,7 +35,8 @@ export function useCarrierSubscription(passedProfile?: UserProfile | null) {
         daysRemaining: 0, 
         subscriptionState: 'active' as SubscriptionState, 
         gracePeriodTotal: 90,
-        isMarketActive: true
+        isMarketActive: true,
+        marketRule: null
     };
   }
 
@@ -65,6 +66,7 @@ export function useCarrierSubscription(passedProfile?: UserProfile | null) {
     daysRemaining,
     subscriptionState,
     gracePeriodTotal: marketRule?.trialOverrideDays ?? 90,
-    isMarketActive: marketRule?.isActive ?? true // [SC-680] Sovereign Kill-Switch
+    isMarketActive: marketRule?.isActive ?? true, // [SC-680] Sovereign Kill-Switch
+    marketRule // [SC-680] Expose full rule for UI context
   };
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
-import { useAuth, useFirebase } from "@/firebase";
+import { useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useTranslations, useLocale } from "next-intl";
 import {
@@ -36,14 +36,16 @@ import { useUnreadChats } from "@/hooks/use-unread-chats";
 import Image from "next/image";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useUserProfile } from "@/hooks/use-user-profile";
+import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
 
 /**
  * @file src/app/[locale]/carrier/layout.tsx
- * @description THE REINFORCED CARRIER SHELL (SC-627-STERILIZED)
- * [SC-627]: Eradicated Ghost Twinning. Now uses the centralized engagement artery.
+ * @description THE REINFORCED CARRIER SHELL (SC-680-ALIGNED)
+ * [SC-680]: Enforced Market Kill-Switch for Add Trip action.
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
   const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
+  const { isMarketActive, marketRule } = useCarrierSubscription(profile);
   const auth = useAuth();
   const pathname = usePathname();
   const { toast } = useToast();
@@ -56,10 +58,19 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const unreadChatsCount = useUnreadChats();
 
-  // [SC-627] SSOT ENFORCEMENT: No more twinned query for active trips
   const hasActiveTrip = isEngaged && engagementType === 'ACTIVE_TRIP';
 
   const handleAddTripClick = () => {
+    // [SC-680] HARD GUARD: Kill-switch check
+    if (!isMarketActive) {
+      toast({ 
+        variant: "destructive", 
+        title: "العمليات متوقفة", 
+        description: `عذراً، قطاع ${marketRule?.countryName || ''} مجمد حالياً للصيانة الإدارية.` 
+      });
+      return;
+    }
+
     if (hasActiveTrip) {
       toast({ variant: "destructive", title: t("activeTrip"), description: t("activeTripDesc") });
     } else {
