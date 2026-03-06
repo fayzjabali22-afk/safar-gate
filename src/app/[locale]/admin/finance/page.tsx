@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, CheckCircle, XCircle, Eye, RefreshCw, History, Clock, ShieldAlert } from 'lucide-react';
+import { Loader2, CheckCircle, XCircle, Eye, RefreshCw, History, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/formatters';
 import type { TopupRequest } from '@/lib/data';
@@ -35,7 +35,6 @@ export default function AdminFinancePage() {
   const [requests, setRequests] = useState<TopupRequest[]>([]);
   const [history, setHistory] = useState<TopupRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Vault State
@@ -44,79 +43,71 @@ export default function AdminFinancePage() {
   const [activeRequest, setActiveRequest] = useState<TopupRequest | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
-  const fetchPending = useCallback(async () => {
+  // ✅ [SC-684] بروتوكول 88: الجلب اليدوي الموفر للموارد
+  const fetchFinancialData = useCallback(async () => {
     if (!firestore) return;
     setIsLoading(true);
     try {
-      const q = query(
+      // 1. جلب الطلبات المعلقة
+      const pendingQ = query(
         collection(firestore, 'topup_requests'),
         where('status', '==', 'PENDING'),
         orderBy('createdAt', 'desc')
       );
-      const snap = await getDocs(q);
-      setRequests(snap.docs.map(d => ({ id: d.id, ...d.data() } as TopupRequest)));
-    } catch (e) {
-      console.error("[Treasury Artery] Pending fetch error:", e);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [firestore]);
+      const pendingSnap = await getDocs(pendingQ);
+      setRequests(pendingSnap.docs.map(d => ({ id: d.id, ...d.data() } as TopupRequest)));
 
-  const fetchHistory = useCallback(async () => {
-    if (!firestore) return;
-    setIsLoadingHistory(true);
-    try {
-      const q = query(
+      // 2. جلب السجل التاريخي (آخر 20 معاملة)
+      const historyQ = query(
         collection(firestore, 'topup_requests'),
         where('status', 'in', ['APPROVED', 'REJECTED']),
         orderBy('processedAt', 'desc'),
         limit(20)
       );
-      const snap = await getDocs(q);
-      setHistory(snap.docs.map(d => ({ id: d.id, ...d.data() } as TopupRequest)));
+      const historySnap = await getDocs(historyQ);
+      setHistory(historySnap.docs.map(d => ({ id: d.id, ...d.data() } as TopupRequest)));
     } catch (e) {
-      console.error("[Treasury Artery] History fetch error:", e);
+      console.error("[Treasury Artery] Data fetch rupture:", e);
     } finally {
-      setIsLoadingHistory(false);
+      setIsLoading(false);
     }
   }, [firestore]);
 
   useEffect(() => {
-    fetchPending();
-  }, [fetchPending]);
+    fetchFinancialData();
+  }, [fetchFinancialData]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await Promise.all([fetchPending(), fetchHistory()]);
+    await fetchFinancialData();
     setIsRefreshing(false);
-    toast({ title: "تم تحديث البيانات الميدانية" });
+    toast({ title: "تم تحديث النبض المالي ✅" });
   };
 
-  const handleAttemptAction = (request: TopupRequest, mode: 'APPROVE' | 'REJECT') => {
+  const handleVaultAction = (request: TopupRequest, mode: 'APPROVE' | 'REJECT') => {
     setActiveRequest(request);
     setVaultMode(mode);
     setVaultOpen(true);
   };
 
-  const executeVaultAction = useCallback(async (reason: string) => {
+  const executeVaultInference = useCallback(async (reason: string) => {
     if (!functions || !activeRequest || !vaultMode) return;
     
-    const request = activeRequest;
+    const requestId = activeRequest.id;
     const mode = vaultMode;
-    setProcessingId(request.id);
+    setProcessingId(requestId);
 
     try {
         if (mode === 'APPROVE') {
             const approveFn = httpsCallable(functions, 'approveTopup');
-            await approveFn({ requestId: request.id, adminNote: reason });
-            toast({ title: tCommon('success'), description: "تم تفعيل الاشتراك وتوثيق المعاملة." });
+            await approveFn({ requestId, adminNote: reason });
+            toast({ title: tCommon('success'), description: "تم تفعيل الاشتراك وتوثيق السند." });
         } else {
             const rejectFn = httpsCallable(functions, 'rejectTopup');
-            await rejectFn({ requestId: request.id, reason });
-            toast({ title: tCommon('success'), description: "تم رفض الطلب وتوثيق السبب جنائياً." });
+            await rejectFn({ requestId, reason });
+            toast({ title: tCommon('success'), description: "تم رفض الطلب وحفظ السبب جنائياً." });
         }
-        // Atomic local update to avoid full re-fetch
-        await handleRefresh();
+        await fetchFinancialData(); // تحديث يدوي بعد العملية
     } catch (error: any) {
         toast({ 
             variant: "destructive", 
@@ -128,35 +119,35 @@ export default function AdminFinancePage() {
         setActiveRequest(null);
         setVaultMode(null);
     }
-  }, [functions, activeRequest, vaultMode, tCommon, tError, toast]);
+  }, [functions, activeRequest, vaultMode, tCommon, tError, toast, fetchFinancialData]);
 
   return (
     <div className="p-4 md:p-8 space-y-6 bg-slate-50 min-h-screen" dir="rtl">
       <div className="flex justify-between items-center">
         <div>
             <h1 className="text-3xl font-black text-slate-900 tracking-tight">الخزينة المركزية</h1>
-            <p className="text-slate-500 mt-1 text-sm">مراجعة واعتماد وتوثيق التدفقات المالية السيادية [Vault Secured].</p>
+            <p className="text-slate-500 mt-1 text-sm">إدارة التدفقات المالية السيادية [Forensic Sterilization - SC-684].</p>
         </div>
-        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} className="gap-2">
+        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing || isLoading} className="gap-2 font-bold shadow-sm">
             {isRefreshing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
             تحديث البيانات
         </Button>
       </div>
 
-      <Tabs defaultValue="pending" className="w-full" onValueChange={(val) => val === 'history' && fetchHistory()}>
-        <TabsList className="grid w-full grid-cols-2 max-w-md mb-6">
-            <TabsTrigger value="pending" className="font-bold gap-2">
+      <Tabs defaultValue="pending" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 max-w-md mb-6 bg-white border shadow-sm">
+            <TabsTrigger value="pending" className="font-bold gap-2 data-[state=active]:bg-primary data-[state=active]:text-white">
                 <Clock className="h-4 w-4" />
                 طلبات معلقة
-                {requests.length > 0 && <Badge variant="destructive" className="h-5 px-1.5">{requests.length}</Badge>}
+                {requests.length > 0 && <Badge variant="destructive" className="h-5 px-1.5 mr-1">{requests.length}</Badge>}
             </TabsTrigger>
-            <TabsTrigger value="history" className="font-bold gap-2">
+            <TabsTrigger value="history" className="font-bold gap-2 data-[state=active]:bg-primary data-[state=active]:text-white">
                 <History className="h-4 w-4" />
                 سجل الاعتمادات
             </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="pending">
+        <TabsContent value="pending" className="animate-in fade-in duration-500">
             <Card className="border-0 shadow-md">
                 <CardHeader className="bg-white border-b pb-4">
                     <CardTitle className="text-lg flex items-center gap-2">
@@ -167,7 +158,7 @@ export default function AdminFinancePage() {
                     {isLoading ? (
                         <div className="p-12 text-center text-muted-foreground">
                             <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2 text-primary" />
-                            جاري استحضار السجلات...
+                            جاري فحص السجلات...
                         </div>
                     ) : requests.length > 0 ? (
                         <Table>
@@ -183,8 +174,8 @@ export default function AdminFinancePage() {
                             </TableHeader>
                             <TableBody>
                                 {requests.map((req) => (
-                                    <TableRow key={req.id}>
-                                        <TableCell className="font-black">{req.carrierName}</TableCell>
+                                    <TableRow key={req.id} className="hover:bg-slate-50/50">
+                                        <TableCell className="font-black text-slate-800">{req.carrierName}</TableCell>
                                         <TableCell>
                                             <Badge variant="outline" className="text-base px-3 py-1 font-bold border-green-200 bg-green-50 text-green-700">
                                                 {req.amount} {req.currency}
@@ -199,8 +190,8 @@ export default function AdminFinancePage() {
                                         <TableCell className="text-center">
                                             <Dialog>
                                                 <DialogTrigger asChild>
-                                                    <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50">
-                                                        <Eye className="w-4 h-4 ml-1" /> معاينة
+                                                    <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 gap-1">
+                                                        <Eye className="w-4 h-4" /> معاينة
                                                     </Button>
                                                 </DialogTrigger>
                                                 <DialogContent className="max-w-2xl p-0 overflow-hidden bg-black border-0">
@@ -216,8 +207,8 @@ export default function AdminFinancePage() {
                                             <div className="flex justify-center gap-2">
                                                 <Button 
                                                     size="sm" 
-                                                    className="bg-green-600 hover:bg-green-700 text-white min-w-[90px]"
-                                                    onClick={() => handleAttemptAction(req, 'APPROVE')}
+                                                    className="bg-green-600 hover:bg-green-700 text-white min-w-[90px] shadow-sm"
+                                                    onClick={() => handleVaultAction(req, 'APPROVE')}
                                                     disabled={!!processingId}
                                                 >
                                                     {processingId === req.id && vaultMode === 'APPROVE' ? <Loader2 className="w-4 h-4 animate-spin" /> : (
@@ -230,7 +221,7 @@ export default function AdminFinancePage() {
                                                     size="sm" 
                                                     variant="outline" 
                                                     className="text-red-600 border-red-200 hover:bg-red-50"
-                                                    onClick={() => handleAttemptAction(req, 'REJECT')}
+                                                    onClick={() => handleVaultAction(req, 'REJECT')}
                                                     disabled={!!processingId}
                                                 >
                                                     {processingId === req.id && vaultMode === 'REJECT' ? (
@@ -248,19 +239,19 @@ export default function AdminFinancePage() {
                             </TableBody>
                         </Table>
                     ) : (
-                        <div className="p-12 text-center">
+                        <div className="p-12 text-center bg-white">
                             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <CheckCircle className="w-8 h-8 text-slate-300" />
                             </div>
                             <h3 className="text-lg font-medium text-slate-900">لا توجد طلبات معلقة</h3>
-                            <p className="text-slate-500">الخزينة مستقرة، وجميع طلبات تمت معالجتها.</p>
+                            <p className="text-slate-500">الخزينة مستقرة، والنبض الميداني ممتاز.</p>
                         </div>
                     )}
                 </CardContent>
             </Card>
         </TabsContent>
 
-        <TabsContent value="history">
+        <TabsContent value="history" className="animate-in fade-in duration-500">
             <Card className="border-0 shadow-md">
                 <CardHeader className="bg-white border-b pb-4">
                     <CardTitle className="text-lg flex items-center gap-2 text-muted-foreground">
@@ -268,41 +259,39 @@ export default function AdminFinancePage() {
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
-                    {isLoadingHistory ? (
-                        <div className="p-12 text-center"><Loader2 className="animate-spin mx-auto text-primary" /></div>
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow className="bg-slate-50">
-                                    <TableHead className="text-right">الناقل</TableHead>
-                                    <TableHead className="text-right">المبلغ</TableHead>
-                                    <TableHead className="text-right">الحالة</TableHead>
-                                    <TableHead className="text-right">توقيت المعالجة</TableHead>
-                                    <TableHead className="text-right">السبب/الملاحظات</TableHead>
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="bg-slate-50">
+                                <TableHead className="text-right">الناقل</TableHead>
+                                <TableHead className="text-right">المبلغ</TableHead>
+                                <TableHead className="text-right">الحالة</TableHead>
+                                <TableHead className="text-right">توقيت المعالجة</TableHead>
+                                <TableHead className="text-right">السبب/الملاحظات</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {history.map((h) => (
+                                <TableRow key={h.id} className="opacity-80">
+                                    <TableCell className="font-bold text-slate-700">{h.carrierName}</TableCell>
+                                    <TableCell className="font-mono">{h.amount} {h.currency}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={h.status === 'APPROVED' ? 'default' : 'destructive'} className="h-5 text-[10px] px-2">
+                                            {h.status === 'APPROVED' ? 'معتمد ✅' : 'مرفوض ❌'}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-[10px] font-mono text-slate-500">
+                                        {h.processedAt?.toDate ? formatDate(h.processedAt.toDate(), 'd MMM yyyy, h:mm a', locale) : '-'}
+                                    </TableCell>
+                                    <TableCell className="text-xs text-muted-foreground italic max-w-[200px] truncate">
+                                        {h.rejectionReason || h.processedBy || 'معالجة نظامية'}
+                                    </TableCell>
                                 </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {history.map((h) => (
-                                    <TableRow key={h.id} className="opacity-80">
-                                        <TableCell className="font-bold">{h.carrierName}</TableCell>
-                                        <TableCell>{h.amount} {h.currency}</TableCell>
-                                        <TableCell>
-                                            <Badge variant={h.status === 'APPROVED' ? 'default' : 'destructive'} className="h-5 text-[10px]">
-                                                {h.status === 'APPROVED' ? 'معتمد ✅' : 'مرفوض ❌'}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-[10px] font-mono">
-                                            {h.processedAt?.toDate ? formatDate(h.processedAt.toDate(), 'd MMM yyyy, h:mm a', locale) : '-'}
-                                        </TableCell>
-                                        <TableCell className="text-xs text-muted-foreground italic">
-                                            {h.rejectionReason || 'معالجة نظامية'}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                                {history.length === 0 && <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">السجل التاريخي فارغ.</TableCell></TableRow>}
-                            </TableBody>
-                        </Table>
-                    )}
+                            ))}
+                            {history.length === 0 && !isLoading && (
+                                <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">السجل التاريخي فارغ.</TableCell></TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
                 </CardContent>
             </Card>
         </TabsContent>
@@ -318,7 +307,7 @@ export default function AdminFinancePage() {
                 ? `أنت على وشك تفعيل رصيد للناقل ${activeRequest.carrierName} بمبلغ ${activeRequest.amount} ${activeRequest.currency}.`
                 : `أنت على وشك رفض طلب الشحن المقدم من ${activeRequest.carrierName}.`
             }
-            onVerified={executeVaultAction}
+            onVerified={executeVaultInference}
           />
       )}
     </div>
