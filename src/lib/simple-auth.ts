@@ -62,22 +62,20 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
     
     await updateProfile(user, { displayName: name });
 
-    // [SC-680] Constitutional Trial Genesis
+    // [SC-680] Constitutional Trial Genesis: Fetching rules at point of entry
     let trialDays = 90; // Default fallback
-    if (role === 'carrier') {
-        try {
-            const ruleRef = doc(db, 'pricing_rules', countryCode.toUpperCase());
-            const ruleSnap = await getDoc(ruleRef);
-            if (ruleSnap.exists()) {
-                trialDays = ruleSnap.data().trialOverrideDays ?? 90;
-            }
-        } catch (e) {
-            console.warn("[Sovereign Genesis] Rule lookup failed, using fallback.");
+    try {
+        const ruleRef = doc(db, 'pricing_rules', countryCode.toUpperCase());
+        const ruleSnap = await getDoc(ruleRef);
+        if (ruleSnap.exists()) {
+            trialDays = ruleSnap.data().trialOverrideDays ?? 90;
         }
+    } catch (e) {
+        console.warn("[Sovereign Genesis] Rule lookup failed, using fallback.");
     }
 
-    const trialEndsAt = new Date();
-    trialEndsAt.setDate(trialEndsAt.getDate() + trialDays);
+    const trialEndsDate = new Date();
+    trialEndsDate.setDate(trialEndsDate.getDate() + trialDays);
 
     await setDoc(doc(db, 'users', user.uid), {
       uid: user.uid,
@@ -85,7 +83,8 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
       firstName: name,
       role: role,
       operatingCountry: countryCode.toLowerCase(),
-      trialEndsAt: trialEndsAt.toISOString(), // [SC-680] Personal Constitutional Right
+      // [SC-680] Personal Constitutional Right: Carved as a numeric timestamp for stability
+      trialEndsAt: trialEndsDate.getTime(), 
       createdAt: serverTimestamp(),
       isPartial: true,
       status: 'active',

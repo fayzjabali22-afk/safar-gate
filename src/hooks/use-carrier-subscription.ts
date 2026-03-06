@@ -29,27 +29,17 @@ export function useCarrierSubscription(passedProfile?: UserProfile | null) {
 
   const { rule: marketRule, loading: marketLoading } = useCountryPricing(countryCode);
 
-  if (isLoading || !profile) {
-    return { 
-        status: 'loading', 
-        daysRemaining: 0, 
-        subscriptionState: 'active' as SubscriptionState, 
-        gracePeriodTotal: 90,
-        isMarketActive: true,
-        marketRule: null
-    };
-  }
-
-  // [SC-680] Personal Trial Expiry: Use the 'trialEndsAt' carved in profile
-  const trialEnds = profile.trialEndsAt;
+  // [SC-680] Personal Trial Expiry: Use the 'trialEndsAt' carved in profile (numeric or ISO)
+  const trialEnds = profile?.trialEndsAt;
   const endDate = useMemo(() => {
     if (!trialEnds) return new Date(0);
+    if (typeof trialEnds === 'number') return new Date(trialEnds);
     if (typeof trialEnds.toDate === 'function') return trialEnds.toDate();
-    return parseISO(trialEnds);
+    const parsed = parseISO(trialEnds);
+    return isNaN(parsed.getTime()) ? new Date(0) : parsed;
   }, [trialEnds]);
 
   const today = new Date();
-  
   const daysRemaining = Math.max(0, differenceInDays(endDate, today));
   const isExpired = isPast(endDate) && daysRemaining === 0;
 

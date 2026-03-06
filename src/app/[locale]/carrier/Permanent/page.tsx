@@ -13,9 +13,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { Loader2, Save, ListChecks, Wallet } from 'lucide-react';
+import { Loader2, Save, ListChecks, Wallet, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { useCarrierSubscription } from '@/hooks/use-carrier-subscription';
 import {
   Accordion,
   AccordionContent,
@@ -42,14 +43,15 @@ type PageFormValues = z.infer<typeof pageSchema>;
 
 /**
  * @page CarrierPermanentPage
- * @description THE REINFORCED STABILITY FORM (SC-634-SSOT)
- * Enforced Error Dictionary exclusivity.
+ * @description THE REINFORCED STABILITY FORM (SC-680-ALIGNED)
+ * [SC-680]: Integrated Market Kill-Switch. Prevents updates if sector is frozen.
  */
 export default function CarrierPermanentPage() {
   const t = useTranslations('carrierConditions');
   const tCommon = useTranslations('common');
   const tError = useTranslations('errorDictionary');
   const { profile, isLoading, userProfileRef } = useUserProfile();
+  const { isMarketActive, marketRule, status: subStatus } = useCarrierSubscription(profile);
   const { toast } = useToast();
   const router = useRouter();
   const isInitialized = useRef(false);
@@ -121,6 +123,16 @@ export default function CarrierPermanentPage() {
   }, [profile?.id, form]);
 
   const handleSave = async () => {
+    // [SC-680] KILL-SWITCH: Backend-first guard
+    if (!isMarketActive) {
+      toast({ 
+        variant: "destructive", 
+        title: "القطاع مجمد", 
+        description: `لا يمكن تحديث الإعدادات المهنية في قطاع ${marketRule?.countryName || ''} حالياً.` 
+      });
+      return;
+    }
+
     if (!userProfileRef) {
       toast({ title: tCommon('error'), description: tError('AUTH_REQUIRED'), variant: 'destructive' });
       return;
@@ -178,8 +190,26 @@ export default function CarrierPermanentPage() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || subStatus === 'loading') {
     return <div className="flex justify-center p-10"><Loader2 className="animate-spin" /></div>;
+  }
+
+  // [SC-680] UI SHIELD: Render restricted view if market is inactive
+  if (!isMarketActive) {
+    return (
+      <div className="container max-w-2xl mx-auto p-8 text-center space-y-6 bg-card rounded-2xl border border-destructive/20 mt-10">
+        <div className="bg-destructive/10 p-6 rounded-full w-fit mx-auto">
+          <ShieldAlert className="h-16 w-16 text-destructive animate-pulse" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-2xl font-black">القطاع يخضع للصيانة السيادية</h2>
+          <p className="text-muted-foreground font-bold">
+            عذراً كابتن، تم تعليق تحديث البيانات المهنية في قطاع {marketRule?.countryName || ''} بناءً على أوامر الإدارة. يرجى مراجعة غرفة العمليات لاحقاً.
+          </p>
+        </div>
+        <Button variant="outline" onClick={() => router.push('/carrier')}>العودة لغرفة العمليات</Button>
+      </div>
+    );
   }
 
   return (
