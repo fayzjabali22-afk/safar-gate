@@ -16,8 +16,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (SC-668-RESTORED)
- * [SC-668]: Fixed "Ghost Twinning" disappearance of Staff Registry.
+ * @description THE REINFORCED SOVEREIGN SHELL (SC-678-ALIGNED)
+ * [SC-678]: Updated Navigation labels to match "Sovereign Portals" nomenclature.
  * Protocol 16: Diamond Sterilization.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -44,14 +44,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const navLinks = useMemo(() => {
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
-      { href: "/admin/users", label: "إدارة المستخدمين", icon: Users },
+      { href: "/admin/users", label: "إدارة الجمهور", icon: Users },
     ];
     
-    // [SC-668] Sovereign Core: Restoring the lost artery
     if (isAuthorized) {
       links.push({ href: "/admin/staff", label: "سجل الكوادر", icon: Briefcase });
+      links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });
       links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
-      links.push({ href: "/admin/settings/pricing", label: "الإعدادات المالية", icon: Coins });
     }
     return links;
   }, [isAuthorized]);

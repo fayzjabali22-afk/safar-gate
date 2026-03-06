@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, getDocs, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, doc, writeBatch, serverTimestamp, getDoc } from 'firebase/firestore';
 import { PricingRule } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,9 +17,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @page PricingSettingsPage
- * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-676)
- * [SC-676]: Enforced Forensic Logging Protocol. Mandatory 'reason' for every update.
- * Protocol 88: Zero redundant reads. Atomic update + logging.
+ * @description THE REINFORCED SOVEREIGN PRICING ROOM (SC-678-ALIGNED)
+ * [SC-678]: Aligned identity with Dashboard Card. Renamed from Central Bank to Pricing Room.
+ * Protocol 88: Zero redundant reads.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -113,8 +113,8 @@ export default function PricingSettingsPage() {
       <div className="flex flex-col md:flex-row justify-between items-center gap-4">
         <div>
             <h1 className="text-4xl font-black text-foreground flex items-center gap-3 tracking-tighter">
-                <Globe className="w-10 h-10 text-primary animate-pulse" />
-                البنك المركزي للقلعة
+                <Coins className="w-10 h-10 text-primary animate-pulse" />
+                غرفة التسعير السيادية
             </h1>
             <p className="text-muted-foreground text-sm">إدارة الرسوم والزمن بسيادة مطلقة [Audit Protocol Active].</p>
         </div>
