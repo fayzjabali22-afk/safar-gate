@@ -8,8 +8,9 @@ import { SovereignBlackBox } from '@/lib/sovereign-monitor';
 
 /**
  * @file src/app/[locale]/error.tsx
- * @description THE REINFORCED FALLBACK (SC-636-BLACK-BOX)
- * Integrates with the Sovereign Black Box to document global collapses.
+ * @description THE REINFORCED FALLBACK (SC-672-BLACK-BOX)
+ * [SC-672]: Hardened Protocol 20 integration. 
+ * Final fallback for global UI collapses, ensuring the Black Box captures the event.
  */
 export default function GlobalError({
   error,
@@ -19,12 +20,12 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Protocol 20: Secure logging.
-    console.error("[Sovereign Error Boundary Caught an Exception]:", error);
+    // [PROTOCOL 20]: Standardized forensic logging.
+    console.error("[Sovereign Global Collapse]:", error);
     triggerHaptic('heavy');
     
-    // [SC-636] Report to Black Box (Lethal Only)
-    SovereignBlackBox.reportLethalCrash(error, 'GLOBAL_UI_COLLAPSE');
+    // [SC-672] Fatal Report: Documenting the lethal hit.
+    SovereignBlackBox.reportLethalCrash(error, 'GLOBAL_SYSTEM_COLLAPSE');
   }, [error]);
 
   return (
@@ -32,18 +33,18 @@ export default function GlobalError({
       <div className="bg-destructive/10 p-6 rounded-full mb-6">
         <AlertTriangle className="h-16 w-16 text-destructive animate-pulse" />
       </div>
-      <h2 className="text-2xl font-black mb-2">عذراً، حدث اضطراب رقمي</h2>
+      <h2 className="text-2xl font-black mb-2">عذراً، حدث اضطراب رقمي شامل</h2>
       <p className="text-muted-foreground text-sm mb-8 max-w-md leading-relaxed">
-        لقد اصطدمنا بمطب تقني غير متوقع. تم تسجيل تفاصيل الحادث في الصندوق الأسود للقلعة للتدقيق الفوري.
+        لقد اصطدمت القلعة بمطب تقني غير متوقع. تم تسجيل كافة التفاصيل الجنائية في الصندوق الأسود للتدقيق الفوري.
       </p>
       <div className="flex flex-col sm:flex-row gap-4 justify-center w-full max-w-xs">
-        <Button onClick={() => reset()} variant="default" className="gap-2">
+        <Button onClick={() => reset()} variant="default" className="gap-2 h-12 text-sm font-bold">
           <RefreshCcw className="h-4 w-4" />
-          إعادة المحاولة
+          إعادة محاولة الاتصال
         </Button>
-        <Button onClick={() => window.location.href = '/'} variant="outline" className="gap-2">
+        <Button onClick={() => window.location.href = '/'} variant="outline" className="gap-2 h-12 text-sm font-bold">
           <Home className="h-4 w-4" />
-          العودة للرئيسية
+          العودة للساحة الرئيسية
         </Button>
       </div>
     </div>
