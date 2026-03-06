@@ -1,0 +1,1 @@
+// 💀 ERADICATED BY SC-685: Obsolete API route.

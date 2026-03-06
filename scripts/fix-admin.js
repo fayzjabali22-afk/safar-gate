@@ -1,0 +1,1 @@
+// 💀 ERADICATED BY SC-685: Replaced by promote-user.js.
