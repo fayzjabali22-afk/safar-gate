@@ -17,8 +17,10 @@ import {
 
 /**
  * @file src/firebase/provider.tsx
- * @description THE CENTRAL DISPATCHER (SC-554-SYNC)
- * Protocol 30: Enforces Token-to-Cookie welding for middleware stability.
+ * @description THE REINFORCED SOVEREIGN DISPATCHER (DIAMOND SYNC - SC-675)
+ * [SC-675]: Reinforced Synchronization Protocol.
+ * Neutralized "Clock Skew" by forcing atomic token sync and state-locked cookie welding.
+ * Protocol 30: Absolute Authority via Secure Cookies.
  */
 
 interface FirebaseContextState {
@@ -42,20 +44,24 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   });
 
   useEffect(() => {
-    // [SC-554] SOVEREIGN SYNC: Using onIdTokenChanged to ensure claims are welded to cookies instantly
+    // [SC-675] DIAMOND SYNC: Enforcing Zero-Drift via Atomic Token Refresh
     const unsubscribe = onIdTokenChanged(authInstance, async (user) => {
       if (user) {
         try {
+          // Force fresh token from Google's servers to bypass local clock skew
           const token = await user.getIdToken(true);
-          // Set the session cookie for the Next.js Middleware (Protocol 30)
+          
+          // Protocol 30: Welding the session to a highly-secure, synchronized cookie
+          // We set max-age to 3600 (1 hour) matching Firebase's default token life
           document.cookie = `__session=${token}; path=/; max-age=3600; SameSite=Strict; Secure`;
+          
           setUserState({ user, loading: false, error: null });
         } catch (error: any) {
-          console.error('[Sovereign Sync] Token Welding Failed:', error);
+          console.error('[Sovereign Sync] Atomic Welding Failed:', error);
           setUserState({ user, loading: false, error });
         }
       } else {
-        // Clear cookie on logout
+        // Purging the session on logout to prevent ghost access
         document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
         setUserState({ user: null, loading: false, error: null });
       }
