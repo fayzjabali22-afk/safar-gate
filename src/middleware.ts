@@ -57,14 +57,14 @@ export default function middleware(request: NextRequest) {
     const isRootOwner = email === 'fayz@safar.com';
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
 
-    // [SC-674] ADMIN ZONE HARD DENY
+    // [SC-674] ADMIN ZONE HARD DENY: Absolute isolation from non-admin roles
     if (isAdminZone) {
       if (!isAdminAllowed) {
-        // High-speed rejection for unauthorized roles trying to access admin
+        // Force redirect unauthorized roles to their respective home sectors
         const fallback = role === 'carrier' ? `/${locale}/carrier` : `/${locale}/dashboard`;
         return NextResponse.redirect(new URL(fallback, request.url));
       }
-      // Logins are blocked for already authenticated admins
+      // Logins are blocked for already authenticated admins to prevent session loops
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
     }

@@ -73,7 +73,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
       updatedAt: serverTimestamp()
     });
 
-    // [SC-674] Token Welding
+    // [SC-674] Token Welding: Force claims to sync with session cookie
     await user.getIdToken(true);
 
     return { success: true, user };
@@ -93,7 +93,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
   try {
     const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
-    // [SC-674] Force token refresh to ensure custom claims are active instantly
+    // [SC-674] Force token refresh to ensure custom claims are active instantly in cookies
     if (userCredential.user) await userCredential.user.getIdToken(true);
     return userCredential;
   } catch (error: any) {
@@ -121,7 +121,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
                 updatedAt: serverTimestamp(),
             });
 
-            // [SC-674] Force welding after genesis
+            // [SC-674] Force welding after genesis to stamp the JWT with 'owner' role
             await user.getIdToken(true);
             return userCredential;
         } catch (createError: any) {

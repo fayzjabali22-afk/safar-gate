@@ -48,7 +48,7 @@ export default function AdminLoginPage() {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
-            // Redirect to Admin Command Center
+            // Immediate redirection to Admin Command Center
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
