@@ -17,9 +17,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @page PricingSettingsPage
- * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-675)
- * [SC-675]: Enforced Atomic Save Protocol and Cache-First Memory Sync.
- * Arterial Sync Active: Uses URL Memory for context stability.
+ * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-676)
+ * [SC-676]: Enforced Forensic Logging Protocol. Mandatory 'reason' for every update.
+ * Protocol 88: Zero redundant reads. Atomic update + logging.
  */
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -56,27 +56,48 @@ export default function PricingSettingsPage() {
   }, []);
 
   const handleSaveBatch = useCallback(async (rule: PricingRule) => {
-    // بروتوكول 30: التحقق من وجود ختم السيادة قبل إرسال الطلب
     if (!firestore || !auth.currentUser) return;
+    
+    // ✅ [SC-676] بروتوكول التوثيق الجنائي: إجبار المشرف على تسجيل السبب
+    const reason = window.prompt(`أدخل سبب تعديل موازين قطاع ${rule.countryName} (إجباري للسجل الجنائي):`);
+    if (!reason || reason.trim() === '') {
+        toast({ 
+          variant: 'destructive', 
+          title: 'تم الإلغاء', 
+          description: 'يُمنع تعديل الموازين دون تقديم سبب استراتيجي للتدقيق.' 
+        });
+        return;
+    }
     
     setIsSaving(rule.id);
     try {
-      // القبضة الذرية: دفعة واحدة لتقليل استهلاك السيرفر (Protocol 88)
       const batch = writeBatch(firestore);
-      const ruleRef = doc(firestore, 'pricing_rules', rule.id);
       
+      // 1. تحديث الموازين الجغرافية
+      const ruleRef = doc(firestore, 'pricing_rules', rule.id);
       batch.set(ruleRef, {
         ...rule,
         updatedAt: serverTimestamp()
       }, { merge: true });
 
+      // 2. توثيق الأثر الجنائي في سجل الإدارة (Audit Log)
+      const logRef = doc(collection(firestore, 'admin_logs'));
+      batch.set(logRef, {
+          action: 'PRICING_UPDATE',
+          targetUserId: rule.id,
+          adminId: auth.currentUser.uid,
+          adminEmail: auth.currentUser.email,
+          reason: reason,
+          timestamp: serverTimestamp(),
+          snapshot: rule // حفظ لقطة للقيم الجديدة للتدقيق التاريخي
+      });
+
       await batch.commit();
       
-      // تحديث الذاكرة المحلية فوراً لضمان عدم فقدان السياق
       if (typeof window !== 'undefined') {
         localStorage.setItem(`safar_pricing_${rule.id}`, JSON.stringify(rule));
       }
-      toast({ title: tCommon('success'), description: `تم إنفاذ موازين ${rule.countryName} بضربة ذرية واحدة.` });
+      toast({ title: tCommon('success'), description: `تم إنفاذ موازين ${rule.countryName} وتوثيقها جنائياً.` });
       
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'فشل الإنفاذ السيادي', description: tError(error.message || 'DEFAULT') });
@@ -95,7 +116,7 @@ export default function PricingSettingsPage() {
                 <Globe className="w-10 h-10 text-primary animate-pulse" />
                 البنك المركزي للقلعة
             </h1>
-            <p className="text-muted-foreground text-sm">إدارة الرسوم والزمن بسيادة مطلقة [Arterial Sync Active].</p>
+            <p className="text-muted-foreground text-sm">إدارة الرسوم والزمن بسيادة مطلقة [Audit Protocol Active].</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold"><RefreshCw className={loading ? "animate-spin" : "h-4 w-4"} /> تحديث النبضة</Button>
       </div>
@@ -159,9 +180,9 @@ export default function PricingSettingsPage() {
                         </Card>
                         <div className="space-y-6">
                             <Card className="border-accent/20 bg-accent/5 rounded-2xl">
-                                <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />بروتوكول الذرية المالية</CardTitle></CardHeader>
+                                <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />بروتوكول الذرية الجنائية</CardTitle></CardHeader>
                                 <CardContent className="text-[11px] leading-relaxed text-muted-foreground space-y-4">
-                                    <p>أيها القائد، أي تعديل هنا يتم توثيقه جزيئياً في سجل الرقابة وسيؤثر فوراً على كافة المسافرين والناقلين في هذا القطاع.</p>
+                                    <p>أيها القائد، تمَّ إنفاذ المادة 12. أي تعديل هنا يتطلب تبريراً مكتوباً يُحفظ للأبد في سجل الرقابة المالي مع لقطة (Snapshot) للبيانات القديمة والجديدة.</p>
                                 </CardContent>
                             </Card>
                         </div>

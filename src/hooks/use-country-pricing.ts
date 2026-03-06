@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { PricingRule } from '@/lib/data';
 
 /**
  * @file src/hooks/use-country-pricing.ts
- * @description CACHE-FIRST GEOGRAPHIC PRICING ARTERY [SC-675]
- * Protocol 88: $0 Reads if cached. Protocol 3/3: PWA Offline Support.
+ * @description CACHE-FIRST GEOGRAPHIC PRICING ARTERY [SC-676]
+ * Protocol 88: $0 Reads via single document fetch (getDoc).
+ * [SC-676]: Eradicated getDocs collection fetch to prevent resource waste.
  */
 export function useCountryPricing(countryCode: string = 'JO') {
   const firestore = useFirestore();
@@ -32,12 +33,13 @@ export function useCountryPricing(countryCode: string = 'JO') {
       }
     }
 
-    // 2. الشريان السحابي: استدعاء الحقيقة المطلقة من السيرفر
+    // 2. الشريان السحابي: الاستدعاء المفرد الموفر للموارد (Protocol 88)
     try {
-      const snap = await getDocs(collection(firestore, 'pricing_rules')); 
-      const ruleData = snap.docs.find(d => d.id === countryCode.toUpperCase())?.data() as PricingRule;
+      const docRef = doc(firestore, 'pricing_rules', countryCode.toUpperCase());
+      const snap = await getDoc(docRef);
       
-      if (ruleData) {
+      if (snap.exists()) {
+        const ruleData = snap.data() as PricingRule;
         const enrichedRule = { id: countryCode.toUpperCase(), ...ruleData } as PricingRule;
         setRule(enrichedRule);
         if (typeof window !== 'undefined') {
@@ -55,6 +57,5 @@ export function useCountryPricing(countryCode: string = 'JO') {
     fetchPricing();
   }, [fetchPricing]);
 
-  // Compatibility with existing components: returning { rule, loading }
   return { rule, loading, refetch: fetchPricing };
 }
