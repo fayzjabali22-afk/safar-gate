@@ -11,8 +11,8 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND SEALED - SC-681)
- * [SC-681]: Atomic Reset of engagement state to prevent "Ghost Engagement" states.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND SEALED - SC-682)
+ * [SC-682]: Atomic Cleansing Protocol. Eradicates "State Desync" and "Ghost Engagements".
  * Protocol 16: Sterilized and optimized for zero resource waste.
  */
 export function useUserProfile() {
@@ -37,8 +37,8 @@ export function useUserProfile() {
   }, [user?.uid, !!firestore]);
 
   useEffect(() => {
+    // 🛡️ [SC-682] Atomic Purge: Start every pulse with a clean slate
     if (unsubscribeProfile.current) unsubscribeProfile.current();
-    
     if (unsubscribeEngage.current) {
         unsubscribeEngage.current();
         unsubscribeEngage.current = null;
@@ -96,6 +96,13 @@ export function useUserProfile() {
     if (unsubscribeEngage.current) unsubscribeEngage.current();
     if (!firestore || !user || !profile?.role) return;
 
+    // 🛡️ [SC-682] Immediate Reset to prevent UI flickering between stale states
+    const resetEngagement = () => {
+        setIsEngaged(false);
+        setEngagementType('NONE');
+        setActiveEngagement(null);
+    };
+
     const setupEngagementPulse = () => {
         let q;
         let type: 'NONE' | 'INTENT' | 'BOOKING' | 'ACTIVE_TRIP' = 'NONE';
@@ -116,10 +123,14 @@ export function useUserProfile() {
             type = 'BOOKING';
         }
 
-        if (!q) return;
+        if (!q) {
+            resetEngagement();
+            return;
+        }
 
         unsubscribeEngage.current = onSnapshot(q, (snap) => {
             if (snap.empty) {
+                // If traveler has no bookings, check for intents (Special Requests)
                 if (profile.role === 'traveler' && type === 'BOOKING') {
                     const intentQ = query(
                         collection(firestore, 'trips'),
@@ -136,15 +147,11 @@ export function useUserProfile() {
                                 data: { ...intentSnap.docs[0].data(), id: intentSnap.docs[0].id }
                             });
                         } else {
-                            setIsEngaged(false);
-                            setEngagementType('NONE');
-                            setActiveEngagement(null);
+                            resetEngagement();
                         }
-                    });
+                    }, () => resetEngagement());
                 } else {
-                    setIsEngaged(false);
-                    setEngagementType('NONE');
-                    setActiveEngagement(null);
+                    resetEngagement();
                 }
             } else {
                 setIsEngaged(true);
@@ -156,9 +163,8 @@ export function useUserProfile() {
                 });
             }
         }, (err) => {
-            setIsEngaged(false);
-            setEngagementType('NONE');
-            setActiveEngagement(null);
+            console.error("[Engagement Pulse] Rupture:", err);
+            resetEngagement();
         });
     };
 

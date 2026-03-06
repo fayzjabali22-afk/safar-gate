@@ -17,8 +17,8 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (DIAMOND SEALED - SC-681)
- * Protocol 16: Sterilized code, No unused logic.
+ * @description THE ARTERIAL CONTROL CENTER (DIAMOND SEALED - SC-682)
+ * [SC-682]: Eradicating State Desync. URL is the absolute SSOT.
  * Protocol 55: Persistent State via URL context.
  */
 export default function AdminDashboard() {
@@ -28,21 +28,24 @@ export default function AdminDashboard() {
   const [isPending, startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);
   
+  // 🛡️ [SC-682] Force URL preference over any local state to prevent desync
   const selectedCountry = searchParams.get('country') || 'all';
 
   useEffect(() => {
-    setMounted(true);
+    // Immediate memory restoration on mount
     const memory = localStorage.getItem('safar_admin_geo_memory');
     if (!searchParams.get('country') && memory && memory !== 'all') {
       const params = new URLSearchParams(searchParams.toString());
       params.set('country', memory);
       router.replace(`${pathname}?${params.toString()}`);
     }
+    setMounted(true);
   }, [searchParams, router, pathname]);
 
   const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   const handleCountryChange = (val: string) => {
+    // Atomic update: Record to memory AND URL in one pulse
     localStorage.setItem('safar_admin_geo_memory', val);
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
@@ -205,7 +208,7 @@ export default function AdminDashboard() {
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Sovereign Artery v6.2 [SC-681]
+              Sovereign Artery v6.2 [SC-682]
           </div>
       </div>
 
