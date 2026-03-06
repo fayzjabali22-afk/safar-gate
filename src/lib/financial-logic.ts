@@ -2,10 +2,10 @@
 
 /**
  * @file src/lib/financial-logic.ts
- * @description THE REINFORCED FINANCIAL BRAIN (SSOT - SC-675-STABLE)
+ * @description THE REINFORCED FINANCIAL BRAIN (SSOT - SC-676-STABLE)
  * Centralizes all financial calculations to eradicate code stacking and inconsistency.
  * Protocol 16: Diamond Sterilization Enforcement.
- * [SC-675]: Injected fixed platform fee calculation and Net Value Protocol.
+ * [SC-676]: Injected fixed platform fee calculation and Net Value Protocol.
  */
 
 export const FinancialLogic = {
@@ -32,7 +32,7 @@ export const FinancialLogic = {
   },
 
   /**
-   * [SC-675] THE SOVEREIGN NET VALUE PROTOCOL (Atomic Calculation)
+   * [SC-676] THE SOVEREIGN NET VALUE PROTOCOL (Atomic Calculation)
    * @description يحسب القيمة النهائية الصافية بعد العمولات والخصومات لضمان عدم وجود فواتير بالسالب.
    * SSOT for all geographic pricing conversions.
    */
