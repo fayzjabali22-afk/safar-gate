@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -15,7 +16,6 @@ import {
   ListChecks,
   Facebook,
   Instagram,
-  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -40,13 +40,17 @@ import { useUserProfile } from "@/hooks/use-user-profile";
 import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
 
 /**
- * @file src/app/[locale]/carrier/layout.tsx
- * @description THE REINFORCED CARRIER SHELL (SC-680-ALIGNED)
- * [SC-680]: Enforced Market Kill-Switch for Add Trip action.
+ * @layout CarrierLayout
+ * @description THE ARTERIAL DISPATCHER (SC-686-SSOT)
+ * [SC-686]: Eradicated "Double Echo" by becoming the primary data pulse.
+ * Prop-drills identity and subscription state to children.
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
   const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
+  
+  // [SC-686] SSOT: Passing profile to subscription hook to avoid secondary listener
   const { isMarketActive, marketRule } = useCarrierSubscription(profile);
+  
   const auth = useAuth();
   const pathname = usePathname();
   const { toast } = useToast();
@@ -62,7 +66,6 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
   const hasActiveTrip = isEngaged && engagementType === 'ACTIVE_TRIP';
 
   const handleAddTripClick = () => {
-    // [SC-680] HARD GUARD: Kill-switch check
     if (!isMarketActive) {
       toast({ 
         variant: "destructive", 

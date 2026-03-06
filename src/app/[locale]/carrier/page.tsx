@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -22,8 +23,8 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page CarrierDashboard
- * @description THE ARTERIAL COMMAND CENTER (REINFORCED ISOLATION - SC-671)
- * [SC-671]: Eradicated Double Echo by passing profile data to sub-components.
+ * @description THE ARTERIAL COMMAND CENTER (REINFORCED ISOLATION - SC-686-SSOT)
+ * [SC-686]: Enforced SSOT by prop-drilling identity pulse to operation cards.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -133,7 +134,7 @@ export default function CarrierDashboardPage() {
             </Card>
          </div>
 
-         {/* [SC-671] Passing profile as prop to prevent re-fetching echo */}
+         {/* [SC-686] SSOT INJECTION: Passing profile to prevent Echo Syndrome */}
          <LocalErrorBoundary fallbackTitle="تعثر مستشعر الاشتراك">
             <SubscriptionStatusCard profile={userProfile} />
          </LocalErrorBoundary>
@@ -190,6 +191,7 @@ export default function CarrierDashboardPage() {
             <section className="space-y-3">
                <h3 className="text-sm font-bold flex items-center gap-2"><Route className="h-4 w-4 text-blue-600"/> {t('nextTrip')}</h3>
                <LocalErrorBoundary fallbackTitle="تعثرت قائمة رحلاتي">
+                {/* [SC-686] SSOT INJECTION: Passing carrierProfile to prevent echo */}
                 <MyTripsList trips={upcomingTrips} isLoading={false} onEdit={handleEditTrip} carrierProfile={userProfile} />
                </LocalErrorBoundary>
             </section>

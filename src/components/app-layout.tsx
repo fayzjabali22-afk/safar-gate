@@ -1,3 +1,4 @@
+
 "use client";
 
 import { ReactNode, useState } from "react";
@@ -82,8 +83,9 @@ interface AppLayoutProps {
 
 /**
  * @component AppLayout
- * @description THE REINFORCED PASSIVE SHELL (SC-626-SSOT)
- * [SC-626]: Eradicated Double Echo. Now accepts profile data as props.
+ * @description THE REINFORCED PASSIVE SHELL (SC-686-SSOT)
+ * [SC-686]: Fully sterilized. Eradicated internal useUserProfile echoes.
+ * Consumes identity pulse solely via props from the arterial page dispatcher.
  */
 export function AppLayout({ children, profile, user, isEngaged = false, engagementType = 'NONE' }: AppLayoutProps) {
   const auth = useAuth();
