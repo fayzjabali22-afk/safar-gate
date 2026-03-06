@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
@@ -23,7 +24,7 @@ import { useTranslations } from 'next-intl';
  * Added Surgical Market Expansion Logic (Open Markets 1-by-1 manually).
  */
 
-// القائمة المرجعية للأسواق المتاحة قانونياً للفتح
+// القائمة المرجعية للأسواق المتاحة قانونياً للفتح بناءً على التصاريح السيادية
 const AVAILABLE_MARKETS = [
   { id: 'JO', name: 'الأردن', currency: 'JOD' },
   { id: 'IQ', name: 'العراق', currency: 'IQD' },
@@ -70,7 +71,7 @@ export default function PricingSettingsPage() {
     setRules(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
   }, []);
 
-  // --- [SC-679] منطق افتتاح سوق جديد ---
+  // --- [SC-679] منطق افتتاح سوق جديد (تأسيس جغرافي يدوي) ---
   const handleOpenNewMarket = async () => {
     if (!firestore || !auth.currentUser || !selectedNewMarket) return;
     
@@ -105,7 +106,7 @@ export default function PricingSettingsPage() {
             targetUserId: marketInfo.id,
             adminId: auth.currentUser.uid,
             adminEmail: auth.currentUser.email,
-            reason: 'Opening a new sovereign market for expansion',
+            reason: `Opening a new sovereign market for expansion: ${marketInfo.name}`,
             timestamp: serverTimestamp()
         });
 
@@ -210,7 +211,6 @@ export default function PricingSettingsPage() {
                     ))}
                 </TabsList>
                 
-                {/* زر إضافة دولة جديدة */}
                 <div className="flex items-center gap-2 bg-muted/30 p-1.5 rounded-xl border">
                     <Select value={selectedNewMarket} onValueChange={setSelectedNewMarket}>
                         <SelectTrigger className="w-[180px] h-10 border-0 bg-transparent focus:ring-0 font-bold text-xs">
