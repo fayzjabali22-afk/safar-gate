@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -6,19 +7,18 @@ import { AdminStrategicVisualizer } from '@/components/admin/admin-strategic-vis
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from '@/components/ui/badge';
-import { Globe, LayoutGrid, AlertCircle, Zap, Info } from 'lucide-react';
+import { Globe, LayoutGrid, AlertCircle, Zap, Info, Coins, Users, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (DIAMOND STERILIZED - SC-673)
- * [SC-673]: Eradicated "Double Echo Syndrome". Removed internal useAdmin to rely on Layout Artery.
- * Protocol 88: Zero Redundant Database Reads.
+ * @description THE ARTERIAL CONTROL CENTER (REINFORCED - SC-677)
+ * [SC-677]: Added "Sovereign Portals" for direct access to key management rooms.
  */
 export default function AdminDashboard() {
   const router = useRouter();
@@ -27,12 +27,10 @@ export default function AdminDashboard() {
   const [isPending, startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);
   
-  // [SC-673] Artery Persistence: URL is the Sovereign Source of Truth
   const selectedCountry = searchParams.get('country') || 'all';
 
   useEffect(() => {
     setMounted(true);
-    // [PROTOCOL 55] Restore Memory Artery from physical cache
     const memory = localStorage.getItem('safar_admin_geo_memory');
     if (!searchParams.get('country') && memory && memory !== 'all') {
       const params = new URLSearchParams(searchParams.toString());
@@ -41,7 +39,6 @@ export default function AdminDashboard() {
     }
   }, [searchParams, router, pathname]);
 
-  // [SC-673] Intelligence Artery: Single Pulse for all visualizers
   const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   const handleCountryChange = (val: string) => {
@@ -116,14 +113,85 @@ export default function AdminDashboard() {
         />
       </LocalErrorBoundary>
 
+      {/* [SC-677] Sovereign Portals Section */}
+      <section className="space-y-4">
+          <h2 className="text-sm font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2 px-1">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              بوابات الإدارة والسيادة
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <Card 
+                className="group cursor-pointer hover:border-primary/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
+                onClick={() => router.push('/admin/settings/pricing')}
+              >
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-primary/10 transition-all" />
+                  <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                              <h3 className="font-black text-lg flex items-center gap-2">
+                                  <Coins className="h-5 w-5 text-primary" />
+                                  غرفة التسعير
+                              </h3>
+                              <p className="text-xs text-muted-foreground">إدارة العمولات والموازين المالية دولياً.</p>
+                          </div>
+                          <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                              <ArrowLeft className="h-5 w-5 text-primary" />
+                          </div>
+                      </div>
+                  </CardContent>
+              </Card>
+
+              <Card 
+                className="group cursor-pointer hover:border-blue-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
+                onClick={() => router.push('/admin/staff')}
+              >
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-blue-500/10 transition-all" />
+                  <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                              <h3 className="font-black text-lg flex items-center gap-2">
+                                  <Users className="h-5 w-5 text-blue-600" />
+                                  سجل الكوادر
+                              </h3>
+                              <p className="text-xs text-muted-foreground">تجنيد الموظفين وإدارة الصلاحيات المهنية.</p>
+                          </div>
+                          <div className="h-10 w-10 bg-blue-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                              <ArrowLeft className="h-5 w-5 text-blue-600" />
+                          </div>
+                      </div>
+                  </CardContent>
+              </Card>
+
+              <Card 
+                className="group cursor-pointer hover:border-slate-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
+                onClick={() => router.push('/admin/users')}
+              >
+                  <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                              <h3 className="font-black text-lg flex items-center gap-2">
+                                  <LayoutGrid className="h-5 w-5 text-slate-600" />
+                                  إدارة الجمهور
+                              </h3>
+                              <p className="text-xs text-muted-foreground">الرقابة والتحكم في الناقلين والمسافرين.</p>
+                          </div>
+                          <div className="h-10 w-10 bg-slate-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                              <ArrowLeft className="h-5 w-5 text-slate-600" />
+                          </div>
+                      </div>
+                  </CardContent>
+              </Card>
+          </div>
+      </section>
+
       <Card className="border-primary/20 bg-primary/5 shadow-none overflow-hidden relative border-dashed">
-          <div className="absolute top-0 left-0 w-1 h-full bg-primary animate-pulse" />
+          <div className="absolute top-0 left-0 w-1.5 h-full bg-primary animate-pulse" />
           <CardHeader className="p-4 flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
                   <Zap className="h-5 w-5 text-primary animate-pulse" />
                   <div>
-                      <CardTitle className="text-xs font-black text-primary uppercase tracking-widest">وضع الاستعداد الأقصى</CardTitle>
-                      <CardDescription className="text-[10px]">تحليل النبض والنمو من خلال الشريان الموحد.</CardDescription>
+                      <CardTitle className="text-xs font-black text-primary uppercase tracking-widest">تحليلات النبض الحي</CardTitle>
+                      <CardDescription className="text-[10px]">عرض البيانات الاستراتيجية المستمدة من الشريان الموحد.</CardDescription>
                   </div>
               </div>
               <div className="bg-background/50 px-2 py-1 rounded border text-[9px] font-bold text-muted-foreground flex items-center gap-1">
@@ -149,7 +217,7 @@ export default function AdminDashboard() {
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Sovereign Artery v6.0 [SC-673]
+              Sovereign Artery v6.1 [SC-677]
           </div>
       </div>
 
