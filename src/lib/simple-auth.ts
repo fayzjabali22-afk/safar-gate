@@ -22,12 +22,12 @@ import {
   GoogleAuthProvider,
   signInWithPopup
 } from 'firebase/auth';
-import type { UserProfile } from '@/lib/data';
 
 /**
  * @file src/lib/simple-auth.ts
  * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-674)
  * [SC-674]: Integrated Token Forcing (getIdToken(true)) to eliminate JWT Race Conditions.
+ * [SC-674-STERILIZED]: Purged unused UserProfile import (Protocol 16).
  */
 
 export async function checkUserExistence(db: Firestore, phone: string) {
