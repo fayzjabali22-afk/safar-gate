@@ -1,1 +1,0 @@
-// [SC-614] ERADICATED: Deprecated (Use promote-user.js).

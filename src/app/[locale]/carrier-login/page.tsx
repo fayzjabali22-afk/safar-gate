@@ -1,1 +1,0 @@
-// [SC-614] ERADICATED: Redundant route (Redirected to Unified Login).

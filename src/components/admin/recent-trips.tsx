@@ -1,1 +1,0 @@
-// [SC-614] ERADICATED: Redundant Table (Replaced by Strategic Visualizer).

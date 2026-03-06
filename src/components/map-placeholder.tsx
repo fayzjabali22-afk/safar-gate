@@ -1,1 +1,0 @@
-// [SC-614] ERADICATED: Dead component (No operational use).

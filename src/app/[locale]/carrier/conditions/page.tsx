@@ -1,1 +1,0 @@
-// [SC-614] ERADICATED: Ghost twin (Replaced by Permanent Page).

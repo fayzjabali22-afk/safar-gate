@@ -1,1 +1,0 @@
-// [SC-614] ERADICATED: Replaced by src/components/layout/pwa-install-prompt.tsx.

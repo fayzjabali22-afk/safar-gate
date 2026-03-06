@@ -1,1 +1,0 @@
-// [SC-614] ERADICATED: Mock data container (Replaced by real-time Artery).

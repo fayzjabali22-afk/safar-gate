@@ -1,1 +1,0 @@
-// [SC-614] ERADICATED: Redundant links (Merged into Bottom Nav).
