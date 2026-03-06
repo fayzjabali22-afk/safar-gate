@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { useRouter } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search, ShipWheel, Filter, Calendar as CalendarIcon, Send, ChevronsUpDown, Check, PlaneTakeoff, PlaneLanding, ShieldAlert } from 'lucide-react';
+import { Filter, Calendar as CalendarIcon, Send, ChevronsUpDown, Check, PlaneTakeoff, PlaneLanding, ShieldAlert, ShipWheel } from 'lucide-react';
 import { ScheduledTripCard } from '@/components/scheduled-trip-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,9 +19,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarPicker } from "@/components/ui/calendar"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { parseISO, isValid } from 'date-fns';
+import { parseISO, isValid, format } from 'date-fns';
 import { arSA, enUS } from 'date-fns/locale';
-import { format } from 'date-fns';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/components/app-layout';
 import { useSearchParams } from 'next/navigation';
@@ -32,12 +31,13 @@ import { useCountryPricing } from '@/hooks/use-country-pricing';
 
 /**
  * @page DashboardPage
- * @description THE REINFORCED SEARCH CENTER (ARTERIAL SYNC - SC-681)
- * [SC-681]: Fixed UI Flow by properly syncing search state with URL.
+ * @description THE REINFORCED SEARCH CENTER (DIAMOND SEALED - SC-681)
+ * [SC-681]: Robust URL Sync for Search State.
+ * Protocol 16: Sterilized code, No unused imports.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
-  const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
+  const { profile, isEngaged, isLoading: isProfileLoading } = useUserProfile();
   const firestore = useFirestore();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -50,7 +50,6 @@ export default function DashboardPage() {
     setSessionNowISO(new Date().toISOString());
   }, []);
 
-  // [SC-680] Sovereign Sector Pulse
   const countryCode = useMemo(() => {
     if (!profile?.operatingCountry) return 'JO';
     return COUNTRY_CODE_MAP[profile.operatingCountry] || 'JO';
@@ -58,14 +57,12 @@ export default function DashboardPage() {
 
   const { rule: marketRule, loading: marketLoading } = useCountryPricing(countryCode);
 
-  // 1. Artery Redirection
   useEffect(() => {
     if (!isProfileLoading && isEngaged) {
       router.replace('/history');
     }
   }, [isEngaged, isProfileLoading, router]);
 
-  // [SC-681] THE ARTERIAL MEMORY: Initializing state from URL correctly
   const [searchOriginCountry, setSearchOriginCountry] = useState(searchParams.get('oc') || '');
   const [searchOriginCity, setSearchOriginCity] = useState(searchParams.get('o') || '');
   const [searchDestinationCountry, setSearchDestinationCountry] = useState(searchParams.get('dc') || '');
@@ -81,7 +78,6 @@ export default function DashboardPage() {
     (searchParams.get('v') as any) || 'any'
   );
 
-  // [SC-681] ARTERIAL SYNC: Syncing State to URL without rupture
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchOriginCountry) params.set('oc', searchOriginCountry);
@@ -96,7 +92,6 @@ export default function DashboardPage() {
     const currentPath = window.location.pathname;
     const newUrl = queryString ? `${currentPath}?${queryString}` : currentPath;
     
-    // Using replaceState to keep browser history clean but artery connected
     if (typeof window !== 'undefined' && window.location.search !== `?${queryString}`) {
         window.history.replaceState({ ...window.history.state }, '', newUrl);
     }
@@ -150,7 +145,7 @@ export default function DashboardPage() {
 
   if (marketRule && !marketRule.isActive) {
     return (
-        <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
+        <AppLayout profile={profile} user={user}>
             <div className="flex flex-col items-center justify-center min-h-[70vh] text-center p-8 space-y-6 animate-in fade-in zoom-in duration-700 bg-card rounded-2xl border border-destructive/20">
                 <div className="p-6 bg-destructive/10 rounded-full border border-destructive/20">
                     <ShieldAlert className="h-24 w-24 text-destructive animate-pulse" />
@@ -168,7 +163,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
+    <AppLayout profile={profile} user={user}>
       <div className="space-y-4">
         <Accordion type="single" collapsible className="w-full bg-card rounded-lg border shadow-sm" defaultValue={!sortedTrips.length ? 'search-filter' : undefined}>
           <AccordionItem value="search-filter" className="border-none">

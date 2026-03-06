@@ -7,16 +7,13 @@ import { doc, onSnapshot, collection, query, where, type DocumentReference, type
 import { signOut } from 'firebase/auth';
 import type { UserProfile, Trip } from '@/lib/data';
 
-/**
- * @type PulseStatus
- * @description حالات دورة حياة النبضة السيادية
- */
 export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'ERR_RUPTURE';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND VERSION - SC-681)
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND SEALED - SC-681)
  * [SC-681]: Atomic Reset of engagement state to prevent "Ghost Engagement" states.
+ * Protocol 16: Sterilized and optimized for zero resource waste.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -42,7 +39,6 @@ export function useUserProfile() {
   useEffect(() => {
     if (unsubscribeProfile.current) unsubscribeProfile.current();
     
-    // [SC-681] ARTERIAL RESET: Clear engagement when auth changes
     if (unsubscribeEngage.current) {
         unsubscribeEngage.current();
         unsubscribeEngage.current = null;
@@ -71,7 +67,6 @@ export function useUserProfile() {
           const data = docSnapshot.data() as UserProfile;
           
           if (data.isDeactivated) {
-              console.warn("[Sovereign Guard] Behavioral freeze detected. Initiating ejection...");
               signOut(auth).then(() => {
                   document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
                   if (typeof window !== 'undefined') window.location.href = '/login';
@@ -87,7 +82,6 @@ export function useUserProfile() {
         }
       },
       (error) => {
-        console.error("[Pulse Artery] Connection Rupture:", error);
         setProfileError(error);
         setPulseStatus('ERR_RUPTURE');
       }
@@ -98,7 +92,6 @@ export function useUserProfile() {
     };
   }, [userProfileRef, isUserLoading, user, auth]);
 
-  // 2. مستشعر الانشغال الموحد (SC-681 - Atomic Sync)
   useEffect(() => {
     if (unsubscribeEngage.current) unsubscribeEngage.current();
     if (!firestore || !user || !profile?.role) return;
@@ -126,9 +119,7 @@ export function useUserProfile() {
         if (!q) return;
 
         unsubscribeEngage.current = onSnapshot(q, (snap) => {
-            // [SC-681] ATOMIC RESOLUTION: Clear state if query is empty
             if (snap.empty) {
-                // Special Fallback for travelers: check for intents if no bookings
                 if (profile.role === 'traveler' && type === 'BOOKING') {
                     const intentQ = query(
                         collection(firestore, 'trips'),
@@ -165,7 +156,6 @@ export function useUserProfile() {
                 });
             }
         }, (err) => {
-            console.warn("[Engagement Pulse] Rupture:", err);
             setIsEngaged(false);
             setEngagementType('NONE');
             setActiveEngagement(null);

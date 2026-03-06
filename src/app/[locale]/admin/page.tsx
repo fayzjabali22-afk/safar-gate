@@ -11,14 +11,15 @@ import { Globe, LayoutGrid, AlertCircle, Zap, Info, Coins, Users, ShieldCheck, A
 import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (REINFORCED - SC-681)
- * [SC-681]: Fixed State Loss in portals by propagating search parameters.
+ * @description THE ARTERIAL CONTROL CENTER (DIAMOND SEALED - SC-681)
+ * Protocol 16: Sterilized code, No unused logic.
+ * Protocol 55: Persistent State via URL context.
  */
 export default function AdminDashboard() {
   const router = useRouter();
@@ -51,7 +52,6 @@ export default function AdminDashboard() {
     });
   };
 
-  // [SC-681] Arterial Navigation Helper
   const navigateWithContext = useCallback((targetPath: string) => {
     const params = new URLSearchParams(searchParams.toString());
     const finalUrl = `${targetPath}${params.toString() ? `?${params.toString()}` : ''}`;
@@ -126,12 +126,10 @@ export default function AdminDashboard() {
               بوابات الإدارة والسيادة
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* [SC-681] Bypassing State Loss via navigateWithContext */}
               <Card 
                 className="group cursor-pointer hover:border-primary/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
                 onClick={() => navigateWithContext('/admin/settings/pricing')}
               >
-                  <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-primary/10 transition-all" />
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">
                           <div className="space-y-1">
@@ -152,7 +150,6 @@ export default function AdminDashboard() {
                 className="group cursor-pointer hover:border-blue-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
                 onClick={() => navigateWithContext('/admin/staff')}
               >
-                  <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-blue-500/10 transition-all" />
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">
                           <div className="space-y-1">
@@ -190,22 +187,6 @@ export default function AdminDashboard() {
               </Card>
           </div>
       </section>
-
-      <Card className="border-primary/20 bg-primary/5 shadow-none overflow-hidden relative border-dashed">
-          <div className="absolute top-0 left-0 w-1.5 h-full bg-primary animate-pulse" />
-          <CardHeader className="p-4 flex flex-row items-center justify-between">
-              <div className="flex items-center gap-3">
-                  <Zap className="h-5 w-5 text-primary animate-pulse" />
-                  <div>
-                      <CardTitle className="text-xs font-black text-primary uppercase tracking-widest">تحليلات النبض الحي</CardTitle>
-                      <CardDescription className="text-[10px]">عرض البيانات الاستراتيجية المستمدة من الشريان الموحد.</CardDescription>
-                  </div>
-              </div>
-              <div className="bg-background/50 px-2 py-1 rounded border text-[9px] font-bold text-muted-foreground flex items-center gap-1">
-                  <Info className="h-3 w-3" /> تمَّ تحديث النبض الماسي
-              </div>
-          </CardHeader>
-      </Card>
 
       <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-purple-600/20 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200" />
