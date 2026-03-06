@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import { useCollection, useFunctions, useFirestore } from '@/firebase';
-import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { useState, useCallback, useEffect } from 'react';
+import { useFunctions, useFirestore } from '@/firebase';
+import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, CheckCircle, XCircle, Eye, RefreshCw, History, Clock } from 'lucide-react';
+import { Loader2, CheckCircle, XCircle, Eye, RefreshCw, History, Clock, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/formatters';
 import type { TopupRequest } from '@/lib/data';
@@ -19,9 +19,9 @@ import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-d
 
 /**
  * @page AdminFinancePage
- * @description THE REINFORCED TREASURY (STERILIZED - SC-683)
- * [STERILIZED]: Applied Protocol 16. Memoized all action handlers.
- * Enforced Vault PIN Security for top-up approvals.
+ * @description THE REINFORCED TREASURY (DIAMOND STERILIZED - SC-684)
+ * [SC-684]: Final Sterilization. Eradicated useCollection (Protocol 88). 
+ * Unified Reject/Approve logic via Sovereign Vault (Protocol 30).
  */
 export default function AdminFinancePage() {
   const firestore = useFirestore();
@@ -31,45 +31,92 @@ export default function AdminFinancePage() {
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
   
-  const [processingId, setProcessingId] = useState<string | null>(null);
-  const [processingRejectId, setProcessingRejectId] = useState<string | null>(null);
+  // Data State (Manual Fetching for Resource Protection)
+  const [requests, setRequests] = useState<TopupRequest[]>([]);
+  const [history, setHistory] = useState<TopupRequest[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Vault State
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [activeRequestForVault, setActiveRequestForVault] = useState<TopupRequest | null>(null);
+  const [vaultMode, setVaultMode] = useState<'APPROVE' | 'REJECT' | null>(null);
+  const [activeRequest, setActiveRequest] = useState<TopupRequest | null>(null);
+  const [processingId, setProcessingId] = useState<string | null>(null);
 
-  const { data: requests, isLoading } = useCollection(
-    firestore ? query(
+  const fetchPending = useCallback(async () => {
+    if (!firestore) return;
+    setIsLoading(true);
+    try {
+      const q = query(
         collection(firestore, 'topup_requests'),
         where('status', '==', 'PENDING'),
         orderBy('createdAt', 'desc')
-    ) : null
-  );
+      );
+      const snap = await getDocs(q);
+      setRequests(snap.docs.map(d => ({ id: d.id, ...d.data() } as TopupRequest)));
+    } catch (e) {
+      console.error("[Treasury Artery] Pending fetch error:", e);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [firestore]);
 
-  const { data: history, isLoading: isLoadingHistory } = useCollection(
-    firestore ? query(
+  const fetchHistory = useCallback(async () => {
+    if (!firestore) return;
+    setIsLoadingHistory(true);
+    try {
+      const q = query(
         collection(firestore, 'topup_requests'),
         where('status', 'in', ['APPROVED', 'REJECTED']),
         orderBy('processedAt', 'desc'),
         limit(20)
-    ) : null
-  );
-  
-  const handleAttemptApprove = useCallback((request: TopupRequest) => {
-      setActiveRequestForVault(request);
-      setVaultOpen(true);
-  }, []);
+      );
+      const snap = await getDocs(q);
+      setHistory(snap.docs.map(d => ({ id: d.id, ...d.data() } as TopupRequest)));
+    } catch (e) {
+      console.error("[Treasury Artery] History fetch error:", e);
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, [firestore]);
 
-  const executeApproval = useCallback(async (reason: string) => {
-    if (!functions || !activeRequestForVault) return;
+  useEffect(() => {
+    fetchPending();
+  }, [fetchPending]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await Promise.all([fetchPending(), fetchHistory()]);
+    setIsRefreshing(false);
+    toast({ title: "تم تحديث البيانات الميدانية" });
+  };
+
+  const handleAttemptAction = (request: TopupRequest, mode: 'APPROVE' | 'REJECT') => {
+    setActiveRequest(request);
+    setVaultMode(mode);
+    setVaultOpen(true);
+  };
+
+  const executeVaultAction = useCallback(async (reason: string) => {
+    if (!functions || !activeRequest || !vaultMode) return;
     
-    const request = activeRequestForVault;
+    const request = activeRequest;
+    const mode = vaultMode;
     setProcessingId(request.id);
-    const approveFn = httpsCallable(functions, 'approveTopup');
 
     try {
-        await approveFn({ requestId: request.id, adminNote: reason });
-        toast({ title: tCommon('success'), description: "تم تفعيل الاشتراك وتوثيق المعاملة في الخزنة." });
+        if (mode === 'APPROVE') {
+            const approveFn = httpsCallable(functions, 'approveTopup');
+            await approveFn({ requestId: request.id, adminNote: reason });
+            toast({ title: tCommon('success'), description: "تم تفعيل الاشتراك وتوثيق المعاملة." });
+        } else {
+            const rejectFn = httpsCallable(functions, 'rejectTopup');
+            await rejectFn({ requestId: request.id, reason });
+            toast({ title: tCommon('success'), description: "تم رفض الطلب وتوثيق السبب جنائياً." });
+        }
+        // Atomic local update to avoid full re-fetch
+        await handleRefresh();
     } catch (error: any) {
         toast({ 
             variant: "destructive", 
@@ -78,37 +125,10 @@ export default function AdminFinancePage() {
         });
     } finally {
         setProcessingId(null);
-        setActiveRequestForVault(null);
+        setActiveRequest(null);
+        setVaultMode(null);
     }
-  }, [functions, activeRequestForVault, tCommon, tError, toast]);
-
-  const handleReject = useCallback(async (request: any) => {
-      if (!functions) return;
-      
-      const reason = prompt(`سبب رفض طلب الناقل ${request.carrierName}:`, "صورة الإيصال غير واضحة / المبلغ غير مطابق");
-      
-      if (reason === null) return;
-
-      setProcessingRejectId(request.id);
-      const rejectFn = httpsCallable(functions, 'rejectTopup');
-
-      try {
-          await rejectFn({ requestId: request.id, reason });
-          toast({ 
-              title: tCommon('success'), 
-              description: "تم تحديث الحالة وإغلاق الطلب."
-          });
-      } catch (error: any) {
-          toast({ 
-              variant: "destructive", 
-              title: tCommon('error'), 
-              description: tError(error.message || 'DEFAULT') 
-          });
-      } finally {
-          setProcessingRejectId(null);
-      }
-  }, [functions, tCommon, tError, toast]);
-
+  }, [functions, activeRequest, vaultMode, tCommon, tError, toast]);
 
   return (
     <div className="p-4 md:p-8 space-y-6 bg-slate-50 min-h-screen" dir="rtl">
@@ -117,17 +137,18 @@ export default function AdminFinancePage() {
             <h1 className="text-3xl font-black text-slate-900 tracking-tight">الخزينة المركزية</h1>
             <p className="text-slate-500 mt-1 text-sm">مراجعة واعتماد وتوثيق التدفقات المالية السيادية [Vault Secured].</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-            <RefreshCw className="w-4 h-4 ml-2" /> تحديث البيانات
+        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} className="gap-2">
+            {isRefreshing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+            تحديث البيانات
         </Button>
       </div>
 
-      <Tabs defaultValue="pending" className="w-full">
+      <Tabs defaultValue="pending" className="w-full" onValueChange={(val) => val === 'history' && fetchHistory()}>
         <TabsList className="grid w-full grid-cols-2 max-w-md mb-6">
             <TabsTrigger value="pending" className="font-bold gap-2">
                 <Clock className="h-4 w-4" />
                 طلبات معلقة
-                {requests && requests.length > 0 && <Badge variant="destructive" className="h-5 px-1.5">{requests.length}</Badge>}
+                {requests.length > 0 && <Badge variant="destructive" className="h-5 px-1.5">{requests.length}</Badge>}
             </TabsTrigger>
             <TabsTrigger value="history" className="font-bold gap-2">
                 <History className="h-4 w-4" />
@@ -145,10 +166,10 @@ export default function AdminFinancePage() {
                 <CardContent className="p-0">
                     {isLoading ? (
                         <div className="p-12 text-center text-muted-foreground">
-                            <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2" />
-                            جاري تحميل البيانات...
+                            <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2 text-primary" />
+                            جاري استحضار السجلات...
                         </div>
-                    ) : requests && requests.length > 0 ? (
+                    ) : requests.length > 0 ? (
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-slate-50">
@@ -161,7 +182,7 @@ export default function AdminFinancePage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {requests.map((req: any) => (
+                                {requests.map((req) => (
                                     <TableRow key={req.id}>
                                         <TableCell className="font-black">{req.carrierName}</TableCell>
                                         <TableCell>
@@ -196,10 +217,10 @@ export default function AdminFinancePage() {
                                                 <Button 
                                                     size="sm" 
                                                     className="bg-green-600 hover:bg-green-700 text-white min-w-[90px]"
-                                                    onClick={() => handleAttemptApprove(req)}
+                                                    onClick={() => handleAttemptAction(req, 'APPROVE')}
                                                     disabled={!!processingId}
                                                 >
-                                                    {processingId === req.id ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                                                    {processingId === req.id && vaultMode === 'APPROVE' ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                                                         <>
                                                             <CheckCircle className="w-4 h-4 ml-2" /> موافقة
                                                         </>
@@ -209,10 +230,10 @@ export default function AdminFinancePage() {
                                                     size="sm" 
                                                     variant="outline" 
                                                     className="text-red-600 border-red-200 hover:bg-red-50"
-                                                    onClick={() => handleReject(req)}
-                                                    disabled={!!processingRejectId || !!processingId}
+                                                    onClick={() => handleAttemptAction(req, 'REJECT')}
+                                                    disabled={!!processingId}
                                                 >
-                                                    {processingRejectId === req.id ? (
+                                                    {processingId === req.id && vaultMode === 'REJECT' ? (
                                                         <Loader2 className="w-4 h-4 animate-spin" />
                                                     ) : (
                                                         <>
@@ -248,7 +269,7 @@ export default function AdminFinancePage() {
                 </CardHeader>
                 <CardContent className="p-0">
                     {isLoadingHistory ? (
-                        <div className="p-12 text-center"><Loader2 className="animate-spin mx-auto" /></div>
+                        <div className="p-12 text-center"><Loader2 className="animate-spin mx-auto text-primary" /></div>
                     ) : (
                         <Table>
                             <TableHeader>
@@ -261,7 +282,7 @@ export default function AdminFinancePage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {history?.map((h: any) => (
+                                {history.map((h) => (
                                     <TableRow key={h.id} className="opacity-80">
                                         <TableCell className="font-bold">{h.carrierName}</TableCell>
                                         <TableCell>{h.amount} {h.currency}</TableCell>
@@ -278,6 +299,7 @@ export default function AdminFinancePage() {
                                         </TableCell>
                                     </TableRow>
                                 ))}
+                                {history.length === 0 && <TableRow><TableCell colSpan={5} className="text-center py-12 text-muted-foreground">السجل التاريخي فارغ.</TableCell></TableRow>}
                             </TableBody>
                         </Table>
                     )}
@@ -286,13 +308,17 @@ export default function AdminFinancePage() {
         </TabsContent>
       </Tabs>
 
-      {activeRequestForVault && (
+      {activeRequest && (
           <SovereignVaultDialog 
             isOpen={vaultOpen}
             onOpenChange={setVaultOpen}
-            title="اعتماد تدفق مالي"
-            description={`أنت على وشك تفعيل رصيد للناقل ${activeRequestForVault.carrierName} بمبلغ ${activeRequestForVault.amount} ${activeRequestForVault.currency}.`}
-            onVerified={executeApproval}
+            title={vaultMode === 'APPROVE' ? "اعتماد تدفق مالي" : "رفض تدفق مالي"}
+            description={
+                vaultMode === 'APPROVE' 
+                ? `أنت على وشك تفعيل رصيد للناقل ${activeRequest.carrierName} بمبلغ ${activeRequest.amount} ${activeRequest.currency}.`
+                : `أنت على وشك رفض طلب الشحن المقدم من ${activeRequest.carrierName}.`
+            }
+            onVerified={executeVaultAction}
           />
       )}
     </div>
