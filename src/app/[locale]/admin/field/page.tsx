@@ -13,11 +13,12 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
 import React from 'react';
+import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page FieldCommandPage
  * @description THE DIAMOND STERILIZED RADAR (SC-712)
- * Protocol 16: Moved helper logic outside. Enforced memoized renders.
+ * [SC-713]: Synced with Active Markets SSOT.
  */
 
 // Pure Helper (Outside render scope)
@@ -30,6 +31,7 @@ const getStatusBadge = (user: any) => {
 export default function FieldCommandPage() {
   const router = useRouter();
   const { users, loading, filters, updateFilter, toggleUserFreeze } = useAdminUsers();
+  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-700 p-2 md:p-4" dir="rtl">
@@ -72,13 +74,18 @@ export default function FieldCommandPage() {
               <SelectItem value="traveler">المسافرون</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={filters.country} onValueChange={(v) => updateFilter('country', v)}>
+          <Select value={filters.country} onValueChange={(v) => updateFilter('country', v)} disabled={isLoadingMarkets}>
             <SelectTrigger className="w-full md:w-[160px] h-12 font-bold bg-background">
-              <div className="flex items-center gap-2"><Globe className="h-4 w-4" /><SelectValue placeholder="الدولة" /></div>
+              <div className="flex items-center gap-2">
+                <Globe className={cn("h-4 w-4", isLoadingMarkets && "animate-spin")} />
+                <SelectValue placeholder="الدولة" />
+              </div>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">كافة الدول</SelectItem>
-              {Object.entries(CITIES).map(([k, v]) => <SelectItem key={k} value={k}>{v.name}</SelectItem>)}
+              <SelectItem value="all">كافة الدول النشطة</SelectItem>
+              {activeMarkets.map((market) => (
+                <SelectItem key={market.id} value={market.id}>{market.name}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Select value={filters.status} onValueChange={(v) => updateFilter('status', v)}>
@@ -126,7 +133,10 @@ export default function FieldCommandPage() {
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 <div className="grid grid-cols-2 gap-2 text-[10px] font-bold text-muted-foreground">
-                  <div className="flex items-center gap-1.5 p-2 bg-muted/50 rounded-lg"><Globe className="h-3 w-3" /> {CITIES[user.operatingCountry as keyof typeof CITIES]?.name || user.operatingCountry}</div>
+                  <div className="flex items-center gap-1.5 p-2 bg-muted/50 rounded-lg">
+                    <Globe className="h-3 w-3" /> 
+                    {CITIES[user.operatingCountry as keyof typeof CITIES]?.name || user.operatingCountry}
+                  </div>
                   <div className="flex items-center gap-1.5 p-2 bg-muted/50 rounded-lg cursor-pointer hover:bg-muted" onClick={() => navigator.clipboard.writeText(user.id)}><Fingerprint className="h-3 w-3" /> نسخ المعرف</div>
                 </div>
                 

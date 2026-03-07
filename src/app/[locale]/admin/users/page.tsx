@@ -27,12 +27,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAdminUsers } from '@/hooks/use-admin-users';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { CITIES } from '@/lib/constants';
+import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page AdminUsersIntelligence
  * @description THE REINFORCED INTELLIGENCE CENTER (SC-634-SSOT)
- * Purged all inventions in error texts.
+ * [SC-713]: Synced with Active Markets SSOT.
  */
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -47,6 +47,7 @@ export default function AdminUsersPage() {
   } = useAdminUsers();
 
   const [activeTab, setActiveTab] = useState('all');
+  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
   const filteredUsers = useMemo(() => {
     if (!users) return [];
@@ -141,19 +142,19 @@ export default function AdminUsersPage() {
             </TabsList>
 
             <div className="flex gap-2">
-                <Select onValueChange={setFilterCountry} value={filters.country}>
+                <Select onValueChange={setFilterCountry} value={filters.country} disabled={isLoadingMarkets}>
                     <SelectTrigger className="w-[160px] h-11 bg-card border-primary/20">
                       <div className="flex items-center gap-2">
-                        <Globe className="h-4 w-4 text-primary" />
+                        <Globe className={cn("h-4 w-4 text-primary", isLoadingMarkets && "animate-spin")} />
                         <SelectValue placeholder="تصفية الدولة" />
                       </div>
                     </SelectTrigger>
                     <SelectContent align="end">
                         <SelectItem value="all" className="font-bold">🌍 كافة الدول</SelectItem>
                         <div className="h-px bg-muted my-1" />
-                        {Object.entries(CITIES).map(([key, { name }]) => (
-                          <SelectItem key={key} value={key}>
-                            {name}
+                        {activeMarkets.map((market) => (
+                          <SelectItem key={market.id} value={market.id}>
+                            {market.name}
                           </SelectItem>
                         ))}
                     </SelectContent>

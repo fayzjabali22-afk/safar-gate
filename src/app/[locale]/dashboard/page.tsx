@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -28,12 +27,12 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { useCountryPricing } from '@/hooks/use-country-pricing';
+import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page DashboardPage
  * @description THE REINFORCED SEARCH CENTER (DIAMOND SEALED - SC-681)
- * [SC-681]: Robust URL Sync for Search State.
- * Protocol 16: Sterilized code, No unused imports.
+ * [SC-713]: Synced with Active Markets SSOT.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -45,6 +44,7 @@ export default function DashboardPage() {
   const locale = useLocale();
   
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
+  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
   useEffect(() => {
     setSessionNowISO(new Date().toISOString());
@@ -130,7 +130,7 @@ export default function DashboardPage() {
     return [...allTrips].sort((a, b) => new Date(a.departureDate).getTime() - new Date(b.departureDate).getTime());
   }, [allTrips]);
 
-  const isInitialLoading = isUserLoading || isProfileLoading || !sessionNowISO || marketLoading;
+  const isInitialLoading = isUserLoading || isProfileLoading || !sessionNowISO || marketLoading || isLoadingMarkets;
   
   if (isInitialLoading) {
     return (
@@ -178,7 +178,7 @@ export default function DashboardPage() {
                     <Popover open={openOrigin} onOpenChange={setOpenOrigin}>
                       <PopoverTrigger asChild>
                         <Button variant="outline" className="w-full justify-between h-12 bg-card/50 border-muted">
-                          {searchOriginCountry ? CITIES[searchOriginCountry as keyof typeof CITIES].name : t('selectOriginCountry')}
+                          {searchOriginCountry ? (activeMarkets.find(m => m.id === searchOriginCountry)?.name || searchOriginCountry) : t('selectOriginCountry')}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
@@ -188,10 +188,10 @@ export default function DashboardPage() {
                           <CommandEmpty>{t('noCountryFound')}</CommandEmpty>
                           <CommandGroup>
                             <CommandList>
-                              {Object.entries(CITIES).map(([key, { name }]) => (
-                                <CommandItem key={key} value={name} onSelect={() => { setSearchOriginCountry(key); setSearchOriginCity(""); setOpenOrigin(false); }}>
-                                  <Check className={cn("mr-2 h-4 w-4", searchOriginCountry === key ? "opacity-100" : "opacity-0")} />
-                                  {name}
+                              {activeMarkets.map((market) => (
+                                <CommandItem key={market.id} value={market.name} onSelect={() => { setSearchOriginCountry(market.id); setSearchOriginCity(""); setOpenOrigin(false); }}>
+                                  <Check className={cn("mr-2 h-4 w-4", searchOriginCountry === market.id ? "opacity-100" : "opacity-0")} />
+                                  {market.name}
                                 </CommandItem>
                               ))}
                             </CommandList>
@@ -205,7 +205,7 @@ export default function DashboardPage() {
                     <Select onValueChange={setSearchOriginCity} value={searchOriginCity} disabled={!searchOriginCountry}>
                       <SelectTrigger className="h-12 bg-card/50 border-muted"><SelectValue placeholder={t('fromCity')} /></SelectTrigger>
                       <SelectContent>
-                        {searchOriginCountry && (CITIES as any)[searchOriginCountry]?.cities.map((c: string) => (
+                        {searchOriginCountry && activeMarkets.find(m => m.id === searchOriginCountry)?.cities.map((c: string) => (
                           <SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>
                         ))}
                       </SelectContent>
@@ -219,7 +219,7 @@ export default function DashboardPage() {
                     <Popover open={openDest} onOpenChange={setOpenDest}>
                       <PopoverTrigger asChild>
                         <Button variant="outline" disabled={!searchOriginCountry} className="w-full justify-between h-12 bg-card/50 border-muted">
-                          {searchDestinationCountry ? CITIES[searchDestinationCountry as keyof typeof CITIES]?.name : t('selectDestCountry')}
+                          {searchDestinationCountry ? (activeMarkets.find(m => m.id === searchDestinationCountry)?.name || searchDestinationCountry) : t('selectDestCountry')}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
@@ -229,10 +229,10 @@ export default function DashboardPage() {
                           <CommandEmpty>{t('noDestAvailable')}</CommandEmpty>
                           <CommandGroup>
                             <CommandList>
-                              {Object.entries(CITIES).filter(([key]) => key !== searchOriginCountry).map(([key, { name }]) => (
-                                <CommandItem key={key} value={name} onSelect={() => { setSearchDestinationCountry(key); setSearchDestinationCity(""); setOpenDest(false); }}>
-                                  <Check className={cn("mr-2 h-4 w-4", searchDestinationCountry === key ? "opacity-100" : "opacity-0")} />
-                                  {name}
+                              {activeMarkets.filter(m => m.id !== searchOriginCountry).map((market) => (
+                                <CommandItem key={market.id} value={market.name} onSelect={() => { setSearchDestinationCountry(market.id); setSearchDestinationCity(""); setOpenDest(false); }}>
+                                  <Check className={cn("mr-2 h-4 w-4", searchDestinationCountry === market.id ? "opacity-100" : "opacity-0")} />
+                                  {market.name}
                                 </CommandItem>
                               ))}
                             </CommandList>
@@ -246,7 +246,7 @@ export default function DashboardPage() {
                     <Select onValueChange={setSearchDestinationCity} value={searchDestinationCity} disabled={!searchDestinationCountry}>
                       <SelectTrigger className="h-12 bg-card/50 border-muted"><SelectValue placeholder={t('toCity')} /></SelectTrigger>
                       <SelectContent>
-                        {searchDestinationCountry && (CITIES as any)[searchDestinationCountry]?.cities.map((c: string) => (
+                        {searchDestinationCountry && activeMarkets.find(m => m.id === searchDestinationCountry)?.cities.map((c: string) => (
                           <SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>
                         ))}
                       </SelectContent>

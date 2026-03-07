@@ -57,11 +57,12 @@ import {
 import { CITIES, getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
+import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @file src/components/carrier/add-trip-dialog.tsx
  * @description THE CENTRAL SOVEREIGN TRIP CREATOR (SC-543-FINAL)
- * Merged "Temporal Mandate" logic. Mandatory duration for auto-release integrity.
+ * [SC-713]: Synced with Active Markets SSOT.
  */
 
 const addTripSchema = z.object({
@@ -92,6 +93,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { profile } = useUserProfile();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const locale = useLocale();
+  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
@@ -185,10 +187,10 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
               <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className='space-y-2'>
                   <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
-                  <Select onValueChange={setOriginCountry} value={originCountry}>
+                  <Select onValueChange={setOriginCountry} value={originCountry} disabled={isLoadingMarkets}>
                     <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الانطلاق" /></SelectTrigger>
                     <SelectContent>
-                      {Object.entries(CITIES).map(([key, {name}]) => (<SelectItem key={key} value={key}>{name}</SelectItem>))}
+                      {activeMarkets.map((m) => (<SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>))}
                     </SelectContent>
                   </Select>
                   <FormField control={form.control} name="origin" render={({ field }) => (
@@ -197,7 +199,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                         <Select onValueChange={field.onChange} value={field.value} disabled={!originCountry}>
                           <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الانطلاق" /></SelectTrigger>
                           <SelectContent>
-                            {originCountry && CITIES[originCountry as keyof typeof CITIES]?.cities.map(cityKey => (
+                            {originCountry && activeMarkets.find(m => m.id === originCountry)?.cities.map(cityKey => (
                               <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
                             ))}
                           </SelectContent>
@@ -209,11 +211,11 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                 </div>
                 <div className='space-y-2'>
                   <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
-                  <Select onValueChange={setDestinationCountry} value={destinationCountry}>
+                  <Select onValueChange={setDestinationCountry} value={destinationCountry} disabled={isLoadingMarkets}>
                     <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الوصول" /></SelectTrigger>
                     <SelectContent>
-                      {Object.entries(CITIES).filter(([key]) => key !== originCountry).map(([key, {name}]) => (
-                        <SelectItem key={key} value={key}>{name}</SelectItem>
+                      {activeMarkets.filter(m => m.id !== originCountry).map((m) => (
+                        <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -223,7 +225,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                         <Select onValueChange={field.onChange} value={field.value} disabled={!destinationCountry}>
                           <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الوصول" /></SelectTrigger>
                           <SelectContent>
-                            {destinationCountry && CITIES[destinationCountry as keyof typeof CITIES]?.cities.map(cityKey => (
+                            {destinationCountry && activeMarkets.find(m => m.id === destinationCountry)?.cities.map(cityKey => (
                               <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
                             ))}
                           </SelectContent>

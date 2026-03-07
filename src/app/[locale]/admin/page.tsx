@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useTransition, useCallback } from 'react';
@@ -14,12 +13,13 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { useStrategicIntelligence } from '@/hooks/use-strategic-intelligence';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
+import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page AdminDashboard
  * @description THE ARTERIAL CONTROL CENTER (DIAMOND SEALED - SC-682)
  * [SC-682]: Eradicating State Desync. URL is the absolute SSOT.
- * Protocol 55: Persistent State via URL context.
+ * [SC-713]: Synced with Active Markets SSOT.
  */
 export default function AdminDashboard() {
   const router = useRouter();
@@ -28,11 +28,10 @@ export default function AdminDashboard() {
   const [isPending, startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);
   
-  // 🛡️ [SC-682] Force URL preference over any local state to prevent desync
   const selectedCountry = searchParams.get('country') || 'all';
+  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
   useEffect(() => {
-    // Immediate memory restoration on mount
     const memory = localStorage.getItem('safar_admin_geo_memory');
     if (!searchParams.get('country') && memory && memory !== 'all') {
       const params = new URLSearchParams(searchParams.toString());
@@ -45,7 +44,6 @@ export default function AdminDashboard() {
   const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
   const handleCountryChange = (val: string) => {
-    // Atomic update: Record to memory AND URL in one pulse
     localStorage.setItem('safar_admin_geo_memory', val);
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
@@ -91,7 +89,7 @@ export default function AdminDashboard() {
             </h1>
             {selectedCountry !== 'all' && (
                 <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 animate-in zoom-in">
-                    قطاع: {CITIES[selectedCountry as keyof typeof CITIES]?.name}
+                    قطاع: {CITIES[selectedCountry as keyof typeof CITIES]?.name || selectedCountry}
                 </Badge>
             )}
           </div>
@@ -99,16 +97,16 @@ export default function AdminDashboard() {
         </div>
 
         <div className="flex items-center gap-3 bg-card p-2 rounded-xl border shadow-sm ring-primary/10 focus-within:ring-2 transition-all">
-            <Globe className={cn("h-5 w-5 text-primary", isPending && "animate-spin")} />
-            <Select value={selectedCountry} onValueChange={handleCountryChange}>
+            <Globe className={cn("h-5 w-5 text-primary", (isPending || isLoadingMarkets) && "animate-spin")} />
+            <Select value={selectedCountry} onValueChange={handleCountryChange} disabled={isLoadingMarkets}>
                 <SelectTrigger className="w-[200px] border-0 bg-transparent focus:ring-0 font-bold text-xs">
                     <SelectValue placeholder="تصفية النطاق الجغرافي" />
                 </SelectTrigger>
                 <SelectContent align="end">
                     <SelectItem value="all">🌍 الرؤية العالمية الشاملة</SelectItem>
                     <div className="h-px bg-muted my-1" />
-                    {Object.entries(CITIES).map(([key, { name }]) => (
-                        <SelectItem key={key} value={key}>{name}</SelectItem>
+                    {activeMarkets.map((market) => (
+                        <SelectItem key={market.id} value={market.id}>{market.name}</SelectItem>
                     ))}
                 </SelectContent>
             </Select>
