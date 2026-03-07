@@ -9,8 +9,8 @@
 ### [SC-688] Custom Claims & Default Deny Enforcement
 **تاريخ الجلسة:** 07/03/2026
 **الحالة:** ✅ **EXECUTED**
-* **الإنجاز:** إنفاذ عقيدة "الرفض الافتراضي" في `firestore.rules`.
-* **الإنجاز:** تحصين `Staff Ledger` و `Timesheets` بختم `financeVault` الماسي.
+*   **الإنجاز:** إنفاذ عقيدة "الرفض الافتراضي" في `firestore.rules`.
+*   **الإنجاز:** تحصين `Staff Ledger` و `Timesheets` بختم `financeVault` الماسي.
 
 ---
 
@@ -19,7 +19,7 @@
 ### [SC-687] Loose Coupling & Identity Dispatching
 **تاريخ الجلسة:** 07/03/2026
 **الحالة:** ✅ **EXECUTED**
-* **الإنجاز:** تطهير المكونات الميدانية من جلب البيانات السحابية؛ تحويلها لمكونات عرض نقية (Passive UI).
+*   **الإنجاز:** تطهير المكونات الميدانية من جلب البيانات السحابية؛ تحويلها لمكونات عرض نقية (Passive UI).
 
 ---
 
@@ -28,9 +28,9 @@
 ### [SC-689] Trinity Check & SSOT Solidification
 **تاريخ الجلسة:** 07/03/2026
 **الحالة:** ✅ **EXECUTED**
-* **[TAB-LOGIC]**: توحيد جينوم "سجل الكوادر" في `StaffService` لمنع التكرار (SSOT).
-* **[TAB-UI]**: حقن `LocalErrorBoundary` في ملفات الكوادر لحماية الموارد من الانهيار الكلي.
-* **[TAB-SSOT]**: ربط `AddStaffDialog` بمحرك الهوية المركزي، وتصفير "المنطق المهاجر".
+*   **[TAB-LOGIC]**: توحيد جينوم "سجل الكوادر" في `StaffService` لمنع التكرار (SSOT).
+*   **[TAB-UI]**: حقن `LocalErrorBoundary` في ملفات الكوادر لحماية الموارد من الانهيار الكلي.
+*   **[TAB-SSOT]**: ربط `AddStaffDialog` بمحرك الهوية المركزي، وتصفير "المنطق المهاجر".
 
 ---
 
