@@ -2,8 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-645)
- * [SC-645]: Establishing the Staff Ledger and Timesheet Genome for ERP expansion.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-690)
+ * [SC-690]: Establishing the Sovereign General Ledger and Finance Summary Genome.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -100,6 +100,55 @@ export interface StaffTimesheet {
   approvedBy?: string;
   createdAt: any;
 }
+
+// ============================================================================
+// [SC-690] SOVEREIGN GENERAL LEDGER & STAFF GENOME (PHASE 1)
+// ============================================================================
+
+export type LedgerEntryType = 
+  | 'INCOME_SUBSCRIPTION' // اشتراكات النواقل
+  | 'INCOME_TRAVELER_FEE' // رسوم حجوزات المسافرين
+  | 'INCOME_ADS'          // عوائد إعلانات (يدوي)
+  | 'INCOME_OTHER'        // إيرادات أخرى (يدوي)
+  | 'EXPENSE_SALARY'      // رواتب الكوادر
+  | 'EXPENSE_SERVER'      // تكاليف السيرفرات والبنية التحتية (يدوي)
+  | 'EXPENSE_MARKETING'   // تسويق (يدوي)
+  | 'EXPENSE_OTHER';      // نثريات أخرى (يدوي)
+
+export interface LedgerEntry {
+  id?: string;
+  type: LedgerEntryType;
+  category: 'INCOME' | 'EXPENSE';
+  amount: number;
+  currency: string;
+  sourceDetails: string;       // تفاصيل (مثال: فاتورة Google Cloud لشهر كذا)
+  adminId: string;             // هوية القائد الذي أصدر الأمر
+  constitutionalReason: string;// السبب الاستراتيجي الموثق (إجباري)
+  createdAt: any;              // Firestore Timestamp
+}
+
+// عقدة الميزان التراكمي (Protocol 88: 1 Read for entire balance)
+export interface FinanceSummary {
+  id: string;                  // عادة يكون رمز العملة (مثال: JOD, SAR)
+  currency: string;
+  totalIncome: number;         // إجمالي الدخل التاريخي
+  totalExpense: number;        // إجمالي المصروفات التاريخية
+  sovereignBalance: number;    // العجز أو الفائض (Delta)
+  lastUpdatedAt: any;
+}
+
+export interface StaffGenome {
+  id?: string;
+  userId: string;
+  fullName: string;
+  role: string;
+  baseSalary: number;
+  hourlyRate: number;
+  advancesBalance: number;     // رصيد السلفيات المتراكم
+  currency: string;
+  updatedAt: any;
+}
+// ============================================================================
 
 export type UserProfile = {
   conditions: string;

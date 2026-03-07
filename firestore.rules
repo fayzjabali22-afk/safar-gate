@@ -108,7 +108,18 @@ service cloud.firestore {
       allow write: if hasVaultAccess();
     }
 
-    // 8. CRASH DATA: The Black Box
+    // 8. [SC-690] CENTRAL ACCOUNTING: General Ledger
+    match /central_ledger/{entryId} {
+      allow read: if hasVaultAccess();
+      allow write: if isOwner();
+    }
+
+    match /finance_summary/{currencyId} {
+      allow read: if hasVaultAccess();
+      allow write: if isOwner();
+    }
+
+    // 9. CRASH DATA: The Black Box
     match /fatal_crashes/{crashId} {
       allow create: if isAuthenticated();
       allow read: if isAdmin();
