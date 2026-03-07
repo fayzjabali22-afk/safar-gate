@@ -11,8 +11,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED SOVEREIGN RADAR (SC-634-SSOT)
- * Enforced Error Dictionary exclusivity.
+ * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND STABILITY - SC-699)
+ * [SC-699]: Fixed Query Constraint Ordering to match Firebase indexing best practices.
+ * Added error logging for better forensics.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -56,15 +57,18 @@ export function useAdminUsers() {
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
     
+    // [SC-699] Sovereign Order: Equality/In filters MUST come before Sort fields
     let constraints: any[] = [
-      where('role', 'in', ['carrier', 'traveler']),
-      orderBy('createdAt', 'desc'), 
-      limit(50) 
+      where('role', 'in', ['carrier', 'traveler'])
     ];
 
     if (filters.country !== 'all') {
       constraints.push(where('operatingCountry', '==', filters.country));
     }
+    
+    // Sort and limit at the end of the chain
+    constraints.push(orderBy('createdAt', 'desc'));
+    constraints.push(limit(50));
     
     return query(collection(firestore, 'users'), ...constraints);
   }, [firestore, filters.country]);
@@ -72,13 +76,16 @@ export function useAdminUsers() {
   const { data: rawUsers, isLoading: loading, error } = useCollection<UserProfile>(usersQuery);
 
   useEffect(() => {
-    if (error && (error as any).code === 'failed-precondition') {
-        console.error("[Sovereign Guard] Composite Index Required.");
-        toast({
-            variant: "destructive",
-            title: tCommon('error'),
-            description: "الفهرس المطلوب مفقود. يرجى مراجعة سجلات المطور."
-        });
+    if (error) {
+        console.error("[Sovereign Guard] Intelligence Rupture:", error);
+        
+        if ((error as any).code === 'failed-precondition') {
+            toast({
+                variant: "destructive",
+                title: tCommon('error'),
+                description: "الفهرس المطلوب مفقود. يرجى مراجعة سجلات المطور."
+            });
+        }
     }
   }, [error, toast, tCommon]);
 
