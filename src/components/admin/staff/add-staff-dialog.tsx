@@ -86,6 +86,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     if (!functions) return;
     setIsSubmitting(true);
     try {
+      // [SC-695] Structural Hygiene: Handing recruitment to the Sovereign Engine
       const recruitFn = httpsCallable(functions, 'recruitSovereignStaff');
       await recruitFn(data);
       
