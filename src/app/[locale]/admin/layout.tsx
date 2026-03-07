@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
@@ -16,14 +17,13 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED GRANULAR SHELL (DIAMOND SEALED - SC-703)
- * [SC-703]: Separation of Powers Enforcement. 
- * Decoupled navigation from broad 'admin' role to specific 'permission' stamps.
- * Protocol 16: Sterilized logic. Protocol 14: Local Injection.
+ * @description THE REINFORCED GRANULAR SHELL (DIAMOND SEALED - SC-704)
+ * [SC-704]: Triage & Tapping Central Sensor. 
+ * Eradicated fragmented permission hooks. Unified Navigation Dispatcher.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
-  const { profile, isLoading: isProfileLoading } = useUserProfile();
+  const { profile, checkPermission, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
   const locale = useLocale();
   const pathname = usePathname();
@@ -37,35 +37,23 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return auth?.currentUser?.email?.toLowerCase() === 'fayz@safar.com';
   }, [auth?.currentUser?.email]);
 
-  // [SC-703] GRANULAR PERMISSION SENSORS: Decoupling from broad roles
-  const canAccessFinance = useMemo(() => 
-    isSovereignCommander || profile?.role === 'owner' || profile?.permissions?.financeVault || profile?.permissions?.financeAnalytics, 
-  [isSovereignCommander, profile]);
-
-  const canAccessHR = useMemo(() => 
-    isSovereignCommander || profile?.role === 'owner' || profile?.permissions?.securityAdmin, 
-  [isSovereignCommander, profile]);
-
-  const canAccessVault = useMemo(() => 
-    isSovereignCommander || profile?.role === 'owner' || profile?.permissions?.financeVault, 
-  [isSovereignCommander, profile]);
-
   const navLinks = useMemo(() => {
+    // PUBLIC COMMANDS (Visible to all staff)
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
       { href: "/admin/users", label: "إدارة الجمهور", icon: Users },
     ];
     
-    // [SC-703] Granular Injections: Links appear only if specific stamps are present
-    if (canAccessFinance) {
+    // [SC-704] GRANULAR DISPATCH: Using Central Authority Sensor (SSOT)
+    if (checkPermission('financeAnalytics') || checkPermission('financeVault')) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
     }
     
-    if (canAccessHR) {
+    if (checkPermission('securityAdmin')) {
       links.push({ href: "/admin/staff", label: "سجل الكوادر", icon: Briefcase });
     }
 
-    if (canAccessVault || isSovereignCommander) {
+    if (checkPermission('financeVault') || isSovereignCommander) {
       links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });
     }
 
@@ -74,7 +62,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }
 
     return links;
-  }, [canAccessFinance, canAccessHR, canAccessVault, isAdmin, isSovereignCommander]);
+  }, [checkPermission, isAdmin, isSovereignCommander]);
 
   const isLoginPage = pathname.includes('/admin/login');
 

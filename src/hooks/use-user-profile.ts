@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
 import { doc, onSnapshot, collection, query, where, type DocumentReference, type DocumentData } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
@@ -10,10 +10,9 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND SEALED - SC-703)
- * [SC-703]: Injected "Strategic Silence Valve". 
- * Inhibits field engagement pulses for staff roles to protect resources (Protocol 88).
- * Protocol 16: Sterilized and optimized.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND SEALED - SC-704)
+ * [SC-704]: Injected "Central Authority Sensor" (checkPermission).
+ * Unified logic for granular claim matching to eradicate spaghetti code in UI.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -35,6 +34,19 @@ export function useUserProfile() {
     }
     return null;
   }, [user?.uid, !!firestore]);
+
+  /**
+   * @function checkPermission
+   * @description THE SOVEREIGN AUTHORITY SENSOR (SC-704)
+   * Central SSOT for granular permission matching.
+   */
+  const checkPermission = useCallback((permissionKey: string): boolean => {
+    if (!profile) return false;
+    // Master Bypass: Owners have absolute authority
+    if (profile.role === 'owner') return true;
+    // Granular Claim Matching
+    return !!(profile.permissions as any)?.[permissionKey];
+  }, [profile]);
 
   useEffect(() => {
     if (unsubscribeProfile.current) unsubscribeProfile.current();
@@ -96,8 +108,6 @@ export function useUserProfile() {
     if (!firestore || !user || !profile?.role) return;
 
     // [SC-703] STRATEGIC SILENCE VALVE (Protocol 88)
-    // If the user is part of the command staff, they don't have field engagements.
-    // This prevents redundant snapshot listeners for Admins/Owners.
     const STAFF_ROLES = ['admin', 'owner', 'operations_manager', 'developer', 'moderator', 'support'];
     if (STAFF_ROLES.includes(profile.role)) {
         setIsEngaged(false);
@@ -192,5 +202,6 @@ export function useUserProfile() {
     isLoading: pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED',
     error: userError || profileError,
     userProfileRef,
+    checkPermission // [SC-704] Exported Central Sensor
   };
 }

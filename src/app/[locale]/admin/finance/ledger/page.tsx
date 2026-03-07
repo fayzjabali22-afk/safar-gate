@@ -41,14 +41,13 @@ const LEDGER_TYPE_LABELS: Record<string, string> = {
 
 /**
  * @page GeneralLedgerPage
- * @description THE REINFORCED SOVEREIGN LEDGER (SC-703-ENFORCED)
- * [SC-703]: Granular Action Shield. Wrapped "Add Entry" with financeVault check.
- * Protocol 16: Sterilized. Protocol 14: Injected.
+ * @description THE REINFORCED SOVEREIGN LEDGER (SC-704-ENFORCED)
+ * [SC-704]: Granular Action Shield via Central Sensor.
  */
 export default function GeneralLedgerPage() {
   const firestore = useFirestore();
   const functions = useFunctions();
-  const { profile } = useUserProfile();
+  const { profile, checkPermission } = useUserProfile();
   const { toast } = useToast();
   const locale = useLocale();
   const router = useRouter();
@@ -69,10 +68,8 @@ export default function GeneralLedgerPage() {
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [newEntry, setNewEntry] = useState<Partial<LedgerEntry>>({ currency: 'JOD', category: 'EXPENSE' });
 
-  // [SC-703] Granular Action Guard: Analysts see Radar, only Vault holders can Add Entries.
-  const canAddEntry = useMemo(() => 
-    profile?.role === 'owner' || profile?.permissions?.financeVault === true, 
-  [profile]);
+  // [SC-704] Using Central authority sensor for precise UI guarding
+  const canAddEntry = checkPermission('financeVault');
 
   const updateRadarParams = useCallback((key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -164,13 +161,13 @@ export default function GeneralLedgerPage() {
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
             <Banknote className="h-8 w-8 text-primary" /> الخزينة والديوان
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا بناءً على الاستحقاق الجزيئي [SC-703].</p>
+          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا بناءً على الاستحقاق الجزيئي [SC-704].</p>
         </div>
         <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={fetchFinancePulse} disabled={isLoading} className="font-bold">
                 <RefreshCw className={isLoading ? "animate-spin h-4 w-4 ml-2" : "h-4 w-4 ml-2"} /> تحديث
             </Button>
-            {/* [SC-703] GRANULAR ACTION SHIELD */}
+            {/* [SC-704] GRANULAR ACTION SHIELD via Central Sensor */}
             {canAddEntry && (
               <Button className="font-black gap-2 bg-slate-900 hover:bg-slate-800 text-white animate-in zoom-in duration-300" onClick={() => setIsEntryDialogOpen(true)}>
                   <PlusCircle className="h-5 w-5" /> إدراج قيد
