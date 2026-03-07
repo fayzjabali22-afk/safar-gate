@@ -214,7 +214,7 @@ export default function AuditLogsPage() {
                                 </TableCell>
                                 <TableCell className="font-mono text-[10px] whitespace-nowrap">
                                     <div className="flex items-center gap-2">
-                                        {safeFormatTimestamp(log.timestamp)}
+                                        {safeFormatTimestamp(timestamp)}
                                         <ScanEye className="h-4 w-4 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
                                     </div>
                                 </TableCell>

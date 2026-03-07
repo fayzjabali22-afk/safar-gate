@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl';
 /**
  * @hook useAdminUsers
  * @description THE STERILIZED SOVEREIGN RADAR (DIAMOND - SC-712)
- * Protocol 16: Sterilized. Removed dead limbs (fetchUsers).
+ * Protocol 16: Sterilized. Removed dead limbs.
  * Protocol 88: Memoized filters and callbacks to prevent render storms.
  */
 export function useAdminUsers() {
@@ -87,7 +87,7 @@ export function useAdminUsers() {
     return filtered;
   }, [rawUsers, filters.status, filters.query]);
 
-  // Protocol 43: Atomic Action wrapped in useCallback
+  // Protocol 43: Atomic Action wrapped in useCallback (Sterilized)
   const toggleUserFreeze = useCallback(async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) return;
 
