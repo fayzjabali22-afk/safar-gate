@@ -3,8 +3,9 @@ import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, KeyRound } fro
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-643]
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-698]
  * Protocol 30 & 88: Unified Matrix, Strict Typing, Financial & Operational Genome.
+ * [SC-698]: Injected financeAnalytics permission.
  */
 
 // مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات)
@@ -16,6 +17,7 @@ export const PERMISSION_MATRIX = [
   { id: 'treasury', label: 'الخزينة', desc: 'اعتماد شحن الأرصدة', icon: Banknote },
   { id: 'securityAdmin', label: 'إدارة الهوية', desc: 'تصفير كلمات المرور', icon: Lock },
   { id: 'financeVault', label: 'القفل المالي', desc: 'صلاحية فك تشفير غرفة التسعير (PIN)', icon: KeyRound },
+  { id: 'financeAnalytics', label: 'الرادار المالي', desc: 'صلاحية الاستعلام والفلترة المتقدمة لسجلات دفتر الأستاذ', icon: Activity },
 ] as const;
 
 export const StaffPermissionsSchema = z.object({
@@ -26,6 +28,7 @@ export const StaffPermissionsSchema = z.object({
   treasury: z.boolean().default(false),
   securityAdmin: z.boolean().default(false),
   financeVault: z.boolean().default(false),
+  financeAnalytics: z.boolean().default(false),
 });
 
 export const StaffSchema = z.object({

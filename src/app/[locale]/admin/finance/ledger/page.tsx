@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useFirestore, useFunctions } from '@/firebase';
 import { collection, query, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -9,18 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { 
-  Banknote, 
-  ArrowUpCircle, 
-  ArrowDownCircle, 
-  Scale, 
-  PlusCircle, 
-  Loader2, 
-  RefreshCw, 
-  History,
-  FileText,
-  ShieldCheck,
-  TrendingUp,
-  TrendingDown
+  Banknote, ArrowUpCircle, ArrowDownCircle, Scale, PlusCircle, 
+  Loader2, RefreshCw, History, FileText, ShieldCheck, 
+  TrendingUp, TrendingDown, Search, Filter
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/formatters';
@@ -34,9 +25,9 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page GeneralLedgerPage
- * @description THE CENTRAL BANK OF SAFAR (SC-690-FINAL-STERILIZED)
- * [SC-690]: Final General Ledger UI. Zero-Waste reads via Summary Node.
- * Protocol 16: Sterilized component with SSOT data mapping.
+ * @description THE CENTRAL BANK OF SAFAR + RADAR (SC-698)
+ * [PROTOCOL 88]: Hybrid Filtering. Server fetches once, Client filters via useMemo (0 Extra Reads).
+ * [PROTOCOL 43]: Complete separation of state and UI rendering.
  */
 export default function GeneralLedgerPage() {
   const firestore = useFirestore();
@@ -44,28 +35,33 @@ export default function GeneralLedgerPage() {
   const { toast } = useToast();
   const locale = useLocale();
 
+  // --- 🛰️ SOVEREIGN DATA STATE ---
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // UI States
+  // --- 👁️‍🗨️ RADAR (FILTER) STATE ---
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'INCOME' | 'EXPENSE'>('ALL');
+  
+  // --- 🔒 VAULT STATE ---
   const [isEntryDialogOpen, setIsEntryDialogOpen] = useState(false);
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [newEntry, setNewEntry] = useState<Partial<LedgerEntry>>({ currency: 'JOD', category: 'EXPENSE' });
 
+  // [PROTOCOL 88]: Fetch once, rely on cache.
   const fetchFinancePulse = useCallback(async () => {
     if (!firestore) return;
     setIsLoading(true);
     try {
-      // 1. Fetch Atomic Summary (Protocol 88: 1 Read)
       const summaryRef = doc(firestore, 'finance_summary', 'JOD');
       const summarySnap = await getDoc(summaryRef);
       if (summarySnap.exists()) {
         setSummary({ id: summarySnap.id, ...summarySnap.data() } as FinanceSummary);
       }
 
-      // 2. Fetch Recent Ledger History
-      const entriesQ = query(collection(firestore, 'central_ledger'), orderBy('createdAt', 'desc'), limit(50));
+      // Fetching a larger chunk (100) to feed the client-side radar without re-fetching
+      const entriesQ = query(collection(firestore, 'central_ledger'), orderBy('createdAt', 'desc'), limit(100));
       const entriesSnap = await getDocs(entriesQ);
       setEntries(entriesSnap.docs.map(d => ({ id: d.id, ...d.data() } as LedgerEntry)));
 
@@ -77,18 +73,36 @@ export default function GeneralLedgerPage() {
     }
   }, [firestore, toast]);
 
-  useEffect(() => {
-    fetchFinancePulse();
-  }, [fetchFinancePulse]);
+  useEffect(() => { fetchFinancePulse(); }, [fetchFinancePulse]);
 
-  const handleInitiateEntry = () => {
+  // --- 🧠 PROTOCOL 88 & 43: THE MEMOIZED RADAR ENGINE ---
+  // Performs lightning-fast local search (Zero Firebase Reads)
+  const filteredEntries = useMemo(() => {
+    return entries.filter(entry => {
+      // 1. Category Filter
+      const matchCategory = categoryFilter === 'ALL' || entry.category === categoryFilter;
+      
+      // 2. Deep Text Radar (Entities, Individuals, Reasons)
+      const query = searchQuery.toLowerCase().trim();
+      const matchSearch = !query || 
+        (entry.sourceDetails && entry.sourceDetails.toLowerCase().includes(query)) ||
+        (entry.constitutionalReason && entry.constitutionalReason.toLowerCase().includes(query)) ||
+        (entry.adminEmail && entry.adminEmail.toLowerCase().includes(query)) ||
+        (entry.type && entry.type.toLowerCase().includes(query));
+
+      return matchCategory && matchSearch;
+    });
+  }, [entries, categoryFilter, searchQuery]);
+
+  // --- ⚙️ VAULT ACTIONS ---
+  const handleInitiateEntry = useCallback(() => {
     if (!newEntry.type || !newEntry.amount || !newEntry.sourceDetails) {
         toast({ variant: 'destructive', title: 'بيانات ناقصة', description: 'يرجى ملء كافة تفاصيل القيد قبل المتابعة.' });
         return;
     }
     setIsEntryDialogOpen(false);
     setIsVaultOpen(true);
-  };
+  }, [newEntry, toast]);
 
   const executeVaultInference = useCallback(async (reason: string) => {
     if (!functions) return;
@@ -108,120 +122,144 @@ export default function GeneralLedgerPage() {
   }, [functions, newEntry, fetchFinancePulse, toast]);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-4" dir="rtl">
+    <div className="space-y-6 animate-in fade-in duration-700 p-2 md:p-4" dir="rtl">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
         <div>
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
-            <Banknote className="h-8 w-8 text-primary" />
-            الديوان والخزينة المركزية
+            <Banknote className="h-8 w-8 text-primary" /> الخزينة والديوان
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا والميزان السيادي [SC-690].</p>
+          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا، الميزان السيادي، والرادار [SC-698].</p>
         </div>
         <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={fetchFinancePulse} disabled={isLoading} className="font-bold border-primary/20">
-                <RefreshCw className={isLoading ? "animate-spin h-4 w-4 ml-2" : "h-4 w-4 ml-2"} />
-                تحديث النبضة
+            <Button variant="outline" size="sm" onClick={fetchFinancePulse} disabled={isLoading} className="font-bold">
+                <RefreshCw className={isLoading ? "animate-spin h-4 w-4 ml-2" : "h-4 w-4 ml-2"} /> تحديث
             </Button>
             <Button className="font-black gap-2 bg-slate-900 hover:bg-slate-800 text-white" onClick={() => setIsEntryDialogOpen(true)}>
-                <PlusCircle className="h-5 w-5" />
-                إدراج قيد مالي يدوي
+                <PlusCircle className="h-5 w-5" /> إدراج قيد
             </Button>
         </div>
       </header>
 
-      {/* 📊 Sovereign Balances (The Big 3) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* 📊 Sovereign Balances */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="border-l-4 border-l-green-500 bg-green-50/30 shadow-sm">
-            <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 bg-green-100 rounded-full"><TrendingUp className="h-6 w-6 text-green-600" /></div>
+            <CardContent className="p-4 flex items-center gap-4">
+                <div className="p-3 bg-green-100 rounded-full"><TrendingUp className="h-5 w-5 text-green-600" /></div>
                 <div>
-                    <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">إجمالي الإيرادات</p>
-                    <h3 className="text-2xl font-black text-slate-900">{summary?.totalIncome?.toFixed(2) || '0.00'} <span className="text-xs">JOD</span></h3>
+                    <p className="text-[10px] font-black uppercase text-slate-500">إجمالي الإيرادات</p>
+                    <h3 className="text-xl font-black text-slate-900">{summary?.totalIncome?.toFixed(2) || '0.00'} <span className="text-xs">JOD</span></h3>
                 </div>
             </CardContent>
         </Card>
-
         <Card className="border-l-4 border-l-red-500 bg-red-50/30 shadow-sm">
-            <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 bg-red-100 rounded-full"><TrendingDown className="h-6 w-6 text-red-600" /></div>
+            <CardContent className="p-4 flex items-center gap-4">
+                <div className="p-3 bg-red-100 rounded-full"><TrendingDown className="h-5 w-5 text-red-600" /></div>
                 <div>
-                    <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">إجمالي المصروفات</p>
-                    <h3 className="text-2xl font-black text-slate-900">{summary?.totalExpense?.toFixed(2) || '0.00'} <span className="text-xs">JOD</span></h3>
+                    <p className="text-[10px] font-black uppercase text-slate-500">إجمالي المصروفات</p>
+                    <h3 className="text-xl font-black text-slate-900">{summary?.totalExpense?.toFixed(2) || '0.00'} <span className="text-xs">JOD</span></h3>
                 </div>
             </CardContent>
         </Card>
-
         <Card className={`border-l-4 shadow-md ${summary && summary.sovereignBalance < 0 ? 'border-l-destructive bg-destructive/5' : 'border-l-primary bg-primary/5'}`}>
-            <CardContent className="p-6 flex items-center gap-4">
+            <CardContent className="p-4 flex items-center gap-4">
                 <div className={`p-3 rounded-full ${summary && summary.sovereignBalance < 0 ? 'bg-destructive/10' : 'bg-primary/10'}`}>
-                    <Scale className={`h-6 w-6 ${summary && summary.sovereignBalance < 0 ? 'text-destructive' : 'text-primary'}`} />
+                    <Scale className={`h-5 w-5 ${summary && summary.sovereignBalance < 0 ? 'text-destructive' : 'text-primary'}`} />
                 </div>
                 <div>
-                    <p className="text-[10px] font-black uppercase text-slate-600 tracking-widest">الميزان السيادي (الصافي)</p>
-                    <h3 className="text-3xl font-black text-slate-900">{summary?.sovereignBalance?.toFixed(2) || '0.00'} <span className="text-sm">JOD</span></h3>
+                    <p className="text-[10px] font-black uppercase text-slate-600">الميزان السيادي</p>
+                    <h3 className="text-2xl font-black text-slate-900">{summary?.sovereignBalance?.toFixed(2) || '0.00'} <span className="text-xs">JOD</span></h3>
                 </div>
             </CardContent>
         </Card>
       </div>
 
-      {/* 📑 Ledger History */}
+      {/* 👁️‍🗨️ THE SOVEREIGN RADAR (Zero-Waste Filter Bar) [SC-698] */}
+      <Card className="border border-primary/20 bg-primary/5 shadow-sm">
+          <CardContent className="p-4 flex flex-col md:flex-row gap-4 items-center">
+              <div className="flex items-center gap-2 text-primary font-black px-2 border-l border-primary/20 shrink-0">
+                  <Filter className="h-5 w-5" /> الرادار
+              </div>
+              <div className="flex-1 relative w-full">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                      placeholder="بحث استخباراتي: اسم موظف، شركة، مبرر الإنفاذ، أو بريد الكادر..." 
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pr-10 h-12 font-bold bg-background border-primary/20 shadow-inner" 
+                  />
+              </div>
+              <Select value={categoryFilter} onValueChange={(v: any) => setCategoryFilter(v)}>
+                  <SelectTrigger className="w-full md:w-[200px] h-12 font-bold bg-background border-primary/20">
+                      <SelectValue placeholder="توجيه السند" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="ALL">الكل (شامل)</SelectItem>
+                      <SelectItem value="INCOME" className="text-green-700 font-bold">الإيرادات (الداخل)</SelectItem>
+                      <SelectItem value="EXPENSE" className="text-red-700 font-bold">المصروفات (الخارج)</SelectItem>
+                  </SelectContent>
+              </Select>
+          </CardContent>
+      </Card>
+
+      {/* 📑 Filtered Ledger History */}
       <Card className="border-0 shadow-lg bg-card">
-        <CardHeader className="bg-muted/30 border-b">
+        <CardHeader className="bg-muted/30 border-b pb-4">
             <div className="flex items-center justify-between">
-                <div>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                        <History className="h-5 w-5 text-primary" />
-                        سجل دفتر الأستاذ (The Ledger)
-                    </CardTitle>
-                    <CardDescription>توثيق جنائي لكافة التدفقات المالية الصادرة والواردة.</CardDescription>
-                </div>
-                <Badge variant="outline" className="font-mono text-[10px]">LATEST 50 ENTRIES</Badge>
+                <CardTitle className="text-sm font-black flex items-center gap-2"><History className="h-4 w-4 text-primary" /> سجل القيود المفلترة</CardTitle>
+                <Badge variant="secondary" className="font-mono text-[10px]">نتائج الرادار: {filteredEntries.length}</Badge>
             </div>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-0 max-h-[600px] overflow-y-auto">
             {isLoading && entries.length === 0 ? (
                 <div className="p-20 text-center opacity-30"><Loader2 className="h-10 w-10 animate-spin mx-auto" /></div>
-            ) : entries.length === 0 ? (
-                <div className="p-20 text-center text-muted-foreground flex flex-col items-center gap-2">
-                    <FileText className="h-12 w-12 opacity-20" />
-                    <p className="font-bold">دفتر الأستاذ خاوٍ تماماً.</p>
+            ) : filteredEntries.length === 0 ? (
+                <div className="p-16 text-center text-muted-foreground flex flex-col items-center gap-2">
+                    <FileText className="h-10 w-10 opacity-20" />
+                    <p className="font-bold text-sm">الرادار لم يرصد أي قيود تطابق بحثك.</p>
                 </div>
             ) : (
                 <Table>
-                    <TableHeader className="bg-muted/10">
+                    <TableHeader className="bg-muted/10 sticky top-0 z-10 backdrop-blur-md">
                         <TableRow>
-                            <TableHead className="text-right">نوع القيد</TableHead>
-                            <TableHead className="text-right">التصنيف</TableHead>
-                            <TableHead className="text-right">المبلغ</TableHead>
-                            <TableHead className="text-right">الحيثيات والسبب</TableHead>
-                            <TableHead className="text-right">التوقيت</TableHead>
+                            <TableHead className="text-right text-xs">نوع القيد</TableHead>
+                            <TableHead className="text-right text-xs">المبلغ</TableHead>
+                            <TableHead className="text-right text-xs">الحيثيات والسبب</TableHead>
+                            <TableHead className="text-right text-xs">المُنفذ والتاريخ</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {entries.map((entry) => (
-                            <TableRow key={entry.id} className="hover:bg-muted/5 transition-colors">
+                        {filteredEntries.map((entry) => (
+                            <TableRow key={entry.id} className="hover:bg-muted/10 transition-colors">
                                 <TableCell>
-                                    <div className="flex items-center gap-2">
-                                        {entry.category === 'INCOME' ? <ArrowUpCircle className="h-4 w-4 text-green-600" /> : <ArrowDownCircle className="h-4 w-4 text-red-600" />}
-                                        <span className="font-black text-xs uppercase">{entry.type.replace('INCOME_', '').replace('EXPENSE_', '').replace('_', ' ')}</span>
+                                    <div className="flex flex-col gap-1">
+                                        <div className="flex items-center gap-1.5">
+                                            {entry.category === 'INCOME' ? <ArrowUpCircle className="h-3.5 w-3.5 text-green-600" /> : <ArrowDownCircle className="h-3.5 w-3.5 text-red-600" />}
+                                            <span className="font-black text-[11px] uppercase">{entry.type.replace('INCOME_', '').replace('EXPENSE_', '').replace('_', ' ')}</span>
+                                        </div>
+                                        <span className="text-[9px] font-mono text-muted-foreground pl-5">{entry.id?.substring(0,8)}</span>
                                     </div>
                                 </TableCell>
                                 <TableCell>
-                                    <Badge variant={entry.category === 'INCOME' ? 'default' : 'destructive'} className="h-5 text-[10px]">
-                                        {entry.category === 'INCOME' ? 'إيراد' : 'مصروف'}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell className={`font-black text-sm ${entry.category === 'INCOME' ? 'text-green-700' : 'text-red-700'}`}>
-                                    {entry.category === 'INCOME' ? '+' : '-'}{entry.amount.toFixed(2)} {entry.currency}
-                                </TableCell>
-                                <TableCell className="max-w-[300px]">
-                                    <div className="flex flex-col">
-                                        <span className="text-xs font-bold text-foreground truncate">{entry.constitutionalReason}</span>
-                                        <span className="text-[10px] text-muted-foreground italic truncate">{entry.sourceDetails}</span>
+                                    <div className="flex flex-col gap-1">
+                                        <span className={`font-black text-sm ${entry.category === 'INCOME' ? 'text-green-700' : 'text-red-700'}`}>
+                                            {entry.category === 'INCOME' ? '+' : '-'}{entry.amount.toFixed(2)} {entry.currency}
+                                        </span>
+                                        <Badge variant={entry.category === 'INCOME' ? 'default' : 'destructive'} className="text-[8px] w-fit h-4 px-1.5">
+                                            {entry.category === 'INCOME' ? 'إيراد' : 'مصروف'}
+                                        </Badge>
                                     </div>
                                 </TableCell>
-                                <TableCell className="text-[10px] font-mono text-muted-foreground">
-                                    {formatDate(entry.createdAt, 'dd/MM/yyyy HH:mm', locale)}
+                                <TableCell className="max-w-[250px]">
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-xs font-bold text-foreground line-clamp-1" title={entry.constitutionalReason}>{entry.constitutionalReason}</span>
+                                        <span className="text-[10px] text-muted-foreground italic line-clamp-1" title={entry.sourceDetails}>{entry.sourceDetails}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-[10px] font-bold text-primary truncate max-w-[120px]">{entry.adminEmail?.split('@')[0] || 'SYSTEM'}</span>
+                                        <span className="text-[9px] font-mono text-muted-foreground">{formatDate(entry.createdAt, 'dd/MM/yy HH:mm', locale)}</span>
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ))}
@@ -230,16 +268,6 @@ export default function GeneralLedgerPage() {
             )}
         </CardContent>
       </Card>
-
-      <div className="bg-primary/5 p-6 rounded-2xl border border-dashed border-primary/20 flex items-center gap-4">
-          <ShieldCheck className="h-8 w-8 text-primary" />
-          <div>
-              <h4 className="font-black text-sm mb-1 text-primary">النزاهة المالية السيادية</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                  أيها القائد، كل قيد يدوي يُسجل هنا يتم توثيقه للأبد في السجل الجنائي المالي. لا يمكن حذف أو تعديل أي قيد بعد إنفاذه، الموازين تُصحح فقط بقيود عكسية موثقة لضمان براءة الذمة المطلقة.
-              </p>
-          </div>
-      </div>
 
       {/* Manual Entry Dialog */}
       <Dialog open={isEntryDialogOpen} onOpenChange={setIsEntryDialogOpen}>
@@ -266,19 +294,9 @@ export default function GeneralLedgerPage() {
                               <SelectTrigger className="font-bold"><SelectValue placeholder="اختر النوع" /></SelectTrigger>
                               <SelectContent>
                                   {newEntry.category === 'EXPENSE' ? (
-                                      <>
-                                        <SelectItem value="EXPENSE_SALARY">رواتب وأجور</SelectItem>
-                                        <SelectItem value="EXPENSE_SERVER">سيرفرات وتقنية</SelectItem>
-                                        <SelectItem value="EXPENSE_MARKETING">تسويق وإعلان</SelectItem>
-                                        <SelectItem value="EXPENSE_OTHER">نثريات أخرى</SelectItem>
-                                      </>
+                                      <><SelectItem value="EXPENSE_SALARY">رواتب وأجور</SelectItem><SelectItem value="EXPENSE_SERVER">سيرفرات وتقنية</SelectItem><SelectItem value="EXPENSE_MARKETING">تسويق وإعلان</SelectItem><SelectItem value="EXPENSE_OTHER">نثريات أخرى</SelectItem></>
                                   ) : (
-                                      <>
-                                        <SelectItem value="INCOME_SUBSCRIPTION">اشتراكات نواقل</SelectItem>
-                                        <SelectItem value="INCOME_TRAVELER_FEE">رسوم مسافرين</SelectItem>
-                                        <SelectItem value="INCOME_ADS">عوائد إعلانات</SelectItem>
-                                        <SelectItem value="INCOME_OTHER">إيرادات متنوعة</SelectItem>
-                                      </>
+                                      <><SelectItem value="INCOME_SUBSCRIPTION">اشتراكات نواقل</SelectItem><SelectItem value="INCOME_TRAVELER_FEE">رسوم مسافرين</SelectItem><SelectItem value="INCOME_ADS">عوائد إعلانات</SelectItem><SelectItem value="INCOME_OTHER">إيرادات متنوعة</SelectItem></>
                                   )}
                               </SelectContent>
                           </Select>
