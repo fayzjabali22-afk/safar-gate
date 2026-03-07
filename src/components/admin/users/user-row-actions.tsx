@@ -1,7 +1,6 @@
-
 'use client';
 
-import { MoreHorizontal, Eye, Unlock, Ban, Banknote, CheckCircle2 } from 'lucide-react';
+import { MoreHorizontal, Eye, Unlock, Ban, Banknote, CheckCircle2, History } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 
 interface UserRowActionsProps {
   userId: string;
@@ -22,11 +22,12 @@ interface UserRowActionsProps {
 
 /**
  * @component UserRowActions
- * @description THE REINFORCED COMMAND MENU (SC-717-FINAL)
- * [SC-717]: Refined to distinguish between Suspension and Expulsion.
- * Added logic for direct Activation/Unfreezing.
+ * @description THE REINFORCED COMMAND MENU (DIAMOND LINKED - SC-719)
+ * [SC-719]: Injected Cross-Link to Judicial History.
  */
 export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, onAction }: UserRowActionsProps) => {
+  const router = useRouter();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -41,6 +42,15 @@ export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, on
         <DropdownMenuItem onClick={() => onAction('view', userId, false)} className="cursor-pointer text-right">
           <Eye className="ml-2 h-4 w-4" />
           التفاصيل والتحقيق الجنائي
+        </DropdownMenuItem>
+
+        {/* [SC-719] CROSS-LINK TO AUDIT LOGS */}
+        <DropdownMenuItem 
+          onClick={() => router.push(`/admin/audit-logs?q=${userId}&cat=FIELD_MGMT`)} 
+          className="cursor-pointer text-right text-emerald-600 font-bold"
+        >
+          <History className="ml-2 h-4 w-4" />
+          عرض السجل القانوني (التاريخ)
         </DropdownMenuItem>
         
         <DropdownMenuSeparator />

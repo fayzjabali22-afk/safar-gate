@@ -6,8 +6,8 @@ import { collection, query, where, getCountFromServer } from 'firebase/firestore
 
 /**
  * @hook useCountersReactor
- * @description THE REINFORCED COUNTER ENGINE (SC-628-SILENCE)
- * [SC-628]: Enforced Network Silence until Auth is stable.
+ * @description THE REINFORCED COUNTER ENGINE (DIAMOND LINKED - SC-719)
+ * [SC-719]: Injected Debt Counter for cross-link intelligence.
  */
 export function useCountersReactor(country: string) {
   const firestore = useFirestore();
@@ -16,7 +16,8 @@ export function useCountersReactor(country: string) {
     totalUsers: 0,
     activeTrips: 0,
     dailyBrokerageFlow: 0,
-    todayTrips: 0
+    todayTrips: 0,
+    unpaidCarriers: 0 // [SC-719] New Sovereign Sensor
   });
   const [loading, setLoading] = useState(true);
 
@@ -37,26 +38,36 @@ export function useCountersReactor(country: string) {
             where('status', '==', 'Planned'), 
             where('departureDate', '>=', startOfDay)
         );
+        
+        // [SC-719] Debt Pulse: Targeting Expired Carriers
+        let unpaidQ = query(
+            collection(firestore, 'users'), 
+            where('role', '==', 'carrier'),
+            where('subscriptionStatus', '==', 'expired')
+        );
 
         // 2. Cross-Link: Geo-Injection
         if (country !== 'all') {
           usersQ = query(usersQ, where('operatingCountry', '==', country));
           todayQ = query(todayQ, where('origin', '==', country));
           tripsQ = query(tripsQ, where('origin', '==', country));
+          unpaidQ = query(unpaidQ, where('operatingCountry', '==', country));
         }
 
-        const [uSnap, tSnap, fSnap, tdSnap] = await Promise.all([
+        const [uSnap, tSnap, fSnap, tdSnap, unSnap] = await Promise.all([
           getCountFromServer(usersQ),
           getCountFromServer(tripsQ),
           getCountFromServer(flowQ),
-          getCountFromServer(todayQ)
+          getCountFromServer(todayQ),
+          getCountFromServer(unpaidQ)
         ]);
 
         setCounts({
           totalUsers: uSnap.data().count,
           activeTrips: tSnap.data().count,
           dailyBrokerageFlow: fSnap.data().count,
-          todayTrips: tdSnap.data().count
+          todayTrips: tdSnap.data().count,
+          unpaidCarriers: unSnap.data().count
         });
       } catch (error) {
         console.error("[Counters Reactor] Atomic Pulse Loss:", error);

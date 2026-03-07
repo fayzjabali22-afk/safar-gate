@@ -8,9 +8,8 @@ import { useCountersReactor } from './analytics/use-counters-reactor';
 
 /**
  * @hook useStrategicIntelligence
- * @description الشريان المنسق الأعلى (PHASE 10 - SC-615)
- * انصهار المفاعلات الذرية تحت قيادة واحدة لضمان وحدة الحقيقة (SSOT).
- * يغذي العدادات والمخططات ببيانات متزامنة تماماً.
+ * @description الشريان المنسق الأعلى (PHASE 10 - SC-719)
+ * [SC-719]: Linked Debt Metrics to Dashboard Pulse.
  */
 export function useStrategicIntelligence(country: string) {
   // تشغيل المفاعلات المتوازية (Parallel Atomic Reactors)
@@ -27,10 +26,13 @@ export function useStrategicIntelligence(country: string) {
       dailyBrokerageFlow: counts.dailyBrokerageFlow,
       todayTrips: counts.todayTrips,
       
+      // [SC-719] Integrated Judicial Metrics
+      unpaidCarriers: counts.unpaidCarriers,
+      
       // المؤشرات النوعية
       routeVitality: routes.length > 0 ? routes[0].value : 0,
-      financialDebt: 0, // Future: Integration with Ledger Reactor
-      conversionRate: 0  // Future: Integration with Conversion Reactor
+      financialDebt: 0, 
+      conversionRate: 0  
     };
   }, [counts, routes]);
 

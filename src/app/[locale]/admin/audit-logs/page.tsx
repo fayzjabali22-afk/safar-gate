@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/card';
 import { 
   FileText, Activity, ShieldAlert, Coins, User, Info, ScanEye, 
-  Filter, Shield, Search 
+  Filter, Shield, Search, ArrowRight, ShieldCheck 
 } from 'lucide-react';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
@@ -36,12 +36,14 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
 
 /**
  * @page AuditLogsPage
- * @description THE REINFORCED STERILIZED RADAR (DIAMOND - SC-715)
- * [SC-715]: Injected Sovereign Field Management filter.
- * Protocol 16: Sterilized. Pure memoized filters. O(n) Efficiency.
+ * @description THE REINFORCED STERILIZED RADAR (DIAMOND LINKED - SC-719)
+ * [SC-719]: Cross-Linked with Field Radar. Reactive to URL filters.
+ * Protocol 16: Sterilized. Pure memoized filters.
  */
 
 interface AdminLog {
@@ -56,7 +58,6 @@ interface AdminLog {
     snapshot?: any;
 }
 
-// Pure Stateless Helpers (Protocol 16)
 const getActionBadge = (log: AdminLog) => {
   switch(log.action) {
       case 'PRICING_UPDATE':
@@ -68,7 +69,7 @@ const getActionBadge = (log: AdminLog) => {
       case 'VAULT_ACCESS_GRANTED':
           return <Badge variant="secondary" className="bg-slate-900 text-white gap-1"><ShieldAlert className="h-3 w-3"/> وصول للخزنة</Badge>;
       case 'MARKET_OPENED':
-          return <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 font-black"><Globe className="h-3 w-3"/> افتتاح سوق</Badge>;
+          return <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 font-black"><ShieldCheck className="h-3 w-3"/> افتتاح سوق</Badge>;
       default:
           return <Badge variant="outline">{log.action}</Badge>;
   }
@@ -78,20 +79,23 @@ export default function AuditLogsPage() {
   const firestore = useFirestore();
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
   const locale = useLocale();
+  const searchParams = useSearchParams();
+  const router = useRouter();
 
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
-  const [searchTerm, setSearchTerm] = useState('');
+  // [SC-719] URL REACTION: Sync state with cross-linked params
+  const [categoryFilter, setCategoryFilter] = useState(searchParams.get('cat') || 'ALL');
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
 
-  /**
-   * @query logsQuery
-   * @description Fetches the master ledger with category constraints.
-   */
+  useEffect(() => {
+    setCategoryFilter(searchParams.get('cat') || 'ALL');
+    setSearchTerm(searchParams.get('q') || '');
+  }, [searchParams]);
+
   const logsQuery = useMemo(() => {
     if (!firestore || !isAdmin) return null;
     
     const constraints: any[] = [orderBy('timestamp', 'desc'), limit(150)];
     
-    // [SC-715] SOVEREIGN FIELD FILTER: Isolated justice records
     if (categoryFilter === 'FIELD_MGMT') {
         constraints.unshift(where('action', 'in', ['FREEZE', 'UNFREEZE']));
     } else if (categoryFilter === 'FINANCE') {
@@ -105,7 +109,6 @@ export default function AuditLogsPage() {
 
   const { data: rawLogs, isLoading: isLoadingLogs } = useCollection<AdminLog>(logsQuery);
   
-  // Protocol 88: Memoized Search (Zero extra server cost)
   const logs = useMemo(() => {
     if (!rawLogs) return [];
     if (!searchTerm) return rawLogs;
@@ -149,7 +152,6 @@ export default function AuditLogsPage() {
                     <SelectContent align="end">
                         <SelectItem value="ALL" className="font-bold">🌍 السجل العام الشامل</SelectItem>
                         <div className="h-px bg-muted my-1" />
-                        {/* [SC-715] TARGETED CATEGORY: FIELD JUSTICE */}
                         <SelectItem value="FIELD_MGMT" className="font-black text-emerald-600">🛡️ فلتر إدارة الميدان (العقوبات)</SelectItem>
                         <SelectItem value="FINANCE" className="font-black text-blue-600">🏦 فلتر المالية والخزينة</SelectItem>
                         <SelectItem value="SECURITY" className="font-black text-slate-900">🔑 فلتر الأمان والوصول</SelectItem>
@@ -160,8 +162,8 @@ export default function AuditLogsPage() {
         </CardHeader>
 
         <CardContent className="p-0">
-          <div className="p-4 border-b bg-muted/10 flex items-center gap-4">
-              <div className="flex-1 relative">
+          <div className="p-4 border-b bg-muted/10 flex flex-col md:flex-row items-center gap-4">
+              <div className="flex-1 relative w-full">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
                     placeholder="بحث استخباري في سجلات الحظر والاعتمادات..." 
@@ -170,9 +172,14 @@ export default function AuditLogsPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </div>
-              <div className="hidden md:flex items-center gap-4 px-4 text-[10px] font-black uppercase text-muted-foreground tracking-widest border-r">
-                  <span>السجلات: {logs.length}</span>
-              </div>
+              
+              {/* [SC-719] CONTEXTUAL LINK BACK TO RADAR */}
+              {searchTerm && (
+                  <Button variant="outline" className="gap-2 font-black text-emerald-600 border-emerald-200" onClick={() => router.push(`/admin/field?q=${searchTerm}`)}>
+                      <ArrowRight className="h-4 w-4" />
+                      الرؤية في الرادار
+                  </Button>
+              )}
           </div>
 
           <div className="overflow-x-auto">

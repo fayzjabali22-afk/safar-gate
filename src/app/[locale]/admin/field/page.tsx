@@ -1,11 +1,11 @@
-
 'use client';
 
 import { useAdminUsers } from '@/hooks/use-admin-users';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
   Shield, ShieldAlert, Users, Gavel, Search, Globe, Filter, 
-  User, Bus, CheckCircle2, Banknote, Ghost, AlertTriangle, Sparkles
+  User, Bus, CheckCircle2, Banknote, Ghost, AlertTriangle, Sparkles,
+  History
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,17 +25,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { UserRowActions } from '@/components/admin/users/user-row-actions';
+import { Button } from '@/components/ui/button';
 
 /**
  * @page FieldCommandPage
- * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND STERILIZED - SC-718)
- * [SC-718]: Injected Debt Sensor (Subscription Status monitoring).
- * Protocol 16: Diamond Sterilization. Protocol 88: Resource Protection.
+ * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND LINKED - SC-719)
+ * [SC-719]: Injected Sovereign Cross-Links. Cyber-Green refined.
  */
 
 // Pure Stateless Helper (Protocol 16)
 const getStatusBadge = (user: any) => {
-  // 1. Security/Behavioral Kill-switch (Highest Priority)
   if (user.isDeactivated) {
     return (
       <Badge variant="destructive" className="animate-pulse font-black text-[10px] h-5 px-2 gap-1">
@@ -44,7 +43,6 @@ const getStatusBadge = (user: any) => {
     );
   }
 
-  // 2. [SC-718] Debt Sensor: Explicit Late Payment Detection
   if (user.role === 'carrier' && user.subscriptionStatus === 'expired') {
     return (
       <Badge variant="outline" className="text-red-600 border-red-200 bg-red-50 font-black text-[10px] h-5 px-2 gap-1 animate-bounce">
@@ -53,7 +51,6 @@ const getStatusBadge = (user: any) => {
     );
   }
 
-  // 3. Financial Freeze (Manual/Specific)
   if (user.isFinancialFrozen) {
     return (
       <Badge className="bg-orange-500 text-white font-black text-[10px] h-5 px-2 gap-1">
@@ -62,7 +59,6 @@ const getStatusBadge = (user: any) => {
     );
   }
 
-  // 4. Trial/Grace Period Marker
   if (user.role === 'carrier' && user.subscriptionStatus === 'trial') {
     return (
       <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50 font-black text-[10px] h-5 px-2 gap-1">
@@ -71,7 +67,6 @@ const getStatusBadge = (user: any) => {
     );
   }
 
-  // 5. Active Pulse
   return (
     <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-black text-[10px] h-5 px-2 gap-1">
       <CheckCircle2 className="h-3 w-3" /> نشط وصالح
@@ -102,9 +97,15 @@ export default function FieldCommandPage() {
           </h1>
           <p className="text-muted-foreground text-sm mt-1 font-bold italic text-emerald-600/70">غرفة العمليات المركزية للسيطرة على الجمهور والعتاد والمستحقات المباشرة.</p>
         </div>
-        <div className="bg-emerald-500/10 px-4 py-2 rounded-xl border border-emerald-500/20 flex items-center gap-2 shadow-inner">
-          <ShieldAlert className="h-5 w-5 text-emerald-500" />
-          <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">Sovereign Debt Radar v2.1</span>
+        <div className="flex items-center gap-3">
+            <Button variant="outline" className="gap-2 font-black border-emerald-200 text-emerald-600 hover:bg-emerald-50" onClick={() => router.push('/admin/audit-logs?cat=FIELD_MGMT')}>
+                <History className="h-4 w-4" />
+                سجل القرارات العامة
+            </Button>
+            <div className="bg-emerald-500/10 px-4 py-2 rounded-xl border border-emerald-500/20 flex items-center gap-2 shadow-inner">
+              <ShieldAlert className="h-5 w-5 text-emerald-500" />
+              <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">Sovereign Pulse Radar v2.5</span>
+            </div>
         </div>
       </header>
 
@@ -172,7 +173,6 @@ export default function FieldCommandPage() {
             <SelectContent>
               <SelectItem value="all">كل الحالات</SelectItem>
               <SelectItem value="active" className="text-emerald-600 font-bold">🟢 نشط</SelectItem>
-              {/* [SC-718] Judicial Filter Injected */}
               <SelectItem value="unpaid" className="text-red-600 font-bold">🔴 مديونية (متأخر)</SelectItem>
               <SelectItem value="frozen" className="text-orange-600 font-bold">🟠 عقوبة (مجمد)</SelectItem>
             </SelectContent>
@@ -273,9 +273,9 @@ export default function FieldCommandPage() {
         <div className="flex items-center gap-4">
           <div className="bg-emerald-500/20 p-3 rounded-full border border-emerald-500/30"><Gavel className="h-8 w-8 text-emerald-500" /></div>
           <div className="text-right">
-            <h4 className="text-lg font-black italic text-emerald-500 uppercase tracking-tighter">Sovereign Debt Monitoring Hub</h4>
+            <h4 className="text-lg font-black italic text-emerald-500 uppercase tracking-tighter">Sovereign Operations & Judicial Intelligence</h4>
             <p className="text-xs text-slate-400 leading-relaxed max-w-2xl font-medium">
-              أيها القائد، تمَّ حقن مستشعر "المديونية" في الرادار. يمكنك الآن ملاحقة الناقلين المتأخرين عن السداد وعزلهم بضغطة واحدة لحماية موارد القلعة [SC-718].
+              أيها القائد، تمَّ إنفاذ هندسة الربط المتبادل. رادارك الآن يكتشف المديونيات آلياً ويربط كل منتسب بسجله الجنائي الموثق لضمان وحدة الحقيقة الميدانية [SC-719].
             </p>
           </div>
         </div>
