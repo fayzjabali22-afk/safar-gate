@@ -9,6 +9,7 @@
 **الحالة:** ✅ **EXECUTED & SECURED**
 * **[TAB-FIREBASE]**: تحديث `firestore.rules` لمنح صلاحية القراءة لمجموعتي `central_ledger` و `finance_summary` لحاملي ختم `financeAnalytics`.
 * **[TAB-SECURITY]**: فصل سلطة التحليل (Read) عن سلطة الصرف (Write) ممتثلاً لبروتوكول 30 (ديكتاتورية الخادم).
+* **[TAB-UI]**: تطوير "دفتر الأستاذ المبوب"؛ فصل أعمدة الدائن والمدين وحساب مجاميع الأبواب المالية محلياً (Protocol 88).
 
 ---
 
