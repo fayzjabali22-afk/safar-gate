@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { 
   Banknote, ArrowUpCircle, ArrowDownCircle, Scale, PlusCircle, 
   Loader2, RefreshCw, History, FileText, 
-  TrendingUp, TrendingDown, Search, Filter
+  TrendingUp, TrendingDown, Search, Filter, Tags
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/formatters';
@@ -25,11 +25,25 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /**
+ * @dictionary LEDGER_TYPE_LABELS
+ * @description القاموس السيادي لترجمة الأبواب المالية (SSOT)
+ */
+const LEDGER_TYPE_LABELS: Record<string, string> = {
+  'INCOME_SUBSCRIPTION': 'اشتراكات النواقل',
+  'INCOME_TRAVELER_FEE': 'رسوم حجز المسافرين',
+  'INCOME_ADS': 'عوائد إعلانات',
+  'INCOME_OTHER': 'إيرادات متنوعة',
+  'EXPENSE_SALARY': 'رواتب وأجور الكوادر',
+  'EXPENSE_SERVER': 'سيرفرات وتقنية',
+  'EXPENSE_MARKETING': 'تسويق وإعلان',
+  'EXPENSE_OTHER': 'مصروفات ونثريات أخرى',
+};
+
+/**
  * @page GeneralLedgerPage
- * @description THE REINFORCED CENTRAL BANK + RADAR (DIAMOND STERILIZED - SC-698)
- * [PROTOCOL 16]: Context Integrity via URL Sync. Clean structure.
- * [PROTOCOL 88]: Hybrid Filtering. 0 Extra Reads during Search.
- * [PROTOCOL 43]: Separated logic and presentation.
+ * @description THE REINFORCED TABULATED LEDGER + RADAR (DIAMOND STERILIZED - SC-699)
+ * [SC-699]: Dynamic Category Aggregation & Double-Entry Column Separation.
+ * [PROTOCOL 88]: Zero-Chatter Aggregation (Client-side logic).
  */
 export default function GeneralLedgerPage() {
   const firestore = useFirestore();
@@ -45,7 +59,7 @@ export default function GeneralLedgerPage() {
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // --- 👁️‍🗨️ RADAR (FILTER) STATE - Synced with URL (Context Integrity) ---
+  // --- 👁️‍🗨️ RADAR (FILTER) STATE - Synced with URL ---
   const searchQuery = searchParams.get('q') || '';
   const categoryFilter = searchParams.get('cat') || 'ALL';
   
@@ -65,7 +79,7 @@ export default function GeneralLedgerPage() {
     router.replace(`${pathname}?${params.toString()}`);
   }, [router, pathname, searchParams]);
 
-  // [PROTOCOL 88]: Fetch once, cache results
+  // [PROTOCOL 88]: Fetch once, aggregation happens in useMemo
   const fetchFinancePulse = useCallback(async () => {
     if (!firestore) return;
     setIsLoading(true);
@@ -76,7 +90,6 @@ export default function GeneralLedgerPage() {
         setSummary({ id: summarySnap.id, ...summarySnap.data() } as FinanceSummary);
       }
 
-      // Fetching 100 entries to provide a deep local search pool
       const entriesQ = query(collection(firestore, 'central_ledger'), orderBy('createdAt', 'desc'), limit(100));
       const entriesSnap = await getDocs(entriesQ);
       setEntries(entriesSnap.docs.map(d => ({ id: d.id, ...d.data() } as LedgerEntry)));
@@ -91,11 +104,13 @@ export default function GeneralLedgerPage() {
 
   useEffect(() => { fetchFinancePulse(); }, [fetchFinancePulse]);
 
-  // --- 🧠 PROTOCOL 88: THE MEMOIZED RADAR ENGINE ---
-  // Zero Firebase Reads during user interaction
-  const filteredEntries = useMemo(() => {
+  // --- 🧠 PROTOCOL 88: THE MEMOIZED AGGREGATOR ENGINE ---
+  // Performs filtering AND category totaling in one pass (Zero Firebase Reads)
+  const { filteredEntries, typeTotals } = useMemo(() => {
     const queryStr = searchQuery.toLowerCase().trim();
-    return entries.filter(entry => {
+    const totals: Record<string, number> = {};
+    
+    const list = entries.filter(entry => {
       const matchCategory = categoryFilter === 'ALL' || entry.category === categoryFilter;
       const matchText = !queryStr || 
         (entry.sourceDetails?.toLowerCase().includes(queryStr)) ||
@@ -103,8 +118,16 @@ export default function GeneralLedgerPage() {
         (entry.adminEmail?.toLowerCase().includes(queryStr)) ||
         (entry.type?.toLowerCase().includes(queryStr));
 
-      return matchCategory && matchText;
+      const isMatch = matchCategory && matchText;
+      
+      if (isMatch) {
+          // Aggregate by entry type
+          totals[entry.type] = (totals[entry.type] || 0) + entry.amount;
+      }
+      return isMatch;
     });
+
+    return { filteredEntries: list, typeTotals: totals };
   }, [entries, categoryFilter, searchQuery]);
 
   // --- ⚙️ VAULT ACTIONS (Memoized) ---
@@ -141,7 +164,7 @@ export default function GeneralLedgerPage() {
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
             <Banknote className="h-8 w-8 text-primary" /> الخزينة والديوان
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا، الميزان السيادي، والرادار المستمر [SC-698].</p>
+          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا، الميزان السيادي المبوب، والرادار [SC-699].</p>
         </div>
         <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={fetchFinancePulse} disabled={isLoading} className="font-bold">
@@ -214,11 +237,28 @@ export default function GeneralLedgerPage() {
           </CardContent>
       </Card>
 
-      {/* 📑 Filtered Ledger History */}
-      <Card className="border-0 shadow-lg bg-card">
+      {/* 🏷️ Dynamic Category Totals Bar */}
+      {Object.keys(typeTotals).length > 0 && (
+          <div className="flex flex-wrap gap-2 px-1 animate-in slide-in-from-top-2 duration-500">
+              <span className="text-[10px] font-black text-muted-foreground flex items-center gap-1 w-full mb-1">
+                  <Tags className="h-3 w-3" /> مجاميع الأبواب في النطاق المختار:
+              </span>
+              {Object.entries(typeTotals).map(([type, total]) => (
+                  <Badge key={type} variant="secondary" className="h-7 px-3 bg-card border shadow-sm font-bold gap-2">
+                      <span className="text-muted-foreground">{LEDGER_TYPE_LABELS[type] || type}:</span>
+                      <span className={type.startsWith('INCOME') ? 'text-green-600' : 'text-red-600'}>
+                          {total.toFixed(2)} JOD
+                      </span>
+                  </Badge>
+              ))}
+          </div>
+      )}
+
+      {/* 📑 Tabulated Ledger History */}
+      <Card className="border-0 shadow-lg bg-card overflow-hidden">
         <CardHeader className="bg-muted/30 border-b pb-4">
             <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-black flex items-center gap-2"><History className="h-4 w-4 text-primary" /> سجل القيود المفلترة</CardTitle>
+                <CardTitle className="text-sm font-black flex items-center gap-2"><History className="h-4 w-4 text-primary" /> سجل القيود المبوب</CardTitle>
                 <Badge variant="secondary" className="font-mono text-[10px]">نتائج الرادار: {filteredEntries.length}</Badge>
             </div>
         </CardHeader>
@@ -235,7 +275,9 @@ export default function GeneralLedgerPage() {
                     <TableHeader className="bg-muted/10 sticky top-0 z-10 backdrop-blur-md">
                         <TableRow>
                             <TableHead className="text-right text-xs">نوع القيد</TableHead>
-                            <TableHead className="text-right text-xs">المبلغ</TableHead>
+                            <TableHead className="text-right text-xs">الباب المالي</TableHead>
+                            <TableHead className="text-right text-xs">مدين (مصروف)</TableHead>
+                            <TableHead className="text-right text-xs">دائن (إيراد)</TableHead>
                             <TableHead className="text-right text-xs">الحيثيات والسبب</TableHead>
                             <TableHead className="text-right text-xs">المُنفذ والتاريخ</TableHead>
                         </TableRow>
@@ -247,30 +289,31 @@ export default function GeneralLedgerPage() {
                                     <div className="flex flex-col gap-1">
                                         <div className="flex items-center gap-1.5">
                                             {entry.category === 'INCOME' ? <ArrowUpCircle className="h-3.5 w-3.5 text-green-600" /> : <ArrowDownCircle className="h-3.5 w-3.5 text-red-600" />}
-                                            <span className="font-black text-[11px] uppercase">{entry.type.replace('INCOME_', '').replace('EXPENSE_', '').replace('_', ' ')}</span>
+                                            <span className="font-black text-[10px] uppercase">{entry.type.replace('INCOME_', '').replace('EXPENSE_', '').replace('_', ' ')}</span>
                                         </div>
-                                        <span className="text-[9px] font-mono text-muted-foreground pl-5">{entry.id?.substring(0,8)}</span>
+                                        <span className="text-[8px] font-mono text-muted-foreground pl-5">{entry.id?.substring(0,8)}</span>
                                     </div>
                                 </TableCell>
                                 <TableCell>
-                                    <div className="flex flex-col gap-1">
-                                        <span className={`font-black text-sm ${entry.category === 'INCOME' ? 'text-green-700' : 'text-red-700'}`}>
-                                            {entry.category === 'INCOME' ? '+' : '-'}{entry.amount.toFixed(2)} {entry.currency}
-                                        </span>
-                                        <Badge variant={entry.category === 'INCOME' ? 'default' : 'destructive'} className="text-[8px] w-fit h-4 px-1.5">
-                                            {entry.category === 'INCOME' ? 'إيراد' : 'مصروف'}
-                                        </Badge>
-                                    </div>
+                                    <Badge variant="outline" className="text-[10px] h-5 bg-muted/20 font-bold border-primary/10">
+                                        {LEDGER_TYPE_LABELS[entry.type] || 'عام'}
+                                    </Badge>
                                 </TableCell>
-                                <TableCell className="max-w-[250px]">
+                                <TableCell className="font-mono text-xs font-bold text-red-700">
+                                    {entry.category === 'EXPENSE' ? entry.amount.toFixed(2) : '-'}
+                                </TableCell>
+                                <TableCell className="font-mono text-xs font-bold text-green-700">
+                                    {entry.category === 'INCOME' ? entry.amount.toFixed(2) : '-'}
+                                </TableCell>
+                                <TableCell className="max-w-[200px]">
                                     <div className="flex flex-col gap-0.5">
-                                        <span className="text-xs font-bold text-foreground line-clamp-1" title={entry.constitutionalReason}>{entry.constitutionalReason}</span>
-                                        <span className="text-[10px] text-muted-foreground italic line-clamp-1" title={entry.sourceDetails}>{entry.sourceDetails}</span>
+                                        <span className="text-[11px] font-bold text-foreground line-clamp-1" title={entry.constitutionalReason}>{entry.constitutionalReason}</span>
+                                        <span className="text-[9px] text-muted-foreground italic line-clamp-1" title={entry.sourceDetails}>{entry.sourceDetails}</span>
                                     </div>
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex flex-col gap-0.5">
-                                        <span className="text-[10px] font-bold text-primary truncate max-w-[120px]">{entry.adminEmail?.split('@')[0] || 'SYSTEM'}</span>
+                                        <span className="text-[10px] font-bold text-primary truncate max-w-[100px]">{entry.adminEmail?.split('@')[0] || 'SYSTEM'}</span>
                                         <span className="text-[9px] font-mono text-muted-foreground">{formatDate(entry.createdAt, 'dd/MM/yy HH:mm', locale)}</span>
                                     </div>
                                 </TableCell>
@@ -332,7 +375,7 @@ export default function GeneralLedgerPage() {
           </DialogContent>
       </Dialog>
 
-      {/* Stage 2: Vault Authorization */}
+      {/* Vault Authorization */}
       <SovereignVaultDialog 
         isOpen={isVaultOpen} 
         onOpenChange={setIsVaultOpen} 
