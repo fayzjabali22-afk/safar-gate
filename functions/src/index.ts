@@ -1,11 +1,12 @@
 import * as admin from "firebase-admin";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-695 Phase 2)
- * [SC-695]: Injected Staff Accrual Artery (Timesheets, Advances & Atomic Balancing).
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-705)
+ * [SC-705]: Injected Sovereign Maintenance Pulse (Cron Job).
  * Protocol 16: Sterilized and restricted.
  */
 
@@ -43,6 +44,86 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 });
+
+// --- 🧹 DOMAIN 4: MAINTENANCE & PURGE [SC-705] ---
+
+/**
+ * @scheduled sovereignMaintenancePulse
+ * @description THE ARTERIAL CRON: Executes daily at 00:00.
+ * Stage 1: Archive Chats for Completed Trips.
+ * Stage 2: Purge Trips older than 30 days.
+ */
+export const sovereignMaintenancePulse = onSchedule("0 0 * * *", async () => {
+    console.log("[Maintenance Pulse] Initiating Sovereign Cleanup...");
+    
+    const now = new Date();
+    const purgeThreshold = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000)); // 30 Days ago
+    const archiveThreshold = new Date(now.getTime() - (24 * 60 * 60 * 1000));    // 24 Hours ago
+
+    // --- STAGE 1: CHAT SNAPSHOTTING & ARCHIVING ---
+    const tripsToArchive = await db.collection('trips')
+        .where('status', 'in', ['Completed', 'Cancelled'])
+        .where('isChatArchived', '==', false)
+        .where('updatedAt', '<', admin.firestore.Timestamp.fromDate(archiveThreshold))
+        .limit(100)
+        .get();
+
+    for (const tripDoc of tripsToArchive.docs) {
+        const tripId = tripDoc.id;
+        const messagesSnap = await db.collection('chats').doc(tripId).collection('messages')
+            .orderBy('timestamp', 'asc')
+            .get();
+
+        if (!messagesSnap.empty) {
+            // Convert to forensic text log
+            const logLines = messagesSnap.docs.map(m => {
+                const data = m.data();
+                const ts = data.timestamp?.toDate ? data.timestamp.toDate().toISOString() : 'N/A';
+                return `[${ts}] ${data.senderName}: ${data.content}`;
+            });
+            const finalizedLog = logLines.join('\n');
+
+            await tripDoc.ref.update({
+                chatLog: finalizedLog,
+                isChatArchived: true,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            // Wipe the live chat to protect privacy & resources
+            await deleteChatSubcollection(tripId);
+            console.log(`[Archive] Chat for trip ${tripId} sealed and purged.`);
+        } else {
+            await tripDoc.ref.update({ isChatArchived: true });
+        }
+    }
+
+    // --- STAGE 2: FINAL PURGE (30 DAY RETENTION) ---
+    const tripsToDelete = await db.collection('trips')
+        .where('status', 'in', ['Completed', 'Cancelled'])
+        .where('updatedAt', '<', admin.firestore.Timestamp.fromDate(purgeThreshold))
+        .limit(500)
+        .get();
+
+    if (!tripsToDelete.empty) {
+        const batch = db.batch();
+        tripsToDelete.docs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        console.log(`[Purge] ${tripsToDelete.size} stale records destroyed.`);
+    }
+
+    return null;
+});
+
+async function deleteChatSubcollection(chatId: string) {
+    const messagesRef = db.collection('chats').doc(chatId).collection('messages');
+    const snapshot = await messagesRef.get();
+    if (snapshot.empty) return;
+
+    const batch = db.batch();
+    snapshot.docs.forEach(doc => batch.delete(doc.ref));
+    batch.delete(db.collection('chats').doc(chatId));
+    return batch.commit();
+}
 
 // --- 🔒 DOMAIN 5: VAULT SECURITY [SC-666] ---
 export const verifySovereignPin = onCall(async (request) => {
@@ -223,10 +304,6 @@ export const onStaffRegistryCreated = onDocumentCreated('staff_registry/{staffId
     });
 });
 
-/**
- * @callable logStaffTimesheet
- * @description Admin logs hours for a staff member.
- */
 export const logStaffTimesheet = onCall(async (request) => {
     if (!request.auth || !['owner', 'admin', 'operations_manager'].includes(request.auth.token.role)) {
         throw new HttpsError('permission-denied', 'Unauthorized personnel.');
@@ -248,10 +325,6 @@ export const logStaffTimesheet = onCall(async (request) => {
     return { success: true, id: tsRef.id };
 });
 
-/**
- * @callable requestStaffAdvance
- * @description Admin logs a financial advance for a staff member.
- */
 export const requestStaffAdvance = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') {
         throw new HttpsError('permission-denied', 'Only the Owner can authorize advances.');
@@ -275,10 +348,6 @@ export const requestStaffAdvance = onCall(async (request) => {
     return { success: true, id: ledgerRef.id };
 });
 
-/**
- * @callable approveStaffAccrual
- * @description ATOMIC ARTERY: Approves a timesheet or advance and updates the registry balance.
- */
 export const approveStaffAccrual = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') {
         throw new HttpsError('permission-denied', 'Sovereign Command required.');

@@ -2,8 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-695)
- * [SC-695]: Expanding Staff Genome with Accrual Counters for Payroll Pipeline.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-705)
+ * [SC-705]: Injected chatLog and isChatArchived for the Pulse Purge Protocol.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -70,9 +70,6 @@ export interface WalletTransaction {
   createdAt: any;
 }
 
-/**
- * [SC-645] Ledger Entry for Staff Salaries, Advances, and Bonuses.
- */
 export interface StaffLedgerEntry {
   id: string;
   staffId: string;
@@ -82,18 +79,15 @@ export interface StaffLedgerEntry {
   type: 'salary' | 'advance' | 'bonus' | 'deduction';
   status: 'pending' | 'paid' | 'cancelled';
   description: string;
-  approvedBy: string; // Admin Email
+  approvedBy: string; 
   paidAt?: any;
   createdAt: any;
 }
 
-/**
- * [SC-645] Staff Timesheet record for hourly/daily work tracking.
- */
 export interface StaffTimesheet {
   id: string;
   staffId: string;
-  date: string; // YYYY-MM-DD
+  date: string; 
   hours: number;
   task: string;
   status: 'pending' | 'approved' | 'processed';
@@ -101,19 +95,15 @@ export interface StaffTimesheet {
   createdAt: any;
 }
 
-// ============================================================================
-// [SC-690] SOVEREIGN GENERAL LEDGER & STAFF GENOME (PHASE 1)
-// ============================================================================
-
 export type LedgerEntryType = 
-  | 'INCOME_SUBSCRIPTION' // اشتراكات النواقل
-  | 'INCOME_TRAVELER_FEE' // رسوم حجوزات المسافرين
-  | 'INCOME_ADS'          // عوائد إعلانات (يدوي)
-  | 'INCOME_OTHER'        // إيرادات أخرى (يدوي)
-  | 'EXPENSE_SALARY'      // رواتب الكوادر
-  | 'EXPENSE_SERVER'      // تكاليف السيرفرات والبنية التحتية (يدوي)
-  | 'EXPENSE_MARKETING'   // تسويق (يدوي)
-  | 'EXPENSE_OTHER';      // نثريات أخرى (يدوي)
+  | 'INCOME_SUBSCRIPTION' 
+  | 'INCOME_TRAVELER_FEE' 
+  | 'INCOME_ADS'          
+  | 'INCOME_OTHER'        
+  | 'EXPENSE_SALARY'      
+  | 'EXPENSE_SERVER'      
+  | 'EXPENSE_MARKETING'   
+  | 'EXPENSE_OTHER';      
 
 export interface LedgerEntry {
   id?: string;
@@ -121,26 +111,22 @@ export interface LedgerEntry {
   category: 'INCOME' | 'EXPENSE';
   amount: number;
   currency: string;
-  sourceDetails: string;       // تفاصيل (مثال: فاتورة Google Cloud لشهر كذا)
-  adminId: string;             // هوية القائد الذي أصدر الأمر
+  sourceDetails: string;       
+  adminId: string;             
   adminEmail?: string;
-  constitutionalReason: string;// السبب الاستراتيجي الموثق (إجباري)
-  createdAt: any;              // Firestore Timestamp
+  constitutionalReason: string;
+  createdAt: any;              
 }
 
-// عقدة الميزان التراكمي (Protocol 88: 1 Read for entire balance)
 export interface FinanceSummary {
-  id: string;                  // عادة يكون رمز العملة (مثال: JOD, SAR)
+  id: string;                  
   currency: string;
-  totalIncome: number;         // إجمالي الدخل التاريخي
-  totalExpense: number;        // إجمالي المصروفات التاريخية
-  sovereignBalance: number;    // العجز أو الفائض (Delta)
+  totalIncome: number;         
+  totalExpense: number;        
+  sovereignBalance: number;    
   lastUpdatedAt: any;
 }
 
-/**
- * [SC-695] Staff Financial Genome (The Accrual Artery)
- */
 export interface StaffGenome {
   id?: string;
   userId: string;
@@ -148,16 +134,12 @@ export interface StaffGenome {
   role: string;
   baseSalary: number;
   hourlyRate: number;
-  
-  // Financial Counters (Atomic Increments)
-  advancesBalance: number;     // إجمالي السلف غير المسددة
-  pendingHours: number;        // الساعات المعلقة التي لم تُصرف بعد
-  currentBalance: number;      // الرصيد اللحظي المستحق الصرف (Net Payable)
-  
+  advancesBalance: number;     
+  pendingHours: number;        
+  currentBalance: number;      
   currency: string;
   updatedAt: any;
 }
-// ============================================================================
 
 export type UserProfile = {
   conditions: string;
@@ -252,6 +234,10 @@ export type Trip = {
   transferStatus?: 'Transferred';
   actualDepartureTime?: any;
   isStartedConfirmed?: boolean;
+  
+  // [SC-705] DEAD MEMORY FIELDS
+  chatLog?: string;           // المستودع الجنائي للدردشة المضغوطة
+  isChatArchived?: boolean;   // وسم إتمام عملية الأرشفة النصية
 };
 
 export type Booking = {
@@ -358,8 +344,8 @@ export interface PricingRule {
   currency: string;
   travelerCommissionFee: number; 
   travelerDiscount: number;
-  carrierSubscriptionFee: number; // [SC-640] Absolute Freedom Field
-  trialOverrideDays: number; // [SC-640] Sovereign Time Control
+  carrierSubscriptionFee: number; 
+  trialOverrideDays: number; 
   isActive: boolean;
   updatedAt?: any;
 }
