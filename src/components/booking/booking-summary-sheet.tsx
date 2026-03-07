@@ -4,7 +4,7 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, Receipt, Send, Ticket } from "lucide-react";
+import { Loader2, Receipt, Send, Ticket, Sparkles } from "lucide-react";
 import { useCountryPricing } from "@/hooks/use-country-pricing";
 import { FinancialLogic } from "@/lib/financial-logic";
 import { Trip } from "@/lib/data";
@@ -23,7 +23,7 @@ interface BookingSummaryProps {
 /**
  * @component BookingSummarySheet
  * @description THE REINFORCED BILLING SHEET (SC-640 - FREEDOM)
- * [SC-640]: Synced with Absolute Freedom pricing fields.
+ * [PROTOCOL 12]: Explicitly labels Free Period for Traveler Trust.
  */
 export function BookingSummarySheet({
   isOpen, onClose, onConfirm, trip, countryCode = 'JO', confirmedEmail = '',
@@ -39,7 +39,9 @@ export function BookingSummarySheet({
     const discount = rule?.travelerDiscount ?? 0;
     const totalDue = FinancialLogic.calculatePlatformFeeDue(platformFee, discount);
     const currency = rule?.currency ?? 'JOD';
-    return { platformFee, discount, totalDue, currency };
+    const isFreePeriod = totalDue === 0 && platformFee > 0;
+    
+    return { platformFee, discount, totalDue, currency, isFreePeriod };
   }, [rule]);
 
   const handleConfirm = useCallback(async () => {
@@ -102,7 +104,8 @@ export function BookingSummarySheet({
 
               <div className="flex justify-between items-center text-green-800 font-bold bg-green-50 p-2 rounded">
                 <span className="flex items-center gap-1">
-                  <Ticket className="w-4 h-4" /> خصم الفترة الترويجية
+                  {financials.isFreePeriod ? <Sparkles className="w-4 h-4" /> : <Ticket className="w-4 h-4" />}
+                  {financials.isFreePeriod ? 'عرض الإطلاق المجاني' : 'خصم الفترة الترويجية'}
                 </span>
                 <span className="font-mono">
                   -{financials.discount.toFixed(2)} {financials.currency}
@@ -117,6 +120,12 @@ export function BookingSummarySheet({
                   {financials.totalDue.toFixed(2)} <span className="text-sm">{financials.currency}</span>
                 </span>
               </div>
+              
+              {financials.isFreePeriod && (
+                <p className="text-[10px] text-center text-muted-foreground animate-pulse">
+                  ✨ استمتع بخدماتنا مجاناً لفترة محدودة خلال مرحلة التأسيس.
+                </p>
+              )}
             </div>
 
             <SheetFooter>

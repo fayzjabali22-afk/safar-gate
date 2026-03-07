@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, AlertTriangle, Zap, ArrowLeft, ShieldAlert } from "lucide-react";
+import { ShieldCheck, AlertTriangle, Zap, ArrowLeft, ShieldAlert, Sparkles } from "lucide-react";
 import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
 import { Progress } from "@/components/ui/progress";
 import { TopupDialog } from "@/components/carrier/topup-dialog";
@@ -18,7 +19,7 @@ interface SubscriptionStatusCardProps {
 /**
  * @component SubscriptionStatusCard
  * @description THE REINFORCED SOVEREIGN SENSOR (DIAMOND SYNC - SC-680)
- * [SC-680]: Integrated Market Kill-Switch UI. Eradicated Double Echo.
+ * [PROTOCOL 12]: Explicitly labels Grace Period for Carrier Trust.
  */
 export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps) {
   const { subscriptionState, daysRemaining, gracePeriodTotal, status, isMarketActive, marketRule } = useCarrierSubscription(profile);
@@ -47,6 +48,8 @@ export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps)
     );
   }
 
+  const isTrial = profile?.subscriptionStatus === 'trial' || subscriptionState === 'active';
+
   const progressValue =
     gracePeriodTotal > 0
       ? ((gracePeriodTotal - daysRemaining) / gracePeriodTotal) * 100
@@ -55,10 +58,10 @@ export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps)
   const stateConfig = {
     active: {
       color: "green",
-      icon: ShieldCheck,
-      title: t("active.title"),
-      message: t("active.message"),
-      badge: t("active.badge"),
+      icon: isTrial ? Sparkles : ShieldCheck,
+      title: isTrial ? "فترة سماح تأسيسية" : t("active.title"),
+      message: isTrial ? "أنت في فترة الإطلاق المجاني. كافة الأرباح لك بالكامل!" : t("active.message"),
+      badge: isTrial ? "مجاني / Trial" : t("active.badge"),
       badgeStyle: "text-green-700 bg-green-50 border-green-200"
     },
     warning: {
@@ -110,7 +113,7 @@ export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps)
           <div className="flex justify-between items-start mb-2">
             <div className="flex flex-col gap-1">
               <h3 className="font-bold text-foreground flex items-center gap-2 text-sm">
-                <Icon className={`w-4 h-4 ${iconColorClass}`} />
+                <Icon className={`w-4 h-4 ${iconColorClass} ${isTrial ? 'animate-pulse' : ''}`} />
                 {config.title}
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed max-w-[280px]">
@@ -127,7 +130,7 @@ export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps)
             <div className="space-y-1.5 mt-3">
               <div className="flex justify-between text-xs font-medium">
                 <span className="text-muted-foreground">
-                  {t("trialValidity")}
+                  {isTrial ? "صلاحية فترة السماح" : t("trialValidity")}
                 </span>
                 <span className={`${iconColorClass} font-bold`}>
                   {t("daysRemaining", { days: daysRemaining })}
@@ -145,7 +148,7 @@ export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps)
                 </p>
                 {marketRule?.carrierSubscriptionFee && (
                   <p className="text-[10px] font-black text-primary">
-                    قيمة التجديد: {marketRule.carrierSubscriptionFee} {marketRule.currency}
+                    قيمة التجديد القادم: {marketRule.carrierSubscriptionFee} {marketRule.currency}
                   </p>
                 )}
               </div>

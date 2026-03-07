@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
@@ -8,18 +9,19 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, ShieldAlert, Calendar, User, Activity, FileText, Ban, DollarSign, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ShieldAlert, Calendar, User, Activity, FileText, Ban, DollarSign, ShieldCheck, Clock, CheckCircle2 } from 'lucide-react';
 import { UserRowActions } from '@/components/admin/users/user-row-actions';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/data';
 import { cn } from '@/lib/utils';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * @page UserDetailPage
  * @description THE REINFORCED SOVEREIGN AUDIT (SC-634-SSOT)
- * Enforced Error Dictionary exclusivity. Purged inventions in texts.
+ * [SC-Audit]: Injected Trial Expiry display for financial transparency (Protocol 12).
  */
 export default function UserDetailPage() {
   const { userId } = useParams();
@@ -27,6 +29,7 @@ export default function UserDetailPage() {
   const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
+  const locale = useLocale();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
 
@@ -49,7 +52,7 @@ export default function UserDetailPage() {
   const handleAction = async (action: any, id: string) => {
       if (!functions) return;
       const freezeType = action === 'finance_freeze' ? 'financial' : 'security';
-      const reason = prompt(`تأكيد الإجراء السيادي:\nيرجى كتابة سبب الإجراء لتوثيقه في السجل:`);
+      const reason = prompt(`تأكيد الإجراء السيادي:\nيرجى كتابة سبب الإجراء لتوثيق في السجل:`);
       if (reason === null) return;
 
       try {
@@ -68,8 +71,13 @@ export default function UserDetailPage() {
   if (loadingUser) return <div className="p-8"><Skeleton className="h-64 w-full" /></div>;
   if (!userData) return <div className="p-8 text-center text-red-500">مستخدم غير موجود في السجل.</div>;
 
+  const isTrialActive = userData.trialEndsAt && (
+    typeof userData.trialEndsAt === 'number' ? userData.trialEndsAt > Date.now() : 
+    userData.trialEndsAt.toDate ? userData.trialEndsAt.toDate() > new Date() : false
+  );
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6 animate-in fade-in duration-500" dir="rtl">
       <div className="flex items-center gap-4">
         <Button variant="ghost" onClick={() => router.back()} className="font-bold">
           <ArrowRight className="w-4 h-4 ml-2" /> عودة للقائمة
@@ -131,20 +139,30 @@ export default function UserDetailPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-sm font-bold">المؤشرات المالية والنشاط</CardTitle></CardHeader>
+          <Card className="border-primary/20 bg-primary/5">
+            <CardHeader><CardTitle className="text-sm font-bold">المؤشرات المالية والسماح</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex justify-between items-center p-2 bg-muted/30 rounded">
-                    <span className="text-xs text-slate-500">الوضعية الحالية:</span>
+                <div className="flex justify-between items-center p-2 bg-background rounded border border-dashed">
+                    <span className="text-xs text-slate-500">الحالة المالية:</span>
                     {userData.isDeactivated ? (
                         <Badge variant="destructive">مطرود (Banned)</Badge>
                     ) : userData.isFinancialFrozen ? (
                         <Badge className="bg-orange-500 text-white">مجمد مالياً</Badge>
+                    ) : isTrialActive ? (
+                        <Badge variant="default" className="bg-green-600 animate-pulse">فترة سماح نشطة</Badge>
                     ) : (
                         <Badge variant="default" className="bg-green-600">نشط وصالح</Badge>
                     )}
                 </div>
-                <div className="flex justify-between items-center px-2">
+                
+                {userData.trialEndsAt && (
+                    <div className="flex justify-between items-center px-2 text-xs">
+                        <span className="text-slate-500 flex items-center gap-1"><Clock className="h-3 w-3"/> انتهاء السماح:</span>
+                        <span className="font-bold">{formatDate(userData.trialEndsAt, 'dd/MM/yyyy', locale)}</span>
+                    </div>
+                )}
+
+                <div className="flex justify-between items-center px-2 border-t pt-3">
                     <span className="text-sm text-slate-500">الرصيد المتاح:</span>
                     <span className="font-black text-lg text-primary">{userData.walletBalance || 0} د.أ</span>
                 </div>
