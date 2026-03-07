@@ -123,6 +123,7 @@ export interface LedgerEntry {
   currency: string;
   sourceDetails: string;       // تفاصيل (مثال: فاتورة Google Cloud لشهر كذا)
   adminId: string;             // هوية القائد الذي أصدر الأمر
+  adminEmail?: string;
   constitutionalReason: string;// السبب الاستراتيجي الموثق (إجباري)
   createdAt: any;              // Firestore Timestamp
 }
