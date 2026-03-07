@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
@@ -12,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { 
   Banknote, ArrowUpCircle, ArrowDownCircle, Scale, PlusCircle, 
-  Loader2, RefreshCw, History, FileText, 
+  Loader2, RefreshCw, FileText, 
   TrendingUp, TrendingDown, Search, Filter, Tags
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -28,7 +27,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @dictionary LEDGER_TYPE_LABELS
- * Protocol 16: Moved outside component to prevent re-declaration.
+ * Protocol 16: Moved outside component to prevent re-declaration. SSOT for labels.
  */
 const LEDGER_TYPE_LABELS: Record<string, string> = {
   'INCOME_SUBSCRIPTION': 'اشتراكات النواقل',
@@ -43,36 +42,31 @@ const LEDGER_TYPE_LABELS: Record<string, string> = {
 
 /**
  * @page GeneralLedgerPage
- * @description THE REINFORCED SOVEREIGN LEDGER (DIAMOND STERILIZED - SC-704)
- * [SC-704]: Granular Action Shield via checkPermission (SSOT).
- * Protocol 16: Strict Structural & Performance Hygiene.
+ * @description THE REINFORCED SOVEREIGN LEDGER (DIAMOND STERILIZED - SC-706)
+ * [PROTOCOL 16]: Diamond Sterilized. O(n) Aggregation. Context Integrity.
  */
 export default function GeneralLedgerPage() {
   const firestore = useFirestore();
   const functions = useFunctions();
-  const { profile, checkPermission } = useUserProfile();
+  const { checkPermission } = useUserProfile();
   const { toast } = useToast();
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // --- 🛰️ SOVEREIGN DATA STATE ---
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // --- 👁️‍🗨️ RADAR (FILTER) STATE ---
-  // Protocol 55: URL search params are the source of truth for filters.
+  // Protocol 55: Context Integrity via URL
   const searchQuery = searchParams.get('q') || '';
   const categoryFilter = searchParams.get('cat') || 'ALL';
   
-  // --- 🔒 VAULT STATE ---
   const [isEntryDialogOpen, setIsEntryDialogOpen] = useState(false);
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [newEntry, setNewEntry] = useState<Partial<LedgerEntry>>({ currency: 'JOD', category: 'EXPENSE' });
 
-  // [SC-704] Tapping the centralized authority sensor
   const canAddEntry = checkPermission('financeVault');
 
   const updateRadarParams = useCallback((key: string, value: string) => {
@@ -111,7 +105,7 @@ export default function GeneralLedgerPage() {
 
   /**
    * @memo filteredEntries
-   * Protocol 88: Hybrid filtration performed locally to protect bandwidth.
+   * Protocol 16 & 88: Single-Pass O(n) Filtration & Aggregation.
    */
   const { filteredEntries, typeTotals } = useMemo(() => {
     const queryStr = searchQuery.toLowerCase().trim();
@@ -175,7 +169,6 @@ export default function GeneralLedgerPage() {
             <Button variant="outline" size="sm" onClick={fetchFinancePulse} disabled={isLoading} className="font-bold">
                 <RefreshCw className={isLoading ? "animate-spin h-4 w-4 ml-2" : "h-4 w-4 ml-2"} /> تحديث
             </Button>
-            {/* [SC-704] Action Shielding via Unified Sensor */}
             {canAddEntry && (
               <Button className="font-black gap-2 bg-slate-900 hover:bg-slate-800 text-white animate-in zoom-in duration-300" onClick={() => setIsEntryDialogOpen(true)}>
                   <PlusCircle className="h-5 w-5" /> إدراج قيد

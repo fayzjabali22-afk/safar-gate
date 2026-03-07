@@ -8,8 +8,7 @@ import {
   limit, 
   doc, 
   setDoc, 
-  serverTimestamp,
-  getDoc
+  serverTimestamp
 } from 'firebase/firestore';
 import { 
   type Auth, 
@@ -17,17 +16,16 @@ import {
   updateProfile,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signOut,
   type UserCredential,
   GoogleAuthProvider,
-  signInWithPopup
+  signInWithPopup,
+  signOut
 } from 'firebase/auth';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-680)
- * [SC-680]: Integrated Constitutional Trial Genesis. 
- * Carriers now receive a fixed 'trialEndsAt' based on active market rules during registration.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-706)
+ * [PROTOCOL 16]: Eradicated redundant Trial logic. Handed Genesis to Cloud Brain.
  */
 
 export async function checkUserExistence(db: Firestore, phone: string) {
@@ -48,6 +46,10 @@ export async function checkUserExistence(db: Firestore, phone: string) {
   }
 }
 
+/**
+ * @function registerNewUser
+ * @description Creates basic shell. Trial Genesis happens in Cloud Functions.
+ */
 export async function registerNewUser(db: Firestore, auth: Auth, phone: string, name: string, role: string, countryCode: string = 'JO') {
   try {
     let user = auth.currentUser;
@@ -62,36 +64,20 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
     
     await updateProfile(user, { displayName: name });
 
-    // [SC-680] Constitutional Trial Genesis: Fetching rules at point of entry
-    let trialDays = 90; // Default fallback
-    try {
-        const ruleRef = doc(db, 'pricing_rules', countryCode.toUpperCase());
-        const ruleSnap = await getDoc(ruleRef);
-        if (ruleSnap.exists()) {
-            trialDays = ruleSnap.data().trialOverrideDays ?? 90;
-        }
-    } catch (e) {
-        console.warn("[Sovereign Genesis] Rule lookup failed, using fallback.");
-    }
-
-    const trialEndsDate = new Date();
-    trialEndsAtDate.setDate(trialEndsDate.getDate() + trialDays);
-
+    // [PROTOCOL 16]: Shell write. trialEndsAt will be injected by the Cloud Brain.
     await setDoc(doc(db, 'users', user.uid), {
       uid: user.uid,
       phoneNumber: phone,
       firstName: name,
       role: role,
       operatingCountry: countryCode.toLowerCase(),
-      // [SC-680] Personal Constitutional Right: Carved as a numeric timestamp for stability
-      trialEndsAt: trialEndsDate.getTime(), 
       createdAt: serverTimestamp(),
       isPartial: true,
       status: 'active',
       updatedAt: serverTimestamp()
     });
 
-    // [SC-674] Token Welding: Force claims to sync with session cookie
+    // Force claims sync
     await user.getIdToken(true);
 
     return { success: true, user };
@@ -111,7 +97,6 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
   try {
     const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
-    // [SC-674] Force token refresh to ensure custom claims are active instantly in cookies
     if (userCredential.user) await userCredential.user.getIdToken(true);
     return userCredential;
   } catch (error: any) {
@@ -139,7 +124,6 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
                 updatedAt: serverTimestamp(),
             });
 
-            // [SC-674] Force welding after genesis to stamp the JWT with 'owner' role
             await user.getIdToken(true);
             return userCredential;
         } catch (createError: any) {
@@ -162,11 +146,12 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
     const userRef = doc(firestore, 'users', user.uid);
-    const userSnap = await getDoc(userRef);
+    const userSnap = await getDocs(query(collection(firestore, 'users'), where('uid', '==', user.uid), limit(1)));
 
-    if (!userSnap.exists()) {
+    if (userSnap.empty) {
       const [firstName, ...lastNameParts] = (user.displayName || '').split(' ');
       await setDoc(userRef, {
+        uid: user.uid,
         firstName: firstName || 'User',
         lastName: lastNameParts.join(' ') || '',
         email: user.email!,
@@ -178,7 +163,6 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
       });
     }
     
-    // [SC-674] Finalize welding
     await user.getIdToken(true);
     return true;
   } catch (error) {

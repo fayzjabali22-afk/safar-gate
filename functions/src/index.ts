@@ -7,7 +7,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
  * @file functions/src/index.ts
  * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-705)
  * [SC-705]: Injected Sovereign Maintenance Pulse (Cron Job).
- * Protocol 16: Sterilized and restricted.
+ * Protocol 16: Sterilized and restricted. SSOT for Trial Genesis.
  */
 
 if (!admin.apps.length) {
@@ -17,13 +17,22 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 
 // --- 🛡️ DOMAIN 0: IDENTITY & LIFECYCLE ---
+
+/**
+ * @trigger onUserCreated
+ * @description THE SOVEREIGN GENESIS: SSOT for Carrier Trial.
+ * Protocol 16: Centralized trial logic to prevent frontend/backend desync.
+ */
 export const onUserCreated = onDocumentCreated('users/{userId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
 
     const userData = snap.data();
-    const country = (userData?.operatingCountry || 'JO').toUpperCase();
     
+    // [PROTOCOL 16]: Only Carriers undergo the trial pulse
+    if (userData?.role !== 'carrier') return;
+
+    const country = (userData?.operatingCountry || 'JO').toUpperCase();
     let trialDays = 90; 
 
     try {
@@ -50,8 +59,7 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
 /**
  * @scheduled sovereignMaintenancePulse
  * @description THE ARTERIAL CRON: Executes daily at 00:00.
- * Stage 1: Archive Chats for Completed Trips.
- * Stage 2: Purge Trips older than 30 days.
+ * Protocol 16: Atomic Archive & Purge logic.
  */
 export const sovereignMaintenancePulse = onSchedule("0 0 * * *", async () => {
     console.log("[Maintenance Pulse] Initiating Sovereign Cleanup...");
@@ -75,13 +83,13 @@ export const sovereignMaintenancePulse = onSchedule("0 0 * * *", async () => {
             .get();
 
         if (!messagesSnap.empty) {
-            // Convert to forensic text log
+            // [PROTOCOL 16]: Clean text conversion
             const logLines = messagesSnap.docs.map(m => {
                 const data = m.data();
                 const ts = data.timestamp?.toDate ? data.timestamp.toDate().toISOString() : 'N/A';
                 return `[${ts}] ${data.senderName}: ${data.content}`;
             });
-            const finalizedLog = logLines.join('\n');
+            const finalizedLog = `--- FORENSIC CHAT LOG FOR TRIP ${tripId} ---\n` + logLines.join('\n');
 
             await tripDoc.ref.update({
                 chatLog: finalizedLog,
@@ -89,7 +97,7 @@ export const sovereignMaintenancePulse = onSchedule("0 0 * * *", async () => {
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
-            // Wipe the live chat to protect privacy & resources
+            // Wipe the live chat subcollection to prevent orphaned data
             await deleteChatSubcollection(tripId);
             console.log(`[Archive] Chat for trip ${tripId} sealed and purged.`);
         } else {
@@ -117,7 +125,10 @@ export const sovereignMaintenancePulse = onSchedule("0 0 * * *", async () => {
 async function deleteChatSubcollection(chatId: string) {
     const messagesRef = db.collection('chats').doc(chatId).collection('messages');
     const snapshot = await messagesRef.get();
-    if (snapshot.empty) return;
+    if (snapshot.empty) {
+        await db.collection('chats').doc(chatId).delete();
+        return;
+    }
 
     const batch = db.batch();
     snapshot.docs.forEach(doc => batch.delete(doc.ref));
