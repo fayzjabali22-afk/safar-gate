@@ -1,10 +1,20 @@
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 07/03/2026 - المهمة المحاسبية [SC-695 Phase 1]
+**آخر تحديث:** 07/03/2026 - المهمة المحاسبية [SC-695 Phase 2]
 
 ---
 
 ## 🏦 [PHASE-FINANCE] جبهة السيادة المالية (Accounting Genome)
+
+### [SC-695] Staff Payroll Pipeline (Phase 2: The Accrual Artery)
+**تاريخ الجلسة:** 07/03/2026
+**الحالة:** ✅ **EXECUTED & SEALED**
+*   **[TAB-LOGIC]**: زراعة محرك الاستحقاق الذري (`logStaffTimesheet`, `requestStaffAdvance`, `approveStaffAccrual`).
+*   **[TAB-DATA]**: تفعيل العدادات المالية في `StaffGenome` لضمان التزامن اللحظي للمستحقات.
+*   **[TAB-SECURITY]**: تحصين المسارات في `firestore.rules` لفرض الديكتاتورية السحابية على التحديثات المالية.
+*   **[TAB-SSOT]**: توحيد لغة "الاستحقاق"؛ الموظف يرى مستحقاته والقائد يراقبها بـ (1 Read) فقط.
+
+---
 
 ### [SC-695] Staff Payroll Pipeline (Phase 1: Onboarding Lock)
 **تاريخ الجلسة:** 07/03/2026

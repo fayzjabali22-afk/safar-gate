@@ -1,11 +1,11 @@
 import * as admin from "firebase-admin";
-import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-695)
- * [SC-695]: Injected Staff Recruitment Engine & Financial Onboarding Lock.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-695 Phase 2)
+ * [SC-695]: Injected Staff Accrual Artery (Timesheets, Advances & Atomic Balancing).
  * Protocol 16: Sterilized and restricted.
  */
 
@@ -45,10 +45,6 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
 });
 
 // --- 🔒 DOMAIN 5: VAULT SECURITY [SC-666] ---
-/**
- * @callable verifySovereignPin
- * @description Master PIN: 9000. Forced recognition for FAYZ@safar.com.
- */
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     
@@ -56,7 +52,6 @@ export const verifySovereignPin = onCall(async (request) => {
     const isRootOwner = userEmail === 'fayz@safar.com';
     const isOwnerRole = request.auth.token.role === 'owner';
 
-    // الحصانة المطلقة لبريد القائد المعتمد
     if (!isRootOwner && !isOwnerRole && !request.auth.token.permissions?.financeVault) {
         throw new HttpsError('permission-denied', 'VAULT_ACCESS_DENIED');
     }
@@ -78,16 +73,13 @@ export const verifySovereignPin = onCall(async (request) => {
     return { success: isMatch };
 });
 
-// ============================================================================
-// [SC-690] SOVEREIGN LEDGER ENGINE (Zero-Waste Protocol 88)
-// ============================================================================
+// --- 🏦 DOMAIN 6: SOVEREIGN LEDGER [SC-690] ---
 export const addManualLedgerEntry = onCall(async (request) => {
     const auth = request.auth;
     const userEmail = (auth?.token?.email || '').toLowerCase();
     
-    // Only Root Owner or authorized Owner can add manual entries
     if (!auth || (userEmail !== 'fayz@safar.com' && auth.token.role !== 'owner')) {
-        throw new HttpsError('permission-denied', 'Sovereign Command required. Access denied.');
+        throw new HttpsError('permission-denied', 'Sovereign Command required.');
     }
 
     const { type, category, amount, currency, sourceDetails, constitutionalReason } = request.data;
@@ -106,7 +98,6 @@ export const addManualLedgerEntry = onCall(async (request) => {
 
     try {
         await db.runTransaction(async (transaction) => {
-            // 1. Read current balance (Zero-Waste Aggregate)
             const summaryDoc = await transaction.get(summaryRef);
             
             let totalIncome = 0;
@@ -118,7 +109,6 @@ export const addManualLedgerEntry = onCall(async (request) => {
                 totalExpense = data.totalExpense || 0;
             }
 
-            // 2. Atomic calculation
             if (category === 'INCOME') {
                 totalIncome += parsedAmount;
             } else if (category === 'EXPENSE') {
@@ -126,7 +116,6 @@ export const addManualLedgerEntry = onCall(async (request) => {
             }
             const sovereignBalance = totalIncome - totalExpense;
 
-            // 3. Document the entry in the Ledger
             transaction.set(ledgerRef, {
                 type,
                 category,
@@ -139,7 +128,6 @@ export const addManualLedgerEntry = onCall(async (request) => {
                 createdAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
-            // 4. Update the summary node
             transaction.set(summaryRef, {
                 currency: currency.toUpperCase(),
                 totalIncome,
@@ -156,14 +144,8 @@ export const addManualLedgerEntry = onCall(async (request) => {
     }
 });
 
-// ============================================================================
-// [SC-695] STAFF RECRUITMENT & ONBOARDING LOCK (Protocol 30)
-// ============================================================================
+// --- 🧬 DOMAIN 7: STAFF ERP & PAYROLL [SC-695] ---
 
-/**
- * @callable recruitSovereignStaff
- * @description Creates Auth user and Registry profile in one pulse.
- */
 export const recruitSovereignStaff = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') {
         throw new HttpsError('permission-denied', 'Sovereign Command required.');
@@ -176,21 +158,18 @@ export const recruitSovereignStaff = onCall(async (request) => {
     }
 
     try {
-        // 1. Create Auth User
         const userRecord = await admin.auth().createUser({
             email,
             password: tempPassword,
             displayName: fullName,
         });
 
-        // 2. Set Custom Claims
         await admin.auth().setCustomUserClaims(userRecord.uid, {
             role: role || 'support',
             isAdmin: true,
             permissions: permissions || {}
         });
 
-        // 3. Create Staff Registry Entry
         const staffRef = db.collection('staff_registry').doc();
         await staffRef.set({
             fullName,
@@ -210,7 +189,6 @@ export const recruitSovereignStaff = onCall(async (request) => {
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
-        // 4. Link back to Users collection for global identity
         await db.collection('users').doc(userRecord.uid).set({
             uid: userRecord.uid,
             firstName: fullName.split(' ')[0],
@@ -230,10 +208,6 @@ export const recruitSovereignStaff = onCall(async (request) => {
     }
 });
 
-/**
- * @trigger onStaffRegistryCreated
- * @description Automatically initializes financial counters for new staff.
- */
 export const onStaffRegistryCreated = onDocumentCreated('staff_registry/{staffId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -241,11 +215,119 @@ export const onStaffRegistryCreated = onDocumentCreated('staff_registry/{staffId
     const data = snap.data();
     const baseSalary = data.baseSalary || 0;
 
-    // Force Financial Zeroes & Starting Balance via Backend Authority
     return snap.ref.update({
         advancesBalance: 0,
         pendingHours: 0,
-        currentBalance: baseSalary, // Accrual starts with base monthly salary if applicable
+        currentBalance: baseSalary,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+});
+
+/**
+ * @callable logStaffTimesheet
+ * @description Admin logs hours for a staff member.
+ */
+export const logStaffTimesheet = onCall(async (request) => {
+    if (!request.auth || !['owner', 'admin', 'operations_manager'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'Unauthorized personnel.');
+    }
+
+    const { staffId, date, hours, task } = request.data;
+    if (!staffId || !hours || !date) throw new HttpsError('invalid-argument', 'Incomplete data.');
+
+    const tsRef = db.collection('staff_timesheets').doc();
+    await tsRef.set({
+        staffId,
+        date,
+        hours: Number(hours),
+        task: task || '',
+        status: 'pending',
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true, id: tsRef.id };
+});
+
+/**
+ * @callable requestStaffAdvance
+ * @description Admin logs a financial advance for a staff member.
+ */
+export const requestStaffAdvance = onCall(async (request) => {
+    if (!request.auth || request.auth.token.role !== 'owner') {
+        throw new HttpsError('permission-denied', 'Only the Owner can authorize advances.');
+    }
+
+    const { staffId, staffName, amount, description } = request.data;
+    if (!staffId || !amount) throw new HttpsError('invalid-argument', 'Incomplete data.');
+
+    const ledgerRef = db.collection('staff_ledger').doc();
+    await ledgerRef.set({
+        staffId,
+        staffName,
+        amount: Number(amount),
+        currency: 'JOD',
+        type: 'advance',
+        status: 'pending',
+        description: description || 'طلب سلفة مالية',
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true, id: ledgerRef.id };
+});
+
+/**
+ * @callable approveStaffAccrual
+ * @description ATOMIC ARTERY: Approves a timesheet or advance and updates the registry balance.
+ */
+export const approveStaffAccrual = onCall(async (request) => {
+    if (!request.auth || request.auth.token.role !== 'owner') {
+        throw new HttpsError('permission-denied', 'Sovereign Command required.');
+    }
+
+    const { actionId, type } = request.data; // type: 'timesheet' | 'advance'
+    if (!actionId || !type) throw new HttpsError('invalid-argument', 'Missing action context.');
+
+    const actionRef = db.collection(type === 'timesheet' ? 'staff_timesheets' : 'staff_ledger').doc(actionId);
+
+    try {
+        await db.runTransaction(async (transaction) => {
+            const actionSnap = await transaction.get(actionRef);
+            if (!actionSnap.exists()) throw new Error("Action record not found.");
+            
+            const actionData = actionSnap.data()!;
+            if (actionData.status !== 'pending') throw new Error("Action already processed.");
+
+            const staffRef = db.collection('staff_registry').doc(actionData.staffId);
+            const staffSnap = await transaction.get(staffRef);
+            if (!staffSnap.exists()) throw new Error("Staff registry not found.");
+
+            const staffData = staffSnap.data()!;
+            let { currentBalance, pendingHours, advancesBalance } = staffData;
+            const hourlyRate = staffData.hourlyRate || 0;
+
+            if (type === 'timesheet') {
+                const hours = actionData.hours || 0;
+                pendingHours += hours;
+                currentBalance += (hours * hourlyRate);
+                transaction.update(actionRef, { status: 'approved', approvedBy: request.auth.uid });
+            } else if (type === 'advance') {
+                const amount = actionData.amount || 0;
+                advancesBalance += amount;
+                currentBalance -= amount;
+                transaction.update(actionRef, { status: 'paid', approvedBy: request.auth.uid, paidAt: admin.firestore.FieldValue.serverTimestamp() });
+            }
+
+            transaction.update(staffRef, {
+                currentBalance,
+                pendingHours,
+                advancesBalance,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+        });
+
+        return { success: true };
+    } catch (error: any) {
+        console.error("[Staff Accrual] Transaction Rupture:", error);
+        throw new HttpsError('internal', error.message || 'Accrual enforcement failed.');
+    }
 });
