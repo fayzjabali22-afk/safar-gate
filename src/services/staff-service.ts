@@ -1,7 +1,7 @@
 /**
  * @file src/services/staff-service.ts
- * @description SOVEREIGN STAFF SERVICE (REINFORCED - SC-669)
- * [SC-669]: Added Ledger and Timesheet management protocols.
+ * @description SOVEREIGN STAFF SERVICE (REINFORCED - SC-689)
+ * [SC-689]: Final SSOT alignment for Staff, Ledger and Timesheet operations.
  * Protocol 16: Sterilized and Atomic operations.
  * Protocol 30: Multi-collection synchronization.
  */
@@ -28,7 +28,7 @@ const TIMESHEET_COLLECTION = 'staff_timesheets';
 
 export const StaffService = {
   /**
-   * تجنيد موظف جديد وحفظه في السجل المدني وسجل المستخدمين.
+   * [SSOT] تجنيد موظف جديد وحفظه في السجل المدني وسجل المستخدمين.
    */
   async recruitStaff(db: Firestore, staffData: Omit<Staff, 'id' | 'createdAt'>, adminEmail: string, authUid: string) {
     const payload = {
@@ -58,7 +58,7 @@ export const StaffService = {
   },
 
   /**
-   * جلب القيد المدني الكامل.
+   * [Protocol 88] جلب القيد المدني الكامل (Manual Fetch).
    */
   async getRegistry(db: Firestore) {
     const q = query(collection(db, REGISTRY_COLLECTION), orderBy('createdAt', 'desc'));
@@ -70,7 +70,7 @@ export const StaffService = {
   },
 
   /**
-   * [SC-669]: جلب السجلات المالية لموظف محدد.
+   * [SSOT] جلب السجلات المالية لموظف محدد.
    */
   async getStaffLedger(db: Firestore, staffId: string) {
     const q = query(
@@ -83,7 +83,7 @@ export const StaffService = {
   },
 
   /**
-   * [SC-669]: توثيق ساعات دوام جديدة.
+   * [SSOT] توثيق ساعات دوام جديدة.
    */
   async logWorkHours(db: Firestore, entry: Omit<StaffTimesheet, 'id' | 'createdAt'>) {
     return addDoc(collection(db, TIMESHEET_COLLECTION), {
@@ -103,10 +103,8 @@ export const StaffService = {
       updatedAt: serverTimestamp()
     };
 
-    // Kill in Registry
     await updateDoc(registryRef, update);
 
-    // Kill in System Users
     if ((staff as any).authUid) {
         await updateDoc(doc(db, USERS_COLLECTION, (staff as any).authUid), {
             isDeactivated: !currentStatus,

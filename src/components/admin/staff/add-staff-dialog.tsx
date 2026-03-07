@@ -26,7 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ShieldCheck, Activity, RefreshCcw, Copy, UserPlus, Loader2, Briefcase, DollarSign } from 'lucide-react';
+import { ShieldCheck, Activity, UserPlus, Loader2, Briefcase, DollarSign } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
 import { useFunctions } from '@/firebase';
@@ -34,8 +34,8 @@ import { httpsCallable } from 'firebase/functions';
 
 /**
  * @component AddStaffDialog
- * @description THE REINFORCED RECRUITER (HR EXPANSION - SC-643)
- * Protocol 14 & 16: CSS Frozen, Smart Financial Inputs injected without bloat.
+ * @description THE REINFORCED RECRUITER (HR CORE - SC-689)
+ * [SC-689]: Trinity Check Alignment. Enforced SSOT for ID generation via sovereign-id.ts.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -68,7 +68,8 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const paymentSystem = form.watch('paymentSystem');
 
   useEffect(() => {
-    if (fullName && fullName.length > 5) {
+    // [SSOT] Centralized Identity Generation Pulse
+    if (fullName && fullName.trim().split(' ').length >= 2) {
       if (!form.getValues('email')) form.setValue('email', generateSovereignEmail(fullName));
       if (!tempPin) {
         const pin = generateTemporaryPIN();
@@ -117,7 +118,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            {/* Section 1: Identity */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-b border-dashed pb-4">
               <FormField control={form.control} name="fullName" render={({ field }) => (
                 <FormItem><FormLabel>الاسم الرباعي</FormLabel><FormControl><Input placeholder="الاسم كما في الهوية" {...field} disabled={isSubmitting} /></FormControl><FormMessage /></FormItem>
@@ -127,7 +127,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               )} />
             </div>
 
-            {/* Section 2: Sovereign Profile & Finance [SC-643] */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-dashed pb-4 bg-muted/10 p-3 rounded-lg">
               <FormField control={form.control} name="role" render={({ field }) => (
                 <FormItem>
@@ -176,7 +175,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 </FormItem>
               )} />
 
-              {/* Smart Financial Inputs */}
               {paymentSystem === 'monthly' && (
                 <FormField control={form.control} name="baseSalary" render={({ field }) => (
                   <FormItem className="col-span-1 md:col-span-3 animate-in fade-in">
@@ -197,7 +195,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               )}
             </div>
 
-            {/* Section 3: Generated Credentials */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-primary/5 p-4 rounded-lg border border-primary/20">
                 <div className="space-y-2">
                   <FormLabel className="text-primary font-bold">📧 البريد السيادي</FormLabel>
@@ -205,15 +202,12 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 </div>
                 <div className="space-y-2">
                   <FormLabel className="text-destructive font-bold">🔑 الرمز المؤقت (PIN)</FormLabel>
-                  <div className="flex gap-2">
-                    <div className="flex-1 bg-background border rounded-md px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive">
-                      {tempPin || '----'}
-                    </div>
+                  <div className="bg-background border rounded-md px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive">
+                    {tempPin || '----'}
                   </div>
                 </div>
             </div>
 
-            {/* Section 4: Permissions */}
             <div className="space-y-4">
               <h3 className="font-bold text-sm text-muted-foreground flex items-center gap-2">
                 <Activity className="h-4 w-4" /> مصفوفة الصلاحيات التفصيلية
