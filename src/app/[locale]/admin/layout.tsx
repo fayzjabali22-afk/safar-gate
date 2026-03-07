@@ -21,8 +21,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (DIAMOND STERILIZED - SC-709)
- * [SC-709]: RESTORED FINANCE. Expanded navigation for the Owner. Full transparency mode.
+ * @description THE REINFORCED SOVEREIGN SHELL (DIAMOND STERILIZED - SC-716)
+ * [SC-716]: UNIFIED RADAR. Removed "Public Intelligence" to prevent role conflict.
  * Protocol 16: Sterilized. Unified access logic.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -46,15 +46,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, [isSovereignCommander, profile?.role]);
 
   const navLinks = useMemo(() => {
-    // 1. BASE OPS (Visible to all authorized personnel)
+    // 1. BASE OPS (Consolidated Radar as the primary hub)
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
-      { href: "/admin/users", label: "إدارة الجمهور", icon: Users },
     ];
     
-    // 2. SOVEREIGN EXPANSION: The Owner's Eye & Granular Staff Access
+    // [SC-716] UNIFIED RADAR: The primary gate for managing the population
     if (isOwner || checkPermission('fieldControl')) {
-      links.push({ href: "/admin/field", label: "إدارة الميدان", icon: Shield });
+      links.push({ href: "/admin/field", label: "رادار الميدان والعدالة", icon: Shield });
     }
 
     if (isOwner || checkPermission('liveMonitoring')) {
@@ -69,7 +68,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       links.push({ href: "/admin/media", label: "الإعلام الرقمي", icon: Globe });
     }
 
-    // [SC-709] FINANCE RESTORED: Vital for the Owner and Finance Officers
     if (isOwner || checkPermission('financeAnalytics') || checkPermission('financeVault')) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
     }
@@ -110,7 +108,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   }
 
-  // Border Guard: Absolute denial for non-admin profiles
   const isAnyAdminRole = isOwner || isAdmin;
   if (!isAnyAdminRole) {
      return (
