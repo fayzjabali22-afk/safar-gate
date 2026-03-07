@@ -1,60 +1,29 @@
 /**
  * @file src/services/staff-service.ts
- * @description SOVEREIGN STAFF SERVICE (REINFORCED - SC-689)
- * [SC-689]: Final SSOT alignment for Staff, Ledger and Timesheet operations.
+ * @description SOVEREIGN STAFF SERVICE (REINFORCED - SC-695 PHASE 3)
+ * [SC-695]: Final SSOT alignment for Staff, Ledger and Timesheet operations.
  * Protocol 16: Sterilized and Atomic operations.
- * Protocol 30: Multi-collection synchronization.
+ * Protocol 30: Multi-collection synchronization via Cloud Functions.
  */
 import { 
   collection, 
-  addDoc, 
   getDocs, 
   query, 
   orderBy, 
-  serverTimestamp, 
   doc, 
   updateDoc,
-  setDoc,
   where,
   type Firestore 
 } from 'firebase/firestore';
+import { httpsCallable, type Functions } from 'firebase/functions';
 import { type Staff } from '@/types/staff';
 import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
 
 const REGISTRY_COLLECTION = 'staff_registry';
 const USERS_COLLECTION = 'users';
 const LEDGER_COLLECTION = 'staff_ledger';
-const TIMESHEET_COLLECTION = 'staff_timesheets';
 
 export const StaffService = {
-  /**
-   * [SSOT] تجنيد موظف جديد وحفظه في السجل المدني وسجل المستخدمين.
-   */
-  async recruitStaff(db: Firestore, staffData: Omit<Staff, 'id' | 'createdAt'>, adminEmail: string, authUid: string) {
-    const payload = {
-      ...staffData,
-      createdBy: adminEmail,
-      createdAt: serverTimestamp(),
-      isActive: true,
-      role: staffData.role || 'support', 
-    };
-    
-    const registryRef = await addDoc(collection(db, REGISTRY_COLLECTION), { ...payload, authUid });
-
-    await setDoc(doc(db, USERS_COLLECTION, authUid), {
-      firstName: staffData.fullName.split(' ')[0],
-      lastName: staffData.fullName.split(' ').slice(1).join(' ') || '',
-      email: staffData.email,
-      role: payload.role,
-      isAdmin: true,
-      isActive: true,
-      updatedAt: serverTimestamp(),
-      staffRegistryId: registryRef.id
-    }, { merge: true });
-
-    return registryRef.id;
-  },
-
   /**
    * [Protocol 88] جلب القيد المدني الكامل (Manual Fetch).
    */
@@ -81,14 +50,27 @@ export const StaffService = {
   },
 
   /**
-   * [SSOT] توثيق ساعات دوام جديدة.
+   * [SC-695] تسجيل ساعات الدوام عبر المحرك السحابي.
    */
-  async logWorkHours(db: Firestore, entry: Omit<StaffTimesheet, 'id' | 'createdAt'>) {
-    return addDoc(collection(db, TIMESHEET_COLLECTION), {
-        ...entry,
-        createdAt: serverTimestamp(),
-        status: 'pending'
-    });
+  async logTimesheet(functions: Functions, data: { staffId: string, date: string, hours: number, task: string }) {
+    const logFn = httpsCallable(functions, 'logStaffTimesheet');
+    return logFn(data);
+  },
+
+  /**
+   * [SC-695] طلب سلفة مالية عبر المحرك السحابي.
+   */
+  async requestAdvance(functions: Functions, data: { staffId: string, staffName: string, amount: number, description: string }) {
+    const reqFn = httpsCallable(functions, 'requestStaffAdvance');
+    return reqFn(data);
+  },
+
+  /**
+   * [SC-695] اعتماد الاستحقاق (دوام أو سلفة) ومعالجة الموازين ذرياً.
+   */
+  async approveAccrual(functions: Functions, actionId: string, type: 'timesheet' | 'advance') {
+    const approveFn = httpsCallable(functions, 'approveStaffAccrual');
+    return approveFn({ actionId, type });
   },
 
   /**
@@ -98,7 +80,7 @@ export const StaffService = {
     const registryRef = doc(db, REGISTRY_COLLECTION, staff.id);
     const update = {
       isActive: !currentStatus,
-      updatedAt: serverTimestamp()
+      updatedAt: new Date() // Simplified for service
     };
 
     await updateDoc(registryRef, update);
@@ -106,7 +88,7 @@ export const StaffService = {
     if ((staff as any).authUid) {
         await updateDoc(doc(db, USERS_COLLECTION, (staff as any).authUid), {
             isDeactivated: !currentStatus,
-            updatedAt: serverTimestamp()
+            updatedAt: new Date()
         });
     }
   }
