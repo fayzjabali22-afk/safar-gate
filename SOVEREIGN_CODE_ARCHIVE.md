@@ -1,6 +1,16 @@
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 07/03/2026 - المهمة المحاسبية [SC-699 - SEALED]
+**آخر تحديث:** 07/03/2026 - مهمة الحصانة والتحول [SC-702 - SEALED]
+
+---
+
+### [SC-702] Sovereign Immunity Audit (Protocol 12)
+**تاريخ الجلسة:** 07/03/2026
+**الحالة:** ✅ **EXECUTED & SEALED**
+* **[TAB-CARRIER]**: إنفاذ "شفافية السماح" في `SubscriptionStatusCard`. الناقل يرى الآن "فترة السماح التأسيسية" مع عداد نبضي دقيق يضمن الولاء والثقة المطلقة.
+* **[TAB-TRAVELER]**: تفعيل "الفاتورة التسويقية" في `BookingSummarySheet`. المسافر يرى الآن "عرض الإطلاق المجاني" (Free Launch Offer) كقيمة مؤسسية بدلاً من الخصم الصامت.
+* **[TAB-ADMIN]**: حقن "النبض المالي" في `UserDetailPage`. الإدارة تراقب استحقاق فترات السماح بدقة دولية (Geographic Accuracy) وتمنع أي حظر تعسفي لمن هم تحت حماية السماح.
+* **[TAB-INTEGRITY]**: إقرار براءة الذمة الجنائية لكافة المسارات المالية للجمهور (Sovereign Clearance). النظام في حالة استقرار ماسي.
 
 ---
 
@@ -41,16 +51,7 @@
 **الحالة:** ✅ **EXECUTED & SEALED**
 *   **[TAB-LOGIC]**: زراعة محرك الاستحقاق الذري (`logStaffTimesheet`, `requestStaffAdvance`, `approveStaffAccrual`).
 *   **[TAB-DATA]**: تفعيل العدادات المالية في `StaffGenome` لضمان التزامن اللحظي للمستحقات.
-*   **[TAB-SECURITY]**: تحصين المسارات في `firestore.rules` لفرض الديكتاتورية السحابية على التحديثات المالية.
-
----
-
-### [SC-695] Staff Payroll Pipeline (Phase 1: Onboarding Lock)
-**تاريخ الجلسة:** 07/03/2026
-**الحالة:** ✅ **EXECUTED & SEALED**
-*   **[TAB-DATA]**: توسعة `StaffGenome` في `data.ts` لتشمل عدادات الاستحقاق (Pending Hours, Current Balance).
-*   **[TAB-LOGIC]**: زراعة محرك `recruitSovereignStaff` السحابي لتوحيد عملية التجنيد (Auth + Profile + Registry).
-*   **[TAB-FIREBASE]**: حقن "المستمع الجنائي" `onStaffRegistryCreated` لفرض الأصفار المالية لحظة التأسيس (Protocol 30).
+*   **[TAB-SECURITY]**: تحصين المسارات in `firestore.rules` لفرض الديكتاتورية السحابية على التحديثات المالية.
 
 ---
 
