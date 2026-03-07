@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useFirestore, useFunctions } from '@/firebase';
 import { collection, query, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -10,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { 
   Banknote, ArrowUpCircle, ArrowDownCircle, Scale, PlusCircle, 
-  Loader2, RefreshCw, History, FileText, ShieldCheck, 
+  Loader2, RefreshCw, History, FileText, 
   TrendingUp, TrendingDown, Search, Filter
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -25,31 +26,46 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page GeneralLedgerPage
- * @description THE CENTRAL BANK OF SAFAR + RADAR (SC-698)
- * [PROTOCOL 88]: Hybrid Filtering. Server fetches once, Client filters via useMemo (0 Extra Reads).
- * [PROTOCOL 43]: Complete separation of state and UI rendering.
+ * @description THE REINFORCED CENTRAL BANK + RADAR (DIAMOND STERILIZED - SC-698)
+ * [PROTOCOL 16]: Context Integrity via URL Sync. Clean structure.
+ * [PROTOCOL 88]: Hybrid Filtering. 0 Extra Reads during Search.
+ * [PROTOCOL 43]: Separated logic and presentation.
  */
 export default function GeneralLedgerPage() {
   const firestore = useFirestore();
   const functions = useFunctions();
   const { toast } = useToast();
   const locale = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   // --- 🛰️ SOVEREIGN DATA STATE ---
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // --- 👁️‍🗨️ RADAR (FILTER) STATE ---
-  const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'INCOME' | 'EXPENSE'>('ALL');
+  // --- 👁️‍🗨️ RADAR (FILTER) STATE - Synced with URL (Context Integrity) ---
+  const searchQuery = searchParams.get('q') || '';
+  const categoryFilter = searchParams.get('cat') || 'ALL';
   
   // --- 🔒 VAULT STATE ---
   const [isEntryDialogOpen, setIsEntryDialogOpen] = useState(false);
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [newEntry, setNewEntry] = useState<Partial<LedgerEntry>>({ currency: 'JOD', category: 'EXPENSE' });
 
-  // [PROTOCOL 88]: Fetch once, rely on cache.
+  // [PROTOCOL 16]: URL Sync Logic
+  const updateRadarParams = useCallback((key: string, value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value && value !== 'ALL') {
+      params.set(key, value);
+    } else {
+      params.delete(key);
+    }
+    router.replace(`${pathname}?${params.toString()}`);
+  }, [router, pathname, searchParams]);
+
+  // [PROTOCOL 88]: Fetch once, cache results
   const fetchFinancePulse = useCallback(async () => {
     if (!firestore) return;
     setIsLoading(true);
@@ -60,7 +76,7 @@ export default function GeneralLedgerPage() {
         setSummary({ id: summarySnap.id, ...summarySnap.data() } as FinanceSummary);
       }
 
-      // Fetching a larger chunk (100) to feed the client-side radar without re-fetching
+      // Fetching 100 entries to provide a deep local search pool
       const entriesQ = query(collection(firestore, 'central_ledger'), orderBy('createdAt', 'desc'), limit(100));
       const entriesSnap = await getDocs(entriesQ);
       setEntries(entriesSnap.docs.map(d => ({ id: d.id, ...d.data() } as LedgerEntry)));
@@ -75,26 +91,23 @@ export default function GeneralLedgerPage() {
 
   useEffect(() => { fetchFinancePulse(); }, [fetchFinancePulse]);
 
-  // --- 🧠 PROTOCOL 88 & 43: THE MEMOIZED RADAR ENGINE ---
-  // Performs lightning-fast local search (Zero Firebase Reads)
+  // --- 🧠 PROTOCOL 88: THE MEMOIZED RADAR ENGINE ---
+  // Zero Firebase Reads during user interaction
   const filteredEntries = useMemo(() => {
+    const queryStr = searchQuery.toLowerCase().trim();
     return entries.filter(entry => {
-      // 1. Category Filter
       const matchCategory = categoryFilter === 'ALL' || entry.category === categoryFilter;
-      
-      // 2. Deep Text Radar (Entities, Individuals, Reasons)
-      const query = searchQuery.toLowerCase().trim();
-      const matchSearch = !query || 
-        (entry.sourceDetails && entry.sourceDetails.toLowerCase().includes(query)) ||
-        (entry.constitutionalReason && entry.constitutionalReason.toLowerCase().includes(query)) ||
-        (entry.adminEmail && entry.adminEmail.toLowerCase().includes(query)) ||
-        (entry.type && entry.type.toLowerCase().includes(query));
+      const matchText = !queryStr || 
+        (entry.sourceDetails?.toLowerCase().includes(queryStr)) ||
+        (entry.constitutionalReason?.toLowerCase().includes(queryStr)) ||
+        (entry.adminEmail?.toLowerCase().includes(queryStr)) ||
+        (entry.type?.toLowerCase().includes(queryStr));
 
-      return matchCategory && matchSearch;
+      return matchCategory && matchText;
     });
   }, [entries, categoryFilter, searchQuery]);
 
-  // --- ⚙️ VAULT ACTIONS ---
+  // --- ⚙️ VAULT ACTIONS (Memoized) ---
   const handleInitiateEntry = useCallback(() => {
     if (!newEntry.type || !newEntry.amount || !newEntry.sourceDetails) {
         toast({ variant: 'destructive', title: 'بيانات ناقصة', description: 'يرجى ملء كافة تفاصيل القيد قبل المتابعة.' });
@@ -128,7 +141,7 @@ export default function GeneralLedgerPage() {
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
             <Banknote className="h-8 w-8 text-primary" /> الخزينة والديوان
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا، الميزان السيادي، والرادار [SC-698].</p>
+          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا، الميزان السيادي، والرادار المستمر [SC-698].</p>
         </div>
         <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={fetchFinancePulse} disabled={isLoading} className="font-bold">
@@ -173,7 +186,7 @@ export default function GeneralLedgerPage() {
         </Card>
       </div>
 
-      {/* 👁️‍🗨️ THE SOVEREIGN RADAR (Zero-Waste Filter Bar) [SC-698] */}
+      {/* 👁️‍🗨️ THE SOVEREIGN RADAR (URL Persistent Filter Bar) */}
       <Card className="border border-primary/20 bg-primary/5 shadow-sm">
           <CardContent className="p-4 flex flex-col md:flex-row gap-4 items-center">
               <div className="flex items-center gap-2 text-primary font-black px-2 border-l border-primary/20 shrink-0">
@@ -184,11 +197,11 @@ export default function GeneralLedgerPage() {
                   <Input 
                       placeholder="بحث استخباراتي: اسم موظف، شركة، مبرر الإنفاذ، أو بريد الكادر..." 
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e) => updateRadarParams('q', e.target.value)}
                       className="pr-10 h-12 font-bold bg-background border-primary/20 shadow-inner" 
                   />
               </div>
-              <Select value={categoryFilter} onValueChange={(v: any) => setCategoryFilter(v)}>
+              <Select value={categoryFilter} onValueChange={(v: any) => updateRadarParams('cat', v)}>
                   <SelectTrigger className="w-full md:w-[200px] h-12 font-bold bg-background border-primary/20">
                       <SelectValue placeholder="توجيه السند" />
                   </SelectTrigger>

@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, KeyRound } from 'lucide-react';
+import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, KeyRound, ShieldCheck } from 'lucide-react';
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-698]
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-698-STERILIZED]
  * Protocol 30 & 88: Unified Matrix, Strict Typing, Financial & Operational Genome.
  * [SC-698]: Injected financeAnalytics permission.
  */
@@ -16,7 +16,7 @@ export const PERMISSION_MATRIX = [
   { id: 'socialMedia', label: 'الإعلام الرقمي', desc: 'الرد على السوشيال ميديا', icon: Share2 },
   { id: 'treasury', label: 'الخزينة', desc: 'اعتماد شحن الأرصدة', icon: Banknote },
   { id: 'securityAdmin', label: 'إدارة الهوية', desc: 'تصفير كلمات المرور', icon: Lock },
-  { id: 'financeVault', label: 'القفل المالي', desc: 'صلاحية فك تشفير غرفة التسعير (PIN)', icon: KeyRound },
+  { id: 'financeVault', label: 'الخزنة الماسية', desc: 'صلاحية صرف الأموال واعتماد السلف (PIN)', icon: ShieldCheck },
   { id: 'financeAnalytics', label: 'الرادار المالي', desc: 'صلاحية الاستعلام والفلترة المتقدمة لسجلات دفتر الأستاذ', icon: Activity },
 ] as const;
 
