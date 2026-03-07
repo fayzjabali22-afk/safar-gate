@@ -12,8 +12,8 @@ import { useTranslations } from 'next-intl';
 /**
  * @hook useAdminUsers
  * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND - SC-715)
- * [SC-715]: Injected vehicleCategory filtering.
- * Protocol 16: Sterilized. Protocol 88: Resource Protection.
+ * [SC-715]: Injected vehicleCategory filtering and enhanced cross-logic.
+ * Protocol 16: Sterilized. Protocol 88: Resource Protection (Client-side Refinement).
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -34,17 +34,25 @@ export function useAdminUsers() {
     category: searchParams.get('vcat') || 'all', // [SC-715] Vehicle Category Filter
   }), [searchParams]);
 
+  /**
+   * @function updateFilter
+   * @description Updates URL search params to maintain state across reloads.
+   */
   const updateFilter = useCallback((key: string, val: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (val === 'all' || !val) params.delete(key);
     else params.set(key, val);
     
-    // Auto-save to Geo-Memory
+    // Auto-save to Geo-Memory for Dashboard persistence
     if (key === 'country') localStorage.setItem('safar_admin_geo_memory', val);
     
     router.replace(`${pathname}?${params.toString()}`);
   }, [router, pathname, searchParams]);
 
+  /**
+   * @query usersQuery
+   * @description Fetches the base population from the cloud.
+   */
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
     
@@ -56,32 +64,36 @@ export function useAdminUsers() {
     if (filters.role !== 'all') constraints.push(where('role', '==', filters.role));
     
     constraints.push(orderBy('createdAt', 'desc'));
-    constraints.push(limit(50));
+    constraints.push(limit(100)); // Limit to protect resources
     
     return query(collection(firestore, 'users'), ...constraints);
   }, [firestore, filters.country, filters.role]);
 
   const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-  // Protocol 88: O(n) Local Refinement (Zero extra network cost)
+  /**
+   * @memo users
+   * @description THE REINFORCED LOCAL REFINEMENT (Protocol 88)
+   * High-speed O(n) filtering to avoid expensive server queries for simple status/category tags.
+   */
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
     let filtered = rawUsers;
     
-    // 1. Status Filter
+    // 1. Status Filter (Active / Frozen)
     if (filters.status === 'active') {
         filtered = filtered.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
     } else if (filters.status === 'frozen') {
         filtered = filtered.filter(u => u.isDeactivated || u.isFinancialFrozen);
     }
 
-    // 2. [SC-715] Vehicle Category Filter
+    // 2. [SC-715] Vehicle Category Filter (Bus / Small)
     if (filters.category !== 'all') {
         filtered = filtered.filter(u => u.vehicleCategory === filters.category);
     }
 
-    // 3. Search Query Filter
+    // 3. Search Query Filter (Name, Phone, Email)
     if (filters.query) {
         const q = filters.query.toLowerCase();
         filtered = filtered.filter(u => 
@@ -95,7 +107,10 @@ export function useAdminUsers() {
     return filtered;
   }, [rawUsers, filters.status, filters.query, filters.category]);
 
-  // Protocol 43: Atomic Action wrapped in useCallback (Sterilized)
+  /**
+   * @function toggleUserFreeze
+   * @description Atomic Justice Action (Protocol 43)
+   */
   const toggleUserFreeze = useCallback(async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) return;
 
@@ -105,7 +120,7 @@ export function useAdminUsers() {
         ? (isFreezing ? '⛔ حظر أمني' : '🔓 رفع حظر') 
         : (isFreezing ? '❄️ تجميد مالي' : '💸 فك تجميد');
 
-    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة السبب للتوثيق الجنائي في شاشة الميدان:`);
+    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة السبب للتوثيق الجنائي في سجل إدارة الميدان:`);
     if (!reason || reason.trim().length < 5) return;
 
     try {
