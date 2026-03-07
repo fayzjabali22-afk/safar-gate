@@ -16,9 +16,9 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (SC-690-PHASE-2)
- * [SC-690]: Finalizing Finance Portal visibility.
- * Protocol 16: Diamond Sterilization.
+ * @description THE REINFORCED SOVEREIGN SHELL (SC-690-FINAL-STERILIZED)
+ * [SC-690]: Finalizing Finance Portal visibility and structural hierarchy.
+ * Protocol 16: Diamond Sterilization. Eradicated dead links.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -48,7 +48,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     ];
     
     if (isAuthorized) {
-      // [SC-690] Sovereign Alignment: Centralizing Financial Gate
+      // [SC-690] Sovereign Alignment: The Central Financial Gate
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
       links.push({ href: "/admin/staff", label: "سجل الكوادر", icon: Briefcase });
       links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });

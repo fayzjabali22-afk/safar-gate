@@ -6,6 +6,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
  * @file functions/src/index.ts
  * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-690)
  * [SC-690]: Injected General Ledger Engine. Atomic balancing via Transactions.
+ * Protocol 16: Sterilized and restricted.
  */
 
 if (!admin.apps.length) {
@@ -61,8 +62,6 @@ export const verifySovereignPin = onCall(async (request) => {
     }
 
     const { pin } = request.data;
-    
-    // الرمز الماسي الجديد (9000)
     const correctPin = '9000';
     const isMatch = pin === correctPin;
 
@@ -79,15 +78,6 @@ export const verifySovereignPin = onCall(async (request) => {
     return { success: isMatch };
 });
 
-export const updateSovereignPin = onCall(async (request) => {
-    const userEmail = (request.auth?.token.email || '').toLowerCase();
-    if (userEmail !== 'fayz@safar.com' && request.auth?.token.role !== 'owner') {
-        throw new HttpsError('permission-denied', 'OWNER_ONLY');
-    }
-    // PIN management logic here if needed
-    return { success: true };
-});
-
 // ============================================================================
 // [SC-690] SOVEREIGN LEDGER ENGINE (Zero-Waste Protocol 88)
 // ============================================================================
@@ -95,7 +85,7 @@ export const addManualLedgerEntry = onCall(async (request) => {
     const auth = request.auth;
     const userEmail = (auth?.token?.email || '').toLowerCase();
     
-    // Only Root Owner or properly authorized Owner can add manual entries
+    // Only Root Owner or authorized Owner can add manual entries
     if (!auth || (userEmail !== 'fayz@safar.com' && auth.token.role !== 'owner')) {
         throw new HttpsError('permission-denied', 'Sovereign Command required. Access denied.');
     }
@@ -116,7 +106,7 @@ export const addManualLedgerEntry = onCall(async (request) => {
 
     try {
         await db.runTransaction(async (transaction) => {
-            // 1. Read current balance for the target currency (Zero-Waste Aggregate)
+            // 1. Read current balance (Zero-Waste Aggregate)
             const summaryDoc = await transaction.get(summaryRef);
             
             let totalIncome = 0;
@@ -136,7 +126,7 @@ export const addManualLedgerEntry = onCall(async (request) => {
             }
             const sovereignBalance = totalIncome - totalExpense;
 
-            // 3. Document the entry in the General Ledger
+            // 3. Document the entry in the Ledger
             transaction.set(ledgerRef, {
                 type,
                 category,
@@ -149,7 +139,7 @@ export const addManualLedgerEntry = onCall(async (request) => {
                 createdAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
-            // 4. Update the aggregate summary node
+            // 4. Update the summary node
             transaction.set(summaryRef, {
                 currency: currency.toUpperCase(),
                 totalIncome,
@@ -165,4 +155,3 @@ export const addManualLedgerEntry = onCall(async (request) => {
         throw new HttpsError('internal', 'Ledger enforcement failed.');
     }
 });
-// ============================================================================

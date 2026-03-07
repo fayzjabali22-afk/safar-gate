@@ -34,9 +34,9 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page GeneralLedgerPage
- * @description THE CENTRAL BANK OF SAFAR (SC-690 Phase 2)
- * [SC-690]: General Ledger UI. Zero-Waste reads via Summary Node.
- * Protocol 88: Manual Refresh Artery.
+ * @description THE CENTRAL BANK OF SAFAR (SC-690-FINAL-STERILIZED)
+ * [SC-690]: Final General Ledger UI. Zero-Waste reads via Summary Node.
+ * Protocol 16: Sterilized component with SSOT data mapping.
  */
 export default function GeneralLedgerPage() {
   const firestore = useFirestore();
@@ -57,14 +57,14 @@ export default function GeneralLedgerPage() {
     if (!firestore) return;
     setIsLoading(true);
     try {
-      // 1. قراءة الميزان التراكمي (Protocol 88: 1 Read)
+      // 1. Fetch Atomic Summary (Protocol 88: 1 Read)
       const summaryRef = doc(firestore, 'finance_summary', 'JOD');
       const summarySnap = await getDoc(summaryRef);
       if (summarySnap.exists()) {
         setSummary({ id: summarySnap.id, ...summarySnap.data() } as FinanceSummary);
       }
 
-      // 2. قراءة آخر 50 قيد مالي من دفتر الأستاذ
+      // 2. Fetch Recent Ledger History
       const entriesQ = query(collection(firestore, 'central_ledger'), orderBy('createdAt', 'desc'), limit(50));
       const entriesSnap = await getDocs(entriesQ);
       setEntries(entriesSnap.docs.map(d => ({ id: d.id, ...d.data() } as LedgerEntry)));
@@ -90,7 +90,7 @@ export default function GeneralLedgerPage() {
     setIsVaultOpen(true);
   };
 
-  const executeVaultInference = async (reason: string) => {
+  const executeVaultInference = useCallback(async (reason: string) => {
     if (!functions) return;
     setIsLoading(true);
     try {
@@ -105,7 +105,7 @@ export default function GeneralLedgerPage() {
     } finally {
         setIsLoading(false);
     }
-  };
+  }, [functions, newEntry, fetchFinancePulse, toast]);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-4" dir="rtl">
