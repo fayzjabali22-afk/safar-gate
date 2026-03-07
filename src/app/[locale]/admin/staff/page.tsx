@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -19,7 +18,6 @@ import { useRouter } from 'next/navigation';
  * @page StaffRegistry
  * @description THE LIVE CIVIL RECORD (SC-644-FINAL-STERILIZED)
  * [SC-644]: Sterilized with useCallback to prevent memory leaks and redundant renders.
- * Protocol 55: Achievement Cycle complete.
  */
 export default function StaffPage() {
   const firestore = useFirestore();
@@ -32,7 +30,6 @@ export default function StaffPage() {
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
-  // [PROTOCOL 16]: Memoized Registry Fetcher
   const fetchRegistry = useCallback(async () => {
     if (!firestore) return;
     setLoading(true);
@@ -50,7 +47,6 @@ export default function StaffPage() {
     fetchRegistry();
   }, [fetchRegistry]);
 
-  // [PROTOCOL 16]: Memoized Status Toggler
   const handleToggleStatus = useCallback(async (staff: Staff) => {
     if (!firestore) return;
     setProcessingId(staff.id);

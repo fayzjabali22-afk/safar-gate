@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, CheckCircle, XCircle, Eye, RefreshCw, History, Clock } from 'lucide-react';
+import { Loader2, CheckCircle, XCircle, Eye, RefreshCw, History, Clock } from 'lucide-center';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/formatters';
 import type { TopupRequest } from '@/lib/data';
@@ -31,24 +31,20 @@ export default function AdminFinancePage() {
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
   
-  // Data State (Manual Fetching for Resource Protection)
   const [requests, setRequests] = useState<TopupRequest[]>([]);
   const [history, setHistory] = useState<TopupRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Vault State
   const [vaultOpen, setVaultOpen] = useState(false);
   const [vaultMode, setVaultMode] = useState<'APPROVE' | 'REJECT' | null>(null);
   const [activeRequest, setActiveRequest] = useState<TopupRequest | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
-  // ✅ [SC-684] بروتوكول 88: الجلب اليدوي الموفر للموارد
   const fetchFinancialData = useCallback(async () => {
     if (!firestore) return;
     setIsLoading(true);
     try {
-      // 1. جلب الطلبات المعلقة
       const pendingQ = query(
         collection(firestore, 'topup_requests'),
         where('status', '==', 'PENDING'),
@@ -57,7 +53,6 @@ export default function AdminFinancePage() {
       const pendingSnap = await getDocs(pendingQ);
       setRequests(pendingSnap.docs.map(d => ({ id: d.id, ...d.data() } as TopupRequest)));
 
-      // 2. جلب السجل التاريخي (آخر 20 معاملة)
       const historyQ = query(
         collection(firestore, 'topup_requests'),
         where('status', 'in', ['APPROVED', 'REJECTED']),
@@ -84,11 +79,11 @@ export default function AdminFinancePage() {
     toast({ title: "تم تحديث النبض المالي ✅" });
   };
 
-  const handleVaultAction = (request: TopupRequest, mode: 'APPROVE' | 'REJECT') => {
+  const handleVaultAction = useCallback((request: TopupRequest, mode: 'APPROVE' | 'REJECT') => {
     setActiveRequest(request);
     setVaultMode(mode);
     setVaultOpen(true);
-  };
+  }, []);
 
   const executeVaultInference = useCallback(async (reason: string) => {
     if (!functions || !activeRequest || !vaultMode) return;
@@ -107,7 +102,7 @@ export default function AdminFinancePage() {
             await rejectFn({ requestId, reason });
             toast({ title: tCommon('success'), description: "تم رفض الطلب وحفظ السبب جنائياً." });
         }
-        await fetchFinancialData(); // تحديث يدوي بعد العملية
+        await fetchFinancialData();
     } catch (error: any) {
         toast({ 
             variant: "destructive", 

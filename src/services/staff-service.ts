@@ -39,10 +39,8 @@ export const StaffService = {
       role: staffData.role || 'support', 
     };
     
-    // 1. Writing to Registry (HR Record)
     const registryRef = await addDoc(collection(db, REGISTRY_COLLECTION), { ...payload, authUid });
 
-    // 2. Writing to Users (Auth Mirror)
     await setDoc(doc(db, USERS_COLLECTION, authUid), {
       firstName: staffData.fullName.split(' ')[0],
       lastName: staffData.fullName.split(' ').slice(1).join(' ') || '',
