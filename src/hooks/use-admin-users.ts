@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useCallback } from 'react';
 import { useFirestore, useFunctions, useCollection } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
@@ -11,9 +11,10 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND STABILITY - SC-699)
- * [SC-699]: Fixed Query Constraint Ordering to match Firebase indexing best practices.
- * Added error logging for better forensics.
+ * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND STABILITY - SC-711)
+ * [SC-711]: Advanced Intelligence Engine. 
+ * Protocol 88: Optimized fetch with limit(50).
+ * Protocol 43: Decoupled logic from visual presentation.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -25,82 +26,69 @@ export function useAdminUsers() {
   const router = useRouter();
   const pathname = usePathname();
 
+  // Protocol 55: Context Integrity via URL
   const filters = useMemo(() => ({
     country: searchParams.get('country') || 'all',
     status: searchParams.get('status') || 'all',
+    role: searchParams.get('role') || 'all',
+    query: searchParams.get('q') || '',
   }), [searchParams]);
 
-  useEffect(() => {
-    const memory = localStorage.getItem('safar_admin_geo_memory');
-    if (!searchParams.get('country') && memory && memory !== 'all') {
-      const params = new URLSearchParams(searchParams.toString());
-      params.set('country', memory);
-      router.replace(`${pathname}?${params.toString()}`);
-    }
-  }, [searchParams, pathname, router]);
-
-  const setFilterCountry = (val: string) => {
-    localStorage.setItem('safar_admin_geo_memory', val);
+  const updateFilter = useCallback((key: string, val: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (val === 'all') params.delete('country');
-    else params.set('country', val);
+    if (val === 'all' || !val) params.delete(key);
+    else params.set(key, val);
+    
+    // Auto-save country to memory if it's a geo-change
+    if (key === 'country') localStorage.setItem('safar_admin_geo_memory', val);
+    
     router.replace(`${pathname}?${params.toString()}`);
-  };
-
-  const setFilterStatus = (val: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (val === 'all') params.delete('status');
-    else params.set('status', val);
-    router.replace(`${pathname}?${params.toString()}`);
-  };
+  }, [router, pathname, searchParams]);
 
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
     
-    // [SC-699] Sovereign Order: Equality/In filters MUST come before Sort fields
     let constraints: any[] = [
       where('role', 'in', ['carrier', 'traveler'])
     ];
 
-    if (filters.country !== 'all') {
-      constraints.push(where('operatingCountry', '==', filters.country));
-    }
+    if (filters.country !== 'all') constraints.push(where('operatingCountry', '==', filters.country));
+    if (filters.role !== 'all') constraints.push(where('role', '==', filters.role));
     
-    // Sort and limit at the end of the chain
     constraints.push(orderBy('createdAt', 'desc'));
     constraints.push(limit(50));
     
     return query(collection(firestore, 'users'), ...constraints);
-  }, [firestore, filters.country]);
+  }, [firestore, filters.country, filters.role]);
 
-  const { data: rawUsers, isLoading: loading, error } = useCollection<UserProfile>(usersQuery);
+  const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-  useEffect(() => {
-    if (error) {
-        console.error("[Sovereign Guard] Intelligence Rupture:", error);
-        
-        if ((error as any).code === 'failed-precondition') {
-            toast({
-                variant: "destructive",
-                title: tCommon('error'),
-                description: "الفهرس المطلوب مفقود. يرجى مراجعة سجلات المطور."
-            });
-        }
-    }
-  }, [error, toast, tCommon]);
-
+  // Advanced Local Filtering (Phase 1 Logic)
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
     let filtered = rawUsers;
+    
+    // Status Filtering
     if (filters.status === 'active') {
         filtered = filtered.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
     } else if (filters.status === 'frozen') {
         filtered = filtered.filter(u => u.isDeactivated || u.isFinancialFrozen);
     }
+
+    // Text Search
+    if (filters.query) {
+        const q = filters.query.toLowerCase();
+        filtered = filtered.filter(u => 
+            u.firstName?.toLowerCase().includes(q) || 
+            u.lastName?.toLowerCase().includes(q) || 
+            u.phoneNumber?.includes(q) ||
+            u.email?.toLowerCase().includes(q)
+        );
+    }
     
     return filtered;
-  }, [rawUsers, filters.status]);
+  }, [rawUsers, filters.status, filters.query]);
 
   const toggleUserFreeze = async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) return;
@@ -111,13 +99,13 @@ export function useAdminUsers() {
         ? (isFreezing ? '⛔ حظر أمني' : '🔓 رفع حظر') 
         : (isFreezing ? '❄️ تجميد مالي' : '💸 فك تجميد');
 
-    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة السبب للتوثيق الجنائي:`);
+    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة السبب للتوثيق الجنائي في شاشة الميدان:`);
     if (!reason || reason.trim().length < 5) return;
 
     try {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
         await toggleFn({ targetUserId: id, freezeType, reason: reason.trim() });
-        toast({ title: tCommon('success') });
+        toast({ title: tCommon('success'), description: "تمَّ إنفاذ القرار وتوثيقه في السجل الميداني." });
     } catch (err: any) {
       toast({ 
         variant: "destructive", 
@@ -131,9 +119,8 @@ export function useAdminUsers() {
     users, 
     loading, 
     toggleUserFreeze, 
-    setFilterCountry, 
-    setFilterStatus, 
+    updateFilter,
     filters,
-    fetchUsers: () => { /* Sync handled by useCollection */ } 
+    fetchUsers: () => {} 
   };
 }

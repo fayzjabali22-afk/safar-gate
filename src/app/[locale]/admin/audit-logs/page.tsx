@@ -1,6 +1,5 @@
-
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import {
   Table,
   TableBody,
@@ -16,13 +15,15 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { FileText, Activity, ShieldAlert, Coins, User, Info, ScanEye } from 'lucide-react';
+import { 
+  FileText, Activity, ShieldAlert, Coins, User, Info, ScanEye, 
+  Filter, Shield, ArrowUpCircle, ArrowDownCircle, Search 
+} from 'lucide-react';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/formatters';
 import { useAdmin } from '@/hooks/use-admin';
-import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
@@ -33,18 +34,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 
 /**
  * @page AuditLogsPage
- * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND - SC-637)
- * [SC-637]: Enhanced JSON Snapshot Inspector for deep forensics.
- * Protocol 13: High contrast, thumb-friendly details.
+ * @description THE REINFORCED SOVEREIGN RADAR (PHASE 3 - SC-711)
+ * [SC-711]: Judicial Category Filter for Field Management.
+ * Protocol 16: Sterilized sorting. Protocol 88: Limited reads.
  */
 
 interface AdminLog {
     id: string;
-    action: 'FREEZE' | 'UNFREEZE' | 'PRICING_UPDATE' | 'HR_ACTION';
-    freezeType?: 'financial' | 'security' | 'behavioral';
+    action: 'FREEZE' | 'UNFREEZE' | 'PRICING_UPDATE' | 'HR_ACTION' | 'MARKET_OPENED' | 'VAULT_ACCESS_GRANTED';
+    freezeType?: 'financial' | 'behavioral' | 'security';
     reason: string;
     targetUserId: string;
     adminId: string;
@@ -58,159 +61,217 @@ export default function AuditLogsPage() {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
   const locale = useLocale();
 
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+
   const logsQuery = useMemo(() => {
     if (!firestore || !isAdmin) return null;
-    return query(
-      collection(firestore, 'admin_logs'),
-      orderBy('timestamp', 'desc'),
-      limit(50)
-    );
-  }, [firestore, isAdmin]);
+    
+    let constraints: any[] = [orderBy('timestamp', 'desc'), limit(100)];
+    
+    // Phase 3: Sovereign Judicial Filtering
+    if (categoryFilter === 'FIELD_MGMT') {
+        constraints.unshift(where('action', 'in', ['FREEZE', 'UNFREEZE']));
+    } else if (categoryFilter === 'FINANCE') {
+        constraints.unshift(where('action', 'in', ['PRICING_UPDATE', 'MARKET_OPENED']));
+    } else if (categoryFilter === 'SECURITY') {
+        constraints.unshift(where('action', 'in', ['VAULT_ACCESS_GRANTED', 'VAULT_ACCESS_DENIED']));
+    }
 
-  const { data: logs, isLoading: isLoadingLogs } = useCollection<AdminLog>(logsQuery);
+    return query(collection(firestore, 'admin_logs'), ...constraints);
+  }, [firestore, isAdmin, categoryFilter]);
+
+  const { data: rawLogs, isLoading: isLoadingLogs } = useCollection<AdminLog>(logsQuery);
+  
+  const logs = useMemo(() => {
+    if (!rawLogs) return [];
+    if (!searchTerm) return rawLogs;
+    const q = searchTerm.toLowerCase();
+    return rawLogs.filter(log => 
+        log.reason?.toLowerCase().includes(q) || 
+        log.adminEmail?.toLowerCase().includes(q) || 
+        log.targetUserId?.toLowerCase().includes(q)
+    );
+  }, [rawLogs, searchTerm]);
+
   const isLoading = isAdminLoading || isLoadingLogs;
   
   const safeFormatTimestamp = (timestamp: any) => {
     if (!timestamp?.toDate) return 'الآن';
-    return formatDate(timestamp.toDate(), 'd MMMM yyyy, h:mm a', locale);
+    return formatDate(timestamp.toDate(), 'd MMM yyyy, h:mm a', locale);
   };
 
   const getActionBadge = (log: AdminLog) => {
-    if (log.action === 'PRICING_UPDATE') {
-        return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 gap-1"><Coins className="h-3 w-3"/> تعديل مالي</Badge>;
+    switch(log.action) {
+        case 'PRICING_UPDATE':
+            return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 gap-1"><Coins className="h-3 w-3"/> تعديل مالي</Badge>;
+        case 'FREEZE':
+            return <Badge variant="destructive" className="gap-1"><Shield className="h-3 w-3"/> حظر {log.freezeType === 'behavioral' ? 'أمني' : 'مالي'}</Badge>;
+        case 'UNFREEZE':
+            return <Badge className="bg-green-100 text-green-800 border-green-200 gap-1"><Shield className="h-3 w-3"/> فك الحظر</Badge>;
+        case 'VAULT_ACCESS_GRANTED':
+            return <Badge variant="secondary" className="bg-slate-900 text-white gap-1"><ShieldAlert className="h-3 w-3"/> وصول للخزنة</Badge>;
+        default:
+            return <Badge variant="outline">{log.action}</Badge>;
     }
-    const isFreeze = log.action === 'FREEZE';
-    const text = isFreeze ? `تجميد ${log.freezeType === 'financial' ? 'مالي' : 'أمني'}` : `فك ${log.freezeType === 'financial' ? 'مالي' : 'أمني'}`;
-    return <Badge variant={isFreeze ? 'destructive' : 'default'} className={cn(!isFreeze && "bg-green-100 text-green-800 border-green-200")}>{text}</Badge>;
-  }
-
-  const renderTableBody = () => {
-    if (isLoading) {
-        return [...Array(8)].map((_, i) => (
-            <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
-        ));
-    }
-    
-    if (!logs || logs.length === 0) {
-        return (
-            <TableRow>
-                <TableCell colSpan={5} className="text-center h-48">
-                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground opacity-30">
-                        <FileText className="h-10 w-10" />
-                        <span className="font-bold">لا توجد أي إجراءات سيادية مسجلة.</span>
-                    </div>
-                </TableCell>
-            </TableRow>
-        );
-    }
-    
-    return logs.map(log => (
-        <Dialog key={log.id}>
-            <DialogTrigger asChild>
-                <TableRow className="cursor-pointer hover:bg-muted/50 transition-colors group">
-                    <TableCell>{getActionBadge(log)}</TableCell>
-                    <TableCell>
-                        <div className="flex flex-col">
-                            <span className="font-black text-xs text-foreground flex items-center gap-1">
-                                {log.action === 'PRICING_UPDATE' ? <Coins className="h-3 w-3 text-blue-600"/> : <User className="h-3 w-3 text-primary"/>}
-                                {log.snapshot?.userEmail || log.targetUserId}
-                            </span>
-                            <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[120px]">{log.targetUserId}</span>
-                        </div>
-                    </TableCell>
-                    <TableCell className="text-xs font-medium text-muted-foreground max-w-[200px] truncate">
-                        {log.reason}
-                    </TableCell>
-                    <TableCell>
-                        <div className="flex flex-col">
-                            <span className="font-bold text-[10px]">{log.adminEmail || 'مسؤول'}</span>
-                            <span className="font-mono text-[9px] text-muted-foreground">{log.adminId.slice(0,8)}...</span>
-                        </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-[10px] whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                            {safeFormatTimestamp(log.timestamp)}
-                            <ScanEye className="h-4 w-4 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
-                        </div>
-                    </TableCell>
-                </TableRow>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl bg-card border-primary/20" dir="rtl">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2 text-xl font-black">
-                        <ShieldAlert className="h-6 w-6 text-primary" />
-                        تفاصيل القرار السيادي
-                    </DialogTitle>
-                </DialogHeader>
-                <div className="space-y-6 py-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed">
-                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">المنفذ ( المسؤول )</p>
-                            <p className="text-sm font-bold">{log.adminEmail || 'مسؤول القلعة'}</p>
-                            <p className="text-[10px] font-mono opacity-50">{log.adminId}</p>
-                        </div>
-                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed">
-                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">الهدف ( المعرف )</p>
-                            <p className="text-sm font-bold">{log.targetUserId}</p>
-                            <p className="text-[10px] font-mono opacity-50 uppercase">{log.action}</p>
-                        </div>
-                    </div>
-                    
-                    <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20 relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
-                        <h4 className="text-xs font-black text-primary mb-2 flex items-center gap-2"><Info className="h-4 w-4"/> الحيثيات الموثقة</h4>
-                        <p className="text-sm leading-relaxed font-medium">{log.reason}</p>
-                    </div>
-
-                    {log.snapshot && (
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                                <h4 className="text-xs font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                                    <ScanEye className="h-4 w-4 text-green-500" />
-                                    لقطة البيانات ( الحقيقة الجزيئية )
-                                </h4>
-                                <Badge variant="outline" className="text-[9px] font-mono">JSON SNAPSHOT</Badge>
-                            </div>
-                            <div className="bg-black/90 p-5 rounded-2xl border border-green-500/20 overflow-x-auto shadow-inner">
-                                <pre className="text-[11px] text-green-400 font-mono leading-relaxed">
-                                    {JSON.stringify(log.snapshot, null, 2)}
-                                </pre>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </DialogContent>
-        </Dialog>
-    ));
   }
 
   return (
-    <Card className="border-0 shadow-2xl overflow-hidden bg-card/50 backdrop-blur-md">
-      <CardHeader className="bg-muted/30 border-b p-6">
-        <CardTitle className="flex items-center gap-3 text-2xl font-black">
-            <Activity className="h-8 w-8 text-primary animate-pulse"/>
-            سجل الرقابة والعدالة الفوري
-        </CardTitle>
-        <CardDescription className="text-sm font-medium">
-            توثيق تاريخي جزيئي لكافة الإجراءات السيادية والمالية المتخذة داخل القلعة [SC-637].
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        <Table>
-          <TableHeader className="bg-muted/10">
-            <TableRow>
-              <TableHead className="w-[140px] py-4">نوع الإجراء</TableHead>
-              <TableHead>الهدف</TableHead>
-              <TableHead>السبب الموثق</TableHead>
-              <TableHead>المنفذ</TableHead>
-              <TableHead>التوقيت</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {renderTableBody()}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <div className="space-y-6 animate-in fade-in duration-700" dir="rtl">
+      <Card className="border-0 shadow-2xl overflow-hidden bg-card/50 backdrop-blur-md">
+        <CardHeader className="bg-muted/30 border-b p-6">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <CardTitle className="flex items-center gap-3 text-2xl font-black text-slate-900">
+                    <Activity className="h-8 w-8 text-primary animate-pulse"/>
+                    سجل الرقابة والعدالة الفوري
+                </CardTitle>
+                <CardDescription className="text-sm font-medium mt-1">
+                    توثيق تاريخي جزيئي لكافة الإجراءات السيادية والمالية [SC-711].
+                </CardDescription>
+            </div>
+            
+            {/* ⚖️ JUDICIAL FILTER SELECTOR (Phase 3) */}
+            <div className="flex items-center gap-2 bg-background p-1.5 rounded-xl border shadow-sm w-full md:w-auto">
+                <Filter className="h-4 w-4 text-primary mr-2" />
+                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <SelectTrigger className="w-full md:w-[200px] border-0 focus:ring-0 font-bold text-xs">
+                        <SelectValue placeholder="توجيه التفتيش" />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                        <SelectItem value="ALL">🌍 السجل العام الشامل</SelectItem>
+                        <SelectItem value="FIELD_MGMT" className="font-bold text-destructive">🛡️ فلتر إدارة الميدان</SelectItem>
+                        <SelectItem value="FINANCE" className="font-bold text-blue-600">🏦 فلتر المالية والخزينة</SelectItem>
+                        <SelectItem value="SECURITY" className="font-bold text-slate-900">🔑 فلتر الأمان والوصول</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-0">
+          {/* Internal Radar Sweep */}
+          <div className="p-4 border-b bg-muted/10 flex items-center gap-4">
+              <div className="flex-1 relative">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="بحث استخباري في حيثيات القرار أو بريد المنفذ..." 
+                    className="pr-10 h-10 bg-background border-primary/10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+              </div>
+              <div className="hidden md:flex items-center gap-4 px-4 text-[10px] font-black uppercase text-muted-foreground tracking-widest border-r">
+                  <span>إجمالي السجلات: {logs.length}</span>
+              </div>
+          </div>
+
+          <Table>
+            <TableHeader className="bg-muted/10">
+              <TableRow>
+                <TableHead className="w-[140px] py-4">نوع الإجراء</TableHead>
+                <TableHead>الهدف</TableHead>
+                <TableHead>السبب الموثق</TableHead>
+                <TableHead>المنفذ</TableHead>
+                <TableHead>التوقيت</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                  [...Array(8)].map((_, i) => (
+                      <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
+                  ))
+              ) : logs.length === 0 ? (
+                  <TableRow>
+                      <TableCell colSpan={5} className="text-center h-48 opacity-30">
+                          <div className="flex flex-col items-center justify-center gap-2">
+                              <FileText className="h-10 w-10" />
+                              <span className="font-bold">لا توجد سجلات تطابق فلترة إدارة الميدان.</span>
+                          </div>
+                      </TableCell>
+                  </TableRow>
+              ) : (
+                  logs.map(log => (
+                    <Dialog key={log.id}>
+                        <DialogTrigger asChild>
+                            <TableRow className="cursor-pointer hover:bg-muted/50 transition-colors group">
+                                <TableCell>{getActionBadge(log)}</TableCell>
+                                <TableCell>
+                                    <div className="flex flex-col">
+                                        <span className="font-black text-xs text-foreground flex items-center gap-1">
+                                            {log.action === 'PRICING_UPDATE' ? <Coins className="h-3 w-3 text-blue-600"/> : <User className="h-3 w-3 text-primary"/>}
+                                            {log.snapshot?.userEmail || log.targetUserId}
+                                        </span>
+                                        <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[120px]">{log.targetUserId}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell className="text-xs font-medium text-muted-foreground max-w-[200px] truncate">
+                                    {log.reason}
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-col">
+                                        <span className="font-bold text-[10px]">{log.adminEmail || 'مسؤول'}</span>
+                                        <span className="font-mono text-[9px] text-muted-foreground">{log.adminId.slice(0,8)}...</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell className="font-mono text-[10px] whitespace-nowrap">
+                                    <div className="flex items-center gap-2">
+                                        {safeFormatTimestamp(log.timestamp)}
+                                        <ScanEye className="h-4 w-4 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-2xl bg-card border-primary/20" dir="rtl">
+                            <DialogHeader>
+                                <DialogTitle className="flex items-center gap-2 text-xl font-black">
+                                    <ShieldAlert className="h-6 w-6 text-primary" />
+                                    تفاصيل القرار السيادي
+                                </DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-6 py-4">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="bg-muted/30 p-4 rounded-xl border border-dashed">
+                                        <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">المنفذ ( المسؤول )</p>
+                                        <p className="text-sm font-bold">{log.adminEmail || 'مسؤول القلعة'}</p>
+                                        <p className="text-[10px] font-mono opacity-50">{log.adminId}</p>
+                                    </div>
+                                    <div className="bg-muted/30 p-4 rounded-xl border border-dashed">
+                                        <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">الهدف ( المعرف )</p>
+                                        <p className="text-sm font-bold">{log.targetUserId}</p>
+                                        <p className="text-[10px] font-mono opacity-50 uppercase">{log.action}</p>
+                                    </div>
+                                </div>
+                                <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20 relative overflow-hidden">
+                                    <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
+                                    <h4 className="text-xs font-black text-primary mb-2 flex items-center gap-2"><Info className="h-4 w-4"/> الحيثيات الموثقة</h4>
+                                    <p className="text-sm leading-relaxed font-medium">{log.reason}</p>
+                                </div>
+                                {log.snapshot && (
+                                    <div className="space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <h4 className="text-xs font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2">
+                                                <ScanEye className="h-4 w-4 text-green-500" />
+                                                لقطة البيانات ( الحقيقة الجزيئية )
+                                            </h4>
+                                            <Badge variant="outline" className="text-[9px] font-mono">JSON SNAPSHOT</Badge>
+                                        </div>
+                                        <div className="bg-black/90 p-5 rounded-2xl border border-green-500/20 overflow-x-auto shadow-inner">
+                                            <pre className="text-[11px] text-green-400 font-mono leading-relaxed">
+                                                {JSON.stringify(log.snapshot, null, 2)}
+                                            </pre>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </DialogContent>
+                    </Dialog>
+                  ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
