@@ -1,17 +1,14 @@
-
 'use client';
 
 import { useAdminUsers } from '@/hooks/use-admin-users';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { 
   Shield, ShieldAlert, Users, Gavel, Search, Globe, Filter, 
-  User, Ban, Unlock, Bus, MoreHorizontal, Eye,
-  CheckCircle2, AlertCircle, Banknote, Fingerprint, Ghost
+  User, Bus, CheckCircle2, Banknote, Ghost
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
