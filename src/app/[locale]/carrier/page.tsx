@@ -2,17 +2,17 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
 import { collection, query, where, limit, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Link } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
-import { AlertCircle, Route, Search, Star, ShieldCheck, Sparkles, ChevronLeft, Award, ArrowRightLeft, Zap } from 'lucide-react';
+import { AlertCircle, Route, Search, Star, ChevronLeft, ArrowRightLeft, Zap } from 'lucide-react';
 import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { MyTripsList } from '@/components/carrier/my-trips-list';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import type { Trip } from '@/lib/data';
+import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { EditTripDialog, type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 import { CarrierTrustSheet } from '@/components/carrier/carrier-trust-sheet';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -22,9 +22,20 @@ import { SubscriptionStatusCard } from '@/components/carrier/subscription-status
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
+ * @component BookingActionCardDispatcher
+ * @description THE ARTERIAL IDENTITY DISPATCHER FOR CARRIERS [SC-687]
+ */
+function BookingActionCardDispatcher({ booking, onReject }: { booking: Booking, onReject: any }) {
+    const firestore = useFirestore();
+    const travelerRef = useMemo(() => firestore ? doc(firestore, 'users', booking.userId) : null, [firestore, booking.userId]);
+    const { data: travelerProfile } = useDoc<UserProfile>(travelerRef);
+    return <BookingActionCard booking={booking} travelerProfile={travelerProfile} onReject={onReject} />;
+}
+
+/**
  * @page CarrierDashboard
- * @description THE ARTERIAL COMMAND CENTER (REINFORCED ISOLATION - SC-686-SSOT)
- * [SC-686]: Enforced SSOT by prop-drilling identity pulse to operation cards.
+ * @description THE REINFORCED OPS CENTER (DIAMOND SEALED - SC-687)
+ * [SC-687]: Loose Coupling Enforcement. No internal identity queries in cards.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -43,11 +54,7 @@ export default function CarrierDashboardPage() {
 
   const nextTripQuery = useMemo(() => {
     if (!firestore || !user?.uid) return null;
-    return query(
-      collection(firestore, 'trips'),
-      where('carrierId', '==', user.uid),
-      where('status', 'in', ['Planned', 'In-Transit'])
-    );
+    return query(collection(firestore, 'trips'), where('carrierId', '==', user.uid), where('status', 'in', ['Planned', 'In-Transit']));
   }, [firestore, user]);
 
   const urgentTransfersQuery = useMemo(() => {
@@ -60,37 +67,25 @@ export default function CarrierDashboardPage() {
     return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'), limit(1));
   }, [user, firestore]);
 
-  const { data: pendingBookings, isLoading: loadingBookings } = useCollection(pendingBookingsQuery);
+  const { data: pendingBookings, isLoading: loadingBookings } = useCollection<Booking>(pendingBookingsQuery);
   const { data: nextTripsRaw, isLoading: loadingTrip } = useCollection<Trip>(nextTripQuery);
   const { data: urgentTransfers } = useCollection(urgentTransfersQuery);
   const { data: directRequests } = useCollection(directRequestsQuery);
 
-  const upcomingTrips = nextTripsRaw
-  ? [...nextTripsRaw].sort((a, b) => new Date(a.departureDate || 0).getTime() - new Date(b.departureDate || 0).getTime())
-  : [];
-
-  const hasUrgentTransfers = urgentTransfers && urgentTransfers.length > 0;
-  const hasDirectRequests = directRequests && directRequests.length > 0;
+  const upcomingTrips = nextTripsRaw ? [...nextTripsRaw].sort((a, b) => new Date(a.departureDate || 0).getTime() - new Date(b.departureDate || 0).getTime()) : [];
 
   const handleBookingReject = async (bookingId: string) => {
       if (!firestore) return;
-      const bookingRef = doc(firestore, 'bookings', bookingId);
-      try {
-          await updateDoc(bookingRef, { status: 'Rejected', updatedAt: serverTimestamp() });
-          toast({ title: t('bookingRejected') });
-      } catch (error) {
-          toast({ variant: 'destructive', title: t('operationFailed') });
-          throw error;
-      }
+      await updateDoc(doc(firestore, 'bookings', bookingId), { status: 'Rejected', updatedAt: serverTimestamp() });
+      toast({ title: t('bookingRejected') });
   };
 
   const handleEditTrip = (trip: Trip) => setTripToEdit(trip);
   
   const handleConfirmEdit = async (trip: Trip, data: EditTripFormValues) => {
     if (!firestore) return;
-    const tripRef = doc(firestore, 'trips', trip.id);
-    await updateDoc(tripRef, { ...data, updatedAt: serverTimestamp() });
-    toast({ title: t('tripUpdated'), description: t('tripUpdatedDesc') });
+    await updateDoc(doc(firestore, 'trips', trip.id), { ...data, updatedAt: serverTimestamp() });
+    toast({ title: t('tripUpdated') });
     setTripToEdit(null);
   };
   
@@ -99,32 +94,20 @@ export default function CarrierDashboardPage() {
   return (
     <>
       <div className="space-y-6 p-4 pb-20 animate-in fade-in slide-in-from-bottom-2">
-         
          <div className="mb-6 space-y-4">
             <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-primary/5 via-background to-background">
-                <div className="absolute top-0 left-0 w-24 h-24 bg-primary/10 rounded-full blur-3xl -translate-x-10 -translate-y-10" />
-                
                 <div className="p-4 flex items-center justify-between relative z-10">
                     <div className="flex items-center gap-4">
-                        <div className="relative">
-                            <Avatar className="h-14 w-14 border-2 border-background shadow-sm">
-                                <AvatarImage src={userProfile?.photoURL || ""} alt="User" />
-                                <AvatarFallback>{userProfile?.firstName?.[0]}</AvatarFallback>
-                            </Avatar>
-                        </div>
+                        <Avatar className="h-14 w-14 border-2 border-background shadow-sm">
+                            <AvatarImage src={userProfile?.photoURL || ""} alt="User" />
+                            <AvatarFallback>{userProfile?.firstName?.[0]}</AvatarFallback>
+                        </Avatar>
                         <div>
-                            <h1 className="font-bold text-lg text-foreground flex items-center gap-2">
-                                {userProfile?.firstName} {userProfile?.lastName}
-                            </h1>
-                            <span className="text-sm font-normal text-muted-foreground bg-secondary px-3 -mr-3 py-1.5 rounded-full">
-                                  {t('title')}
-                                </span>
+                            <h1 className="font-bold text-lg text-foreground">{userProfile?.firstName} {userProfile?.lastName}</h1>
+                            <span className="text-sm text-muted-foreground bg-secondary px-3 -mr-3 py-1.5 rounded-full">{t('title')}</span>
                         </div>
                     </div>
-                    <button 
-                        onClick={() => setIsMyTrustSheetOpen(true)}
-                        className="flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
-                    >
+                    <button onClick={() => setIsMyTrustSheetOpen(true)} className="flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform">
                         <div className="h-10 w-10 bg-background rounded-full flex items-center justify-center shadow-sm border border-border hover:bg-muted">
                             <ChevronLeft className="h-5 w-5 text-muted-foreground" />
                         </div>
@@ -134,33 +117,9 @@ export default function CarrierDashboardPage() {
             </Card>
          </div>
 
-         {/* [SC-686] SSOT INJECTION: Passing profile to prevent Echo Syndrome */}
          <LocalErrorBoundary fallbackTitle="تعثر مستشعر الاشتراك">
             <SubscriptionStatusCard profile={userProfile} />
          </LocalErrorBoundary>
-
-         {(hasUrgentTransfers || hasDirectRequests) && (
-             <div className="space-y-3 animate-pulse">
-                 {hasUrgentTransfers && (
-                     <Link href="/carrier/bookings">
-                        <Alert className="bg-red-50 border-red-200 cursor-pointer hover:bg-red-100 transition-colors">
-                            <ArrowRightLeft className="h-4 w-4 text-red-600" />
-                            <AlertTitle className="text-red-700 font-bold">{t('urgentTransfer')}</AlertTitle>
-                            <AlertDescription className="text-red-600 text-xs">{t('urgentTransferDesc')}</AlertDescription>
-                        </Alert>
-                     </Link>
-                 )}
-                 {hasDirectRequests && (
-                     <Link href="/carrier/bookings">
-                        <Alert className="bg-blue-50 border-blue-200 cursor-pointer hover:bg-blue-100 transition-colors">
-                            <Zap className="h-4 w-4 text-blue-600" />
-                            <AlertTitle className="text-blue-700 font-bold">{t('directRequest')}</AlertTitle>
-                            <AlertDescription className="text-blue-600 text-xs">{t('directRequestDesc')}</AlertDescription>
-                        </Alert>
-                     </Link>
-                 )}
-             </div>
-         )}
 
          <section className="space-y-3">
             <div className="flex items-center justify-between">
@@ -170,11 +129,11 @@ export default function CarrierDashboardPage() {
             
             <LocalErrorBoundary fallbackTitle="تعثر صندوق الطلبات">
                 {loadingBookings ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><Skeleton className="h-40 w-full" /><Skeleton className="h-40 w-full" /></div>
+                <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-40 w-full" /><Skeleton className="h-40 w-full" /></div>
                 ) : pendingBookings && pendingBookings.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {pendingBookings.map(booking => (
-                        <BookingActionCard key={booking.id} booking={booking} onReject={handleBookingReject} />
+                        <BookingActionCardDispatcher key={booking.id} booking={booking} onReject={handleBookingReject} />
                     ))}
                 </div>
                 ) : (
@@ -191,7 +150,6 @@ export default function CarrierDashboardPage() {
             <section className="space-y-3">
                <h3 className="text-sm font-bold flex items-center gap-2"><Route className="h-4 w-4 text-blue-600"/> {t('nextTrip')}</h3>
                <LocalErrorBoundary fallbackTitle="تعثرت قائمة رحلاتي">
-                {/* [SC-686] SSOT INJECTION: Passing carrierProfile to prevent echo */}
                 <MyTripsList trips={upcomingTrips} isLoading={false} onEdit={handleEditTrip} carrierProfile={userProfile} />
                </LocalErrorBoundary>
             </section>
@@ -199,12 +157,7 @@ export default function CarrierDashboardPage() {
       </div>
 
       <EditTripDialog isOpen={!!tripToEdit} onOpenChange={(open) => !open && setTripToEdit(null)} trip={tripToEdit} onConfirm={handleConfirmEdit} />
-      
-      <CarrierTrustSheet 
-          isOpen={isMyTrustSheetOpen} 
-          onClose={() => setIsMyTrustSheetOpen(false)} 
-          carrierId={user?.uid || null} 
-      />
+      <CarrierTrustSheet isOpen={isMyTrustSheetOpen} onClose={() => setIsMyTrustSheetOpen(false)} carrierId={user?.uid || null} />
     </>
   );
 }

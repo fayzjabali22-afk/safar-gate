@@ -1,18 +1,17 @@
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFirestore, useDoc } from '@/firebase';
 import { UserCheck, MapPin, CreditCard, MessageSquare, Flag, Ban, CheckCircle2, QrCode, Printer, FileText, ArrowRightLeft, Clock } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 import { FinancialLogic } from '@/lib/financial-logic';
-import { doc } from 'firebase/firestore';
 import { useMemo, useState, useEffect } from 'react';
-import { isPast, addHours, isValid } from 'date-fns';
+import { isPast } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { QRDialog } from './qr-dialog';
 import { PrintableTicket } from './printable-ticket';
@@ -22,6 +21,7 @@ import { useTripActions } from '@/hooks/use-trip-actions';
 interface HeroTicketProps {
     trip: Trip;
     booking: Booking;
+    carrierProfile?: UserProfile | null; // [SC-687] Injected Identity
     onRateTrip: (trip: Trip) => void;
     onCancelBooking: (trip: Trip, booking: Booking) => void;
     onMessageCarrier: () => void;
@@ -37,24 +37,17 @@ const STATE_STYLES = {
 
 /**
  * @component HeroTicket
- * @description THE IDENTITY-AWARE HERO (STERILIZED - SC-639-CLEAN)
- * [SC-639-CLEAN]: Strictly memoized financial logic and purged redundant state.
+ * @description THE REINFORCED LOOSE COUPLED HERO (DIAMOND STERILIZED - SC-687)
+ * [SC-687]: Component is now a "Dumb UI" island. No internal data fetching.
+ * Protocol 43: No Hard-wiring to Firestore.
  */
-export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
-    const firestore = useFirestore();
+export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier }: HeroTicketProps) => {
     const locale = useLocale();
     const { travelerConfirmArrival, isProcessing } = useTripActions();
     const [ticketState, setTicketState] = useState<TicketState>('scheduled');
     const [isQROpen, setIsQROpen] = useState(false);
     const [isPrintOpen, setIsPrintOpen] = useState(false);
     
-    const carrierProfileRef = useMemo(() => {
-        if (!firestore || !trip.carrierId) return null;
-        return doc(firestore, 'users', trip.carrierId);
-    }, [firestore, trip.carrierId]);
-    
-    const { data: liveCarrier, isLoading } = useDoc<UserProfile>(carrierProfileRef);
-
     useEffect(() => {
         const departureDate = new Date(trip.departureDate);
         if (booking.status === 'Completed' || booking.status === 'Cancelled' || trip.status === 'Completed' || trip.status === 'Cancelled') {
@@ -66,7 +59,7 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
         }
     }, [trip.departureDate, trip.status, booking.status]);
 
-    const displayCarrierName = liveCarrier?.firstName || trip.carrierName;
+    const displayCarrierName = carrierProfile?.firstName || trip.carrierName;
     const isTransferred = trip.transferStatus === 'Transferred';
     
     const currentTotalPrice = booking.totalPrice;
@@ -117,13 +110,13 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
 
                     <div className="p-3 bg-background/50 rounded-lg border border-primary/20 space-y-2">
                         <p className="font-bold text-xs flex items-center gap-1 text-muted-foreground"><UserCheck className="h-4 w-4 text-primary"/> بيانات الناقل</p>
-                        {isLoading ? <Skeleton className="h-8 w-full" /> : (
+                        {!carrierProfile && !trip.carrierName ? <Skeleton className="h-8 w-full" /> : (
                             <>
                             <div className="flex justify-between items-center text-xs"><span>اسم الناقل:</span><span className="font-bold text-base">{displayCarrierName}</span></div>
-                            <div className="flex justify-between items-center text-xs"><span>رقم الهاتف:</span>{liveCarrier?.phoneNumber ? <a href={`tel:${liveCarrier.phoneNumber}`} className="font-bold hover:underline ltr">{liveCarrier.phoneNumber}</a> : <span className="font-bold">غير متوفر</span>}</div>
-                            {liveCarrier?.officeName && (
+                            <div className="flex justify-between items-center text-xs"><span>رقم الهاتف:</span>{carrierProfile?.phoneNumber ? <a href={`tel:${carrierProfile.phoneNumber}`} className="font-bold hover:underline ltr">{carrierProfile.phoneNumber}</a> : <span className="font-bold">عبر الدردشة فقط</span>}</div>
+                            {carrierProfile?.officeName && (
                                 <div className="flex justify-between items-center text-xs">
-                                    <span>المكتب:</span><span className="font-bold">{liveCarrier.officeName}</span>
+                                    <span>المكتب:</span><span className="font-bold">{carrierProfile.officeName}</span>
                                 </div>
                             )}
                             </>
@@ -173,7 +166,7 @@ export const HeroTicket = ({ trip, booking, onRateTrip, onCancelBooking, onMessa
             </Card>
 
             <QRDialog isOpen={isQROpen} onOpenChange={setIsQROpen} data={{ tripId: trip.id, bookingId: booking.id, passengerName: booking.passengersDetails?.[0]?.name || 'مسافر', seats: booking.seats, pickup: trip.meetingPoint || getCityName(trip.origin, locale) }} />
-            <PrintableTicket isOpen={isPrintOpen} onOpenChange={setIsPrintOpen} trip={trip} booking={booking} carrier={liveCarrier || null} />
+            <PrintableTicket isOpen={isPrintOpen} onOpenChange={setIsPrintOpen} trip={trip} booking={booking} carrier={carrierProfile || null} />
         </>
     );
 };

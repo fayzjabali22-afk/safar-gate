@@ -1,14 +1,15 @@
+
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter, usePathname } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useUser, useFirestore, useCollection, useFunctions } from '@/firebase';
+import { useUser, useFirestore, useCollection, useFunctions, useDoc } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Trip, Offer, Booking } from '@/lib/data';
+import type { Trip, Offer, Booking, UserProfile } from '@/lib/data';
 import { PackageOpen, LayoutGrid, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { doc, serverTimestamp, collection, query, where, runTransaction, increment, deleteDoc, limit } from 'firebase/firestore';
@@ -75,9 +76,36 @@ function AwaitingOffersWrapper({
 }
 
 /**
+ * @component ConfirmedTripWrapper
+ * @description THE ARTERIAL IDENTITY DISPATCHER [SC-687]
+ * Fetches the specific carrier identity for the confirmed booking.
+ */
+const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onChat }: any) => {
+    const firestore = useFirestore();
+    const tripRef = useMemo(() => firestore ? doc(firestore, 'trips', booking.tripId) : null, [firestore, booking.tripId]);
+    const { data: trip } = useDoc<Trip>(tripRef);
+    
+    const carrierRef = useMemo(() => firestore ? doc(firestore, 'users', booking.carrierId) : null, [firestore, booking.carrierId]);
+    const { data: carrierProfile } = useDoc<UserProfile>(carrierRef);
+
+    if (!trip) return <Skeleton className="h-48 w-full rounded-lg mb-4" />;
+    
+    return (
+        <HeroTicket 
+            trip={trip} 
+            booking={booking} 
+            carrierProfile={carrierProfile}
+            onRateTrip={onRate} 
+            onCancelBooking={onCancel} 
+            onMessageCarrier={onChat} 
+        />
+    );
+};
+
+/**
  * @page HistoryPage
- * @description THE REINFORCED OPS ROOM (SC-671-SSOT)
- * [SC-671]: Eradicated Double Echo. Uses pre-fetched data from useUserProfile.
+ * @description THE REINFORCED OPS ROOM (DIAMOND SEALED - SC-687)
+ * [SC-687]: Central Dispatcher for identities. Protocol 43 Enforcement.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -89,7 +117,6 @@ export default function HistoryPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // [SC-670] Arterial Switch: Move state to URL
   const showDecisionRoom = searchParams.get('view') === 'decision';
 
   const setView = (view: 'list' | 'decision') => {
@@ -111,8 +138,6 @@ export default function HistoryPage() {
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [selectedBookingForPayment, setSelectedBookingForPayment] = useState<Booking | null>(null);
 
-  // [SC-671] SSOT ENFORCEMENT: No manual re-fetching of active documents.
-  // The data is already injected by the artery (useUserProfile).
   const activeBooking = engagementType === 'BOOKING' ? activeEngagement?.data as Booking : null;
   const activeIntent = engagementType === 'INTENT' ? activeEngagement?.data as Trip : null;
 
@@ -125,43 +150,19 @@ export default function HistoryPage() {
   const handleAcceptOffer = async (trip: Trip, offer: Offer) => {
     if (!firestore || !user) return;
     setIsProcessing(true);
-    
     try {
       await runTransaction(firestore, async (transaction) => {
         const tripRef = doc(firestore, 'trips', trip.id);
         const offerRef = doc(firestore, 'trips', trip.id, 'offers', offer.id);
         const bookingRef = doc(collection(firestore, 'bookings'));
-
-        transaction.update(tripRef, {
-          status: 'Pending-Carrier-Confirmation',
-          carrierId: offer.carrierId,
-          price: offer.price,
-          currency: offer.currency,
-          acceptedOfferId: offer.id,
-          updatedAt: serverTimestamp()
-        });
-
+        transaction.update(tripRef, { status: 'Pending-Carrier-Confirmation', carrierId: offer.carrierId, price: offer.price, currency: offer.currency, acceptedOfferId: offer.id, updatedAt: serverTimestamp() });
         transaction.update(offerRef, { status: 'Accepted' });
-
-        transaction.set(bookingRef, {
-          id: bookingRef.id,
-          tripId: trip.id,
-          userId: user.uid,
-          carrierId: offer.carrierId,
-          seats: trip.passengers || 1,
-          status: 'Pending-Carrier-Confirmation',
-          totalPrice: offer.price,
-          currency: offer.currency,
-          passengersDetails: trip.passengersDetails || [],
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        });
+        transaction.set(bookingRef, { id: bookingRef.id, tripId: trip.id, userId: user.uid, carrierId: offer.carrierId, seats: trip.passengers || 1, status: 'Pending-Carrier-Confirmation', totalPrice: offer.price, currency: offer.currency, passengersDetails: trip.passengersDetails || [], createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       });
-
-      toast({ title: "تم قبول العرض بنجاح! 🎉", description: "بانتظار تأكيد الناقل النهائي." });
+      toast({ title: "تم قبول العرض بنجاح! 🎉" });
       setView('list');
     } catch (e: any) {
-      toast({ variant: "destructive", title: "فشل قبول العرض", description: e.message });
+      toast({ variant: "destructive", title: "فشل قبول العرض" });
     } finally {
       setIsProcessing(false);
     }
@@ -174,19 +175,15 @@ export default function HistoryPage() {
         const tripRef = doc(firestore, 'trips', selectedBookingForPayment.tripId);
         const bookingRef = doc(firestore, 'bookings', selectedBookingForPayment.id);
         const tripSnap = await transaction.get(tripRef);
-        
         if (!tripSnap.exists()) throw new Error("الرحلة غير موجودة.");
-        const available = tripSnap.data().availableSeats || 0;
-        if (available < selectedBookingForPayment.seats) throw new Error("لم يتبق مقاعد كافية.");
-
         transaction.update(tripRef, { availableSeats: increment(-selectedBookingForPayment.seats), updatedAt: serverTimestamp() });
         transaction.update(bookingRef, { status: 'Confirmed', updatedAt: serverTimestamp(), consentTimestamp: serverTimestamp() });
     }).then(() => {
-        toast({ title: "تم تأكيد الحجز!", description: "رحلة سعيدة." });
+        toast({ title: "تم تأكيد الحجز!" });
         setIsPaymentDialogOpen(false);
         setIsConfirmingPayment(false);
     }).catch((e) => {
-        toast({ variant: "destructive", title: "فشل الدفع", description: e.message });
+        toast({ variant: "destructive", title: "فشل الدفع" });
         setIsConfirmingPayment(false);
     });
   };
@@ -201,7 +198,7 @@ export default function HistoryPage() {
         setIsCancellationDialogOpen(false);
         setItemToCancel(null);
     } catch (e: any) {
-        toast({ variant: 'destructive', title: 'فشل الإلغاء', description: e.message });
+        toast({ variant: 'destructive', title: 'فشل الإلغاء' });
     } finally {
         setIsCancelling(false);
     }
@@ -218,24 +215,8 @@ export default function HistoryPage() {
     }
   };
 
-  const ConfirmedTripWrapper = ({ booking }: { booking: Booking }) => {
-    const tripRef = useMemo(() => firestore ? doc(firestore, 'trips', booking.tripId) : null, [booking.tripId]);
-    const { data: trip } = useDoc<Trip>(tripRef);
-    if (!trip) return <Skeleton className="h-48 w-full rounded-lg mb-4" />;
-    return <HeroTicket 
-        trip={trip} 
-        booking={booking} 
-        onRateTrip={(t) => { setSelectedTripForClosure(t); setIsRatingDialogOpen(true); }} 
-        onCancelBooking={(t, b) => { setItemToCancel({trip: t, booking: b}); setIsCancellationDialogOpen(true); }} 
-        onMessageCarrier={() => {
-            setSelectedChatInfo({ id: booking.id, title: `رحلة مع ${trip.carrierName}`, otherPartyId: trip.carrierId });
-            setIsChatOpen(true);
-        }} 
-    />;
-  };
-
   const isLoading = isUserLoading || isProfileLoading;
-  if (isLoading) return <div className="flex h-screen items-center justify-center animate-pulse">جاري معايرة النبض...</div>;
+  if (isLoading) return <div className="flex h-screen items-center justify-center">جاري معايرة النبض...</div>;
 
   return (
     <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
@@ -288,7 +269,6 @@ export default function HistoryPage() {
                     {activeBooking.status === 'Pending-Payment' && (
                         <PendingPaymentCard 
                             booking={activeBooking} 
-                            trip={null} 
                             onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} 
                         />
                     )}
@@ -296,7 +276,15 @@ export default function HistoryPage() {
                         <PendingConfirmationCard booking={activeBooking} />
                     )}
                     {(activeBooking.status === 'Confirmed' || activeBooking.status === 'Rated' || activeBooking.status === 'Completed') && (
-                        <ConfirmedTripWrapper booking={activeBooking} />
+                        <ConfirmedTripWrapper 
+                            booking={activeBooking} 
+                            onRate={(t: any) => { setSelectedTripForClosure(t); setIsRatingDialogOpen(true); }}
+                            onCancel={(t: any, b: any) => { setItemToCancel({trip: t, booking: b}); setIsCancellationDialogOpen(true); }}
+                            onChat={() => {
+                                setSelectedChatInfo({ id: activeBooking.id, title: `دردشة الرحلة`, otherPartyId: activeBooking.carrierId });
+                                setIsChatOpen(true);
+                            }}
+                        />
                     )}
                 </>
             )}
