@@ -2,8 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-705)
- * [SC-705]: Injected chatLog and isChatArchived for the Pulse Purge Protocol.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-707)
+ * [SC-707]: Injected sovereign markers for official communications.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -236,8 +236,8 @@ export type Trip = {
   isStartedConfirmed?: boolean;
   
   // [SC-705] DEAD MEMORY FIELDS
-  chatLog?: string;           // المستودع الجنائي للدردشة المضغوطة
-  isChatArchived?: boolean;   // وسم إتمام عملية الأرشفة النصية
+  chatLog?: string;           
+  isChatArchived?: boolean;   
 };
 
 export type Booking = {
@@ -284,10 +284,12 @@ export type Notification = {
   userId: string;
   title: string;
   message: string;
-  type: 'new_offer' | 'booking_confirmed' | 'trip_update' | 'payment_reminder' | 'new_booking_request' | 'rating_request' | 'group_chat_message';
+  type: 'new_offer' | 'booking_confirmed' | 'trip_update' | 'payment_reminder' | 'new_booking_request' | 'rating_request' | 'group_chat_message' | 'SOVEREIGN';
   isRead: boolean;
   createdAt: string;
   link?: string;
+  isSovereign?: boolean;
+  priority?: 'urgent' | 'normal';
 };
 
 export type Rating = {
