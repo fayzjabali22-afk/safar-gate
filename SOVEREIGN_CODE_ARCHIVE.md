@@ -4,12 +4,13 @@
 
 ---
 
-### [SC-699] Security Alignment for Financial Radar
+### [SC-699] Categorized General Ledger & Dynamic Aggregation
 **تاريخ الجلسة:** 07/03/2026
-**الحالة:** ✅ **EXECUTED & SECURED**
-* **[TAB-FIREBASE]**: تحديث `firestore.rules` لمنح صلاحية القراءة لمجموعتي `central_ledger` و `finance_summary` لحاملي ختم `financeAnalytics`.
-* **[TAB-SECURITY]**: فصل سلطة التحليل (Read) عن سلطة الصرف (Write) ممتثلاً لبروتوكول 30 (ديكتاتورية الخادم).
-* **[TAB-UI]**: تطوير "دفتر الأستاذ المبوب"؛ فصل أعمدة الدائن والمدين وحساب مجاميع الأبواب المالية محلياً (Protocol 88).
+**الحالة:** ✅ **EXECUTED & STERILIZED**
+* **[TAB-LOGIC]**: حقن قاموس الأبواب السيادية `LEDGER_TYPE_LABELS` لترجمة القيود. وتطوير محرك `useMemo` ليقوم بـ (Dynamic Category Aggregation) محلياً دون أي هدر سحابي (Protocol 88).
+* **[TAB-UI]**: إعادة هيكلة جدول القيود ليعكس نظام (المدين والدائن) المحاسبي. وحقن "شريط موازين الأبواب" أعلى الجدول ليعرض إجمالي الصرفيات والإيرادات لكل باب مالي بناءً على نتيجة الرادار اللحظية.
+* **[TAB-INTEGRITY]**: الالتزام التام بالـ CSS Freeze والجراحة الموضعية (Protocol 14).
+* **[TAB-SECURITY]**: تحديث `firestore.rules`. إنفاذ فصل السلطات عبر السماح لحاملي ختم `financeAnalytics` بقراءة `central_ledger` و `finance_summary` مع إبقاء صلاحيات الكتابة حصرية للمالك.
 
 ---
 
