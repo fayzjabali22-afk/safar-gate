@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -24,8 +25,8 @@ import { useCarrierSubscription } from '@/hooks/use-carrier-subscription';
 
 /**
  * @file src/app/[locale]/carrier/opportunities/page.tsx
- * @description THE REINFORCED MARKET (SC-680-ALIGNED)
- * [SC-680]: Enforced Market Kill-Switch. Eradicated Double Echo.
+ * @description THE REINFORCED MARKET (SC-721-STERILIZED)
+ * [SC-721]: Eradicated Double Echo. Subscription check now uses layouts pulse.
  */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
@@ -34,6 +35,8 @@ export default function OpportunitiesPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { profile, isEngaged, engagementType, activeEngagement, isLoading: isLoadingProfile } = useUserProfile();
+  
+  // [SC-721] SSOT: Passing profile directly to avoid re-fetching the same doc
   const { isMarketActive, marketRule, status: subStatus } = useCarrierSubscription(profile);
   
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);

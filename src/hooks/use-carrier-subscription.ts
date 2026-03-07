@@ -12,12 +12,12 @@ export type SubscriptionState = 'active' | 'warning' | 'expired';
 
 /**
  * @hook useCarrierSubscription
- * @description THE REINFORCED SOVEREIGN ARTERY (DIAMOND SYNC - SC-686-STERILIZED)
- * [SC-686]: Eradicated "Double Echo". Now purely passive if profile is provided.
+ * @description THE REINFORCED SOVEREIGN ARTERY (DIAMOND SYNC - SC-721-STERILIZED)
+ * [SC-721]: Eradicated "Double Echo". Now purely passive if profile is provided.
  * Protocol 88: Zero redundant listeners.
  */
 export function useCarrierSubscription(passedProfile?: UserProfile | null) {
-  // [SC-686] ECHO SHIELD: Use unconditional hook call, but prioritize passed profile for logic
+  // [SC-721] ECHO SHIELD: Use unconditional hook call, but prioritize passed profile for logic
   const { profile: fetchedProfile, isLoading: isProfileLoading } = useUserProfile();
 
   const profile = passedProfile !== undefined ? passedProfile : fetchedProfile;

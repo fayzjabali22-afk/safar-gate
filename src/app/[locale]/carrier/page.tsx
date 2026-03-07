@@ -34,8 +34,8 @@ function BookingActionCardDispatcher({ booking, onReject }: { booking: Booking, 
 
 /**
  * @page CarrierDashboard
- * @description THE REINFORCED OPS CENTER (DIAMOND SEALED - SC-687)
- * [SC-687]: Loose Coupling Enforcement. No internal identity queries in cards.
+ * @description THE REINFORCED OPS CENTER (DIAMOND SEALED - SC-721)
+ * [SC-721]: Eradicated Double Echo. Uses profile pulse from layout context.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -57,20 +57,8 @@ export default function CarrierDashboardPage() {
     return query(collection(firestore, 'trips'), where('carrierId', '==', user.uid), where('status', 'in', ['Planned', 'In-Transit']));
   }, [firestore, user]);
 
-  const urgentTransfersQuery = useMemo(() => {
-    if (!user || !firestore) return null;
-    return query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'), limit(1));
-  }, [user, firestore]);
-
-  const directRequestsQuery = useMemo(() => {
-    if (!user || !firestore) return null;
-    return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'), limit(1));
-  }, [user, firestore]);
-
   const { data: pendingBookings, isLoading: loadingBookings } = useCollection<Booking>(pendingBookingsQuery);
   const { data: nextTripsRaw, isLoading: loadingTrip } = useCollection<Trip>(nextTripQuery);
-  const { data: urgentTransfers } = useCollection(urgentTransfersQuery);
-  const { data: directRequests } = useCollection(directRequestsQuery);
 
   const upcomingTrips = nextTripsRaw ? [...nextTripsRaw].sort((a, b) => new Date(a.departureDate || 0).getTime() - new Date(b.departureDate || 0).getTime()) : [];
 
@@ -118,6 +106,7 @@ export default function CarrierDashboardPage() {
          </div>
 
          <LocalErrorBoundary fallbackTitle="تعثر مستشعر الاشتراك">
+            {/* [SC-721] SSOT: Passing profile down to prevent a secondary onSnapshot echo */}
             <SubscriptionStatusCard profile={userProfile} />
          </LocalErrorBoundary>
 
