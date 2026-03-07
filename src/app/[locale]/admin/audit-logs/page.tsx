@@ -1,3 +1,4 @@
+
 'use client';
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import {
@@ -41,8 +42,8 @@ import { Button } from '@/components/ui/button';
 
 /**
  * @page AuditLogsPage
- * @description THE REINFORCED STERILIZED RADAR (DIAMOND LINKED - SC-719)
- * [SC-719]: Cross-Linked with Field Radar. Reactive to URL filters.
+ * @description THE REINFORCED ARTERIAL RADAR (DIAMOND LINKED - SC-720)
+ * [SC-720]: Enhanced Arterial Persistence. Returns carry full context.
  * Protocol 16: Sterilized. Pure memoized filters.
  */
 
@@ -82,7 +83,6 @@ export default function AuditLogsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // [SC-719] URL REACTION: Sync state with cross-linked params
   const [categoryFilter, setCategoryFilter] = useState(searchParams.get('cat') || 'ALL');
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
 
@@ -127,6 +127,15 @@ export default function AuditLogsPage() {
     if (!timestamp?.toDate) return 'الآن';
     return formatDate(timestamp.toDate(), 'd MMM yyyy, h:mm a', locale);
   }, [locale]);
+
+  // [SC-720] ARTERIAL BACK: Return to Radar preserving full context
+  const handleReturnToRadar = useCallback(() => {
+    const memory = localStorage.getItem('safar_admin_geo_memory') || 'all';
+    const params = new URLSearchParams();
+    if (searchTerm) params.set('q', searchTerm);
+    if (memory !== 'all') params.set('country', memory);
+    router.push(`/admin/field?${params.toString()}`);
+  }, [searchTerm, router]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700 p-2 md:p-4" dir="rtl">
@@ -173,13 +182,11 @@ export default function AuditLogsPage() {
                   />
               </div>
               
-              {/* [SC-719] CONTEXTUAL LINK BACK TO RADAR */}
-              {searchTerm && (
-                  <Button variant="outline" className="gap-2 font-black text-emerald-600 border-emerald-200" onClick={() => router.push(`/admin/field?q=${searchTerm}`)}>
-                      <ArrowRight className="h-4 w-4" />
-                      الرؤية في الرادار
-                  </Button>
-              )}
+              {/* [SC-720] ARTERIAL BUTTON: High context return */}
+              <Button variant="outline" className="gap-2 font-black text-emerald-600 border-emerald-200" onClick={handleReturnToRadar}>
+                  <ArrowRight className="h-4 w-4" />
+                  الرؤية والإنفاذ في الرادار
+              </Button>
           </div>
 
           <div className="overflow-x-auto">

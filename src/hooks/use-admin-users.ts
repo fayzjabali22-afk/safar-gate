@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useEffect } from 'react';
 import { useFirestore, useFunctions, useCollection } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
@@ -12,8 +12,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED SOVEREIGN ENGINE (DIAMOND STERILIZED - SC-718)
- * [SC-718]: Injected Debt Filtering (Subscription Status).
+ * @description THE REINFORCED ARTERIAL ENGINE (STATE PERSISTENT - SC-720)
+ * [SC-720]: Injected Arterial Persistence for Geography and Filters.
  * Protocol 16: Sterilized logic. Protocol 88: Resource Protection.
  */
 export function useAdminUsers() {
@@ -25,6 +25,16 @@ export function useAdminUsers() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+
+  // [SC-720] ARTERIAL PERSISTENCE: Sync URL with Persistent Memory
+  useEffect(() => {
+    const memory = localStorage.getItem('safar_admin_geo_memory');
+    if (!searchParams.get('country') && memory && memory !== 'all') {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('country', memory);
+      router.replace(`${pathname}?${params.toString()}`);
+    }
+  }, [searchParams, router, pathname]);
 
   // Protocol 55: URL-Persistent Context
   const filters = useMemo(() => ({
@@ -40,6 +50,7 @@ export function useAdminUsers() {
     if (val === 'all' || !val) params.delete(key);
     else params.set(key, val);
     
+    // Save to memory for arterial continuity
     if (key === 'country') localStorage.setItem('safar_admin_geo_memory', val);
     
     router.replace(`${pathname}?${params.toString()}`);
@@ -64,7 +75,7 @@ export function useAdminUsers() {
 
   const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-  // [SC-718] High-performance Local Refinement (Protocol 88)
+  // High-performance Local Refinement (Protocol 88)
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
@@ -76,7 +87,6 @@ export function useAdminUsers() {
     } else if (filters.status === 'frozen') {
         filtered = filtered.filter(u => u.isDeactivated || u.isFinancialFrozen);
     } else if (filters.status === 'unpaid') {
-        // [SC-718] Debt Filter Injected
         filtered = filtered.filter(u => u.role === 'carrier' && u.subscriptionStatus === 'expired');
     }
 
@@ -90,7 +100,8 @@ export function useAdminUsers() {
             u.firstName?.toLowerCase().includes(q) || 
             u.lastName?.toLowerCase().includes(q) || 
             u.phoneNumber?.includes(q) ||
-            u.email?.toLowerCase().includes(q)
+            u.email?.toLowerCase().includes(q) ||
+            u.id === q // Direct UID match for arterial deep links
         );
     }
     
