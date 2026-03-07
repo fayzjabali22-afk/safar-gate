@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useDoc, useFirestore, useCollection, useFunctions } from '@/firebase';
-import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { useDoc, useFirestore, useFunctions } from '@/firebase';
+import { doc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,8 +22,7 @@ import {
   Clock,
   History,
   CheckCircle2,
-  TrendingUp,
-  TrendingDown
+  RefreshCw
 } from 'lucide-react';
 import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
@@ -35,14 +34,15 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { StaffService } from '@/services/staff-service';
 import { useToast } from '@/hooks/use-toast';
 import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /**
  * @page StaffProfileDetail
- * @description THE REINFORCED SOVEREIGN OPS HUB (DIAMOND STERILIZED - SC-695)
- * [STERILIZED]: Applied Protocol 16. Memoized queries and actions.
+ * @description THE REINFORCED SOVEREIGN OPS HUB (DIAMOND SEALED - SC-695)
+ * [SC-695]: Final Forensic Sterilization. 
+ * Protocol 88: Eradicated real-time listeners. Uses manual fetch (getDocs) only.
  * Protocol 30: Vault-protected financial releases.
  */
 export default function StaffProfilePage() {
@@ -58,30 +58,43 @@ export default function StaffProfilePage() {
   const [vaultOpen, setVaultOpen] = useState(false);
   const [vaultAction, setVaultAction] = useState<{ id: string, type: 'timesheet' | 'advance' } | null>(null);
   
-  // --- 📝 LOGGING STATE ---
+  // --- 📝 DATA STATE ---
+  const [ledgerEntries, setLedgerEntries] = useState<StaffLedgerEntry[]>([]);
+  const [timesheetEntries, setTimesheetEntries] = useState<StaffTimesheet[]>([]);
+  const [isDataLoading, setIsDataLoading] = useState(false);
   const [logHoursOpen, setLogHoursOpen] = useState(false);
   const [logAdvanceOpen, setLogAdvanceOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // --- 🛰️ ARTERIAL QUERIES (Memoized) ---
+  // --- 🛰️ PRIMARY PULSE (Profile Listener) ---
   const staffRef = useMemo(() => {
     if (!firestore || !id) return null;
     return doc(firestore, 'staff_registry', id as string);
   }, [firestore, id]);
 
-  const { data: staff, isLoading } = useDoc<Staff>(staffRef);
+  const { data: staff, isLoading: isProfileLoading } = useDoc<Staff>(staffRef);
 
-  const ledgerQuery = useMemo(() => {
-    if (!firestore || !id) return null;
-    return query(collection(firestore, 'staff_ledger'), where('staffId', '==', id), orderBy('createdAt', 'desc'), limit(20));
+  // --- 🧪 ARTERIAL FETCH (Protocol 88: Manual getDocs) ---
+  const fetchStaffFinancialPulse = useCallback(async () => {
+    if (!firestore || !id) return;
+    setIsDataLoading(true);
+    try {
+      const [lSnap, tSnap] = await Promise.all([
+        getDocs(query(collection(firestore, 'staff_ledger'), where('staffId', '==', id), orderBy('createdAt', 'desc'), limit(20))),
+        getDocs(query(collection(firestore, 'staff_timesheets'), where('staffId', '==', id), orderBy('date', 'desc'), limit(20)))
+      ]);
+      setLedgerEntries(lSnap.docs.map(d => ({ id: d.id, ...d.data() } as StaffLedgerEntry)));
+      setTimesheetEntries(tSnap.docs.map(d => ({ id: d.id, ...d.data() } as StaffTimesheet)));
+    } catch (e) {
+      console.error("[Staff Artery] Data retrieval rupture:", e);
+    } finally {
+      setIsDataLoading(false);
+    }
   }, [firestore, id]);
-  const { data: ledgerEntries } = useCollection<StaffLedgerEntry>(ledgerQuery);
 
-  const timesheetQuery = useMemo(() => {
-    if (!firestore || !id) return null;
-    return query(collection(firestore, 'staff_timesheets'), where('staffId', '==', id), orderBy('date', 'desc'), limit(20));
-  }, [firestore, id]);
-  const { data: timesheetEntries } = useCollection<StaffTimesheet>(timesheetQuery);
+  useEffect(() => {
+    fetchStaffFinancialPulse();
+  }, [fetchStaffFinancialPulse]);
 
   // --- ⚙️ OPS ACTIONS (Callback Protected) ---
   const handleInitiateApproval = useCallback((actionId: string, type: 'timesheet' | 'advance') => {
@@ -95,13 +108,14 @@ export default function StaffProfilePage() {
     try {
       await StaffService.approveAccrual(functions, vaultAction.id, vaultAction.type);
       toast({ title: "تم الاعتماد السيادي ✅", description: "تم تحديث موازين الكادر والترحيل لدفتر الأستاذ." });
+      await fetchStaffFinancialPulse(); // Refresh Pulse
     } catch (e: any) {
       toast({ variant: 'destructive', title: 'فشل الاعتماد', description: e.message });
     } finally {
       setIsProcessing(false);
       setVaultAction(null);
     }
-  }, [functions, vaultAction, toast]);
+  }, [functions, vaultAction, toast, fetchStaffFinancialPulse]);
 
   const handleLogTimesheet = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -117,12 +131,13 @@ export default function StaffProfilePage() {
       });
       toast({ title: "تم التوثيق بنجاح ✓" });
       setLogHoursOpen(false);
+      await fetchStaffFinancialPulse();
     } catch (err: any) { 
       toast({ variant: 'destructive', title: 'فشل التوثيق', description: err.message }); 
     } finally { 
       setIsProcessing(false); 
     }
-  }, [functions, id, toast]);
+  }, [functions, id, toast, fetchStaffFinancialPulse]);
 
   const handleRequestAdvance = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -138,18 +153,19 @@ export default function StaffProfilePage() {
       });
       toast({ title: "تم تسجيل الطلب ✓" });
       setLogAdvanceOpen(false);
+      await fetchStaffFinancialPulse();
     } catch (err: any) { 
       toast({ variant: 'destructive', title: 'فشل التسجيل', description: err.message }); 
     } finally { 
       setIsProcessing(false); 
     }
-  }, [functions, id, staff, toast]);
+  }, [functions, id, staff, toast, fetchStaffFinancialPulse]);
 
-  if (isLoading) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+  if (isProfileLoading) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   if (!staff) return <div className="p-8 text-center font-bold">عذراً، لم يتم العثور على ملف هذا الكادر.</div>;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500" dir="rtl">
+    <div className="space-y-6 animate-in fade-in duration-500 p-2 md:p-4" dir="rtl">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
         <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" onClick={() => router.back()} className="rounded-full shadow-sm">
@@ -161,6 +177,9 @@ export default function StaffProfilePage() {
             </div>
         </div>
         <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={fetchStaffFinancialPulse} disabled={isDataLoading} className="font-bold">
+                <RefreshCw className={cn("h-4 w-4 ml-2", isDataLoading && "animate-spin")} /> تحديث الموازين
+            </Button>
             <Button variant="outline" size="sm" onClick={() => setLogHoursOpen(true)} className="font-bold border-primary/20">
                 <Clock className="ml-2 h-4 w-4 text-primary" /> تسجيل دوام
             </Button>
@@ -197,7 +216,7 @@ export default function StaffProfilePage() {
             </TabsList>
 
             <TabsContent value="financials" className="mt-6 animate-in slide-in-from-bottom-2 space-y-6">
-              {/* Sovereign Counters (Protocol 88) */}
+              {/* Sovereign Counters (Protocol 88 Synced) */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card className="bg-primary/5 border-primary/20 shadow-sm">
                     <CardContent className="p-4">
@@ -225,18 +244,20 @@ export default function StaffProfilePage() {
                     <Card className="border-dashed">
                         <CardHeader className="bg-muted/30 border-b pb-3"><CardTitle className="text-sm font-black flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> دوام بانتظار الاعتماد</CardTitle></CardHeader>
                         <CardContent className="p-0">
-                            <Table>
-                                <TableBody>
-                                    {timesheetEntries?.filter(t => t.status === 'pending').map(ts => (
-                                        <TableRow key={ts.id}>
-                                            <TableCell className="py-2"><p className="text-[10px] font-bold">{ts.date}</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{ts.task}</p></TableCell>
-                                            <TableCell className="font-mono font-bold text-xs">{ts.hours} س</TableCell>
-                                            <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(ts.id, 'timesheet')} className="text-green-600 h-7 text-[10px] font-black">اعتماد ✓</Button></TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {(!timesheetEntries || timesheetEntries.filter(t => t.status === 'pending').length === 0) && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا يوجد دوام معلق.</TableCell></TableRow>}
-                                </TableBody>
-                            </Table>
+                            {isDataLoading ? <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto h-4 w-4" /></div> : (
+                                <Table>
+                                    <TableBody>
+                                        {timesheetEntries.filter(t => t.status === 'pending').map(ts => (
+                                            <TableRow key={ts.id}>
+                                                <TableCell className="py-2"><p className="text-[10px] font-bold">{ts.date}</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{ts.task}</p></TableCell>
+                                                <TableCell className="font-mono font-bold text-xs">{ts.hours} س</TableCell>
+                                                <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(ts.id, 'timesheet')} className="text-green-600 h-7 text-[10px] font-black">اعتماد ✓</Button></TableCell>
+                                            </TableRow>
+                                        ))}
+                                        {timesheetEntries.filter(t => t.status === 'pending').length === 0 && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا يوجد دوام معلق.</TableCell></TableRow>}
+                                    </TableBody>
+                                </Table>
+                            )}
                         </CardContent>
                     </Card>
                 </LocalErrorBoundary>
@@ -245,18 +266,20 @@ export default function StaffProfilePage() {
                     <Card className="border-dashed">
                         <CardHeader className="bg-muted/30 border-b pb-3"><CardTitle className="text-sm font-black flex items-center gap-2"><DollarSign className="h-4 w-4 text-red-600" /> سلف بانتظار الصرف</CardTitle></CardHeader>
                         <CardContent className="p-0">
-                            <Table>
-                                <TableBody>
-                                    {ledgerEntries?.filter(l => l.status === 'pending' && l.type === 'advance').map(adv => (
-                                        <TableRow key={adv.id}>
-                                            <TableCell className="py-2"><p className="text-[10px] font-bold">طلب سلفة</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{adv.description}</p></TableCell>
-                                            <TableCell className="font-black text-red-700 text-xs">{adv.amount} {adv.currency}</TableCell>
-                                            <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(adv.id, 'advance')} className="text-red-600 h-7 text-[10px] font-black">صرف الآن 💸</Button></TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {(!ledgerEntries || ledgerEntries.filter(l => l.status === 'pending' && l.type === 'advance').length === 0) && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا توجد طلبات سلف.</TableCell></TableRow>}
-                                </TableBody>
-                            </Table>
+                            {isDataLoading ? <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto h-4 w-4" /></div> : (
+                                <Table>
+                                    <TableBody>
+                                        {ledgerEntries.filter(l => l.status === 'pending' && l.type === 'advance').map(adv => (
+                                            <TableRow key={adv.id}>
+                                                <TableCell className="py-2"><p className="text-[10px] font-bold">طلب سلفة</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{adv.description}</p></TableCell>
+                                                <TableCell className="font-black text-red-700 text-xs">{adv.amount} {adv.currency}</TableCell>
+                                                <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(adv.id, 'advance')} className="text-red-600 h-7 text-[10px] font-black">صرف الآن 💸</Button></TableCell>
+                                            </TableRow>
+                                        ))}
+                                        {ledgerEntries.filter(l => l.status === 'pending' && l.type === 'advance').length === 0 && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا توجد طلبات سلف.</TableCell></TableRow>}
+                                    </TableBody>
+                                </Table>
+                            )}
                         </CardContent>
                     </Card>
                 </LocalErrorBoundary>
@@ -267,26 +290,29 @@ export default function StaffProfilePage() {
                 <Card>
                     <CardHeader className="bg-muted/10 border-b"><CardTitle className="text-sm font-black flex items-center gap-2"><History className="h-4 w-4" /> التاريخ المالي المعتمد</CardTitle></CardHeader>
                     <CardContent className="p-0">
-                        <Table>
-                            <TableHeader className="bg-muted/20">
-                                <TableRow>
-                                    <TableHead className="text-right text-[10px]">نوع السند</TableHead>
-                                    <TableHead className="text-right text-[10px]">المبلغ</TableHead>
-                                    <TableHead className="text-right text-[10px]">الحالة</TableHead>
-                                    <TableHead className="text-right text-[10px]">التاريخ</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {ledgerEntries?.filter(l => l.status !== 'pending').map((entry) => (
-                                    <TableRow key={entry.id} className="hover:bg-muted/5 transition-colors">
-                                        <TableCell className="text-[10px] font-bold uppercase">{entry.type}</TableCell>
-                                        <TableCell className="text-[10px] font-black">{entry.amount} {entry.currency}</TableCell>
-                                        <TableCell><Badge variant="outline" className="text-[8px] h-4 uppercase">{entry.status}</Badge></TableCell>
-                                        <TableCell className="text-[10px] text-muted-foreground font-mono">{formatDate(entry.createdAt, 'dd/MM/yyyy', locale)}</TableCell>
+                        {isDataLoading ? <div className="p-12 text-center"><Loader2 className="animate-spin mx-auto h-6 w-6" /></div> : (
+                            <Table>
+                                <TableHeader className="bg-muted/20">
+                                    <TableRow>
+                                        <TableHead className="text-right text-[10px]">نوع السند</TableHead>
+                                        <TableHead className="text-right text-[10px]">المبلغ</TableHead>
+                                        <TableHead className="text-right text-[10px]">الحالة</TableHead>
+                                        <TableHead className="text-right text-[10px]">التاريخ</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                                </TableHeader>
+                                <TableBody>
+                                    {ledgerEntries.filter(l => l.status !== 'pending').map((entry) => (
+                                        <TableRow key={entry.id} className="hover:bg-muted/5 transition-colors">
+                                            <TableCell className="text-[10px] font-bold uppercase">{entry.type}</TableCell>
+                                            <TableCell className="text-[10px] font-black">{entry.amount} {entry.currency}</TableCell>
+                                            <TableCell><Badge variant="outline" className="text-[8px] h-4 uppercase">{entry.status}</Badge></TableCell>
+                                            <TableCell className="text-[10px] text-muted-foreground font-mono">{formatDate(entry.createdAt, 'dd/MM/yyyy', locale)}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                    {ledgerEntries.filter(l => l.status !== 'pending').length === 0 && <TableRow><TableCell colSpan={4} className="text-center py-10 text-xs opacity-30">لا توجد سجلات مالية معتمدة.</TableCell></TableRow>}
+                                </TableBody>
+                            </Table>
+                        )}
                     </CardContent>
                 </Card>
               </LocalErrorBoundary>

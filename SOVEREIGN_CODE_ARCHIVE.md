@@ -8,12 +8,12 @@
 
 ### [SC-695] Staff Payroll Pipeline (Phase 3: Command & Sterilization)
 **تاريخ الجلسة:** 07/03/2026
-**الحالة:** ✅ **EXECUTED & STERILIZED**
+**الحالة:** ✅ **EXECUTED & STERILIZED (DIAMOND QUALITY)**
 *   **[TAB-UI]**: تشييد "غرفة العمليات المالية للكوادر" في `StaffProfilePage`.
 *   **[TAB-LOGIC]**: حقن محركات الاستحقاق اللحظية (`approveStaffAccrual`) وربطها ببوابة الـ PIN السيادية.
 *   **[TAB-DATA]**: تفعيل العدادات الثلاثة (المستحق الصافي، الساعات المعلقة، السلفيات) لضمان الشفافية المطلقة بـ (1 Read).
+*   **[TAB-STERILIZATION]**: إنفاذ بروتوكول 88؛ بتر كافة المستمعات الحية (`onSnapshot`) في السجلات واستبدالها بـ (`getDocs`) لحماية الموارد.
 *   **[TAB-SSOT]**: توحيد لغة التسجيل والاعتماد عبر `StaffService`؛ الموظف يرى مستحقاته والقائد يعتمدها ذرياً.
-*   **[TAB-STERILIZATION]**: إنفاذ بروتوكول 16؛ تعقيم كافة الاستعلامات وتطهير الكود الميت.
 
 ---
 
