@@ -12,9 +12,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE UNIFIED SOVEREIGN ENGINE (DIAMOND STERILIZED - SC-716)
- * [SC-716]: Unified logic for the Sovereign Radar. Supports high-density filtering.
- * Protocol 16: Sterilized. Protocol 88: Resource Protection.
+ * @description THE REINFORCED SOVEREIGN ENGINE (DIAMOND STERILIZED - SC-717)
+ * [SC-717]: Dynamic Penalty Management. Supports Expulsion, Freezing, and Activation.
+ * Protocol 16: Sterilized logic. Protocol 88: Resource Protection.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -26,7 +26,7 @@ export function useAdminUsers() {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Protocol 55: URL-Persistent Context (Context Integrity)
+  // Protocol 55: URL-Persistent Context
   const filters = useMemo(() => ({
     country: searchParams.get('country') || 'all',
     status: searchParams.get('status') || 'all',
@@ -57,7 +57,7 @@ export function useAdminUsers() {
     if (filters.role !== 'all') constraints.push(where('role', '==', filters.role));
     
     constraints.push(orderBy('createdAt', 'desc'));
-    constraints.push(limit(250)); // Increased limit for the unified table
+    constraints.push(limit(250)); 
     
     return query(collection(firestore, 'users'), ...constraints);
   }, [firestore, filters.country, filters.role]);
@@ -93,22 +93,31 @@ export function useAdminUsers() {
     return filtered;
   }, [rawUsers, filters.status, filters.query, filters.category]);
 
+  /**
+   * @function toggleUserFreeze
+   * @description THE DYNAMIC JUSTICE INJECTOR (SC-717)
+   * Supports both applying penalties and lifting them (Activation).
+   */
   const toggleUserFreeze = useCallback(async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) return;
 
     const freezeType = action === 'security_freeze' ? 'behavioral' : 'financial';
-    const isFreezing = !currentStatus;
+    const isActivating = currentStatus === true; // If currently true, we are lifting it
+    
     const actionLabel = action === 'security_freeze' 
-        ? (isFreezing ? '⛔ حظر أمني' : '🔓 رفع حظر') 
-        : (isFreezing ? '❄️ تجميد مالي' : '💸 فك تجميد');
+        ? (isActivating ? '🔓 رفع الحظر السبراني' : '⛔ حظر أمني (طرد)') 
+        : (isActivating ? '💸 تفعيل الرصيد (فك تجميد)' : '❄️ تجميد مالي تسويقي');
 
-    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة السبب للتوثيق الجنائي في سجل إدارة الميدان:`);
+    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة سبب الإجراء للتوثيق الجنائي (مداركة، عقوبة، أو تسويق):`);
     if (!reason || reason.trim().length < 5) return;
 
     try {
         const toggleFn = httpsCallable(functions, 'toggleUserFreezeStatus');
         await toggleFn({ targetUserId: id, freezeType, reason: reason.trim() });
-        toast({ title: tCommon('success'), description: "تمَّ إنفاذ القرار وتوثيقه في السجل الميداني." });
+        toast({ 
+            title: tCommon('success'), 
+            description: isActivating ? "تمَّ تفعيل الحساب ورفع القيود بنجاح." : "تمَّ إنفاذ العقوبة وتوثيقها في السجل الميداني." 
+        });
     } catch (err: any) {
       toast({ 
         variant: "destructive", 

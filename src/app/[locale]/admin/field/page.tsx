@@ -5,8 +5,8 @@ import { useAdminUsers } from '@/hooks/use-admin-users';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { 
   Shield, ShieldAlert, Users, Gavel, Search, Globe, Filter, 
-  User, Ban, Unlock, Fingerprint, Bus, Car, MoreHorizontal, Eye,
-  CheckCircle2, AlertCircle, Banknote
+  User, Ban, Unlock, Bus, MoreHorizontal, Eye,
+  CheckCircle2, AlertCircle, Banknote, Fingerprint, Ghost
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback } from 'react';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import {
   Table,
@@ -26,27 +26,36 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { UserRowActions } from '@/components/admin/users/user-row-actions';
 
 /**
  * @page FieldCommandPage
- * @description THE UNIFIED SOVEREIGN RADAR (DIAMOND STERILIZED - SC-716)
- * [SC-716]: Unified high-density Ledger view. Refactored from cards to Rows.
+ * @description THE UNIFIED SOVEREIGN RADAR (DIAMOND STERILIZED - SC-717)
+ * [SC-717]: High-density Ledger with specific status coloring (Cyber-Green/Orange/Red).
  * Protocol 16: Diamond Sterilization. Protocol 88: Resource Protection.
  */
 
 // Pure Stateless Helper (Protocol 16)
 const getStatusBadge = (user: any) => {
-  if (user.isDeactivated) return <Badge variant="destructive" className="animate-pulse font-black text-[10px] h-5 px-2">محظور</Badge>;
-  if (user.isFinancialFrozen) return <Badge className="bg-orange-500 text-white font-black text-[10px] h-5 px-2">مجمد مالياً</Badge>;
-  return <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-black text-[10px] h-5 px-2">نشط</Badge>;
+  if (user.isDeactivated) {
+    return (
+      <Badge variant="destructive" className="animate-pulse font-black text-[10px] h-5 px-2 gap-1">
+        <Ghost className="h-3 w-3" /> محظور (مطرود)
+      </Badge>
+    );
+  }
+  if (user.isFinancialFrozen) {
+    return (
+      <Badge className="bg-orange-500 text-white font-black text-[10px] h-5 px-2 gap-1">
+        <Banknote className="h-3 w-3" /> مجمد مالياً
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-black text-[10px] h-5 px-2 gap-1">
+      <CheckCircle2 className="h-3 w-3" /> نشط وصالح
+    </Badge>
+  );
 };
 
 export default function FieldCommandPage() {
@@ -54,9 +63,13 @@ export default function FieldCommandPage() {
   const { users, loading, filters, updateFilter, toggleUserFreeze } = useAdminUsers();
   const { activeMarkets, getMarketName, isLoading: isLoadingMarkets } = useActiveMarkets();
 
-  const handleInspect = useCallback((userId: string) => {
-    router.push(`/admin/users/${userId}`);
-  }, [router]);
+  const handleActionBridge = useCallback((action: 'view' | 'finance_freeze' | 'security_freeze', userId: string, currentStatus: boolean) => {
+    if (action === 'view') {
+      router.push(`/admin/users/${userId}`);
+    } else {
+      toggleUserFreeze(action, userId, currentStatus);
+    }
+  }, [router, toggleUserFreeze]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700 p-2 md:p-4" dir="rtl">
@@ -66,7 +79,7 @@ export default function FieldCommandPage() {
             <Shield className="h-8 w-8 text-emerald-500 animate-pulse" />
             رادار الميدان والعدالة الموحد
           </h1>
-          <p className="text-muted-foreground text-sm mt-1 font-bold italic">غرفة العمليات المركزية للسيطرة على الجمهور والعتاد [Unified Ledger Mode].</p>
+          <p className="text-muted-foreground text-sm mt-1 font-bold italic text-emerald-600/70">غرفة العمليات المركزية للسيطرة على الجمهور والعتاد [Cyber-Green Pulse].</p>
         </div>
         <div className="bg-emerald-500/10 px-4 py-2 rounded-xl border border-emerald-500/20 flex items-center gap-2 shadow-inner">
           <ShieldAlert className="h-5 w-5 text-emerald-500" />
@@ -151,7 +164,7 @@ export default function FieldCommandPage() {
             <Table>
               <TableHeader className="bg-emerald-500/5">
                 <TableRow className="border-emerald-500/10">
-                  <TableHead className="w-[250px] py-4 text-emerald-700 font-black">المنتسب</TableHead>
+                  <TableHead className="w-[250px] py-4 text-emerald-700 font-black text-right">المنتسب (الهوية)</TableHead>
                   <TableHead className="text-emerald-700 font-black text-center">التصنيف</TableHead>
                   <TableHead className="text-emerald-700 font-black text-center">النطاق والعتاد</TableHead>
                   <TableHead className="text-emerald-700 font-black text-center">وضعية النبض</TableHead>
@@ -176,7 +189,8 @@ export default function FieldCommandPage() {
                   users.map(user => (
                     <TableRow key={user.id} className={cn(
                       "group transition-colors hover:bg-emerald-500/5 border-emerald-500/5",
-                      user.isDeactivated && "bg-destructive/5"
+                      user.isDeactivated && "bg-destructive/5",
+                      user.isFinancialFrozen && !user.isDeactivated && "bg-orange-500/5"
                     )}>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -184,9 +198,9 @@ export default function FieldCommandPage() {
                             <AvatarImage src={user.photoURL || ""} alt={user.firstName} />
                             <AvatarFallback className="bg-emerald-500/10 text-emerald-600 font-black">{user.firstName?.charAt(0)}</AvatarFallback>
                           </Avatar>
-                          <div className="flex flex-col min-w-0">
+                          <div className="flex flex-col min-w-0 text-right">
                             <span className="font-black text-sm truncate">{user.firstName} {user.lastName}</span>
-                            <span className="text-[10px] font-mono text-muted-foreground truncate">{user.phoneNumber || user.email}</span>
+                            <span className="text-[10px] font-mono text-muted-foreground truncate" dir="ltr">{user.phoneNumber || user.email}</span>
                           </div>
                         </div>
                       </TableCell>
@@ -215,39 +229,12 @@ export default function FieldCommandPage() {
                         {getStatusBadge(user)}
                       </TableCell>
                       <TableCell className="text-center">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-emerald-500/10">
-                              <MoreHorizontal className="h-4 w-4 text-emerald-600" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-56" dir="rtl">
-                            <DropdownMenuLabel className="text-right">عمليات القيادة</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => handleInspect(user.id)} className="cursor-pointer text-right">
-                              <Eye className="ml-2 h-4 w-4" /> التحقيق والمطابقة
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            
-                            <DropdownMenuItem 
-                              onClick={() => toggleUserFreeze('finance_freeze', user.id, !!user.isFinancialFrozen)}
-                              className="text-right text-orange-600 font-bold"
-                            >
-                              <Banknote className="ml-2 h-4 w-4" />
-                              {user.isFinancialFrozen ? "فك التجميد المالي" : "تجميد مالي (تقييد)"}
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem 
-                              onClick={() => toggleUserFreeze('security_freeze', user.id, !!user.isDeactivated)}
-                              className={cn(
-                                "text-right font-black",
-                                user.isDeactivated ? "text-emerald-600" : "text-destructive"
-                              )}
-                            >
-                              {user.isDeactivated ? <Unlock className="ml-2 h-4 w-4" /> : <Ban className="ml-2 h-4 w-4" />}
-                              {user.isDeactivated ? "رفع الحظر الأمني" : "حظر أمني (طرد)"}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <UserRowActions 
+                          userId={user.id}
+                          isFinancialFrozen={!!user.isFinancialFrozen}
+                          isSecurityFrozen={!!user.isDeactivated}
+                          onAction={handleActionBridge}
+                        />
                       </TableCell>
                     </TableRow>
                   ))
@@ -262,10 +249,10 @@ export default function FieldCommandPage() {
         <div className="absolute top-0 left-0 w-full h-1 bg-emerald-500 animate-pulse" />
         <div className="flex items-center gap-4">
           <div className="bg-emerald-500/20 p-3 rounded-full border border-emerald-500/30"><Gavel className="h-8 w-8 text-emerald-500" /></div>
-          <div>
-            <h4 className="text-lg font-black italic text-emerald-500 uppercase tracking-tighter">Unified Sovereign Radar Enabled</h4>
+          <div className="text-right">
+            <h4 className="text-lg font-black italic text-emerald-500 uppercase tracking-tighter">Sovereign High-Density Ledger v2.0</h4>
             <p className="text-xs text-slate-400 leading-relaxed max-w-2xl font-medium">
-              أيها القائد، تمَّ دمج مركز الاستخبارات وإدارة الميدان في مفاعل سطري واحد لضمان السرعة والنزاهة. كافة العمليات السطوية والرصد الجغرافي تتدفق الآن عبر شريان SSOT موحد [Protocol 16/88].
+              أيها القائد، تمَّ فصل سلطة "الحظر الأمني" عن "التجميد المالي" بدقة جنائية. يمكنك الآن مداركة الأخطاء وتنشيط الحسابات بضغطة واحدة من عمود الإجراءات [SC-717].
             </p>
           </div>
         </div>

@@ -1,6 +1,7 @@
+
 'use client';
 
-import { MoreHorizontal, Eye, Unlock, Ban, Banknote } from 'lucide-react';
+import { MoreHorizontal, Eye, Unlock, Ban, Banknote, CheckCircle2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,61 +17,63 @@ interface UserRowActionsProps {
   userId: string;
   isFinancialFrozen: boolean;
   isSecurityFrozen: boolean;
-  onAction: (action: 'view' | 'finance_freeze' | 'security_freeze', id: string, currentStatus?: boolean) => void;
+  onAction: (action: 'view' | 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => void;
 }
 
 /**
  * @component UserRowActions
- * @description THE REINFORCED COMMAND MENU (SC-567-FINAL)
- * Labels and icons standardized to match Sovereign Classified Terminology.
- * Logic: behavioral (Ban) vs financial (Restriction).
+ * @description THE REINFORCED COMMAND MENU (SC-717-FINAL)
+ * [SC-717]: Refined to distinguish between Suspension and Expulsion.
+ * Added logic for direct Activation/Unfreezing.
  */
 export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, onAction }: UserRowActionsProps) => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-primary/10">
+        <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-emerald-500/10">
           <span className="sr-only">Open menu</span>
-          <MoreHorizontal className="h-4 w-4" />
+          <MoreHorizontal className="h-4 w-4 text-emerald-600" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56" dir="rtl">
+      <DropdownMenuContent align="end" className="w-64" dir="rtl">
         <DropdownMenuLabel className="text-right">العمليات السيادية</DropdownMenuLabel>
-        <DropdownMenuItem onClick={() => onAction('view', userId)} className="cursor-pointer text-right">
+        
+        <DropdownMenuItem onClick={() => onAction('view', userId, false)} className="cursor-pointer text-right">
           <Eye className="ml-2 h-4 w-4" />
-          التفاصيل والتحقيق
+          التفاصيل والتحقيق الجنائي
         </DropdownMenuItem>
         
         <DropdownMenuSeparator />
         
-        {/* Financial Action (Classified) */}
+        {/* SECTION 1: FINANCIAL SUSPENSION */}
         <DropdownMenuItem
           onClick={() => onAction('finance_freeze', userId, isFinancialFrozen)}
           className={cn(
             "cursor-pointer font-bold text-right",
-            "text-orange-600 focus:text-orange-700"
+            isFinancialFrozen ? "text-emerald-600 focus:text-emerald-700" : "text-orange-600 focus:text-orange-700"
           )}
         >
-          <Banknote className="ml-2 h-4 w-4" />
-          {isFinancialFrozen ? 'فك التجميد المالي' : 'تجميد مالي (تقييد)'}
+          {isFinancialFrozen ? <CheckCircle2 className="ml-2 h-4 w-4" /> : <Banknote className="ml-2 h-4 w-4" />}
+          {isFinancialFrozen ? 'تفعيل (فك التجميد المالي)' : 'تجميد مالي (تقييد)'}
         </DropdownMenuItem>
 
-        {/* Security Action (THE DOUBLE-KILL) */}
+        {/* SECTION 2: SECURITY EXPULSION */}
         <DropdownMenuItem
           onClick={() => onAction('security_freeze', userId, isSecurityFrozen)}
           className={cn(
-            "cursor-pointer font-bold text-right",
-            isSecurityFrozen ? "text-green-600 focus:text-green-700" : "text-destructive focus:text-destructive"
+            "cursor-pointer font-black text-right",
+            isSecurityFrozen ? "text-emerald-600 focus:text-emerald-700" : "text-destructive focus:text-destructive"
           )}
         >
           {isSecurityFrozen ? <Unlock className="ml-2 h-4 w-4" /> : <Ban className="ml-2 h-4 w-4" />}
-          {isSecurityFrozen ? 'إلغاء الحظر الأمني' : 'حظر أمني (طرد نهائي)'}
+          {isSecurityFrozen ? 'رفع الحظر (إعادة تفعيل)' : 'حظر أمني (طرد نهائي)'}
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
+        
         <DropdownMenuItem onClick={() => {
             navigator.clipboard.writeText(userId);
-        }} className="text-[10px] text-muted-foreground text-right">
+        }} className="text-[10px] text-muted-foreground text-right group">
             نسخ المعرف الرقمي (UID)
         </DropdownMenuItem>
       </DropdownMenuContent>
