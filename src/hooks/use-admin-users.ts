@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useCallback } from 'react';
@@ -11,8 +12,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED SOVEREIGN ENGINE (DIAMOND STERILIZED - SC-717)
- * [SC-717]: Dynamic Penalty Management. Supports Expulsion, Freezing, and Activation.
+ * @description THE REINFORCED SOVEREIGN ENGINE (DIAMOND STERILIZED - SC-718)
+ * [SC-718]: Injected Debt Filtering (Subscription Status).
  * Protocol 16: Sterilized logic. Protocol 88: Resource Protection.
  */
 export function useAdminUsers() {
@@ -63,16 +64,20 @@ export function useAdminUsers() {
 
   const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-  // High-performance Local Refinement (Protocol 88)
+  // [SC-718] High-performance Local Refinement (Protocol 88)
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
     let filtered = rawUsers;
     
+    // Status Logic Expansion
     if (filters.status === 'active') {
-        filtered = filtered.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
+        filtered = filtered.filter(u => !u.isDeactivated && !u.isFinancialFrozen && u.subscriptionStatus !== 'expired');
     } else if (filters.status === 'frozen') {
         filtered = filtered.filter(u => u.isDeactivated || u.isFinancialFrozen);
+    } else if (filters.status === 'unpaid') {
+        // [SC-718] Debt Filter Injected
+        filtered = filtered.filter(u => u.role === 'carrier' && u.subscriptionStatus === 'expired');
     }
 
     if (filters.category !== 'all') {
@@ -95,13 +100,12 @@ export function useAdminUsers() {
   /**
    * @function toggleUserFreeze
    * @description THE DYNAMIC JUSTICE INJECTOR (SC-717)
-   * Supports both applying penalties and lifting them (Activation).
    */
   const toggleUserFreeze = useCallback(async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) return;
 
     const freezeType = action === 'security_freeze' ? 'behavioral' : 'financial';
-    const isActivating = currentStatus === true; // If currently true, we are lifting it
+    const isActivating = currentStatus === true; 
     
     const actionLabel = action === 'security_freeze' 
         ? (isActivating ? '🔓 رفع الحظر السبراني' : '⛔ حظر أمني (طرد)') 

@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useAdminUsers } from '@/hooks/use-admin-users';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
   Shield, ShieldAlert, Users, Gavel, Search, Globe, Filter, 
-  User, Bus, CheckCircle2, Banknote, Ghost
+  User, Bus, CheckCircle2, Banknote, Ghost, AlertTriangle, Sparkles
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -27,13 +28,14 @@ import { UserRowActions } from '@/components/admin/users/user-row-actions';
 
 /**
  * @page FieldCommandPage
- * @description THE UNIFIED SOVEREIGN RADAR (DIAMOND STERILIZED - SC-717)
- * [SC-717]: High-density Ledger with specific status coloring (Cyber-Green/Orange/Red).
+ * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND STERILIZED - SC-718)
+ * [SC-718]: Injected Debt Sensor (Subscription Status monitoring).
  * Protocol 16: Diamond Sterilization. Protocol 88: Resource Protection.
  */
 
 // Pure Stateless Helper (Protocol 16)
 const getStatusBadge = (user: any) => {
+  // 1. Security/Behavioral Kill-switch (Highest Priority)
   if (user.isDeactivated) {
     return (
       <Badge variant="destructive" className="animate-pulse font-black text-[10px] h-5 px-2 gap-1">
@@ -41,6 +43,17 @@ const getStatusBadge = (user: any) => {
       </Badge>
     );
   }
+
+  // 2. [SC-718] Debt Sensor: Explicit Late Payment Detection
+  if (user.role === 'carrier' && user.subscriptionStatus === 'expired') {
+    return (
+      <Badge variant="outline" className="text-red-600 border-red-200 bg-red-50 font-black text-[10px] h-5 px-2 gap-1 animate-bounce">
+        <AlertTriangle className="h-3 w-3" /> متأخر عن السداد
+      </Badge>
+    );
+  }
+
+  // 3. Financial Freeze (Manual/Specific)
   if (user.isFinancialFrozen) {
     return (
       <Badge className="bg-orange-500 text-white font-black text-[10px] h-5 px-2 gap-1">
@@ -48,6 +61,17 @@ const getStatusBadge = (user: any) => {
       </Badge>
     );
   }
+
+  // 4. Trial/Grace Period Marker
+  if (user.role === 'carrier' && user.subscriptionStatus === 'trial') {
+    return (
+      <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50 font-black text-[10px] h-5 px-2 gap-1">
+        <Sparkles className="h-3 w-3" /> فترة سماح
+      </Badge>
+    );
+  }
+
+  // 5. Active Pulse
   return (
     <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-black text-[10px] h-5 px-2 gap-1">
       <CheckCircle2 className="h-3 w-3" /> نشط وصالح
@@ -76,11 +100,11 @@ export default function FieldCommandPage() {
             <Shield className="h-8 w-8 text-emerald-500 animate-pulse" />
             رادار الميدان والعدالة الموحد
           </h1>
-          <p className="text-muted-foreground text-sm mt-1 font-bold italic text-emerald-600/70">غرفة العمليات المركزية للسيطرة على الجمهور والعتاد [Cyber-Green Pulse].</p>
+          <p className="text-muted-foreground text-sm mt-1 font-bold italic text-emerald-600/70">غرفة العمليات المركزية للسيطرة على الجمهور والعتاد والمستحقات المباشرة.</p>
         </div>
         <div className="bg-emerald-500/10 px-4 py-2 rounded-xl border border-emerald-500/20 flex items-center gap-2 shadow-inner">
           <ShieldAlert className="h-5 w-5 text-emerald-500" />
-          <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">Sovereign Active Radar</span>
+          <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">Sovereign Debt Radar v2.1</span>
         </div>
       </header>
 
@@ -148,7 +172,9 @@ export default function FieldCommandPage() {
             <SelectContent>
               <SelectItem value="all">كل الحالات</SelectItem>
               <SelectItem value="active" className="text-emerald-600 font-bold">🟢 نشط</SelectItem>
-              <SelectItem value="frozen" className="text-destructive font-bold">🔴 عقوبة</SelectItem>
+              {/* [SC-718] Judicial Filter Injected */}
+              <SelectItem value="unpaid" className="text-red-600 font-bold">🔴 مديونية (متأخر)</SelectItem>
+              <SelectItem value="frozen" className="text-orange-600 font-bold">🟠 عقوبة (مجمد)</SelectItem>
             </SelectContent>
           </Select>
         </CardContent>
@@ -187,7 +213,7 @@ export default function FieldCommandPage() {
                     <TableRow key={user.id} className={cn(
                       "group transition-colors hover:bg-emerald-500/5 border-emerald-500/5",
                       user.isDeactivated && "bg-destructive/5",
-                      user.isFinancialFrozen && !user.isDeactivated && "bg-orange-500/5"
+                      user.subscriptionStatus === 'expired' && !user.isDeactivated && "bg-red-500/5"
                     )}>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -228,7 +254,7 @@ export default function FieldCommandPage() {
                       <TableCell className="text-center">
                         <UserRowActions 
                           userId={user.id}
-                          isFinancialFrozen={!!user.isFinancialFrozen}
+                          isFinancialFrozen={!!user.isFinancialFrozen || user.subscriptionStatus === 'expired'}
                           isSecurityFrozen={!!user.isDeactivated}
                           onAction={handleActionBridge}
                         />
@@ -247,9 +273,9 @@ export default function FieldCommandPage() {
         <div className="flex items-center gap-4">
           <div className="bg-emerald-500/20 p-3 rounded-full border border-emerald-500/30"><Gavel className="h-8 w-8 text-emerald-500" /></div>
           <div className="text-right">
-            <h4 className="text-lg font-black italic text-emerald-500 uppercase tracking-tighter">Sovereign High-Density Ledger v2.0</h4>
+            <h4 className="text-lg font-black italic text-emerald-500 uppercase tracking-tighter">Sovereign Debt Monitoring Hub</h4>
             <p className="text-xs text-slate-400 leading-relaxed max-w-2xl font-medium">
-              أيها القائد، تمَّ فصل سلطة "الحظر الأمني" عن "التجميد المالي" بدقة جنائية. يمكنك الآن مداركة الأخطاء وتنشيط الحسابات بضغطة واحدة من عمود الإجراءات [SC-717].
+              أيها القائد، تمَّ حقن مستشعر "المديونية" في الرادار. يمكنك الآن ملاحقة الناقلين المتأخرين عن السداد وعزلهم بضغطة واحدة لحماية موارد القلعة [SC-718].
             </p>
           </div>
         </div>
