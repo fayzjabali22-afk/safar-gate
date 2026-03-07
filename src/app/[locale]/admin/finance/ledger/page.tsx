@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
@@ -5,7 +6,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useFirestore, useFunctions } from '@/firebase';
 import { collection, query, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -27,6 +28,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @dictionary LEDGER_TYPE_LABELS
+ * Protocol 16: Moved outside component to prevent re-declaration.
  */
 const LEDGER_TYPE_LABELS: Record<string, string> = {
   'INCOME_SUBSCRIPTION': 'اشتراكات النواقل',
@@ -41,8 +43,9 @@ const LEDGER_TYPE_LABELS: Record<string, string> = {
 
 /**
  * @page GeneralLedgerPage
- * @description THE REINFORCED SOVEREIGN LEDGER (SC-704-ENFORCED)
- * [SC-704]: Granular Action Shield via Central Sensor.
+ * @description THE REINFORCED SOVEREIGN LEDGER (DIAMOND STERILIZED - SC-704)
+ * [SC-704]: Granular Action Shield via checkPermission (SSOT).
+ * Protocol 16: Strict Structural & Performance Hygiene.
  */
 export default function GeneralLedgerPage() {
   const firestore = useFirestore();
@@ -60,6 +63,7 @@ export default function GeneralLedgerPage() {
   const [isLoading, setIsLoading] = useState(true);
   
   // --- 👁️‍🗨️ RADAR (FILTER) STATE ---
+  // Protocol 55: URL search params are the source of truth for filters.
   const searchQuery = searchParams.get('q') || '';
   const categoryFilter = searchParams.get('cat') || 'ALL';
   
@@ -68,7 +72,7 @@ export default function GeneralLedgerPage() {
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [newEntry, setNewEntry] = useState<Partial<LedgerEntry>>({ currency: 'JOD', category: 'EXPENSE' });
 
-  // [SC-704] Using Central authority sensor for precise UI guarding
+  // [SC-704] Tapping the centralized authority sensor
   const canAddEntry = checkPermission('financeVault');
 
   const updateRadarParams = useCallback((key: string, value: string) => {
@@ -105,6 +109,10 @@ export default function GeneralLedgerPage() {
 
   useEffect(() => { fetchFinancePulse(); }, [fetchFinancePulse]);
 
+  /**
+   * @memo filteredEntries
+   * Protocol 88: Hybrid filtration performed locally to protect bandwidth.
+   */
   const { filteredEntries, typeTotals } = useMemo(() => {
     const queryStr = searchQuery.toLowerCase().trim();
     const totals: Record<string, number> = {};
@@ -161,13 +169,13 @@ export default function GeneralLedgerPage() {
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
             <Banknote className="h-8 w-8 text-primary" /> الخزينة والديوان
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا بناءً على الاستحقاق الجزيئي [SC-704].</p>
+          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا بناءً على الاستحقاق الجزيئي [Sterilized].</p>
         </div>
         <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={fetchFinancePulse} disabled={isLoading} className="font-bold">
                 <RefreshCw className={isLoading ? "animate-spin h-4 w-4 ml-2" : "h-4 w-4 ml-2"} /> تحديث
             </Button>
-            {/* [SC-704] GRANULAR ACTION SHIELD via Central Sensor */}
+            {/* [SC-704] Action Shielding via Unified Sensor */}
             {canAddEntry && (
               <Button className="font-black gap-2 bg-slate-900 hover:bg-slate-800 text-white animate-in zoom-in duration-300" onClick={() => setIsEntryDialogOpen(true)}>
                   <PlusCircle className="h-5 w-5" /> إدراج قيد
@@ -176,7 +184,6 @@ export default function GeneralLedgerPage() {
         </div>
       </header>
 
-      {/* 📊 Sovereign Balances */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="border-l-4 border-l-green-500 bg-green-50/30 shadow-sm">
             <CardContent className="p-4 flex items-center gap-4">
@@ -209,7 +216,6 @@ export default function GeneralLedgerPage() {
         </Card>
       </div>
 
-      {/* 👁️‍🗨️ THE SOVEREIGN RADAR */}
       <Card className="border border-primary/20 bg-primary/5 shadow-sm">
           <CardContent className="p-4 flex flex-col md:flex-row gap-4 items-center">
               <div className="flex items-center gap-2 text-primary font-black px-2 border-l border-primary/20 shrink-0">
@@ -237,7 +243,6 @@ export default function GeneralLedgerPage() {
           </CardContent>
       </Card>
 
-      {/* 🏷️ Dynamic Category Totals Bar */}
       {Object.keys(typeTotals).length > 0 && (
           <div className="flex flex-wrap gap-2 px-1 animate-in slide-in-from-top-2 duration-500">
               <span className="text-[10px] font-black text-muted-foreground flex items-center gap-1 w-full mb-1">
@@ -254,14 +259,7 @@ export default function GeneralLedgerPage() {
           </div>
       )}
 
-      {/* 📑 Tabulated Ledger History */}
       <Card className="border-0 shadow-lg bg-card overflow-hidden">
-        <CardHeader className="bg-muted/30 border-b pb-4">
-            <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-black flex items-center gap-2"><History className="h-4 w-4 text-primary" /> سجل القيود المبوب</CardTitle>
-                <Badge variant="secondary" className="font-mono text-[10px]">نتائج الرادار: {filteredEntries.length}</Badge>
-            </div>
-        </CardHeader>
         <CardContent className="p-0 max-h-[600px] overflow-y-auto">
             {isLoading && entries.length === 0 ? (
                 <div className="p-20 text-center opacity-30"><Loader2 className="h-10 w-10 animate-spin mx-auto" /></div>
@@ -307,8 +305,8 @@ export default function GeneralLedgerPage() {
                                 </TableCell>
                                 <TableCell className="max-w-[200px]">
                                     <div className="flex flex-col gap-0.5">
-                                        <span className="text-[11px] font-bold text-foreground line-clamp-1" title={entry.constitutionalReason}>{entry.constitutionalReason}</span>
-                                        <span className="text-[9px] text-muted-foreground italic line-clamp-1" title={entry.sourceDetails}>{entry.sourceDetails}</span>
+                                        <span className="text-[11px] font-bold text-foreground line-clamp-1">{entry.constitutionalReason}</span>
+                                        <span className="text-[9px] text-muted-foreground italic line-clamp-1">{entry.sourceDetails}</span>
                                     </div>
                                 </TableCell>
                                 <TableCell>
@@ -325,7 +323,6 @@ export default function GeneralLedgerPage() {
         </CardContent>
       </Card>
 
-      {/* Manual Entry Dialog */}
       <Dialog open={isEntryDialogOpen} onOpenChange={setIsEntryDialogOpen}>
           <DialogContent className="sm:max-w-md" dir="rtl">
               <DialogHeader>

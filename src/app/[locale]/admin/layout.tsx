@@ -7,7 +7,7 @@ import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck, L
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { ReactNode, useEffect, useState, useMemo } from 'react';
+import { ReactNode, useEffect, useState, useMemo, useCallback } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -17,9 +17,9 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED GRANULAR SHELL (DIAMOND SEALED - SC-704)
- * [SC-704]: Triage & Tapping Central Sensor. 
- * Eradicated fragmented permission hooks. Unified Navigation Dispatcher.
+ * @description THE REINFORCED GRANULAR SHELL (DIAMOND STERILIZED - SC-704)
+ * [SC-704]: Granular Access Dispatcher. Eradicated Role-only logic.
+ * Protocol 16: All heavy mapping logic memoized.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -38,13 +38,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, [auth?.currentUser?.email]);
 
   const navLinks = useMemo(() => {
-    // PUBLIC COMMANDS (Visible to all staff)
+    // 1. PUBLIC OPS (Visible to all authorized staff)
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
       { href: "/admin/users", label: "إدارة الجمهور", icon: Users },
     ];
     
-    // [SC-704] GRANULAR DISPATCH: Using Central Authority Sensor (SSOT)
+    // 2. GRANULAR DISPATCH: Tapping the Central Authority Sensor (SSOT)
     if (checkPermission('financeAnalytics') || checkPermission('financeVault')) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
     }
@@ -64,6 +64,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return links;
   }, [checkPermission, isAdmin, isSovereignCommander]);
 
+  const handleSignOut = useCallback(async () => {
+    if (!auth) return;
+    await signOut(auth);
+    document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
+    window.location.href = `/${locale}/admin/login`; 
+  }, [auth, locale]);
+
   const isLoginPage = pathname.includes('/admin/login');
 
   if (!mounted) return null; 
@@ -73,7 +80,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   }
 
-  // Final Border Guard: Ensure only authorized personnel proceed
+  // Border Guard: Absolute denial for non-admin profiles
   const isAnyAdminRole = isSovereignCommander || isAdmin || profile?.role === 'owner';
   if (!isAnyAdminRole) {
      return (
@@ -84,13 +91,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
        </div>
      );
   }
-  
-  const handleSignOut = async () => {
-    if (!auth) return;
-    await signOut(auth);
-    document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-    window.location.href = `/${locale}/admin/login`; 
-  };
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" dir="rtl">

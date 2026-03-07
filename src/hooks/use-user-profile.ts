@@ -1,18 +1,19 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
 import { doc, onSnapshot, collection, query, where, type DocumentReference, type DocumentData } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
-import type { UserProfile, Trip } from '@/lib/data';
+import type { UserProfile } from '@/lib/data';
 
 export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'ERR_RUPTURE';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND SEALED - SC-704)
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-704)
  * [SC-704]: Injected "Central Authority Sensor" (checkPermission).
- * Unified logic for granular claim matching to eradicate spaghetti code in UI.
+ * Protocol 16: Sterilized. Removed Staff-Field echoes to protect resources.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -37,14 +38,13 @@ export function useUserProfile() {
 
   /**
    * @function checkPermission
-   * @description THE SOVEREIGN AUTHORITY SENSOR (SC-704)
-   * Central SSOT for granular permission matching.
+   * @description THE SOVEREIGN AUTHORITY SENSOR (SSOT)
+   * Protocol 16: Standardized permission check to eradicate scattered logic.
    */
   const checkPermission = useCallback((permissionKey: string): boolean => {
     if (!profile) return false;
-    // Master Bypass: Owners have absolute authority
+    // Master Key: Owners bypass granular checks
     if (profile.role === 'owner') return true;
-    // Granular Claim Matching
     return !!(profile.permissions as any)?.[permissionKey];
   }, [profile]);
 
@@ -64,7 +64,6 @@ export function useUserProfile() {
       setProfile(null);
       setIsEngaged(false);
       setEngagementType('NONE');
-      setActiveEngagement(null);
       setPulseStatus('ANONYMOUS');
       return;
     }
@@ -108,6 +107,7 @@ export function useUserProfile() {
     if (!firestore || !user || !profile?.role) return;
 
     // [SC-703] STRATEGIC SILENCE VALVE (Protocol 88)
+    // Personnel accounts (Admin/Owner/Staff) do not consume Field Engagement resources.
     const STAFF_ROLES = ['admin', 'owner', 'operations_manager', 'developer', 'moderator', 'support'];
     if (STAFF_ROLES.includes(profile.role)) {
         setIsEngaged(false);
@@ -202,6 +202,6 @@ export function useUserProfile() {
     isLoading: pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED',
     error: userError || profileError,
     userProfileRef,
-    checkPermission // [SC-704] Exported Central Sensor
+    checkPermission
   };
 }
