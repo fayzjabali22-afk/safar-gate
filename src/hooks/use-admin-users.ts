@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useEffect, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
 import { useFirestore, useFunctions, useCollection } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
@@ -11,10 +11,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND STABILITY - SC-711)
- * [SC-711]: Advanced Intelligence Engine. 
- * Protocol 88: Optimized fetch with limit(50).
- * Protocol 43: Decoupled logic from visual presentation.
+ * @description THE STERILIZED SOVEREIGN RADAR (DIAMOND - SC-712)
+ * Protocol 16: Sterilized. Removed dead limbs (fetchUsers).
+ * Protocol 88: Memoized filters and callbacks to prevent render storms.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -26,7 +25,7 @@ export function useAdminUsers() {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Protocol 55: Context Integrity via URL
+  // Protocol 55: URL-Persistent Context (Context Integrity)
   const filters = useMemo(() => ({
     country: searchParams.get('country') || 'all',
     status: searchParams.get('status') || 'all',
@@ -39,7 +38,7 @@ export function useAdminUsers() {
     if (val === 'all' || !val) params.delete(key);
     else params.set(key, val);
     
-    // Auto-save country to memory if it's a geo-change
+    // Auto-save to Geo-Memory
     if (key === 'country') localStorage.setItem('safar_admin_geo_memory', val);
     
     router.replace(`${pathname}?${params.toString()}`);
@@ -48,7 +47,7 @@ export function useAdminUsers() {
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
     
-    let constraints: any[] = [
+    const constraints: any[] = [
       where('role', 'in', ['carrier', 'traveler'])
     ];
 
@@ -63,20 +62,18 @@ export function useAdminUsers() {
 
   const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-  // Advanced Local Filtering (Phase 1 Logic)
+  // Protocol 88: O(n) Local Refinement
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
     let filtered = rawUsers;
     
-    // Status Filtering
     if (filters.status === 'active') {
         filtered = filtered.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
     } else if (filters.status === 'frozen') {
         filtered = filtered.filter(u => u.isDeactivated || u.isFinancialFrozen);
     }
 
-    // Text Search
     if (filters.query) {
         const q = filters.query.toLowerCase();
         filtered = filtered.filter(u => 
@@ -90,7 +87,8 @@ export function useAdminUsers() {
     return filtered;
   }, [rawUsers, filters.status, filters.query]);
 
-  const toggleUserFreeze = async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
+  // Protocol 43: Atomic Action wrapped in useCallback
+  const toggleUserFreeze = useCallback(async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) return;
 
     const freezeType = action === 'security_freeze' ? 'behavioral' : 'financial';
@@ -113,14 +111,13 @@ export function useAdminUsers() {
         description: tError(err.message || 'DEFAULT') 
       });
     }
-  };
+  }, [functions, toast, tCommon, tError]);
 
   return { 
     users, 
     loading, 
     toggleUserFreeze, 
     updateFilter,
-    filters,
-    fetchUsers: () => {} 
+    filters
   };
 }

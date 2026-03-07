@@ -1,8 +1,8 @@
 'use client';
 
 import { useAdminUsers } from '@/hooks/use-admin-users';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Shield, ShieldAlert, Users, Gavel, Search, Globe, Filter, User, Car, Ban, Unlock, Loader2, Fingerprint } from 'lucide-react';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Shield, ShieldAlert, Users, Gavel, Search, Globe, Filter, User, Ban, Unlock, Fingerprint } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -12,22 +12,24 @@ import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
+import React from 'react';
 
 /**
  * @page FieldCommandPage
- * @description THE REINFORCED TACTICAL RADAR (PHASE 1 & 2 - SC-711)
- * [SC-711]: Advanced Filtering & Atomic Enforcement.
- * Protocol 13: High Contrast UI. CSS Freeze Enforced.
+ * @description THE DIAMOND STERILIZED RADAR (SC-712)
+ * Protocol 16: Moved helper logic outside. Enforced memoized renders.
  */
+
+// Pure Helper (Outside render scope)
+const getStatusBadge = (user: any) => {
+  if (user.isDeactivated) return <Badge variant="destructive" className="animate-pulse">محظور أمنياً</Badge>;
+  if (user.isFinancialFrozen) return <Badge className="bg-orange-500 text-white">مجمد مالياً</Badge>;
+  return <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">نشط وصالح</Badge>;
+};
+
 export default function FieldCommandPage() {
   const router = useRouter();
   const { users, loading, filters, updateFilter, toggleUserFreeze } = useAdminUsers();
-
-  const getStatusBadge = (user: any) => {
-    if (user.isDeactivated) return <Badge variant="destructive" className="animate-pulse">محظور أمنياً</Badge>;
-    if (user.isFinancialFrozen) return <Badge className="bg-orange-500 text-white">مجمد مالياً</Badge>;
-    return <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">نشط وصالح</Badge>;
-  };
 
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-700 p-2 md:p-4" dir="rtl">
@@ -37,7 +39,7 @@ export default function FieldCommandPage() {
             <Shield className="h-8 w-8 text-destructive" />
             إدارة الميدان والعدالة
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">غرفة العمليات التكتيكية لإنفاذ الدستور وتقييد المتلاعبين [Phase 2].</p>
+          <p className="text-muted-foreground text-sm mt-1">غرفة العمليات التكتيكية لإنفاذ الدستور وتقييد المتلاعبين [Sterilized].</p>
         </div>
         <div className="bg-destructive/10 px-4 py-2 rounded-xl border border-destructive/20 flex items-center gap-2">
           <ShieldAlert className="h-5 w-5 text-destructive animate-pulse" />
@@ -45,7 +47,7 @@ export default function FieldCommandPage() {
         </div>
       </header>
 
-      {/* 🔍 THE RADAR CONTROLS (Phase 1) */}
+      {/* 🔍 THE RADAR CONTROLS */}
       <Card className="border-primary/20 bg-primary/5 shadow-sm">
         <CardContent className="p-4 flex flex-col md:flex-row gap-4 items-center">
           <div className="flex items-center gap-2 text-primary font-black px-2 border-l border-primary/20 shrink-0">
@@ -92,7 +94,7 @@ export default function FieldCommandPage() {
         </CardContent>
       </Card>
 
-      {/* 🚀 TARGET ACQUISITION GRID (Phase 2) */}
+      {/* 🚀 TARGET ACQUISITION GRID */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading ? (
           [...Array(6)].map((_, i) => <Skeleton key={i} className="h-48 w-full rounded-2xl" />)

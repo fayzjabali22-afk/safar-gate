@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/card';
 import { 
   FileText, Activity, ShieldAlert, Coins, User, Info, ScanEye, 
-  Filter, Shield, ArrowUpCircle, ArrowDownCircle, Search 
+  Filter, Shield, Search 
 } from 'lucide-react';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
@@ -39,9 +39,8 @@ import { Input } from '@/components/ui/input';
 
 /**
  * @page AuditLogsPage
- * @description THE REINFORCED SOVEREIGN RADAR (PHASE 3 - SC-711)
- * [SC-711]: Judicial Category Filter for Field Management.
- * Protocol 16: Sterilized sorting. Protocol 88: Limited reads.
+ * @description THE REINFORCED STERILIZED RADAR (DIAMOND - SC-712)
+ * Protocol 16: Sterilized. Pure memoized filters. O(n) Efficiency.
  */
 
 interface AdminLog {
@@ -56,6 +55,22 @@ interface AdminLog {
     snapshot?: any;
 }
 
+// Pure Stateless Helpers (Protocol 16)
+const getActionBadge = (log: AdminLog) => {
+  switch(log.action) {
+      case 'PRICING_UPDATE':
+          return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 gap-1"><Coins className="h-3 w-3"/> تعديل مالي</Badge>;
+      case 'FREEZE':
+          return <Badge variant="destructive" className="gap-1"><Shield className="h-3 w-3"/> حظر {log.freezeType === 'behavioral' ? 'أمني' : 'مالي'}</Badge>;
+      case 'UNFREEZE':
+          return <Badge className="bg-green-100 text-green-800 border-green-200 gap-1"><Shield className="h-3 w-3"/> فك الحظر</Badge>;
+      case 'VAULT_ACCESS_GRANTED':
+          return <Badge variant="secondary" className="bg-slate-900 text-white gap-1"><ShieldAlert className="h-3 w-3"/> وصول للخزنة</Badge>;
+      default:
+          return <Badge variant="outline">{log.action}</Badge>;
+  }
+};
+
 export default function AuditLogsPage() {
   const firestore = useFirestore();
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -67,9 +82,8 @@ export default function AuditLogsPage() {
   const logsQuery = useMemo(() => {
     if (!firestore || !isAdmin) return null;
     
-    let constraints: any[] = [orderBy('timestamp', 'desc'), limit(100)];
+    const constraints: any[] = [orderBy('timestamp', 'desc'), limit(100)];
     
-    // Phase 3: Sovereign Judicial Filtering
     if (categoryFilter === 'FIELD_MGMT') {
         constraints.unshift(where('action', 'in', ['FREEZE', 'UNFREEZE']));
     } else if (categoryFilter === 'FINANCE') {
@@ -83,6 +97,7 @@ export default function AuditLogsPage() {
 
   const { data: rawLogs, isLoading: isLoadingLogs } = useCollection<AdminLog>(logsQuery);
   
+  // Protocol 88: Memoized Search
   const logs = useMemo(() => {
     if (!rawLogs) return [];
     if (!searchTerm) return rawLogs;
@@ -96,25 +111,10 @@ export default function AuditLogsPage() {
 
   const isLoading = isAdminLoading || isLoadingLogs;
   
-  const safeFormatTimestamp = (timestamp: any) => {
+  const safeFormatTimestamp = useCallback((timestamp: any) => {
     if (!timestamp?.toDate) return 'الآن';
     return formatDate(timestamp.toDate(), 'd MMM yyyy, h:mm a', locale);
-  };
-
-  const getActionBadge = (log: AdminLog) => {
-    switch(log.action) {
-        case 'PRICING_UPDATE':
-            return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 gap-1"><Coins className="h-3 w-3"/> تعديل مالي</Badge>;
-        case 'FREEZE':
-            return <Badge variant="destructive" className="gap-1"><Shield className="h-3 w-3"/> حظر {log.freezeType === 'behavioral' ? 'أمني' : 'مالي'}</Badge>;
-        case 'UNFREEZE':
-            return <Badge className="bg-green-100 text-green-800 border-green-200 gap-1"><Shield className="h-3 w-3"/> فك الحظر</Badge>;
-        case 'VAULT_ACCESS_GRANTED':
-            return <Badge variant="secondary" className="bg-slate-900 text-white gap-1"><ShieldAlert className="h-3 w-3"/> وصول للخزنة</Badge>;
-        default:
-            return <Badge variant="outline">{log.action}</Badge>;
-    }
-  }
+  }, [locale]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700" dir="rtl">
@@ -127,11 +127,10 @@ export default function AuditLogsPage() {
                     سجل الرقابة والعدالة الفوري
                 </CardTitle>
                 <CardDescription className="text-sm font-medium mt-1">
-                    توثيق تاريخي جزيئي لكافة الإجراءات السيادية والمالية [SC-711].
+                    توثيق تاريخي جزيئي لكافة الإجراءات السيادية والمالية [Sterilized].
                 </CardDescription>
             </div>
             
-            {/* ⚖️ JUDICIAL FILTER SELECTOR (Phase 3) */}
             <div className="flex items-center gap-2 bg-background p-1.5 rounded-xl border shadow-sm w-full md:w-auto">
                 <Filter className="h-4 w-4 text-primary mr-2" />
                 <Select value={categoryFilter} onValueChange={setCategoryFilter}>
@@ -150,19 +149,18 @@ export default function AuditLogsPage() {
         </CardHeader>
 
         <CardContent className="p-0">
-          {/* Internal Radar Sweep */}
           <div className="p-4 border-b bg-muted/10 flex items-center gap-4">
               <div className="flex-1 relative">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
-                    placeholder="بحث استخباري في حيثيات القرار أو بريد المنفذ..." 
+                    placeholder="بحث استخباري في سجلات الحظر والاعتمادات..." 
                     className="pr-10 h-10 bg-background border-primary/10"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </div>
               <div className="hidden md:flex items-center gap-4 px-4 text-[10px] font-black uppercase text-muted-foreground tracking-widest border-r">
-                  <span>إجمالي السجلات: {logs.length}</span>
+                  <span>السجلات المرصودة: {logs.length}</span>
               </div>
           </div>
 
@@ -186,7 +184,7 @@ export default function AuditLogsPage() {
                       <TableCell colSpan={5} className="text-center h-48 opacity-30">
                           <div className="flex flex-col items-center justify-center gap-2">
                               <FileText className="h-10 w-10" />
-                              <span className="font-bold">لا توجد سجلات تطابق فلترة إدارة الميدان.</span>
+                              <span className="font-bold">لا توجد سجلات تطابق فلترة الرادار الحالية.</span>
                           </div>
                       </TableCell>
                   </TableRow>
