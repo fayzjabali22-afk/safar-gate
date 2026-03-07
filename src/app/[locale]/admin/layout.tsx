@@ -21,8 +21,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (DIAMOND STERILIZED - SC-708)
- * [SC-708]: Expanded navigation for the Owner. Full transparency mode.
+ * @description THE REINFORCED SOVEREIGN SHELL (DIAMOND STERILIZED - SC-709)
+ * [SC-709]: RESTORED FINANCE. Expanded navigation for the Owner. Full transparency mode.
  * Protocol 16: Sterilized. Unified access logic.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -69,6 +69,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       links.push({ href: "/admin/media", label: "الإعلام الرقمي", icon: Globe });
     }
 
+    // [SC-709] FINANCE RESTORED: Vital for the Owner and Finance Officers
     if (isOwner || checkPermission('financeAnalytics') || checkPermission('financeVault')) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
     }
