@@ -4,8 +4,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-690)
- * [SC-690]: Injected General Ledger Engine. Atomic balancing via Transactions.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND STERILIZED - SC-695)
+ * [SC-695]: Injected Staff Recruitment Engine & Financial Onboarding Lock.
  * Protocol 16: Sterilized and restricted.
  */
 
@@ -154,4 +154,98 @@ export const addManualLedgerEntry = onCall(async (request) => {
         console.error("[Sovereign Ledger] Transaction Rupture:", error);
         throw new HttpsError('internal', 'Ledger enforcement failed.');
     }
+});
+
+// ============================================================================
+// [SC-695] STAFF RECRUITMENT & ONBOARDING LOCK (Protocol 30)
+// ============================================================================
+
+/**
+ * @callable recruitSovereignStaff
+ * @description Creates Auth user and Registry profile in one pulse.
+ */
+export const recruitSovereignStaff = onCall(async (request) => {
+    if (!request.auth || request.auth.token.role !== 'owner') {
+        throw new HttpsError('permission-denied', 'Sovereign Command required.');
+    }
+
+    const { email, tempPassword, fullName, role, nationalId, phoneNumber, permissions, workType, paymentSystem, baseSalary, hourlyRate } = request.data;
+
+    if (!email || !tempPassword || !fullName || !nationalId) {
+        throw new HttpsError('invalid-argument', 'Missing core identity details.');
+    }
+
+    try {
+        // 1. Create Auth User
+        const userRecord = await admin.auth().createUser({
+            email,
+            password: tempPassword,
+            displayName: fullName,
+        });
+
+        // 2. Set Custom Claims
+        await admin.auth().setCustomUserClaims(userRecord.uid, {
+            role: role || 'support',
+            isAdmin: true,
+            permissions: permissions || {}
+        });
+
+        // 3. Create Staff Registry Entry
+        const staffRef = db.collection('staff_registry').doc();
+        await staffRef.set({
+            fullName,
+            email,
+            nationalId,
+            phoneNumber: phoneNumber || '',
+            role: role || 'support',
+            workType: workType || 'office',
+            paymentSystem: paymentSystem || 'monthly',
+            baseSalary: Number(baseSalary) || 0,
+            hourlyRate: Number(hourlyRate) || 0,
+            currency: 'JOD',
+            permissions: permissions || {},
+            authUid: userRecord.uid,
+            isActive: true,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        // 4. Link back to Users collection for global identity
+        await db.collection('users').doc(userRecord.uid).set({
+            uid: userRecord.uid,
+            firstName: fullName.split(' ')[0],
+            lastName: fullName.split(' ').slice(1).join(' ') || '',
+            email,
+            role: role || 'support',
+            isAdmin: true,
+            staffRegistryId: staffRef.id,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        return { success: true, staffId: staffRef.id };
+    } catch (error: any) {
+        console.error("[Sovereign Recruit] Failure:", error);
+        throw new HttpsError('internal', error.message || 'Recruitment failed.');
+    }
+});
+
+/**
+ * @trigger onStaffRegistryCreated
+ * @description Automatically initializes financial counters for new staff.
+ */
+export const onStaffRegistryCreated = onDocumentCreated('staff_registry/{staffId}', async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
+    const data = snap.data();
+    const baseSalary = data.baseSalary || 0;
+
+    // Force Financial Zeroes & Starting Balance via Backend Authority
+    return snap.ref.update({
+        advancesBalance: 0,
+        pendingHours: 0,
+        currentBalance: baseSalary, // Accrual starts with base monthly salary if applicable
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
 });

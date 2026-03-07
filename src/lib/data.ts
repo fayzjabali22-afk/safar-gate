@@ -2,8 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-690)
- * [SC-690]: Establishing the Sovereign General Ledger and Finance Summary Genome.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-695)
+ * [SC-695]: Expanding Staff Genome with Accrual Counters for Payroll Pipeline.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -138,6 +138,9 @@ export interface FinanceSummary {
   lastUpdatedAt: any;
 }
 
+/**
+ * [SC-695] Staff Financial Genome (The Accrual Artery)
+ */
 export interface StaffGenome {
   id?: string;
   userId: string;
@@ -145,7 +148,12 @@ export interface StaffGenome {
   role: string;
   baseSalary: number;
   hourlyRate: number;
-  advancesBalance: number;     // رصيد السلفيات المتراكم
+  
+  // Financial Counters (Atomic Increments)
+  advancesBalance: number;     // إجمالي السلف غير المسددة
+  pendingHours: number;        // الساعات المعلقة التي لم تُصرف بعد
+  currentBalance: number;      // الرصيد اللحظي المستحق الصرف (Net Payable)
+  
   currency: string;
   updatedAt: any;
 }

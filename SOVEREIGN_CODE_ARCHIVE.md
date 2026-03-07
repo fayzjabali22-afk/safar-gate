@@ -1,10 +1,20 @@
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 07/03/2026 - المهمة المحاسبية [SC-690]
+**آخر تحديث:** 07/03/2026 - المهمة المحاسبية [SC-695 Phase 1]
 
 ---
 
 ## 🏦 [PHASE-FINANCE] جبهة السيادة المالية (Accounting Genome)
+
+### [SC-695] Staff Payroll Pipeline (Phase 1: Onboarding Lock)
+**تاريخ الجلسة:** 07/03/2026
+**الحالة:** ✅ **EXECUTED & SEALED**
+*   **[TAB-DATA]**: توسعة `StaffGenome` في `data.ts` لتشمل عدادات الاستحقاق (Pending Hours, Current Balance).
+*   **[TAB-LOGIC]**: زراعة محرك `recruitSovereignStaff` السحابي لتوحيد عملية التجنيد (Auth + Profile + Registry).
+*   **[TAB-FIREBASE]**: حقن "المستمع الجنائي" `onStaffRegistryCreated` لفرض الأصفار المالية لحظة التأسيس (Protocol 30).
+*   **[TAB-UI]**: تطهير `AddStaffDialog` وربطه بالمحرك السحابي الجديد لضمان النزاهة الميدانية.
+
+---
 
 ### [SC-690] General Ledger & Atomic Balancing (Phase 1 & 2)
 **تاريخ الجلسة:** 07/03/2026
