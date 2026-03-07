@@ -8,17 +8,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CITIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useCallback } from 'react';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page FieldCommandPage
- * @description THE DIAMOND STERILIZED RADAR (SC-712)
- * [SC-713]: Synced with Active Markets SSOT.
+ * @description THE DIAMOND STERILIZED RADAR (SC-714)
+ * [SC-714]: Sterilized memoization. Enforced SSOT for Active Markets.
+ * Protocol 16: Diamond Sterilization. Protocol 88: Resource Protection.
  */
 
 // Pure Helper (Outside render scope)
@@ -31,7 +31,11 @@ const getStatusBadge = (user: any) => {
 export default function FieldCommandPage() {
   const router = useRouter();
   const { users, loading, filters, updateFilter, toggleUserFreeze } = useAdminUsers();
-  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
+  const { activeMarkets, getMarketName, isLoading: isLoadingMarkets } = useActiveMarkets();
+
+  const handleInspect = useCallback((userId: string) => {
+    router.push(`/admin/users/${userId}`);
+  }, [router]);
 
   return (
     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-700 p-2 md:p-4" dir="rtl">
@@ -135,7 +139,7 @@ export default function FieldCommandPage() {
                 <div className="grid grid-cols-2 gap-2 text-[10px] font-bold text-muted-foreground">
                   <div className="flex items-center gap-1.5 p-2 bg-muted/50 rounded-lg">
                     <Globe className="h-3 w-3" /> 
-                    {CITIES[user.operatingCountry as keyof typeof CITIES]?.name || user.operatingCountry}
+                    {getMarketName(user.operatingCountry || '')}
                   </div>
                   <div className="flex items-center gap-1.5 p-2 bg-muted/50 rounded-lg cursor-pointer hover:bg-muted" onClick={() => navigator.clipboard.writeText(user.id)}><Fingerprint className="h-3 w-3" /> نسخ المعرف</div>
                 </div>
@@ -145,7 +149,7 @@ export default function FieldCommandPage() {
                     variant="default" 
                     size="sm" 
                     className="flex-1 font-black gap-2"
-                    onClick={() => router.push(`/admin/users/${user.id}`)}
+                    onClick={() => handleInspect(user.id)}
                   >
                     <Gavel className="h-4 w-4" /> التحقيق
                   </Button>

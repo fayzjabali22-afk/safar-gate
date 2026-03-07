@@ -1,16 +1,15 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { CITIES, COUNTRY_CODE_MAP } from '@/lib/constants';
 
 /**
  * @hook useActiveMarkets
- * @description THE REINFORCED GEOGRAPHIC SSOT (SC-713)
- * [SC-713]: Centralizes the "Approved Markets" logic.
- * Fetches from pricing_rules and filters by isActive flag.
- * Protocol 88: Single source of truth for all dropdowns in the system.
+ * @description THE REINFORCED GEOGRAPHIC SSOT (STERILIZED - SC-714)
+ * [SC-714]: Injected getMarketName helper. Pure SSOT for approved markets.
+ * Protocol 16: Sterilized. No local data fallback without cloud verification.
  */
 export function useActiveMarkets() {
   const firestore = useFirestore();
@@ -25,7 +24,6 @@ export function useActiveMarkets() {
   const activeMarkets = useMemo(() => {
     if (!activeRules) return [];
 
-    // Create reverse map: 'JO' -> 'jordan'
     const reverseMap: Record<string, string> = {};
     Object.entries(COUNTRY_CODE_MAP).forEach(([key, code]) => {
       reverseMap[code] = key;
@@ -44,5 +42,14 @@ export function useActiveMarkets() {
     }).sort((a, b) => a.name.localeCompare(b.name));
   }, [activeRules]);
 
-  return { activeMarkets, isLoading };
+  /**
+   * @function getMarketName
+   * @description PURE SSOT HELPER: Resolves country key to display name.
+   */
+  const getMarketName = useCallback((id: string) => {
+    if (id === 'all') return 'العالم';
+    return activeMarkets.find(m => m.id === id)?.name || id;
+  }, [activeMarkets]);
+
+  return { activeMarkets, getMarketName, isLoading };
 }

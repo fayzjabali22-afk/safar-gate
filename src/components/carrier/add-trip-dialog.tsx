@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -42,8 +42,6 @@ import {
   PlaneLanding, 
   Settings, 
   MapPin, 
-  Info, 
-  Link as LinkIcon, 
   Calendar as CalendarIcon 
 } from 'lucide-react';
 import { format } from "date-fns";
@@ -54,15 +52,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { CITIES, getCityName } from '@/lib/constants';
+import { getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @file src/components/carrier/add-trip-dialog.tsx
- * @description THE CENTRAL SOVEREIGN TRIP CREATOR (SC-543-FINAL)
- * [SC-713]: Synced with Active Markets SSOT.
+ * @description THE CENTRAL SOVEREIGN TRIP CREATOR (STERILIZED - SC-714)
+ * [SC-714]: Enforced SSOT for Active Markets. Sterilized city resolution.
+ * Protocol 16: Diamond Sterilization. Protocol 88: Resource Protection.
  */
 
 const addTripSchema = z.object({
@@ -130,6 +129,26 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     }
   }, [isOpen, profile, form]);
 
+  const originCities = useMemo(() => {
+    if (!originCountry) return [];
+    return activeMarkets.find(m => m.id === originCountry)?.cities || [];
+  }, [activeMarkets, originCountry]);
+
+  const destinationCities = useMemo(() => {
+    if (!destinationCountry) return [];
+    return activeMarkets.find(m => m.id === destinationCountry)?.cities || [];
+  }, [activeMarkets, destinationCountry]);
+
+  const handleOriginCountryChange = useCallback((val: string) => {
+    setOriginCountry(val);
+    form.setValue('origin', '');
+  }, [form]);
+
+  const handleDestCountryChange = useCallback((val: string) => {
+    setDestinationCountry(val);
+    form.setValue('destination', '');
+  }, [form]);
+
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
@@ -187,7 +206,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
               <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className='space-y-2'>
                   <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
-                  <Select onValueChange={setOriginCountry} value={originCountry} disabled={isLoadingMarkets}>
+                  <Select onValueChange={handleOriginCountryChange} value={originCountry} disabled={isLoadingMarkets}>
                     <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الانطلاق" /></SelectTrigger>
                     <SelectContent>
                       {activeMarkets.map((m) => (<SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>))}
@@ -199,7 +218,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                         <Select onValueChange={field.onChange} value={field.value} disabled={!originCountry}>
                           <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الانطلاق" /></SelectTrigger>
                           <SelectContent>
-                            {originCountry && activeMarkets.find(m => m.id === originCountry)?.cities.map(cityKey => (
+                            {originCities.map(cityKey => (
                               <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
                             ))}
                           </SelectContent>
@@ -211,7 +230,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                 </div>
                 <div className='space-y-2'>
                   <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
-                  <Select onValueChange={setDestinationCountry} value={destinationCountry} disabled={isLoadingMarkets}>
+                  <Select onValueChange={handleDestCountryChange} value={destinationCountry} disabled={isLoadingMarkets}>
                     <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الوصول" /></SelectTrigger>
                     <SelectContent>
                       {activeMarkets.filter(m => m.id !== originCountry).map((m) => (
@@ -225,7 +244,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                         <Select onValueChange={field.onChange} value={field.value} disabled={!destinationCountry}>
                           <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الوصول" /></SelectTrigger>
                           <SelectContent>
-                            {destinationCountry && activeMarkets.find(m => m.id === destinationCountry)?.cities.map(cityKey => (
+                            {destinationCities.map(cityKey => (
                               <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
                             ))}
                           </SelectContent>

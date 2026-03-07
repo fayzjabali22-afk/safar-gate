@@ -6,8 +6,7 @@ import { AdminStrategicVisualizer } from '@/components/admin/admin-strategic-vis
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from '@/components/ui/badge';
-import { Globe, LayoutGrid, AlertCircle, Zap, Info, Coins, Users, ShieldCheck, ArrowLeft } from 'lucide-react';
-import { CITIES } from '@/lib/constants';
+import { Globe, LayoutGrid, AlertCircle, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,9 +16,8 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (DIAMOND SEALED - SC-682)
- * [SC-682]: Eradicating State Desync. URL is the absolute SSOT.
- * [SC-713]: Synced with Active Markets SSOT.
+ * @description THE ARTERIAL CONTROL CENTER (DIAMOND STERILIZED - SC-714)
+ * [SC-714]: Sterilized transition handlers. SSOT Market resolution.
  */
 export default function AdminDashboard() {
   const router = useRouter();
@@ -29,7 +27,7 @@ export default function AdminDashboard() {
   const [mounted, setMounted] = useState(false);
   
   const selectedCountry = searchParams.get('country') || 'all';
-  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
+  const { activeMarkets, getMarketName, isLoading: isLoadingMarkets } = useActiveMarkets();
 
   useEffect(() => {
     const memory = localStorage.getItem('safar_admin_geo_memory');
@@ -43,7 +41,7 @@ export default function AdminDashboard() {
 
   const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
-  const handleCountryChange = (val: string) => {
+  const handleCountryChange = useCallback((val: string) => {
     localStorage.setItem('safar_admin_geo_memory', val);
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
@@ -51,7 +49,7 @@ export default function AdminDashboard() {
       else params.set('country', val);
       router.push(`${pathname}?${params.toString()}`);
     });
-  };
+  }, [router, pathname, searchParams]);
 
   const navigateWithContext = useCallback((targetPath: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -89,7 +87,7 @@ export default function AdminDashboard() {
             </h1>
             {selectedCountry !== 'all' && (
                 <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 animate-in zoom-in">
-                    قطاع: {CITIES[selectedCountry as keyof typeof CITIES]?.name || selectedCountry}
+                    قطاع: {getMarketName(selectedCountry)}
                 </Badge>
             )}
           </div>
@@ -135,7 +133,7 @@ export default function AdminDashboard() {
                       <div className="flex items-center justify-between">
                           <div className="space-y-1">
                               <h3 className="font-black text-lg flex items-center gap-2">
-                                  <Coins className="h-5 w-5 text-primary" />
+                                  <AlertCircle className="h-5 w-5 text-primary" />
                                   غرفة التسعير
                               </h3>
                               <p className="text-xs text-muted-foreground">إدارة العمولات والموازين المالية دولياً.</p>
@@ -155,7 +153,7 @@ export default function AdminDashboard() {
                       <div className="flex items-center justify-between">
                           <div className="space-y-1">
                               <h3 className="font-black text-lg flex items-center gap-2">
-                                  <Users className="h-5 w-5 text-blue-600" />
+                                  <ShieldCheck className="h-5 w-5 text-blue-600" />
                                   سجل الكوادر
                               </h3>
                               <p className="text-xs text-muted-foreground">تجنيد الموظفين وإدارة الصلاحيات المهنية.</p>
@@ -206,7 +204,7 @@ export default function AdminDashboard() {
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Sovereign Artery v6.2 [SC-682]
+              Sovereign Artery v6.3 [SC-714]
           </div>
       </div>
 

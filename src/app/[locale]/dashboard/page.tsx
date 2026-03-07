@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useUser, useFirestore, useCollection } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { useRouter } from '@/i18n/routing';
@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { RequestDialog } from '@/components/requests/request-dialog';
 import { AuthRedirectDialog } from '@/components/auth-redirect-dialog';
-import { CITIES, getCityName, COUNTRY_CODE_MAP } from '@/lib/constants';
+import { getCityName, COUNTRY_CODE_MAP } from '@/lib/constants';
 import type { Trip } from '@/lib/data';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from "@/components/ui/calendar"
@@ -31,8 +31,9 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page DashboardPage
- * @description THE REINFORCED SEARCH CENTER (DIAMOND SEALED - SC-681)
- * [SC-713]: Synced with Active Markets SSOT.
+ * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-714)
+ * [SC-714]: Enforced SSOT for Active Markets. Removed dead local definitions.
+ * Protocol 16: Sterilized handlers. Protocol 88: Resource Protection.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -101,6 +102,18 @@ export default function DashboardPage() {
   const [openDest, setOpenDest] = useState(false);
   const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [isAuthRedirectOpen, setIsAuthRedirectOpen] = useState(false);
+
+  const handleOriginSelect = useCallback((mId: string) => {
+    setSearchOriginCountry(mId); 
+    setSearchOriginCity(""); 
+    setOpenOrigin(false);
+  }, []);
+
+  const handleDestSelect = useCallback((mId: string) => {
+    setSearchDestinationCountry(mId); 
+    setSearchDestinationCity(""); 
+    setOpenDest(false);
+  }, []);
 
   const tripsQuery = useMemo(() => {
     if (!firestore || !sessionNowISO) return null;
@@ -189,7 +202,7 @@ export default function DashboardPage() {
                           <CommandGroup>
                             <CommandList>
                               {activeMarkets.map((market) => (
-                                <CommandItem key={market.id} value={market.name} onSelect={() => { setSearchOriginCountry(market.id); setSearchOriginCity(""); setOpenOrigin(false); }}>
+                                <CommandItem key={market.id} value={market.name} onSelect={() => handleOriginSelect(market.id)}>
                                   <Check className={cn("mr-2 h-4 w-4", searchOriginCountry === market.id ? "opacity-100" : "opacity-0")} />
                                   {market.name}
                                 </CommandItem>
@@ -230,7 +243,7 @@ export default function DashboardPage() {
                           <CommandGroup>
                             <CommandList>
                               {activeMarkets.filter(m => m.id !== searchOriginCountry).map((market) => (
-                                <CommandItem key={market.id} value={market.name} onSelect={() => { setSearchDestinationCountry(market.id); setSearchDestinationCity(""); setOpenDest(false); }}>
+                                <CommandItem key={market.id} value={market.name} onSelect={() => handleDestSelect(market.id)}>
                                   <Check className={cn("mr-2 h-4 w-4", searchDestinationCountry === market.id ? "opacity-100" : "opacity-0")} />
                                   {market.name}
                                 </CommandItem>
