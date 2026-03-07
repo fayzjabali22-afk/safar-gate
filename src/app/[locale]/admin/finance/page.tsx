@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, CheckCircle, XCircle, Eye, RefreshCw, History, Clock } from 'lucide-center';
+import { Loader2, CheckCircle, XCircle, Eye, RefreshCw, History, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/formatters';
 import type { TopupRequest } from '@/lib/data';
@@ -19,8 +19,8 @@ import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-d
 
 /**
  * @page AdminFinancePage
- * @description THE REINFORCED TREASURY (DIAMOND STERILIZED - SC-684)
- * [SC-684]: Final Sterilization. Eradicated useCollection (Protocol 88). 
+ * @description THE REINFORCED TREASURY (DIAMOND STERILIZED - SC-722)
+ * [SC-722]: Eradicated Ghost Command. Fixed Lucide Import.
  * Unified Reject/Approve logic via Sovereign Vault (Protocol 30).
  */
 export default function AdminFinancePage() {
@@ -121,7 +121,7 @@ export default function AdminFinancePage() {
       <div className="flex justify-between items-center">
         <div>
             <h1 className="text-3xl font-black text-slate-900 tracking-tight">الخزينة المركزية</h1>
-            <p className="text-slate-500 mt-1 text-sm">إدارة التدفقات المالية السيادية [Forensic Sterilization - SC-684].</p>
+            <p className="text-slate-500 mt-1 text-sm">إدارة التدفقات المالية السيادية [Forensic Sterilization - SC-722].</p>
         </div>
         <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing || isLoading} className="gap-2 font-bold shadow-sm">
             {isRefreshing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
