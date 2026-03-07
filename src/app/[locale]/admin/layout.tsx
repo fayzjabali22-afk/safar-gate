@@ -3,7 +3,11 @@
 
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
-import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck, Loader2, Briefcase, Banknote } from 'lucide-react';
+import { 
+  Home, Users, CircleUser, Menu, ShieldCheck, LogOut, 
+  Coins, FileCheck, Loader2, Briefcase, Banknote, 
+  Shield, Zap, MessageSquare, Globe, Fingerprint, Code 
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -17,9 +21,9 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED GRANULAR SHELL (DIAMOND STERILIZED - SC-704)
- * [SC-704]: Granular Access Dispatcher. Eradicated Role-only logic.
- * Protocol 16: All heavy mapping logic memoized.
+ * @description THE REINFORCED SOVEREIGN SHELL (DIAMOND STERILIZED - SC-708)
+ * [SC-708]: Expanded navigation for the Owner. Full transparency mode.
+ * Protocol 16: Sterilized. Unified access logic.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -37,32 +41,57 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return auth?.currentUser?.email?.toLowerCase() === 'fayz@safar.com';
   }, [auth?.currentUser?.email]);
 
+  const isOwner = useMemo(() => {
+    return isSovereignCommander || profile?.role === 'owner';
+  }, [isSovereignCommander, profile?.role]);
+
   const navLinks = useMemo(() => {
-    // 1. PUBLIC OPS (Visible to all authorized staff)
+    // 1. BASE OPS (Visible to all authorized personnel)
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
       { href: "/admin/users", label: "إدارة الجمهور", icon: Users },
     ];
     
-    // 2. GRANULAR DISPATCH: Tapping the Central Authority Sensor (SSOT)
-    if (checkPermission('financeAnalytics') || checkPermission('financeVault')) {
+    // 2. SOVEREIGN EXPANSION: The Owner's Eye & Granular Staff Access
+    if (isOwner || checkPermission('fieldControl')) {
+      links.push({ href: "/admin/field", label: "إدارة الميدان", icon: Shield });
+    }
+
+    if (isOwner || checkPermission('liveMonitoring')) {
+      links.push({ href: "/admin/monitoring", label: "محرك النبض", icon: Zap });
+    }
+
+    if (isOwner || checkPermission('sovereignComm')) {
+      links.push({ href: "/admin/communication", label: "التواصل السيادي", icon: MessageSquare });
+    }
+
+    if (isOwner || checkPermission('socialMedia')) {
+      links.push({ href: "/admin/media", label: "الإعلام الرقمي", icon: Globe });
+    }
+
+    if (isOwner || checkPermission('financeAnalytics') || checkPermission('financeVault')) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
     }
     
-    if (checkPermission('securityAdmin')) {
+    if (isOwner || checkPermission('securityAdmin')) {
       links.push({ href: "/admin/staff", label: "سجل الكوادر", icon: Briefcase });
+      links.push({ href: "/admin/identity", label: "إدارة الهوية", icon: Fingerprint });
     }
 
-    if (checkPermission('financeVault') || isSovereignCommander) {
+    if (isOwner || checkPermission('financeVault')) {
       links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });
     }
 
-    if (isAdmin || isSovereignCommander) {
+    if (isOwner || profile?.role === 'developer') {
+      links.push({ href: "/admin/dev", label: "شاشة البرمجة", icon: Code });
+    }
+
+    if (isOwner || isAdmin) {
       links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
     }
 
     return links;
-  }, [checkPermission, isAdmin, isSovereignCommander]);
+  }, [isOwner, checkPermission, profile?.role, isAdmin]);
 
   const handleSignOut = useCallback(async () => {
     if (!auth) return;
@@ -81,7 +110,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   // Border Guard: Absolute denial for non-admin profiles
-  const isAnyAdminRole = isSovereignCommander || isAdmin || profile?.role === 'owner';
+  const isAnyAdminRole = isOwner || isAdmin;
   if (!isAnyAdminRole) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
@@ -94,9 +123,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" dir="rtl">
-      <aside className="hidden border-l bg-card md:block shadow-2xl z-20">
+      <aside className="hidden border-l bg-card md:block shadow-2xl z-20 overflow-y-auto border-primary/10">
         <div className="flex h-full flex-col gap-2">
-          <div className="flex h-16 items-center border-b px-6">
+          <div className="flex h-16 items-center border-b px-6 shrink-0">
             <h1 className="text-lg font-black tracking-widest text-primary uppercase">قيادة سفريات</h1>
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
@@ -118,7 +147,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="p-0 border-0">
-                <nav className="flex flex-col gap-2 p-4">
+                <nav className="flex flex-col gap-2 p-4 h-full overflow-y-auto">
                   {navLinks.map(link => (
                     <Link key={link.href} href={link.href} className={`flex items-center gap-4 rounded-lg px-4 py-3 text-lg font-bold transition-all ${pathname === link.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"}`}>
                       <link.icon className="h-5 w-5" /> {link.label}
@@ -145,7 +174,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main className="flex-1 p-4 md:p-6 bg-background/30">{children}</main>
+        <main className="flex-1 p-4 md:p-6 bg-background/30 overflow-y-auto">{children}</main>
       </div>
     </div>
   );
