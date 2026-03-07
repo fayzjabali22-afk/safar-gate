@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -11,9 +10,10 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND SEALED - SC-682)
- * [SC-682]: Atomic Cleansing Protocol. Eradicates "State Desync" and "Ghost Engagements".
- * Protocol 16: Sterilized and optimized for zero resource waste.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND SEALED - SC-703)
+ * [SC-703]: Injected "Strategic Silence Valve". 
+ * Inhibits field engagement pulses for staff roles to protect resources (Protocol 88).
+ * Protocol 16: Sterilized and optimized.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -37,7 +37,6 @@ export function useUserProfile() {
   }, [user?.uid, !!firestore]);
 
   useEffect(() => {
-    // 🛡️ [SC-682] Atomic Purge: Start every pulse with a clean slate
     if (unsubscribeProfile.current) unsubscribeProfile.current();
     if (unsubscribeEngage.current) {
         unsubscribeEngage.current();
@@ -96,7 +95,16 @@ export function useUserProfile() {
     if (unsubscribeEngage.current) unsubscribeEngage.current();
     if (!firestore || !user || !profile?.role) return;
 
-    // 🛡️ [SC-682] Immediate Reset to prevent UI flickering between stale states
+    // [SC-703] STRATEGIC SILENCE VALVE (Protocol 88)
+    // If the user is part of the command staff, they don't have field engagements.
+    // This prevents redundant snapshot listeners for Admins/Owners.
+    const STAFF_ROLES = ['admin', 'owner', 'operations_manager', 'developer', 'moderator', 'support'];
+    if (STAFF_ROLES.includes(profile.role)) {
+        setIsEngaged(false);
+        setEngagementType('NONE');
+        return;
+    }
+
     const resetEngagement = () => {
         setIsEngaged(false);
         setEngagementType('NONE');
@@ -130,7 +138,6 @@ export function useUserProfile() {
 
         unsubscribeEngage.current = onSnapshot(q, (snap) => {
             if (snap.empty) {
-                // If traveler has no bookings, check for intents (Special Requests)
                 if (profile.role === 'traveler' && type === 'BOOKING') {
                     const intentQ = query(
                         collection(firestore, 'trips'),

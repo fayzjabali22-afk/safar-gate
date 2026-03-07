@@ -2,7 +2,7 @@
 
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
-import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck, Loader2, Briefcase, Banknote, LayoutGrid } from 'lucide-react';
+import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck, Loader2, Briefcase, Banknote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -16,9 +16,10 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (SC-690-FINAL-STERILIZED)
- * [SC-690]: Finalizing Finance Portal visibility and structural hierarchy.
- * Protocol 16: Diamond Sterilization. Eradicated dead links.
+ * @description THE REINFORCED GRANULAR SHELL (DIAMOND SEALED - SC-703)
+ * [SC-703]: Separation of Powers Enforcement. 
+ * Decoupled navigation from broad 'admin' role to specific 'permission' stamps.
+ * Protocol 16: Sterilized logic. Protocol 14: Local Injection.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -33,13 +34,21 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, []);
 
   const isSovereignCommander = useMemo(() => {
-    const email = auth?.currentUser?.email?.toLowerCase();
-    return email === 'fayz@safar.com';
+    return auth?.currentUser?.email?.toLowerCase() === 'fayz@safar.com';
   }, [auth?.currentUser?.email]);
 
-  const isAuthorized = useMemo(() => {
-    return isSovereignCommander || isAdmin || profile?.role === 'owner';
-  }, [isSovereignCommander, isAdmin, profile?.role]);
+  // [SC-703] GRANULAR PERMISSION SENSORS: Decoupling from broad roles
+  const canAccessFinance = useMemo(() => 
+    isSovereignCommander || profile?.role === 'owner' || profile?.permissions?.financeVault || profile?.permissions?.financeAnalytics, 
+  [isSovereignCommander, profile]);
+
+  const canAccessHR = useMemo(() => 
+    isSovereignCommander || profile?.role === 'owner' || profile?.permissions?.securityAdmin, 
+  [isSovereignCommander, profile]);
+
+  const canAccessVault = useMemo(() => 
+    isSovereignCommander || profile?.role === 'owner' || profile?.permissions?.financeVault, 
+  [isSovereignCommander, profile]);
 
   const navLinks = useMemo(() => {
     const links = [
@@ -47,15 +56,25 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       { href: "/admin/users", label: "إدارة الجمهور", icon: Users },
     ];
     
-    if (isAuthorized) {
-      // [SC-690] Sovereign Alignment: The Central Financial Gate
+    // [SC-703] Granular Injections: Links appear only if specific stamps are present
+    if (canAccessFinance) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
+    }
+    
+    if (canAccessHR) {
       links.push({ href: "/admin/staff", label: "سجل الكوادر", icon: Briefcase });
+    }
+
+    if (canAccessVault || isSovereignCommander) {
       links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });
+    }
+
+    if (isAdmin || isSovereignCommander) {
       links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
     }
+
     return links;
-  }, [isAuthorized]);
+  }, [canAccessFinance, canAccessHR, canAccessVault, isAdmin, isSovereignCommander]);
 
   const isLoginPage = pathname.includes('/admin/login');
 
@@ -66,7 +85,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   }
 
-  if (!isAuthorized && !isSovereignCommander) {
+  // Final Border Guard: Ensure only authorized personnel proceed
+  const isAnyAdminRole = isSovereignCommander || isAdmin || profile?.role === 'owner';
+  if (!isAnyAdminRole) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
           <ShieldCheck className="h-12 w-12 text-destructive" />

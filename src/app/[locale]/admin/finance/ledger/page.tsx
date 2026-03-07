@@ -23,10 +23,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useUserProfile } from '@/hooks/use-user-profile';
 
 /**
  * @dictionary LEDGER_TYPE_LABELS
- * @description القاموس السيادي لترجمة الأبواب المالية (SSOT)
  */
 const LEDGER_TYPE_LABELS: Record<string, string> = {
   'INCOME_SUBSCRIPTION': 'اشتراكات النواقل',
@@ -41,13 +41,14 @@ const LEDGER_TYPE_LABELS: Record<string, string> = {
 
 /**
  * @page GeneralLedgerPage
- * @description THE REINFORCED TABULATED LEDGER + RADAR (DIAMOND STERILIZED - SC-699)
- * [SC-699]: Dynamic Category Aggregation & Double-Entry Column Separation.
- * [PROTOCOL 88]: Zero-Chatter Aggregation (Client-side logic).
+ * @description THE REINFORCED SOVEREIGN LEDGER (SC-703-ENFORCED)
+ * [SC-703]: Granular Action Shield. Wrapped "Add Entry" with financeVault check.
+ * Protocol 16: Sterilized. Protocol 14: Injected.
  */
 export default function GeneralLedgerPage() {
   const firestore = useFirestore();
   const functions = useFunctions();
+  const { profile } = useUserProfile();
   const { toast } = useToast();
   const locale = useLocale();
   const router = useRouter();
@@ -59,7 +60,7 @@ export default function GeneralLedgerPage() {
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // --- 👁️‍🗨️ RADAR (FILTER) STATE - Synced with URL ---
+  // --- 👁️‍🗨️ RADAR (FILTER) STATE ---
   const searchQuery = searchParams.get('q') || '';
   const categoryFilter = searchParams.get('cat') || 'ALL';
   
@@ -68,7 +69,11 @@ export default function GeneralLedgerPage() {
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [newEntry, setNewEntry] = useState<Partial<LedgerEntry>>({ currency: 'JOD', category: 'EXPENSE' });
 
-  // [PROTOCOL 16]: URL Sync Logic
+  // [SC-703] Granular Action Guard: Analysts see Radar, only Vault holders can Add Entries.
+  const canAddEntry = useMemo(() => 
+    profile?.role === 'owner' || profile?.permissions?.financeVault === true, 
+  [profile]);
+
   const updateRadarParams = useCallback((key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (value && value !== 'ALL') {
@@ -79,7 +84,6 @@ export default function GeneralLedgerPage() {
     router.replace(`${pathname}?${params.toString()}`);
   }, [router, pathname, searchParams]);
 
-  // [PROTOCOL 88]: Fetch once, aggregation happens in useMemo
   const fetchFinancePulse = useCallback(async () => {
     if (!firestore) return;
     setIsLoading(true);
@@ -104,8 +108,6 @@ export default function GeneralLedgerPage() {
 
   useEffect(() => { fetchFinancePulse(); }, [fetchFinancePulse]);
 
-  // --- 🧠 PROTOCOL 88: THE MEMOIZED AGGREGATOR ENGINE ---
-  // Performs filtering AND category totaling in one pass (Zero Firebase Reads)
   const { filteredEntries, typeTotals } = useMemo(() => {
     const queryStr = searchQuery.toLowerCase().trim();
     const totals: Record<string, number> = {};
@@ -121,7 +123,6 @@ export default function GeneralLedgerPage() {
       const isMatch = matchCategory && matchText;
       
       if (isMatch) {
-          // Aggregate by entry type
           totals[entry.type] = (totals[entry.type] || 0) + entry.amount;
       }
       return isMatch;
@@ -130,7 +131,6 @@ export default function GeneralLedgerPage() {
     return { filteredEntries: list, typeTotals: totals };
   }, [entries, categoryFilter, searchQuery]);
 
-  // --- ⚙️ VAULT ACTIONS (Memoized) ---
   const handleInitiateEntry = useCallback(() => {
     if (!newEntry.type || !newEntry.amount || !newEntry.sourceDetails) {
         toast({ variant: 'destructive', title: 'بيانات ناقصة', description: 'يرجى ملء كافة تفاصيل القيد قبل المتابعة.' });
@@ -164,15 +164,18 @@ export default function GeneralLedgerPage() {
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
             <Banknote className="h-8 w-8 text-primary" /> الخزينة والديوان
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا، الميزان السيادي المبوب، والرادار [SC-699].</p>
+          <p className="text-muted-foreground text-sm mt-1">الرقابة المالية العليا بناءً على الاستحقاق الجزيئي [SC-703].</p>
         </div>
         <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={fetchFinancePulse} disabled={isLoading} className="font-bold">
                 <RefreshCw className={isLoading ? "animate-spin h-4 w-4 ml-2" : "h-4 w-4 ml-2"} /> تحديث
             </Button>
-            <Button className="font-black gap-2 bg-slate-900 hover:bg-slate-800 text-white" onClick={() => setIsEntryDialogOpen(true)}>
-                <PlusCircle className="h-5 w-5" /> إدراج قيد
-            </Button>
+            {/* [SC-703] GRANULAR ACTION SHIELD */}
+            {canAddEntry && (
+              <Button className="font-black gap-2 bg-slate-900 hover:bg-slate-800 text-white animate-in zoom-in duration-300" onClick={() => setIsEntryDialogOpen(true)}>
+                  <PlusCircle className="h-5 w-5" /> إدراج قيد
+              </Button>
+            )}
         </div>
       </header>
 
@@ -209,7 +212,7 @@ export default function GeneralLedgerPage() {
         </Card>
       </div>
 
-      {/* 👁️‍🗨️ THE SOVEREIGN RADAR (URL Persistent Filter Bar) */}
+      {/* 👁️‍🗨️ THE SOVEREIGN RADAR */}
       <Card className="border border-primary/20 bg-primary/5 shadow-sm">
           <CardContent className="p-4 flex flex-col md:flex-row gap-4 items-center">
               <div className="flex items-center gap-2 text-primary font-black px-2 border-l border-primary/20 shrink-0">
@@ -375,7 +378,6 @@ export default function GeneralLedgerPage() {
           </DialogContent>
       </Dialog>
 
-      {/* Vault Authorization */}
       <SovereignVaultDialog 
         isOpen={isVaultOpen} 
         onOpenChange={setIsVaultOpen} 
