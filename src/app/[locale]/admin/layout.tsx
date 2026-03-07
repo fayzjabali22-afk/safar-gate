@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
-import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck, Loader2, Briefcase } from 'lucide-react';
+import { Home, Users, CircleUser, Menu, ShieldCheck, LogOut, Coins, FileCheck, Loader2, Briefcase, Banknote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -16,8 +17,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (SC-678-ALIGNED)
- * [SC-678]: Updated Navigation labels to match "Sovereign Portals" nomenclature.
+ * @description THE REINFORCED SOVEREIGN SHELL (SC-690-FINANCE-LINK)
+ * [SC-690]: Re-injected Finance Portal link into sidebar.
  * Protocol 16: Diamond Sterilization.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -48,6 +49,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     ];
     
     if (isAuthorized) {
+      links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
       links.push({ href: "/admin/staff", label: "سجل الكوادر", icon: Briefcase });
       links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });
       links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
