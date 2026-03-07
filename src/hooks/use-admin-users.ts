@@ -11,9 +11,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE STERILIZED SOVEREIGN RADAR (DIAMOND - SC-712)
- * Protocol 16: Sterilized. Removed dead limbs.
- * Protocol 88: Memoized filters and callbacks to prevent render storms.
+ * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND - SC-715)
+ * [SC-715]: Injected vehicleCategory filtering.
+ * Protocol 16: Sterilized. Protocol 88: Resource Protection.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -31,6 +31,7 @@ export function useAdminUsers() {
     status: searchParams.get('status') || 'all',
     role: searchParams.get('role') || 'all',
     query: searchParams.get('q') || '',
+    category: searchParams.get('vcat') || 'all', // [SC-715] Vehicle Category Filter
   }), [searchParams]);
 
   const updateFilter = useCallback((key: string, val: string) => {
@@ -62,18 +63,25 @@ export function useAdminUsers() {
 
   const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-  // Protocol 88: O(n) Local Refinement
+  // Protocol 88: O(n) Local Refinement (Zero extra network cost)
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
     let filtered = rawUsers;
     
+    // 1. Status Filter
     if (filters.status === 'active') {
         filtered = filtered.filter(u => !u.isDeactivated && !u.isFinancialFrozen);
     } else if (filters.status === 'frozen') {
         filtered = filtered.filter(u => u.isDeactivated || u.isFinancialFrozen);
     }
 
+    // 2. [SC-715] Vehicle Category Filter
+    if (filters.category !== 'all') {
+        filtered = filtered.filter(u => u.vehicleCategory === filters.category);
+    }
+
+    // 3. Search Query Filter
     if (filters.query) {
         const q = filters.query.toLowerCase();
         filtered = filtered.filter(u => 
@@ -85,7 +93,7 @@ export function useAdminUsers() {
     }
     
     return filtered;
-  }, [rawUsers, filters.status, filters.query]);
+  }, [rawUsers, filters.status, filters.query, filters.category]);
 
   // Protocol 43: Atomic Action wrapped in useCallback (Sterilized)
   const toggleUserFreeze = useCallback(async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
