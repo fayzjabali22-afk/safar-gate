@@ -1,6 +1,6 @@
 /**
  * @file src/services/staff-service.ts
- * @description SOVEREIGN STAFF SERVICE (REINFORCED - SC-695 PHASE 3)
+ * @description SOVEREIGN STAFF SERVICE (DIAMOND STERILIZED - SC-695)
  * [SC-695]: Final SSOT alignment for Staff, Ledger and Timesheet operations.
  * Protocol 16: Sterilized and Atomic operations.
  * Protocol 30: Multi-collection synchronization via Cloud Functions.
@@ -23,9 +23,12 @@ const REGISTRY_COLLECTION = 'staff_registry';
 const USERS_COLLECTION = 'users';
 const LEDGER_COLLECTION = 'staff_ledger';
 
+/**
+ * Pure Service Layer: Loose Coupling Enforcement.
+ */
 export const StaffService = {
   /**
-   * [Protocol 88] جلب القيد المدني الكامل (Manual Fetch).
+   * [Protocol 88] Fetch full civil registry (Manual Pulse).
    */
   async getRegistry(db: Firestore) {
     const q = query(collection(db, REGISTRY_COLLECTION), orderBy('createdAt', 'desc'));
@@ -37,7 +40,7 @@ export const StaffService = {
   },
 
   /**
-   * [SSOT] جلب السجلات المالية لموظف محدد.
+   * [SSOT] Fetch individual staff financial history.
    */
   async getStaffLedger(db: Firestore, staffId: string) {
     const q = query(
@@ -50,7 +53,7 @@ export const StaffService = {
   },
 
   /**
-   * [SC-695] تسجيل ساعات الدوام عبر المحرك السحابي.
+   * [SC-695] Log working hours via Sovereign Artery.
    */
   async logTimesheet(functions: Functions, data: { staffId: string, date: string, hours: number, task: string }) {
     const logFn = httpsCallable(functions, 'logStaffTimesheet');
@@ -58,7 +61,7 @@ export const StaffService = {
   },
 
   /**
-   * [SC-695] طلب سلفة مالية عبر المحرك السحابي.
+   * [SC-695] Request financial advance via Sovereign Artery.
    */
   async requestAdvance(functions: Functions, data: { staffId: string, staffName: string, amount: number, description: string }) {
     const reqFn = httpsCallable(functions, 'requestStaffAdvance');
@@ -66,7 +69,7 @@ export const StaffService = {
   },
 
   /**
-   * [SC-695] اعتماد الاستحقاق (دوام أو سلفة) ومعالجة الموازين ذرياً.
+   * [SC-695] ATOMIC ENFORCEMENT: Approves accrual and hits the Central Ledger.
    */
   async approveAccrual(functions: Functions, actionId: string, type: 'timesheet' | 'advance') {
     const approveFn = httpsCallable(functions, 'approveStaffAccrual');
@@ -74,13 +77,13 @@ export const StaffService = {
   },
 
   /**
-   * تجميد الصلاحية اللحظي (Double Kill).
+   * Instant Status Toggle (Double Kill Protocol).
    */
   async toggleStaffStatus(db: Firestore, staff: Staff, currentStatus: boolean) {
     const registryRef = doc(db, REGISTRY_COLLECTION, staff.id);
     const update = {
       isActive: !currentStatus,
-      updatedAt: new Date() // Simplified for service
+      updatedAt: new Date()
     };
 
     await updateDoc(registryRef, update);

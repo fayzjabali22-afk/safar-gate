@@ -12,23 +12,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   ArrowRight, 
   User, 
-  Briefcase, 
   DollarSign, 
   ShieldCheck, 
   Fingerprint, 
   Mail, 
   Phone, 
   Calendar,
-  Activity,
   Loader2,
   Clock,
   History,
-  PlusCircle,
   CheckCircle2,
-  AlertTriangle,
   TrendingUp,
-  TrendingDown,
-  Scale
+  TrendingDown
 } from 'lucide-react';
 import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
@@ -46,8 +41,8 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page StaffProfileDetail
- * @description THE REINFORCED SOVEREIGN OPS HUB (DIAMOND SEALED - SC-695 Phase 3)
- * [SC-695]: Integrated Accrual Pipeline UI. Real-time balance and approval workflow.
+ * @description THE REINFORCED SOVEREIGN OPS HUB (DIAMOND STERILIZED - SC-695)
+ * [STERILIZED]: Applied Protocol 16. Memoized queries and actions.
  * Protocol 30: Vault-protected financial releases.
  */
 export default function StaffProfilePage() {
@@ -68,6 +63,7 @@ export default function StaffProfilePage() {
   const [logAdvanceOpen, setLogAdvanceOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
+  // --- 🛰️ ARTERIAL QUERIES (Memoized) ---
   const staffRef = useMemo(() => {
     if (!firestore || !id) return null;
     return doc(firestore, 'staff_registry', id as string);
@@ -79,21 +75,19 @@ export default function StaffProfilePage() {
     if (!firestore || !id) return null;
     return query(collection(firestore, 'staff_ledger'), where('staffId', '==', id), orderBy('createdAt', 'desc'), limit(20));
   }, [firestore, id]);
-  const { data: ledgerEntries, isLoading: loadingLedger } = useCollection<StaffLedgerEntry>(ledgerQuery);
+  const { data: ledgerEntries } = useCollection<StaffLedgerEntry>(ledgerQuery);
 
   const timesheetQuery = useMemo(() => {
     if (!firestore || !id) return null;
     return query(collection(firestore, 'staff_timesheets'), where('staffId', '==', id), orderBy('date', 'desc'), limit(20));
   }, [firestore, id]);
-  const { data: timesheetEntries, isLoading: loadingTimes } = useCollection<StaffTimesheet>(timesheetQuery);
+  const { data: timesheetEntries } = useCollection<StaffTimesheet>(timesheetQuery);
 
-  const canSeeFinancials = adminProfile?.role === 'owner' || adminProfile?.permissions?.financeVault;
-
-  // --- ⚙️ OPS ACTIONS ---
-  const handleInitiateApproval = (actionId: string, type: 'timesheet' | 'advance') => {
+  // --- ⚙️ OPS ACTIONS (Callback Protected) ---
+  const handleInitiateApproval = useCallback((actionId: string, type: 'timesheet' | 'advance') => {
     setVaultAction({ id: actionId, type });
     setVaultOpen(true);
-  };
+  }, []);
 
   const executeApproval = useCallback(async () => {
     if (!functions || !vaultAction) return;
@@ -109,41 +103,85 @@ export default function StaffProfilePage() {
     }
   }, [functions, vaultAction, toast]);
 
+  const handleLogTimesheet = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!functions) return;
+    const formData = new FormData(e.currentTarget);
+    setIsProcessing(true);
+    try {
+      await StaffService.logTimesheet(functions, {
+        staffId: id as string,
+        date: formData.get('date') as string,
+        hours: Number(formData.get('hours')),
+        task: formData.get('task') as string
+      });
+      toast({ title: "تم التوثيق بنجاح ✓" });
+      setLogHoursOpen(false);
+    } catch (err: any) { 
+      toast({ variant: 'destructive', title: 'فشل التوثيق', description: err.message }); 
+    } finally { 
+      setIsProcessing(false); 
+    }
+  }, [functions, id, toast]);
+
+  const handleRequestAdvance = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!functions || !staff) return;
+    const formData = new FormData(e.currentTarget);
+    setIsProcessing(true);
+    try {
+      await StaffService.requestAdvance(functions, {
+        staffId: id as string,
+        staffName: staff.fullName,
+        amount: Number(formData.get('amount')),
+        description: formData.get('desc') as string
+      });
+      toast({ title: "تم تسجيل الطلب ✓" });
+      setLogAdvanceOpen(false);
+    } catch (err: any) { 
+      toast({ variant: 'destructive', title: 'فشل التسجيل', description: err.message }); 
+    } finally { 
+      setIsProcessing(false); 
+    }
+  }, [functions, id, staff, toast]);
+
   if (isLoading) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   if (!staff) return <div className="p-8 text-center font-bold">عذراً، لم يتم العثور على ملف هذا الكادر.</div>;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500" dir="rtl">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
         <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => router.back()} className="rounded-full"><ArrowRight className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon" onClick={() => router.back()} className="rounded-full shadow-sm">
+                <ArrowRight className="h-4 w-4" />
+            </Button>
             <div>
-                <h1 className="text-2xl font-black tracking-tight">{staff.fullName}</h1>
-                <p className="text-xs text-muted-foreground uppercase">{staff.role} • {staff.paymentSystem === 'monthly' ? 'تعاقد شهري' : 'نظام الساعات'}</p>
+                <h1 className="text-2xl font-black tracking-tight text-slate-900">{staff.fullName}</h1>
+                <p className="text-xs text-muted-foreground uppercase font-bold">{staff.role} • {staff.paymentSystem === 'monthly' ? 'تعاقد شهري' : 'نظام الساعات'}</p>
             </div>
         </div>
         <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setLogHoursOpen(true)} className="font-bold border-primary/20"><Clock className="ml-2 h-4 w-4 text-primary" /> تسجيل دوام</Button>
-            <Button variant="outline" size="sm" onClick={() => setLogAdvanceOpen(true)} className="font-bold border-red-200 text-red-700 hover:bg-red-50"><DollarSign className="ml-2 h-4 w-4" /> صرف سلفة</Button>
+            <Button variant="outline" size="sm" onClick={() => setLogHoursOpen(true)} className="font-bold border-primary/20">
+                <Clock className="ml-2 h-4 w-4 text-primary" /> تسجيل دوام
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setLogAdvanceOpen(true)} className="font-bold border-red-200 text-red-700 hover:bg-red-50">
+                <DollarSign className="ml-2 h-4 w-4" /> صرف سلفة
+            </Button>
         </div>
-      </div>
+      </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* SIDEBAR: Genome Status */}
+        {/* SIDEBAR: Status Card */}
         <div className="lg:col-span-1 space-y-6">
-          <Card className="border-primary/10 overflow-hidden shadow-sm">
+          <Card className="border-primary/10 overflow-hidden shadow-md">
             <div className={cn("h-2", staff.isActive ? "bg-green-500" : "bg-destructive")} />
             <CardContent className="pt-6 text-center space-y-4">
               <div className="mx-auto w-20 h-20 bg-muted rounded-full flex items-center justify-center border-2 border-dashed border-primary/20 shadow-inner">
                 <User className="h-10 w-10 text-primary/40" />
               </div>
               <div>
-                <Badge variant={staff.isActive ? "default" : "destructive"}>{staff.isActive ? "نشط وصالح" : "مجمد إدارياً"}</Badge>
-                <p className="text-[10px] text-muted-foreground font-mono mt-1 opacity-50">{staff.id}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t">
-                <div className="p-2 bg-muted/30 rounded"><p className="text-[8px] font-black text-muted-foreground">طبيعة العمل</p><p className="text-[10px] font-bold">{staff.workType}</p></div>
-                <div className="p-2 bg-muted/30 rounded"><p className="text-[8px] font-black text-muted-foreground">الرتبة</p><p className="text-[10px] font-bold">{staff.role.slice(0,8)}..</p></div>
+                <Badge variant={staff.isActive ? "default" : "destructive"} className="h-6">{staff.isActive ? "نشط وصالح" : "مجمد إدارياً"}</Badge>
+                <p className="text-[10px] text-muted-foreground font-mono mt-1 opacity-50 uppercase">{staff.workType}</p>
               </div>
             </CardContent>
           </Card>
@@ -152,7 +190,7 @@ export default function StaffProfilePage() {
         {/* MAIN PANEL */}
         <div className="lg:col-span-3">
           <Tabs defaultValue="financials" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 h-12 bg-muted/50 border p-1 rounded-xl">
+            <TabsList className="grid w-full grid-cols-3 h-12 bg-muted/50 border p-1 rounded-xl shadow-inner">
               <TabsTrigger value="financials" className="font-bold gap-2"><DollarSign className="h-4 w-4" /> الخزينة والPipeline</TabsTrigger>
               <TabsTrigger value="identity" className="font-bold gap-2"><Fingerprint className="h-4 w-4" /> ملف الهوية</TabsTrigger>
               <TabsTrigger value="permissions" className="font-bold gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>
@@ -161,8 +199,7 @@ export default function StaffProfilePage() {
             <TabsContent value="financials" className="mt-6 animate-in slide-in-from-bottom-2 space-y-6">
               {/* Sovereign Counters (Protocol 88) */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="bg-primary/5 border-primary/20 shadow-sm relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 p-2 opacity-5"><TrendingUp className="h-12 w-12" /></div>
+                <Card className="bg-primary/5 border-primary/20 shadow-sm">
                     <CardContent className="p-4">
                         <p className="text-[10px] font-black text-muted-foreground mb-1 uppercase tracking-widest">المستحق الصافي (Payable)</p>
                         <h3 className="text-2xl font-black text-slate-900">{(staff as any).currentBalance?.toFixed(2) || '0.00'} <span className="text-xs">{staff.currency}</span></h3>
@@ -184,44 +221,48 @@ export default function StaffProfilePage() {
 
               {/* Approval Pipeline */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="border-dashed">
-                    <CardHeader className="bg-muted/30 border-b pb-3"><CardTitle className="text-sm font-black flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> دوام بانتظار الاعتماد</CardTitle></CardHeader>
-                    <CardContent className="p-0">
-                        <Table>
-                            <TableBody>
-                                {timesheetEntries?.filter(t => t.status === 'pending').map(ts => (
-                                    <TableRow key={ts.id}>
-                                        <TableCell className="py-2"><p className="text-[10px] font-bold">{ts.date}</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{ts.task}</p></TableCell>
-                                        <TableCell className="font-mono font-bold text-xs">{ts.hours} س</TableCell>
-                                        <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(ts.id, 'timesheet')} className="text-green-600 h-7 text-[10px] font-black">اعتماد ✓</Button></TableCell>
-                                    </TableRow>
-                                ))}
-                                {(!timesheetEntries || timesheetEntries.filter(t => t.status === 'pending').length === 0) && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا يوجد دوام معلق.</TableCell></TableRow>}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
+                <LocalErrorBoundary fallbackTitle="تعثر محرك الدوام">
+                    <Card className="border-dashed">
+                        <CardHeader className="bg-muted/30 border-b pb-3"><CardTitle className="text-sm font-black flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> دوام بانتظار الاعتماد</CardTitle></CardHeader>
+                        <CardContent className="p-0">
+                            <Table>
+                                <TableBody>
+                                    {timesheetEntries?.filter(t => t.status === 'pending').map(ts => (
+                                        <TableRow key={ts.id}>
+                                            <TableCell className="py-2"><p className="text-[10px] font-bold">{ts.date}</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{ts.task}</p></TableCell>
+                                            <TableCell className="font-mono font-bold text-xs">{ts.hours} س</TableCell>
+                                            <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(ts.id, 'timesheet')} className="text-green-600 h-7 text-[10px] font-black">اعتماد ✓</Button></TableCell>
+                                        </TableRow>
+                                    ))}
+                                    {(!timesheetEntries || timesheetEntries.filter(t => t.status === 'pending').length === 0) && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا يوجد دوام معلق.</TableCell></TableRow>}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                </LocalErrorBoundary>
 
-                <Card className="border-dashed">
-                    <CardHeader className="bg-muted/30 border-b pb-3"><CardTitle className="text-sm font-black flex items-center gap-2"><DollarSign className="h-4 w-4 text-red-600" /> سلف بانتظار الصرف</CardTitle></CardHeader>
-                    <CardContent className="p-0">
-                        <Table>
-                            <TableBody>
-                                {ledgerEntries?.filter(l => l.status === 'pending' && l.type === 'advance').map(adv => (
-                                    <TableRow key={adv.id}>
-                                        <TableCell className="py-2"><p className="text-[10px] font-bold">طلب سلفة</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{adv.description}</p></TableCell>
-                                        <TableCell className="font-black text-red-700 text-xs">{adv.amount} {adv.currency}</TableCell>
-                                        <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(adv.id, 'advance')} className="text-red-600 h-7 text-[10px] font-black">صرف الآن 💸</Button></TableCell>
-                                    </TableRow>
-                                ))}
-                                {(!ledgerEntries || ledgerEntries.filter(l => l.status === 'pending' && l.type === 'advance').length === 0) && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا توجد طلبات سلف.</TableCell></TableRow>}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
+                <LocalErrorBoundary fallbackTitle="تعثر محرك السلف">
+                    <Card className="border-dashed">
+                        <CardHeader className="bg-muted/30 border-b pb-3"><CardTitle className="text-sm font-black flex items-center gap-2"><DollarSign className="h-4 w-4 text-red-600" /> سلف بانتظار الصرف</CardTitle></CardHeader>
+                        <CardContent className="p-0">
+                            <Table>
+                                <TableBody>
+                                    {ledgerEntries?.filter(l => l.status === 'pending' && l.type === 'advance').map(adv => (
+                                        <TableRow key={adv.id}>
+                                            <TableCell className="py-2"><p className="text-[10px] font-bold">طلب سلفة</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{adv.description}</p></TableCell>
+                                            <TableCell className="font-black text-red-700 text-xs">{adv.amount} {adv.currency}</TableCell>
+                                            <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(adv.id, 'advance')} className="text-red-600 h-7 text-[10px] font-black">صرف الآن 💸</Button></TableCell>
+                                        </TableRow>
+                                    ))}
+                                    {(!ledgerEntries || ledgerEntries.filter(l => l.status === 'pending' && l.type === 'advance').length === 0) && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا توجد طلبات سلف.</TableCell></TableRow>}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                </LocalErrorBoundary>
               </div>
 
-              {/* History Table */}
+              {/* Approved History */}
               <LocalErrorBoundary fallbackTitle="تعثر سجل السندات">
                 <Card>
                     <CardHeader className="bg-muted/10 border-b"><CardTitle className="text-sm font-black flex items-center gap-2"><History className="h-4 w-4" /> التاريخ المالي المعتمد</CardTitle></CardHeader>
@@ -240,8 +281,8 @@ export default function StaffProfilePage() {
                                     <TableRow key={entry.id} className="hover:bg-muted/5 transition-colors">
                                         <TableCell className="text-[10px] font-bold uppercase">{entry.type}</TableCell>
                                         <TableCell className="text-[10px] font-black">{entry.amount} {entry.currency}</TableCell>
-                                        <TableCell><Badge variant="outline" className="text-[8px] h-4">{entry.status}</Badge></TableCell>
-                                        <TableCell className="text-[10px] text-muted-foreground">{formatDate(entry.createdAt, 'dd/MM/yyyy', locale)}</TableCell>
+                                        <TableCell><Badge variant="outline" className="text-[8px] h-4 uppercase">{entry.status}</Badge></TableCell>
+                                        <TableCell className="text-[10px] text-muted-foreground font-mono">{formatDate(entry.createdAt, 'dd/MM/yyyy', locale)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -252,23 +293,23 @@ export default function StaffProfilePage() {
             </TabsContent>
 
             <TabsContent value="identity" className="mt-6 space-y-6">
-                <Card>
+                <Card className="shadow-sm">
                     <CardHeader><CardTitle className="text-lg flex items-center gap-2"><User className="h-5 w-5 text-primary" /> البيانات الشخصية</CardTitle></CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-4">
-                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm flex items-center gap-2"><Fingerprint className="h-3 w-3"/> الرقم الوطني</span><span className="font-bold">{staff.nationalId}</span></div>
-                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm flex items-center gap-2"><Mail className="h-3 w-3"/> البريد السيادي</span><span className="font-mono text-xs">{staff.email}</span></div>
+                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm">الرقم الوطني</span><span className="font-bold">{staff.nationalId}</span></div>
+                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm">البريد السيادي</span><span className="font-mono text-xs">{staff.email}</span></div>
                         </div>
                         <div className="space-y-4">
-                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm flex items-center gap-2"><Phone className="h-3 w-3"/> الهاتف</span><span className="font-mono">{staff.phoneNumber || "غير مسجل"}</span></div>
-                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm flex items-center gap-2"><Calendar className="h-3 w-3"/> تاريخ التجنيد</span><span className="font-bold text-sm">{formatDate(staff.createdAt, 'dd MMMM yyyy', locale)}</span></div>
+                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm">الهاتف</span><span className="font-mono">{staff.phoneNumber || "غير مسجل"}</span></div>
+                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm">تاريخ التجنيد</span><span className="font-bold text-sm">{formatDate(staff.createdAt, 'dd MMMM yyyy', locale)}</span></div>
                         </div>
                     </CardContent>
                 </Card>
             </TabsContent>
 
             <TabsContent value="permissions" className="mt-6">
-                <Card>
+                <Card className="shadow-sm">
                     <CardHeader><CardTitle className="text-lg flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" /> مصفوفة الصلاحيات</CardTitle></CardHeader>
                     <CardContent>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -303,23 +344,7 @@ export default function StaffProfilePage() {
       <Dialog open={logHoursOpen} onOpenChange={setLogHoursOpen}>
           <DialogContent className="sm:max-w-md" dir="rtl">
               <DialogHeader><DialogTitle className="text-xl font-black">توثيق ساعات عمل</DialogTitle></DialogHeader>
-              <form onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (!functions) return;
-                  const formData = new FormData(e.currentTarget);
-                  setIsProcessing(true);
-                  try {
-                      await StaffService.logTimesheet(functions, {
-                          staffId: id as string,
-                          date: formData.get('date') as string,
-                          hours: Number(formData.get('hours')),
-                          task: formData.get('task') as string
-                      });
-                      toast({ title: "تم التوثيق بنجاح ✓" });
-                      setLogHoursOpen(false);
-                  } catch (err: any) { toast({ variant: 'destructive', title: 'فشل التوثيق', description: err.message }); }
-                  finally { setIsProcessing(false); }
-              }} className="space-y-4 py-4">
+              <form onSubmit={handleLogTimesheet} className="space-y-4 py-4">
                   <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2"><Label>التاريخ</Label><Input type="date" name="date" required defaultValue={new Date().toISOString().split('T')[0]} /></div>
                       <div className="space-y-2"><Label>الساعات</Label><Input type="number" name="hours" required placeholder="0" /></div>
@@ -334,23 +359,7 @@ export default function StaffProfilePage() {
       <Dialog open={logAdvanceOpen} onOpenChange={setLogAdvanceOpen}>
           <DialogContent className="sm:max-w-md" dir="rtl">
               <DialogHeader><DialogTitle className="text-xl font-black text-red-600">تسجيل طلب سلفة</DialogTitle></DialogHeader>
-              <form onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (!functions) return;
-                  const formData = new FormData(e.currentTarget);
-                  setIsProcessing(true);
-                  try {
-                      await StaffService.requestAdvance(functions, {
-                          staffId: id as string,
-                          staffName: staff.fullName,
-                          amount: Number(formData.get('amount')),
-                          description: formData.get('desc') as string
-                      });
-                      toast({ title: "تم تسجيل الطلب ✓" });
-                      setLogAdvanceOpen(false);
-                  } catch (err: any) { toast({ variant: 'destructive', title: 'فشل التسجيل', description: err.message }); }
-                  finally { setIsProcessing(false); }
-              }} className="space-y-4 py-4">
+              <form onSubmit={handleRequestAdvance} className="space-y-4 py-4">
                   <div className="space-y-2"><Label>المبلغ ({staff.currency})</Label><Input type="number" name="amount" required className="text-xl font-black" placeholder="0.00" /></div>
                   <div className="space-y-2"><Label>السبب أو الملاحظات</Label><Input name="desc" required placeholder="أدخل سبب السلفة" /></div>
                   <DialogFooter><Button type="submit" variant="destructive" className="w-full font-bold" disabled={isProcessing}>{isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : "توثيق طلب السلفة"}</Button></DialogFooter>
