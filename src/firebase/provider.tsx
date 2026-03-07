@@ -17,10 +17,9 @@ import {
 
 /**
  * @file src/firebase/provider.tsx
- * @description THE REINFORCED SOVEREIGN DISPATCHER (DIAMOND SYNC - SC-675)
- * [SC-675]: Reinforced Synchronization Protocol.
- * Neutralized "Clock Skew" by forcing atomic token sync and state-locked cookie welding.
- * Protocol 30: Absolute Authority via Secure Cookies.
+ * @description THE REINFORCED SOVEREIGN DISPATCHER (DIAMOND SYNC - SC-688)
+ * [SC-688]: Enforcing Protocol 30. Atomic Token Welding for Claims Synchronization.
+ * Ensures the session cookie is always perfectly mirrored with the latest Custom Claims.
  */
 
 interface FirebaseContextState {
@@ -44,15 +43,14 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   });
 
   useEffect(() => {
-    // [SC-675] DIAMOND SYNC: Enforcing Zero-Drift via Atomic Token Refresh
+    // [SC-688] ATOMIC WELDING: Syncing Custom Claims with Session Cookies
     const unsubscribe = onIdTokenChanged(authInstance, async (user) => {
       if (user) {
         try {
-          // Force fresh token from Google's servers to bypass local clock skew
+          // Force fresh token from Google's servers to ensure latest claims are captured
           const token = await user.getIdToken(true);
           
-          // Protocol 30: Welding the session to a highly-secure, synchronized cookie
-          // We set max-age to 3600 (1 hour) matching Firebase's default token life
+          // Protocol 30: Welding the session to a secure, synchronized cookie
           document.cookie = `__session=${token}; path=/; max-age=3600; SameSite=Strict; Secure`;
           
           setUserState({ user, loading: false, error: null });
@@ -61,7 +59,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
           setUserState({ user, loading: false, error });
         }
       } else {
-        // Purging the session on logout to prevent ghost access
+        // Purging the session on logout
         document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
         setUserState({ user: null, loading: false, error: null });
       }
