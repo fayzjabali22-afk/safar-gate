@@ -4,6 +4,19 @@
 
 ---
 
+## 🏦 [PHASE-FINANCE] جبهة السيادة المالية (Accounting Genome)
+
+### [SC-690] General Ledger & Atomic Balancing (Phase 1 & 2)
+**تاريخ الجلسة:** 07/03/2026
+**الحالة:** ✅ **EXECUTED & SEALED**
+*   **[TAB-FIREBASE]**: حقن مصفوفة الدفتر العام وعقدة الميزان في `data.ts`.
+*   **[TAB-LOGIC]**: زراعة محرك `addManualLedgerEntry` السحابي لضمان الذرية المالية (1 Read Policy).
+*   **[TAB-SECURITY]**: إغلاق المناطق المالية الجديدة في `firestore.rules` بختم الـ PIN الماسي.
+*   **[TAB-UI]**: تشييد هيكل "البنك المركزي" في `/admin/finance/ledger` مع عدادات السيادة المباشرة.
+*   **[TAB-ROUTING]**: إعادة لحم رابط "الخزينة والديوان" في القائمة الجانبية الإدارية لضمان وصول القائد.
+
+---
+
 ## 🛡️ [PHASE-SECURITY] جبهة حرس الحدود (Backend-First Security)
 
 ### [SC-688] Custom Claims & Default Deny Enforcement
@@ -31,17 +44,6 @@
 *   **[TAB-LOGIC]**: توحيد جينوم "سجل الكوادر" في `StaffService` لمنع التكرار (SSOT).
 *   **[TAB-UI]**: حقن `LocalErrorBoundary` في ملفات الكوادر لحماية الموارد من الانهيار الكلي.
 *   **[TAB-SSOT]**: ربط `AddStaffDialog` بمحرك الهوية المركزي، وتصفير "المنطق المهاجر".
-
----
-
-## 🏦 [PHASE-FINANCE] جبهة السيادة المالية (Accounting Genome)
-
-### [SC-690] General Ledger & Atomic Balancing (Phase 1)
-**تاريخ الجلسة:** 07/03/2026
-**الحالة:** ✅ **EXECUTED**
-*   **[TAB-FIREBASE]**: حقن مصفوفة الدفتر العام وعقدة الميزان في `data.ts`.
-*   **[TAB-LOGIC]**: زراعة محرك `addManualLedgerEntry` السحابي لضمان الذرية المالية (1 Read Policy).
-*   **[TAB-SECURITY]**: إغلاق المناطق المالية الجديدة في `firestore.rules` بختم الـ PIN الماسي.
 
 ---
 
