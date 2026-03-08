@@ -1,30 +1,43 @@
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit, getCountFromServer } from 'firebase/firestore';
-import { useState, useEffect } from 'react';
+import { collection, query, orderBy, limit, getCountFromServer, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Terminal, Database, ShieldAlert, Cpu, Activity } from 'lucide-react';
+import { Terminal, Database, ShieldAlert, Cpu, Wrench, CheckCircle2, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import { useToast } from '@/hooks/use-toast';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (DIAMOND STERILIZED - SC-806 V4.1)
- * Protocol 16: Sterilized. Protocol 20: Forensic Clarity.
- * Protocol 88: Zero-Waste Stats Pulse via getCountFromServer.
- * [FIX]: Corrected Syntax/JSX nesting to eliminate build crash.
+ * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.1)
+ * [SC-806 V4.1]: Syntax Rescued. Healing Workflow Injected (Active/Resolved Tabs). Judicial Fusion Linked.
+ * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads (Local Filtering).
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
   const locale = useLocale();
+  const { profile } = useUserProfile();
+  const { toast } = useToast();
 
-  // [PROTOCOL 88]: Zero-Waste Stats Pulse (Counter Only)
   const [totalCrashes, setTotalCrashes] = useState<number>(0);
-  
+  const [activeTab, setActiveTab] = useState('active');
+  const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
+  const [selectedCrash, setSelectedCrash] = useState<any>(null);
+  const [resolveNote, setResolveNote] = useState('');
+  const [isResolving, setIsResolving] = useState(false);
+
+  // [PROTOCOL 88]: Zero-Waste Stats Pulse
   useEffect(() => {
     if (!firestore) return;
     const fetchStats = async () => {
@@ -33,40 +46,89 @@ export default function DevCenterPage() {
         const snapshot = await getCountFromServer(collRef);
         setTotalCrashes(snapshot.data().count);
       } catch (e) {
-        console.error("[Pulse Sensor] Stats retrieval failed:", e);
+        console.error("Pulse Sensor Rupture", e);
       }
     };
     fetchStats();
   }, [firestore]);
 
-  // [PROTOCOL 88]: Memoized Query Artery (Stable Reference)
+  // [PROTOCOL 88]: Single Query Pulse (Stable Reference)
   const crashQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(
-      collection(firestore, 'fatal_crashes'), 
-      orderBy('timestamp', 'desc'), 
-      limit(50)
-    );
+    return query(collection(firestore, 'fatal_crashes'), orderBy('timestamp', 'desc'), limit(100));
   }, [firestore]);
 
   const { data: crashes, isLoading } = useCollection(crashQuery);
 
+  // [PROTOCOL 88 & 16]: Local In-Memory Filtering (Zero Extra Reads)
+  const activeCrashes = useMemo(() => {
+    if (!crashes) return [];
+    return crashes.filter((c: any) => c.status !== 'resolved');
+  }, [crashes]);
+
+  const resolvedCrashes = useMemo(() => {
+    if (!crashes) return [];
+    return crashes.filter((c: any) => c.status === 'resolved');
+  }, [crashes]);
+
+  // [THE HEALING ACTION]: Atomic Update & Judicial Fusion
+  const handleResolveSubmit = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firestore || !selectedCrash || !profile) return;
+    
+    setIsResolving(true);
+    try {
+      // 1. Mark Crash as Resolved in Black Box
+      const crashRef = doc(firestore, 'fatal_crashes', selectedCrash.id);
+      await updateDoc(crashRef, {
+        status: 'resolved',
+        resolveNote: resolveNote,
+        resolvedAt: serverTimestamp(),
+        resolvedBy: profile.email || 'SYSTEM'
+      });
+
+      // 2. Judicial Fusion: Log the repair to Admin Logs (SSOT)
+      await addDoc(collection(firestore, 'admin_logs'), {
+        action: 'SYSTEM_REPAIR',
+        reason: `تم إغلاق العطل [${selectedCrash.context}]. ملاحظة المبرمج: ${resolveNote}`,
+        targetUserId: 'SYSTEM_KERNEL',
+        adminId: profile.id || 'admin',
+        adminEmail: profile.email || 'developer@safar.com',
+        timestamp: serverTimestamp(),
+        snapshot: { crashId: selectedCrash.id, severity: selectedCrash.severity || 'FATAL' }
+      });
+
+      toast({ title: 'تم توثيق الإصلاح سيادياً ✅', description: 'تم نقل العطل للأرشيف وتسجيله في ديوان العدالة.' });
+      setResolveDialogOpen(false);
+      setResolveNote('');
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'فشل التوثيق', description: error.message });
+    } finally {
+      setIsResolving(false);
+    }
+  }, [firestore, selectedCrash, profile, resolveNote, toast]);
+
+  const openResolveDialog = (crash: any) => {
+    setSelectedCrash(crash);
+    setResolveNote('');
+    setResolveDialogOpen(true);
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in duration-1000 p-2 md:p-4" dir="rtl">
-      <header className="border-b pb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <header className="border-b border-primary/20 pb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 font-mono text-foreground">
             <Terminal className="h-8 w-8 text-primary animate-pulse" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي وفحص سلامة النخاع البرمجي [SCR-806 V4.1].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.1].</p>
         </div>
         <Badge variant="outline" className="font-mono bg-black text-emerald-500 border-emerald-500/30 px-4 py-1 shadow-[0_0_10px_rgba(16,185,129,0.2)] uppercase tracking-widest text-[10px]">
           ● SYSTEM_INTEGRITY: OPTIMAL
         </Badge>
       </header>
 
-      {/* VITAL CARDS: Sovereign Pulse Radar */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="bg-black border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)] overflow-hidden relative group">
           <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500 opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -93,77 +155,155 @@ export default function DevCenterPage() {
         </Card>
       </div>
 
-      <Card className="border-red-500/20 bg-black/90 shadow-2xl overflow-hidden rounded-2xl">
-        <CardHeader className="border-b border-red-500/10 bg-red-500/5">
-          <CardTitle className="text-lg font-black text-red-500 flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 animate-bounce" />
-            الصندوق الأسود (Live Intelligence Log)
-          </CardTitle>
-          <CardDescription className="text-red-500/50 text-[10px] font-bold uppercase tracking-widest">التوثيق الجزيئي للانهيارات القاتلة المعزولة موضعياً.</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="p-12 space-y-4"><Skeleton className="h-12 w-full bg-red-500/5" /></div>
-          ) : !crashes || crashes.length === 0 ? (
-            <div className="p-20 text-center text-emerald-500 font-mono opacity-50">
-              NO CRITICAL RUPTURES DETECTED. SYSTEM PURITY: 100%.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader className="bg-red-500/10 sticky top-0 z-10 backdrop-blur-md">
-                  <TableRow className="border-red-500/10">
-                    <TableHead className="text-right text-red-500/70 font-black py-4">سياق الانهيار</TableHead>
-                    <TableHead className="text-right text-red-500/70 font-black">البلاغ الجنائي</TableHead>
-                    <TableHead className="text-left text-red-500/70 font-black">التوقيت السيادي</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {crashes.map((crash: any) => (
-                    <TableRow key={crash.id} className="border-red-500/5 hover:bg-red-500/10 transition-colors group">
-                      <TableCell className="font-mono text-[10px] text-red-400 align-top pt-4">
-                        <div className="flex flex-col gap-2">
-                          <span className="font-bold tracking-tight">{crash.context}</span>
-                          <div className="flex gap-1">
-                            <Badge variant="outline" className="text-[8px] h-4 bg-black border-red-500/50 text-red-400 uppercase tracking-widest">
-                              {crash.severity || 'FATAL'}
-                            </Badge>
-                            <Badge variant="outline" className="text-[8px] h-4 bg-black border-blue-500/50 text-blue-400 uppercase">
-                              {crash.category || 'LOGIC'}
-                            </Badge>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs text-slate-300 font-medium align-top pt-4 leading-relaxed">
-                        {crash.message}
-                        {crash.stack && (
-                          <div className="mt-2 p-2 bg-black/50 rounded border border-white/5 overflow-x-auto max-w-[500px]">
-                            <pre className="text-[8px] text-slate-500 font-mono leading-tight ltr">
-                              {crash.stack.slice(0, 300)}...
-                            </pre>
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-[10px] font-mono text-slate-500 align-top pt-4 whitespace-nowrap text-left">
-                        <span className="text-foreground font-bold">{formatDate(crash.timestamp, 'HH:mm:ss', locale)}</span>
-                        <br/>
-                        <span className="text-[8px] opacity-50">{formatDate(crash.timestamp, 'dd/MM/yyyy', locale)}</span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2 h-14 bg-black border border-primary/20 p-1 rounded-xl mb-6">
+          <TabsTrigger value="active" className="font-mono gap-2 text-sm data-[state=active]:bg-red-500/20 data-[state=active]:text-red-400 transition-all text-muted-foreground">
+            <ShieldAlert className="h-4 w-4" /> ACTIVE RUPTURES ({activeCrashes.length})
+          </TabsTrigger>
+          <TabsTrigger value="resolved" className="font-mono gap-2 text-sm data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-400 transition-all text-muted-foreground">
+            <CheckCircle2 className="h-4 w-4" /> RESOLVED ARCHIVE ({resolvedCrashes.length})
+          </TabsTrigger>
+        </TabsList>
 
-      <div className="p-4 bg-muted/10 rounded-2xl border-2 border-dashed border-primary/10 flex items-center gap-4 opacity-50 hover:opacity-100 transition-opacity">
-          <Activity className="h-6 w-6 text-primary/40" />
-          <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-            <strong>ميثاق الصندوق الأسود [V4.1]:</strong> يتم توثيق كافة الانهيارات القاتلة التي تتجاوز مناعة النظام. الفرز يتم آلياً بناءً على خطورة التأثير التشغيلي لضمان صفر هدر في الموارد.
-          </p>
-      </div>
+        <TabsContent value="active" className="m-0">
+          <Card className="border-red-500/20 bg-black/90 shadow-2xl overflow-hidden rounded-2xl">
+            <CardContent className="p-0">
+              {isLoading ? (
+                <div className="p-12 space-y-4"><Skeleton className="h-12 w-full bg-red-500/5" /></div>
+              ) : activeCrashes.length === 0 ? (
+                <div className="p-20 text-center text-emerald-500 font-mono opacity-50">
+                  NO ACTIVE RUPTURES. SYSTEM CLEAR.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader className="bg-red-500/10 sticky top-0 z-10 backdrop-blur-md">
+                      <TableRow className="border-red-500/10">
+                        <TableHead className="text-right text-red-500/70 font-black py-4">السياق الجنائي</TableHead>
+                        <TableHead className="text-right text-red-500/70 font-black">البيانات الفنية</TableHead>
+                        <TableHead className="text-left text-red-500/70 font-black">التوقيت</TableHead>
+                        <TableHead className="text-center text-red-500/70 font-black w-[100px]">العمليات</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {activeCrashes.map((crash: any) => (
+                        <TableRow key={crash.id} className="border-red-500/5 hover:bg-red-500/10 transition-colors group">
+                          <TableCell className="font-mono text-[10px] text-red-400 align-top pt-4">
+                            <div className="flex flex-col gap-2 text-right">
+                              <span className="font-bold tracking-tight">{crash.context}</span>
+                              <div className="flex gap-1 justify-end">
+                                <Badge variant="outline" className="text-[8px] h-4 bg-black border-red-500/50 text-red-400 uppercase">{crash.severity || 'FATAL'}</Badge>
+                                <Badge variant="outline" className="text-[8px] h-4 bg-black border-blue-500/50 text-blue-400 uppercase">{crash.category || 'LOGIC'}</Badge>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-slate-300 font-medium align-top pt-4 text-right leading-relaxed">
+                            {crash.message}
+                            {crash.stack && (
+                              <div className="mt-2 p-2 bg-black/50 rounded border border-white/5 overflow-x-auto max-w-[500px]">
+                                <pre className="text-[8px] text-slate-500 font-mono leading-tight ltr">
+                                  {crash.stack.slice(0, 300)}...
+                                </pre>
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-[10px] font-mono text-slate-500 align-top pt-4 whitespace-nowrap text-left">
+                            <span className="text-foreground font-bold">{formatDate(crash.timestamp, 'HH:mm:ss', locale)}</span><br/>
+                            <span className="text-[8px] opacity-50">{formatDate(crash.timestamp, 'dd/MM', locale)}</span>
+                          </TableCell>
+                          <TableCell className="align-top pt-4 text-center">
+                            <Button size="sm" variant="outline" className="h-8 w-full bg-black border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20 font-black text-[10px] gap-1" onClick={() => openResolveDialog(crash)}>
+                              <Wrench className="h-3 w-3" /> صيانة
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="resolved" className="m-0">
+          <Card className="border-emerald-500/20 bg-black/90 shadow-2xl overflow-hidden rounded-2xl">
+            <CardContent className="p-0">
+              {isLoading ? (
+                <div className="p-12 space-y-4"><Skeleton className="h-12 w-full bg-emerald-500/5" /></div>
+              ) : resolvedCrashes.length === 0 ? (
+                <div className="p-20 text-center text-emerald-500 font-mono opacity-50">
+                  NO RESOLVED ARCHIVES YET.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader className="bg-emerald-500/10 sticky top-0 z-10 backdrop-blur-md">
+                      <TableRow className="border-emerald-500/10">
+                        <TableHead className="text-right text-emerald-500/70 font-black py-4">السياق المصلح</TableHead>
+                        <TableHead className="text-right text-emerald-500/70 font-black">ملاحظة الصيانة (Judicial Log)</TableHead>
+                        <TableHead className="text-left text-emerald-500/70 font-black">توقيت الإغلاق</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {resolvedCrashes.map((crash: any) => (
+                        <TableRow key={crash.id} className="border-emerald-500/5 hover:bg-emerald-500/10 transition-colors opacity-70">
+                          <TableCell className="font-mono text-[10px] text-red-400 align-top pt-4 text-right">
+                            <span className="line-through">{crash.context}</span>
+                          </TableCell>
+                          <TableCell className="text-xs text-slate-300 font-medium align-top pt-4 text-right">
+                            <span className="text-emerald-300 font-bold block mb-1">🛠️ {crash.resolveNote}</span>
+                            <span className="text-[9px] font-mono text-slate-500">By: {crash.resolvedBy}</span>
+                          </TableCell>
+                          <TableCell className="text-[10px] font-mono text-slate-500 align-top pt-4 whitespace-nowrap text-left">
+                            <span className="text-emerald-500">{formatDate(crash.resolvedAt, 'HH:mm - dd/MM', locale)}</span>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={resolveDialogOpen} onOpenChange={setResolveDialogOpen}>
+        <DialogContent className="sm:max-w-md bg-black border-2 border-primary/30 shadow-2xl" dir="rtl">
+          <form onSubmit={handleResolveSubmit}>
+            <DialogHeader className="text-right border-b border-white/10 pb-4">
+              <DialogTitle className="text-xl font-black text-primary font-mono flex items-center gap-2">
+                <Wrench className="h-5 w-5" /> Execute Repair Protocol
+              </DialogTitle>
+              <DialogDescription className="text-xs font-mono text-muted-foreground mt-2 text-right">
+                سيتم إغلاق العطل وإرسال نسخة من هذا التقرير لديوان العدالة فوراً.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-6 space-y-4">
+              <div className="bg-red-500/10 p-3 rounded border border-red-500/20 text-[10px] font-mono text-red-400 text-right">
+                TARGET: {selectedCrash?.context}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-black text-slate-300 text-right block">ملاحظة الصيانة (إلزامي)</Label>
+                <Input 
+                  required 
+                  autoFocus
+                  placeholder="مثال: تم تعديل مسار الاستيراد وإغلاق الأقواس..."
+                  value={resolveNote}
+                  onChange={e => setResolveNote(e.target.value)}
+                  className="bg-white/5 border-white/10 text-white font-mono h-12 text-right"
+                />
+              </div>
+            </div>
+            <DialogFooter className="border-t border-white/10 pt-4">
+              <Button type="submit" disabled={isResolving || !resolveNote} className="w-full font-black tracking-widest uppercase py-6 shadow-[0_0_20px_rgba(190,174,119,0.2)]">
+                {isResolving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm Resolution & Log to Judicial Hub"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

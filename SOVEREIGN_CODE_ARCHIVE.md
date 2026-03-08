@@ -11,6 +11,7 @@
 *   **[PROTOCOL-88]**: إنفاذ مفاعل الإحصاء الصامت `getCountFromServer` لضمان صفر هدر في الموارد وحماية حصانة السيرفر.
 *   **[TAB-LOGIC]**: تحصين `SovereignBlackBox` بمنطق التصنيف الذكي (Category/Severity) لتمكين الفرز الاستخباراتي السريع.
 *   **[STABILITY]**: تشميع استعلامات الصندوق الأسود بـ `useMemoFirebase` لمنع متلازمة الصدى المزدوج وحماية البطارية.
+*   **[HEALING-WORKFLOW]**: حقن دورة حياة الإصلاح (Active/Resolved Archive) وتفعيل الربط القضائي (Judicial Fusion) لكل عطل يتم إصلاحه.
 
 ---
 
