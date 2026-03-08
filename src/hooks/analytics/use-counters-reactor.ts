@@ -73,7 +73,7 @@ export function useCountersReactor(country: string) {
           getCountFromServer(tripsQ),
           getCountFromServer(flowQ),
           getCountFromServer(todayQ),
-          getCountFromServer(unSnap || unpaidQ)
+          getCountFromServer(unpaidQ)
         ]);
 
         const finalizedData = {

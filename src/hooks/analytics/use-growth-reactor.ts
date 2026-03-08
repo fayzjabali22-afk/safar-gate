@@ -35,7 +35,7 @@ export function useGrowthReactor(country: string) {
         end: end
       };
     });
-  }, []); // Static window for current session hour
+  }, []); 
 
   useEffect(() => {
     if (!firestore || isUserLoading) return;
