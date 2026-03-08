@@ -11,6 +11,7 @@ import { useCountersReactor } from './analytics/use-counters-reactor';
  * @description THE ARTERIAL COORDINATOR (REINFORCED - SC-801)
  * [SC-801]: Optimized Loading Pulse and Result Stability.
  * Protocol 88: Orchestrates parallel reactors with zero-waste coordination.
+ * Protocol 16: Sterilized metrics object via useMemo.
  */
 export function useStrategicIntelligence(country: string) {
   // Execute Parallel Atomic Reactors (Now Cached & Memoized)
@@ -19,7 +20,7 @@ export function useStrategicIntelligence(country: string) {
   const { routes, loading: loadRoutes } = useRoutesReactor(country);
   const { counts, loading: loadCounts } = useCountersReactor(country);
 
-  // [PROTOCOL 88]: Compute final metrics only when reactors stabilize
+  // [PROTOCOL 88]: Memoize final metrics to prevent downstream re-renders
   const metrics = useMemo(() => {
     return {
       totalUsers: counts.totalUsers,
