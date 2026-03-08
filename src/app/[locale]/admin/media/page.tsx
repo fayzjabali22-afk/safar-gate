@@ -20,8 +20,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.7 (SHIELDED - SC-806)
- * [SC-806 V2.7]: Injected Query Shielding to prevent Permission Errors for non-admins.
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.3 (LOAD SHIELDED - SC-806)
+ * [SC-806 V2.3]: Injected profileLoading shield to prevent premature permission denial.
+ * Integrated Smart Cohesion Filter for Staff Registry.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -37,7 +38,8 @@ const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string 
 
 export default function MediaReachPage() {
   const firestore = useFirestore();
-  const { profile } = useUserProfile();
+  // 🛡️ [SC-806 V2.3] SHIELD: Extract isLoading to prevent premature block
+  const { profile, isLoading: profileLoading } = useUserProfile();
   const { toast } = useToast();
   
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
@@ -58,6 +60,7 @@ export default function MediaReachPage() {
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
+  // 🧬 SYSTEM COHESION: Filter only staff with Media/Social permissions
   const mediaStaffList = useMemoFirebase(() => {
     if (!staffList) return [];
     return staffList.filter((s: any) => 
@@ -122,9 +125,10 @@ export default function MediaReachPage() {
     }
   };
 
-  if (loadingHub) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+  // 🛡️ [SC-806 V2.3] SOVEREIGN GUARD: Wait for identity confirmation before any check
+  if (loadingHub || profileLoading) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
 
-  // [PROTOCOL 30]: Hard Block UI if somehow bypassed middleware
+  // [PROTOCOL 30]: Hard Block UI (Executed ONLY after profile is stable)
   if (!isManagement) {
     return <div className="p-8 text-center font-black text-destructive">عذراً، هذا القطاع السيادي محظور على رتبتك الحالية.</div>;
   }
