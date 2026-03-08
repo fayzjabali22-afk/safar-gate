@@ -31,9 +31,10 @@ import {
 // Helper to sync token to cookie for Middleware
 const syncSessionCookie = async (userCredential: UserCredential) => {
   if (userCredential.user) {
-    const token = await userCredential.user.getIdToken();
+    const token = await userCredential.user.getIdToken(true);
     // Protocol 30: Weld the identity into the browser session
-    document.cookie = `__session=${token}; path=/; SameSite=Strict; Secure`;
+    // Max age set to 5 days to match typical Firebase token duration
+    document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
   }
 };
 
@@ -88,7 +89,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 
     // Force claims sync and set cookie
     const token = await user.getIdToken(true);
-    document.cookie = `__session=${token}; path=/; SameSite=Strict; Secure`;
+    document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
 
     return { success: true, user };
   } catch (error) {
@@ -158,6 +159,8 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
     const userRef = doc(firestore, 'users', user.uid);
+    
+    // Check if user exists
     const userSnap = await getDocs(query(collection(firestore, 'users'), where('uid', '==', user.uid), limit(1)));
 
     if (userSnap.empty) {
@@ -177,7 +180,7 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
     
     // Set session cookie
     const token = await user.getIdToken(true);
-    document.cookie = `__session=${token}; path=/; SameSite=Strict; Secure`;
+    document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
     
     return true;
   } catch (error) {

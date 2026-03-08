@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
@@ -41,12 +40,12 @@ import { Input } from '@/components/ui/input';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import StaffPage from '../staff/page'; // Import the staff registry as a sub-view
+import StaffPage from '../staff/page';
 
 /**
  * @page JudicialHubPage (Formerly AuditLogs)
- * @description THE REINFORCED JUDICIAL HUB (STERILIZED - SC-806 V3.3)
- * [SC-806 V3.3]: Fused Identity and Audit into a single Judicial Artery.
+ * @description THE REINFORCED JUDICIAL HUB (DIAMOND STERILIZED - SC-806 V3.4)
+ * [SC-806 V3.4]: Switched to Light Theme (White) for Judicial Clarity.
  * Protocol 16: Sterilized. Protocol 43: Modular Fusion.
  */
 
@@ -87,7 +86,6 @@ export default function JudicialHubPage() {
   const router = useRouter();
   const pathname = usePathname();
 
-  // [PROTOCOL 55]: Arterial Tab Memory
   const activeTab = searchParams.get('tab') || 'logs';
   const categoryFilter = searchParams.get('cat') || 'ALL';
   const searchTerm = searchParams.get('q') || '';
@@ -143,22 +141,22 @@ export default function JudicialHubPage() {
   }, [rawLogs, searchTerm]);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 p-2 md:p-4" dir="rtl">
+    <div className="space-y-6 animate-in fade-in duration-700 p-4 md:p-8 bg-slate-50 min-h-screen rounded-[2.5rem] shadow-2xl border border-white/20" dir="rtl">
       
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
             <History className="h-8 w-8 text-primary" />
             ديوان العدالة والسجل القانوني
           </h1>
-          <p className="text-muted-foreground text-sm mt-1 font-bold">
-            المركز الموحد لتوثيق الهوية وتتبع الأثر الجنائي للكوادر [SC-806 V3.3].
+          <p className="text-slate-500 text-sm mt-1 font-bold">
+            المركز الموحد لتوثيق الهوية وتتبع الأثر الجنائي للكوادر [SC-806 V3.4 - White Mode].
           </p>
         </div>
       </header>
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 h-14 bg-muted/50 border p-1 rounded-xl shadow-inner mb-6">
+        <TabsList className="grid w-full grid-cols-2 h-14 bg-white border border-slate-200 p-1 rounded-xl shadow-sm mb-6">
           <TabsTrigger value="logs" className="font-black gap-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
             <Activity className="h-4 w-4" /> رادار الرقابة الجنائية
           </TabsTrigger>
@@ -168,31 +166,31 @@ export default function JudicialHubPage() {
         </TabsList>
 
         <TabsContent value="logs" className="animate-in slide-in-from-bottom-2 duration-500 m-0">
-          <Card className="border-0 shadow-2xl overflow-hidden bg-card/50 backdrop-blur-md">
-            <CardHeader className="bg-muted/30 border-b p-6">
+          <Card className="border border-slate-200 shadow-sm overflow-hidden bg-white">
+            <CardHeader className="bg-slate-50 border-b p-6">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="text-right">
                     <CardTitle className="flex items-center justify-start gap-3 text-lg font-black text-slate-900">
                         <History className="h-5 w-5 text-primary"/>
                         سجل القرارات السيادية
                     </CardTitle>
-                    <CardDescription className="text-xs font-bold text-muted-foreground">
+                    <CardDescription className="text-xs font-bold text-slate-500">
                         توثيق تاريخي جزيئي لكافة الإجراءات المتخذة في الميدان.
                     </CardDescription>
                 </div>
                 
-                <div className="flex items-center gap-2 bg-background p-1.5 rounded-xl border shadow-sm w-full md:w-auto">
+                <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm w-full md:w-auto">
                     <Filter className="h-4 w-4 text-primary mr-2" />
                     <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                        <SelectTrigger className="w-full md:w-[220px] border-0 focus:ring-0 font-black text-xs h-9">
+                        <SelectTrigger className="w-full md:w-[220px] border-0 focus:ring-0 font-black text-xs h-9 text-slate-900">
                             <SelectValue placeholder="توجيه التفتيش" />
                         </SelectTrigger>
                         <SelectContent align="end">
                             <SelectItem value="ALL" className="font-bold text-right">🌍 السجل العام الشامل</SelectItem>
-                            <div className="h-px bg-muted my-1" />
-                            <SelectItem value="FIELD_MGMT" className="font-black text-emerald-600 text-right">🛡️ فلتر إدارة الميدان</SelectItem>
-                            <SelectItem value="FINANCE" className="font-black text-blue-600 text-right">🏦 فلتر المالية والخزينة</SelectItem>
-                            <SelectItem value="SECURITY" className="font-black text-slate-900 text-right">🔑 فلتر الأمان والوصول</SelectItem>
+                            <div className="h-px bg-slate-100 my-1" />
+                            <SelectItem value="FIELD_MGMT" className="font-black text-emerald-600 text-right">🛡️ إدارة الميدان</SelectItem>
+                            <SelectItem value="FINANCE" className="font-black text-blue-600 text-right">🏦 المالية والخزينة</SelectItem>
+                            <SelectItem value="SECURITY" className="font-black text-slate-900 text-right">🔑 الأمان والوصول</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -200,12 +198,12 @@ export default function JudicialHubPage() {
             </CardHeader>
 
             <CardContent className="p-0">
-              <div className="p-4 border-b bg-muted/10 flex flex-col md:flex-row items-center gap-4">
+              <div className="p-4 border-b bg-slate-50/50 flex flex-col md:flex-row items-center gap-4">
                   <div className="flex-1 relative w-full">
-                      <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                       <Input 
                         placeholder="بحث استخباري..." 
-                        className="pr-10 h-11 bg-background border-primary/10 shadow-inner font-bold text-right"
+                        className="pr-10 h-11 bg-white border-slate-200 shadow-sm font-bold text-right text-slate-900"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
@@ -214,13 +212,13 @@ export default function JudicialHubPage() {
 
               <div className="overflow-x-auto">
                 <Table>
-                    <TableHeader className="bg-muted/10 text-right">
+                    <TableHeader className="bg-slate-50 text-right">
                     <TableRow>
-                        <TableHead className="w-[160px] py-4 text-right">نوع الإجراء</TableHead>
-                        <TableHead className="text-right">الهدف</TableHead>
-                        <TableHead className="text-right">السبب الموثق</TableHead>
-                        <TableHead className="text-right">المنفذ</TableHead>
-                        <TableHead className="text-right">التوقيت</TableHead>
+                        <TableHead className="w-[160px] py-4 text-right text-slate-600 font-black">نوع الإجراء</TableHead>
+                        <TableHead className="text-right text-slate-600 font-black">الهدف</TableHead>
+                        <TableHead className="text-right text-slate-600 font-black">السبب الموثق</TableHead>
+                        <TableHead className="text-right text-slate-600 font-black">المنفذ</TableHead>
+                        <TableHead className="text-right text-slate-600 font-black">التوقيت</TableHead>
                     </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -232,8 +230,8 @@ export default function JudicialHubPage() {
                         <TableRow>
                             <TableCell colSpan={5} className="text-center h-48 opacity-30">
                                 <div className="flex flex-col items-center justify-center gap-2">
-                                    <FileText className="h-10 w-10" />
-                                    <span className="font-bold">لا توجد سجلات.</span>
+                                    <FileText className="h-10 w-10 text-slate-400" />
+                                    <span className="font-bold text-slate-900">لا توجد سجلات.</span>
                                 </div>
                             </TableCell>
                         </TableRow>
@@ -241,17 +239,17 @@ export default function JudicialHubPage() {
                         logs.map(log => (
                             <Dialog key={log.id}>
                                 <DialogTrigger asChild>
-                                    <TableRow className="cursor-pointer hover:bg-primary/5 transition-colors group text-right">
+                                    <TableRow className="cursor-pointer hover:bg-slate-50 transition-colors group text-right border-slate-100">
                                         <TableCell className="text-right">{getActionBadge(log)}</TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex flex-col items-end">
-                                                <span className="font-black text-xs text-foreground">
+                                                <span className="font-black text-xs text-slate-900">
                                                     {log.snapshot?.userEmail || log.targetUserId}
                                                 </span>
-                                                <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[120px]">{log.targetUserId}</span>
+                                                <span className="font-mono text-[10px] text-slate-400 truncate max-w-[120px]">{log.targetUserId}</span>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="text-xs font-bold text-muted-foreground max-w-[200px] truncate italic text-right">
+                                        <TableCell className="text-xs font-bold text-slate-600 max-w-[200px] truncate italic text-right">
                                             {log.reason}
                                         </TableCell>
                                         <TableCell className="text-right">
@@ -259,7 +257,7 @@ export default function JudicialHubPage() {
                                                 <span className="font-black text-[10px] text-primary">{log.adminEmail?.split('@')[0] || 'المسؤول'}</span>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="font-mono text-[10px] whitespace-nowrap text-right">
+                                        <TableCell className="font-mono text-[10px] whitespace-nowrap text-right text-slate-500">
                                             <div className="flex items-center justify-end gap-2">
                                                 {formatDate(log.timestamp, 'd MMM yyyy, h:mm a', locale)}
                                                 <ScanEye className="h-4 w-4 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
@@ -267,30 +265,30 @@ export default function JudicialHubPage() {
                                         </TableCell>
                                     </TableRow>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-2xl bg-card border-2 border-primary/20 shadow-2xl" dir="rtl">
+                                <DialogContent className="max-w-2xl bg-white border-2 border-slate-200 shadow-2xl" dir="rtl">
                                     <DialogHeader className="text-right">
-                                        <DialogTitle className="flex items-center justify-start gap-2 text-xl font-black">
+                                        <DialogTitle className="flex items-center justify-start gap-2 text-xl font-black text-slate-900">
                                             <ShieldAlert className="h-6 w-6 text-primary" />
                                             تفاصيل القرار السيادي
                                         </DialogTitle>
                                     </DialogHeader>
-                                    <div className="space-y-6 py-4 text-right">
+                                    <div className="space-y-6 py-4 text-right text-slate-900">
                                         <div className="grid grid-cols-2 gap-4">
-                                            <div className="bg-muted/30 p-4 rounded-xl border border-dashed text-right">
-                                                <p className="text-[10px] font-black text-muted-foreground mb-1">المُنفذ</p>
+                                            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 border-dashed text-right">
+                                                <p className="text-[10px] font-black text-slate-500 mb-1 uppercase">المُنفذ</p>
                                                 <p className="text-sm font-black text-primary">{log.adminEmail || 'النظام'}</p>
                                             </div>
-                                            <div className="bg-muted/30 p-4 rounded-xl border border-dashed text-right">
-                                                <p className="text-[10px] font-black text-muted-foreground mb-1">الهدف</p>
-                                                <p className="text-sm font-black">{log.targetUserId}</p>
+                                            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 border-dashed text-right">
+                                                <p className="text-[10px] font-black text-slate-500 mb-1 uppercase">الهدف</p>
+                                                <p className="text-sm font-black text-slate-900">{log.targetUserId}</p>
                                             </div>
                                         </div>
                                         <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20 text-right">
                                             <h4 className="text-xs font-black text-primary mb-2 flex items-center justify-start gap-2"><Info className="h-4 w-4"/> الحيثيات</h4>
-                                            <p className="text-sm leading-relaxed font-bold italic">{log.reason}</p>
+                                            <p className="text-sm leading-relaxed font-bold italic text-slate-800">{log.reason}</p>
                                         </div>
                                         {log.snapshot && (
-                                            <div className="bg-black/90 p-5 rounded-2xl border border-emerald-500/20 overflow-x-auto shadow-inner ltr">
+                                            <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800 overflow-x-auto shadow-inner ltr">
                                                 <pre className="text-[11px] text-emerald-400 font-mono leading-relaxed">
                                                     {JSON.stringify(log.snapshot, null, 2)}
                                                 </pre>
@@ -309,7 +307,9 @@ export default function JudicialHubPage() {
         </TabsContent>
 
         <TabsContent value="staff" className="animate-in zoom-in-95 duration-500 m-0">
-          <StaffPage />
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <StaffPage />
+          </div>
         </TabsContent>
       </Tabs>
     </div>

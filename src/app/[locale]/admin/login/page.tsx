@@ -18,8 +18,8 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page AdminLoginPage
- * @description THE UNIFIED SOVEREIGN PORTAL (STERILIZED - SC-806 V3.0)
- * [SC-806 V3.0]: Final Loop Breaker. Ensures cookies are set before redirect.
+ * @description THE UNIFIED SOVEREIGN PORTAL (STERILIZED - SC-806 V3.4)
+ * [SC-806 V3.4]: Hard Refactor for Reliability. Uses hard redirect to force cookie detection.
  */
 
 const adminLoginSchema = z.object({
@@ -55,7 +55,7 @@ export default function AdminLoginPage() {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
-            // Protocol 88: Hard redirect to clear any stale state
+            // [SC-806] PROTOCOL 88: Use window.location.href to force Middleware to re-evaluate the session cookie
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
@@ -78,7 +78,7 @@ export default function AdminLoginPage() {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
         toast({ title: 'تم فتح بوابات القلعة المباشرة ✅' });
-        // Protocol 88: Direct Artery Entry
+        // Force immediate hard hop
         window.location.href = `/${locale}/admin`;
       }
     } catch (err: any) {
