@@ -20,10 +20,10 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.2 (ABSOLUTE VISIBILITY - SC-806)
- * [SC-806]: UI Restrictions removed. Relies 100% on Backend Rules (Protocol 30).
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.3 (COHESION UPDATE - SC-806)
+ * [SC-806 V2.3]: Implemented Structural Cohesion. Delegation list now filters 
+ * based on staff permissions defined in the HR Registry.
  * [PROTOCOL 43]: Components operate as independent functional islands.
- * Fixed: Visual blindness in Dark Mode via text-foreground.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -55,6 +55,20 @@ export default function MediaReachPage() {
 
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
+
+  /**
+   * @logic mediaStaffList
+   * @description THE COHESION REACTOR [SC-806 V2.3]
+   * Filters the staff registry to only show members authorized for media operations.
+   */
+  const mediaStaffList = useMemo(() => {
+    if (!staffList) return [];
+    return staffList.filter((s: any) => 
+      s.role === 'owner' || 
+      s.role === 'admin' || 
+      s.permissions?.socialMedia === true
+    );
+  }, [staffList]);
 
   const handleAddPlatform = async () => {
     if (!firestore || !newType || !newName || !newUrl) {
@@ -126,7 +140,7 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE: Permanent Authority tool (Visible to Authority) */}
+      {/* THE ASSET FORGE */}
       <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
           <CardHeader className="pb-4">
               <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
@@ -201,12 +215,12 @@ export default function MediaReachPage() {
 
                 <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/20 space-y-2">
                     <Label className="text-xs font-black text-primary flex items-center gap-2">
-                        <Users className="h-4 w-4" /> تفويض المسؤولية
+                        <Users className="h-4 w-4" /> تفويض المسؤولية (موظفي الميديا)
                     </Label>
                     <Select 
                         value={platform.assignedStaffId || 'unassigned'} 
                         onValueChange={(val) => {
-                            const staff = staffList?.find((s: any) => s.id === val);
+                            const staff = mediaStaffList?.find((s: any) => s.id === val);
                             handleUpdatePlatform(platform.id, { 
                                 assignedStaffId: val === 'unassigned' ? '' : val, 
                                 assignedStaffName: val === 'unassigned' ? '' : (staff?.fullName || 'Unknown') 
@@ -214,11 +228,11 @@ export default function MediaReachPage() {
                         }}
                     >
                         <SelectTrigger className="h-10 text-xs font-bold bg-background text-foreground border-primary/20">
-                            <SelectValue placeholder="اختر موظفاً لإدارة المنصة..." />
+                            <SelectValue placeholder="اختر موظفاً مصرحاً له..." />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="unassigned" className="text-destructive font-bold">بدون تفويض (سحب الصلاحية)</SelectItem>
-                            {staffList?.map((s: any) => (
+                            {mediaStaffList?.map((s: any) => (
                                 <SelectItem key={s.id} value={s.id} className="font-bold">{s.fullName}</SelectItem>
                             ))}
                         </SelectContent>
