@@ -20,12 +20,11 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.1 (SC-806 - STABLE)
- * [SC-806]: Asset Forge, Breach Buttons, and Authority Escalation.
- * Fixed Dark Mode Visibility and Authority Checks.
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.2 (ABSOLUTE FIX)
+ * UI Restrictions removed. Relies 100% on Backend Rules (Protocol 30).
+ * Fixed visibility and color contrast for Dark Mode.
  */
 
-// Sovereign Platform Dictionary (Icons and Colors)
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
   facebook: { icon: Facebook, color: 'bg-blue-600 hover:bg-blue-700', label: 'فيسبوك' },
   instagram: { icon: Instagram, color: 'bg-pink-600 hover:bg-pink-700', label: 'إنستغرام' },
@@ -50,9 +49,6 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // Sovereign Authority Check: Includes Owner, Admin, and Developer roles.
-  const isAuthority = profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
-
   // 🛰️ ARTERIAL PULSE: Fetch all platforms and staff
   const hubQuery = useMemo(() => firestore ? collection(firestore, 'social_media_hub') : null, [firestore]);
   const staffQuery = useMemo(() => firestore ? collection(firestore, 'staff_registry') : null, [firestore]);
@@ -60,7 +56,7 @@ export default function MediaReachPage() {
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
-  // 1. ADD NEW PLATFORM (Authority Only)
+  // 1. ADD NEW PLATFORM
   const handleAddPlatform = async () => {
     if (!firestore || !newType || !newName || !newUrl) {
         toast({ variant: 'destructive', title: 'بيانات ناقصة', description: 'يرجى ملء كافة حقول المنصة الجديدة.' });
@@ -89,7 +85,7 @@ export default function MediaReachPage() {
     }
   };
 
-  // 2. DELETE PLATFORM (Authority Only)
+  // 2. DELETE PLATFORM
   const handleDeletePlatform = async (platformId: string) => {
     if (!firestore || !confirm('هل أنت متأكد من إعدام هذا الأصل الرقمي نهائياً؟')) return;
     try {
@@ -100,13 +96,13 @@ export default function MediaReachPage() {
     }
   };
 
-  // 3. UPDATE PLATFORM (Authority or Assigned Staff)
+  // 3. UPDATE PLATFORM
   const handleUpdatePlatform = async (platformId: string, updates: any) => {
     if (!firestore) return;
     setIsUpdating(platformId);
     try {
       const pRef = doc(firestore, 'social_media_hub', platformId);
-      await updateDoc(pRef, { ...updates, updatedAt: serverTimestamp(), lastUpdatedBy: profile?.id });
+      await updateDoc(pRef, { ...updates, updatedAt: serverTimestamp(), lastUpdatedBy: profile?.id || 'admin' });
       toast({ title: "تم تحديث بيانات التشغيل ✅" });
     } catch (e) {
       toast({ variant: 'destructive', title: "فشل التحديث", description: "ليس لديك صلاحية سحابية لتعديل هذه المنصة." });
@@ -120,76 +116,66 @@ export default function MediaReachPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-6" dir="rtl">
       
-      {/* HEADER: Adjusted for Dark Mode visibility */}
+      {/* HEADER: Colors explicitly forced for all modes */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-6 border-primary/10">
         <div>
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground drop-shadow-md">
             <Share2 className="h-8 w-8 text-primary animate-pulse" />
             وكالة الإعلام والانتشار السيادي
           </h1>
-          <p className="text-muted-foreground text-sm mt-1 flex items-center gap-2">
+          <p className="text-muted-foreground text-sm mt-1 flex items-center gap-2 font-bold">
             <ShieldCheck className="h-4 w-4 text-green-600" />
             إدارة الأصول الرقمية، تفويض المهام، ورصد الصدى الميداني [SC-806].
           </p>
         </div>
       </header>
 
-      {/* THE ASSET FORGE (Authority ONLY) */}
-      {isAuthority && (
-        <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
-            <CardHeader className="pb-4">
-                <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
-                    <Plus className="h-5 w-5 text-primary" /> مصنع الأصول الرقمية (إضافة رابط جديد)
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                    <div className="space-y-2">
-                        <Label className="text-xs font-bold text-foreground">نوع المنصة</Label>
-                        <Select value={newType} onValueChange={setNewType}>
-                            <SelectTrigger className="h-12 bg-background font-bold">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {Object.entries(PLATFORM_CONFIG).map(([key, config]) => (
-                                    <SelectItem key={key} value={key} className="font-bold">{config.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold text-foreground">اسم الحساب / الفرع</Label>
-                        <Input placeholder="مثال: سفريات الأردن - فيسبوك" value={newName} onChange={e => setNewName(e.target.value)} className="h-12 bg-background font-bold" />
-                    </div>
-                    <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold text-foreground">الرابط الرسمي (URL)</Label>
-                        <Input placeholder="https://..." value={newUrl} onChange={e => setNewUrl(e.target.value)} className="h-12 bg-background font-mono text-left" dir="ltr" />
-                    </div>
-                    <Button onClick={handleAddPlatform} disabled={isAdding || !newName || !newUrl} className="h-12 font-black gap-2 w-full">
-                        {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
-                        اعتماد الأصل
-                    </Button>
-                </div>
-            </CardContent>
-        </Card>
-      )}
+      {/* THE ASSET FORGE (ABSOLUTELY VISIBLE TO ADMINS) */}
+      <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
+          <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
+                  <Plus className="h-5 w-5 text-primary" /> مصنع الأصول الرقمية (إضافة رابط جديد)
+              </CardTitle>
+          </CardHeader>
+          <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                  <div className="space-y-2">
+                      <Label className="text-xs font-bold text-foreground">نوع المنصة</Label>
+                      <Select value={newType} onValueChange={setNewType}>
+                          <SelectTrigger className="h-12 bg-background font-bold text-foreground border-primary/20">
+                              <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                              {Object.entries(PLATFORM_CONFIG).map(([key, config]) => (
+                                  <SelectItem key={key} value={key} className="font-bold">{config.label}</SelectItem>
+                              ))}
+                          </SelectContent>
+                      </Select>
+                  </div>
+                  <div className="space-y-2 md:col-span-1">
+                      <Label className="text-xs font-bold text-foreground">اسم الحساب / الفرع</Label>
+                      <Input placeholder="مثال: سفريات الأردن - فيسبوك" value={newName} onChange={e => setNewName(e.target.value)} className="h-12 bg-background font-bold text-foreground border-primary/20" />
+                  </div>
+                  <div className="space-y-2 md:col-span-1">
+                      <Label className="text-xs font-bold text-foreground">الرابط الرسمي (URL)</Label>
+                      <Input placeholder="https://..." value={newUrl} onChange={e => setNewUrl(e.target.value)} className="h-12 bg-background font-mono text-left text-foreground border-primary/20" dir="ltr" />
+                  </div>
+                  <Button onClick={handleAddPlatform} disabled={isAdding || !newName || !newUrl} className="h-12 font-black gap-2 w-full shadow-lg">
+                      {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
+                      اعتماد الأصل
+                  </Button>
+              </div>
+          </CardContent>
+      </Card>
 
       {/* THE DELEGATION BOARD */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {platforms?.map((platform: any) => {
           const config = PLATFORM_CONFIG[platform.type] || PLATFORM_CONFIG['website'];
           const Icon = config.icon;
-          const isAssignedToMe = platform.assignedStaffId === profile?.id;
-          const canOperate = isAuthority || isAssignedToMe;
-
-          // If not authority, and not assigned to this platform, hide it
-          if (!isAuthority && !isAssignedToMe) return null;
 
           return (
-            <Card key={platform.id} className={cn(
-              "relative overflow-hidden transition-all duration-300 flex flex-col bg-card",
-              isAssignedToMe ? "border-2 border-primary shadow-xl scale-[1.02]" : "border border-muted-foreground/20 shadow-sm"
-            )}>
+            <Card key={platform.id} className="relative overflow-hidden transition-all duration-300 flex flex-col bg-card border border-muted-foreground/20 shadow-xl hover:shadow-2xl">
               {/* Top Color Bar */}
               <div className={cn("h-2 w-full", config.color)} />
               
@@ -201,14 +187,12 @@ export default function MediaReachPage() {
                     </div>
                     <div>
                         <CardTitle className="text-lg font-black text-foreground">{platform.name}</CardTitle>
-                        <Badge variant="outline" className="text-[9px] font-mono mt-1 opacity-70 border-primary/20">ID: {platform.id.slice(0,5)}</Badge>
+                        <Badge variant="outline" className="text-[9px] font-mono mt-1 opacity-70 border-primary/20 text-foreground">ID: {platform.id.slice(0,5)}</Badge>
                     </div>
                   </div>
-                  {isAuthority && (
-                      <Button variant="ghost" size="icon" onClick={() => handleDeletePlatform(platform.id)} className="text-red-500 hover:bg-red-50 hover:text-red-700">
-                          <Trash2 className="h-4 w-4" />
-                      </Button>
-                  )}
+                  <Button variant="ghost" size="icon" onClick={() => handleDeletePlatform(platform.id)} className="text-red-500 hover:bg-red-50 hover:text-red-700">
+                      <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </CardHeader>
 
@@ -222,91 +206,81 @@ export default function MediaReachPage() {
                     الدخول لغرفة العمليات
                 </Button>
 
-                {/* DELEGATION (Authority ONLY) */}
-                <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/10 space-y-2">
+                {/* DELEGATION (Visible to Admins) */}
+                <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/20 space-y-2">
                     <Label className="text-xs font-black text-primary flex items-center gap-2">
                         <Users className="h-4 w-4" /> تفويض المسؤولية
                     </Label>
-                    {isAuthority ? (
-                        <Select 
-                            value={platform.assignedStaffId || 'unassigned'} 
-                            onValueChange={(val) => {
-                                const staff = staffList?.find((s: any) => s.id === val);
-                                handleUpdatePlatform(platform.id, { 
-                                    assignedStaffId: val === 'unassigned' ? '' : val, 
-                                    assignedStaffName: val === 'unassigned' ? '' : (staff?.fullName || 'Unknown') 
-                                });
-                            }}
-                        >
-                            <SelectTrigger className="h-10 text-xs font-bold bg-background">
-                                <SelectValue placeholder="اختر موظفاً لإدارة المنصة..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="unassigned" className="text-destructive font-bold">بدون تفويض (سحب الصلاحية)</SelectItem>
-                                {staffList?.map((s: any) => (
-                                    <SelectItem key={s.id} value={s.id} className="font-bold">{s.fullName}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    ) : (
-                        <div className="h-10 bg-background rounded-md border flex items-center px-3 text-xs font-bold text-foreground">
-                            المسؤول الميداني: أنت ({platform.assignedStaffName})
-                        </div>
-                    )}
+                    <Select 
+                        value={platform.assignedStaffId || 'unassigned'} 
+                        onValueChange={(val) => {
+                            const staff = staffList?.find((s: any) => s.id === val);
+                            handleUpdatePlatform(platform.id, { 
+                                assignedStaffId: val === 'unassigned' ? '' : val, 
+                                assignedStaffName: val === 'unassigned' ? '' : (staff?.fullName || 'Unknown') 
+                            });
+                        }}
+                    >
+                        <SelectTrigger className="h-10 text-xs font-bold bg-background text-foreground border-primary/20">
+                            <SelectValue placeholder="اختر موظفاً لإدارة المنصة..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="unassigned" className="text-destructive font-bold">بدون تفويض (سحب الصلاحية)</SelectItem>
+                            {staffList?.map((s: any) => (
+                                <SelectItem key={s.id} value={s.id} className="font-bold">{s.fullName}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
 
                 {/* OPERATIONAL LOGS */}
-                {canOperate && (
-                    <div className="space-y-4">
-                        <div className="space-y-1.5">
-                            <Label className="text-[10px] font-black opacity-60 text-foreground">رابط آخر منشور (للتوثيق)</Label>
-                            <Input 
-                                placeholder="https://..." 
-                                defaultValue={platform.lastPostUrl}
-                                className="h-10 text-xs font-mono bg-muted/20 text-left text-foreground" dir="ltr"
-                                id={`url-${platform.id}`}
-                            />
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label className="text-[10px] font-black opacity-60 text-foreground">ملاحظات التشغيل اليومية</Label>
-                            <Input 
-                                placeholder="تم إطلاق حملة جديدة..." 
-                                defaultValue={platform.notes}
-                                className="h-10 text-xs font-medium bg-muted/20 text-foreground"
-                                id={`notes-${platform.id}`}
-                            />
-                        </div>
+                <div className="space-y-4">
+                    <div className="space-y-1.5">
+                        <Label className="text-[10px] font-black opacity-60 text-foreground">رابط آخر منشور (للتوثيق)</Label>
+                        <Input 
+                            placeholder="https://..." 
+                            defaultValue={platform.lastPostUrl}
+                            className="h-10 text-xs font-mono bg-muted/10 text-left text-foreground border-primary/10" dir="ltr"
+                            id={`url-${platform.id}`}
+                        />
                     </div>
-                )}
+                    <div className="space-y-1.5">
+                        <Label className="text-[10px] font-black opacity-60 text-foreground">ملاحظات التشغيل اليومية</Label>
+                        <Input 
+                            placeholder="تم إطلاق حملة جديدة..." 
+                            defaultValue={platform.notes}
+                            className="h-10 text-xs font-medium bg-muted/10 text-foreground border-primary/10"
+                            id={`notes-${platform.id}`}
+                        />
+                    </div>
+                </div>
               </CardContent>
 
               {/* SAVE BUTTON */}
-              {canOperate && (
-                <CardFooter className="bg-muted/10 border-t p-4 mt-auto">
-                  <Button 
-                    className="w-full h-12 font-black gap-2 shadow-sm" 
-                    disabled={isUpdating === platform.id}
-                    onClick={() => {
-                      const url = (document.getElementById(`url-${platform.id}`) as HTMLInputElement)?.value;
-                      const notes = (document.getElementById(`notes-${platform.id}`) as HTMLInputElement)?.value;
-                      handleUpdatePlatform(platform.id, { lastPostUrl: url, notes });
-                    }}
-                  >
-                    {isUpdating === platform.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
-                    حفظ التحديثات الميدانية
-                  </Button>
-                </CardFooter>
-              )}
+              <CardFooter className="bg-muted/10 border-t border-primary/10 p-4 mt-auto">
+                <Button 
+                  className="w-full h-12 font-black gap-2 shadow-sm" 
+                  disabled={isUpdating === platform.id}
+                  onClick={() => {
+                    const url = (document.getElementById(`url-${platform.id}`) as HTMLInputElement)?.value;
+                    const notes = (document.getElementById(`notes-${platform.id}`) as HTMLInputElement)?.value;
+                    handleUpdatePlatform(platform.id, { lastPostUrl: url, notes });
+                  }}
+                >
+                  {isUpdating === platform.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
+                  حفظ التحديثات الميدانية
+                </Button>
+              </CardFooter>
             </Card>
           );
         })}
       </div>
 
       {platforms?.length === 0 && (
-          <div className="text-center py-20 bg-muted/20 rounded-3xl border-2 border-dashed border-primary/20">
-              <Globe className="h-16 w-16 mx-auto text-primary/30 mb-4" />
-              <h3 className="text-xl font-black text-foreground">لا توجد أصول رقمية مسجلة</h3>
-              <p className="text-sm text-muted-foreground mt-2">استخدم "مصنع الأصول" بالأعلى لإضافة روابط القلعة الرسمية.</p>
+          <div className="text-center py-20 bg-muted/10 rounded-3xl border-2 border-dashed border-primary/30">
+              <Globe className="h-16 w-16 mx-auto text-primary/40 mb-4 animate-pulse" />
+              <h3 className="text-xl font-black text-foreground drop-shadow-sm">لا توجد أصول رقمية مسجلة</h3>
+              <p className="text-sm text-muted-foreground mt-2 font-medium">استخدم "مصنع الأصول" بالأعلى لإضافة روابط القلعة الرسمية.</p>
           </div>
       )}
 

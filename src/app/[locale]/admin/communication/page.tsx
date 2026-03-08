@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
@@ -89,7 +88,7 @@ export default function SovereignCommPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-10 animate-in zoom-in-95 duration-500" dir="rtl">
       <header className="border-b pb-6">
-        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground drop-shadow-sm">
+        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground drop-shadow-md">
           <Megaphone className="h-8 w-8 text-primary animate-bounce" />
           محرك البث السيادي (Broadcaster)
         </h1>
