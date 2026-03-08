@@ -17,25 +17,37 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useToast } from '@/hooks/use-toast';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.3 - SEALED)
- * [SC-806 V4.3]: Final Structural Stabilization & Healing Workflow Integration.
- * Protocol 16: Sterilized & Atomic. Protocol 88: Zero Redundant Reads (Local Filtering).
+ * @description THE REINFORCED BLACK BOX TERMINAL (DIAMOND SEALED - SC-806 V4.4)
+ * [SC-806 V4.4]: Enforced Arterial Binding (URL Tabs). Eradicated Double Echo. 
+ * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads (Local Filtering).
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
   const locale = useLocale();
   const { profile } = useUserProfile();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // [PROTOCOL 55]: Arterial Binding - Persist Tab State in URL
+  const activeTab = searchParams.get('view') || 'active';
 
   const [totalCrashes, setTotalCrashes] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState('active');
   const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
   const [selectedCrash, setSelectedCrash] = useState<any>(null);
   const [resolveNote, setResolveNote] = useState('');
   const [isResolving, setIsResolving] = useState(false);
+
+  const setActiveTab = useCallback((val: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('view', val);
+    router.replace(`${pathname}?${params.toString()}`);
+  }, [router, pathname, searchParams]);
 
   // [PROTOCOL 88]: Zero-Waste Stats Pulse
   useEffect(() => {
@@ -52,7 +64,7 @@ export default function DevCenterPage() {
     fetchStats();
   }, [firestore]);
 
-  // [PROTOCOL 88]: Single Query Pulse (Increased limit to feed both tabs via memory)
+  // [PROTOCOL 88]: Single Query Pulse (Consolidated fetch for memory filtering)
   const crashQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'fatal_crashes'), orderBy('timestamp', 'desc'), limit(100));
@@ -60,7 +72,7 @@ export default function DevCenterPage() {
 
   const { data: crashes, isLoading } = useCollection(crashQuery);
 
-  // [PROTOCOL 88 & 16]: Local In-Memory Filtering (Zero Extra Network Reads)
+  // [PROTOCOL 16]: Local In-Memory Filtering (Zero Extra Reads)
   const activeCrashes = useMemo(() => {
     if (!crashes) return [];
     return crashes.filter((c: any) => c.status !== 'resolved');
@@ -74,7 +86,7 @@ export default function DevCenterPage() {
   // [THE HEALING ACTION]: Atomic Update & Judicial Fusion
   const handleResolveSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firestore || !selectedCrash || !profile) return;
+    if (!firestore || !selectedCrash || !profile || isResolving) return;
     
     setIsResolving(true);
     try {
@@ -101,12 +113,13 @@ export default function DevCenterPage() {
       toast({ title: 'تم توثيق الإصلاح سيادياً ✅', description: 'تم نقل العطل للأرشيف وتسجيله في ديوان العدالة.' });
       setResolveDialogOpen(false);
       setResolveNote('');
+      setSelectedCrash(null);
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'فشل التوثيق', description: error.message });
     } finally {
       setIsResolving(false);
     }
-  }, [firestore, selectedCrash, profile, resolveNote, toast]);
+  }, [firestore, selectedCrash, profile, resolveNote, toast, isResolving]);
 
   const openResolveDialog = (crash: any) => {
     setSelectedCrash(crash);
@@ -122,7 +135,7 @@ export default function DevCenterPage() {
             <Terminal className="h-8 w-8 text-primary animate-pulse" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.3].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.4].</p>
         </div>
         <Badge variant="outline" className="font-mono bg-black text-emerald-500 border-emerald-500/30 px-4 py-1 shadow-[0_0_10px_rgba(16,185,129,0.2)] uppercase tracking-widest text-[10px]">
           ● SYSTEM_INTEGRITY: OPTIMAL
@@ -235,7 +248,7 @@ export default function DevCenterPage() {
                       <TableRow className="border-emerald-500/10">
                         <TableHead className="text-right text-emerald-500/70 font-black py-4">السياق المصلح</TableHead>
                         <TableHead className="text-right text-emerald-500/70 font-black">ملاحظة الصيانة (Judicial Log)</TableHead>
-                        <TableHead className="text-left text-emerald-500/70 font-black">توقيت الإغلاق</TableHead>
+                        <TableHead className="text-left text-emerald-500/70 font-black">توقيت إغلاق</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

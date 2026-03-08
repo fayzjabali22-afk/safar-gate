@@ -7,8 +7,8 @@ import { useLocale } from 'next-intl';
 
 /**
  * @page AdminStaffRedirector
- * @description THE REINFORCED ARTERIAL REDIRECTOR (STERILIZED - SC-806 V3.4)
- * [SC-806 V3.4]: Eradicated Ghost Twin. Corrected arterial path to Judicial Hub.
+ * @description THE REINFORCED ARTERIAL REDIRECTOR (STERILIZED - SC-806 V4.4)
+ * [SC-806 V4.4]: HARD WELD REDIRECT. Eradicated Ghost Twin logic.
  * Protocol 16: Sterilized. Ensures SSOT by pointing to the Fused Judicial Center.
  */
 export default function AdminStaffPage() {
@@ -16,7 +16,8 @@ export default function AdminStaffPage() {
   const locale = useLocale();
 
   useEffect(() => {
-    // [SSOT]: Direct arterial redirection to the Fused Judicial Registry tab
+    // [SSOT]: HARD WELD - Direct arterial redirection to the Fused Judicial Registry tab
+    // No redundant rendering allowed.
     router.replace(`/admin/audit-logs?tab=staff`);
   }, [router, locale]);
 
@@ -26,8 +27,8 @@ export default function AdminStaffPage() {
         <ShieldAlert className="h-12 w-12 text-primary" />
       </div>
       <div className="text-center space-y-2">
-        <h1 className="text-xl font-black text-slate-900">جاري توجيهك لديوان العدالة الموحد</h1>
-        <p className="text-xs text-slate-500 font-bold">تم صهر إدارة الكوادر داخل السجل القانوني لضمان وحدة الحقيقة السيادية.</p>
+        <h1 className="text-xl font-black text-slate-900 uppercase tracking-widest">Sovereign Fusion Active</h1>
+        <p className="text-xs text-slate-500 font-bold">تمَّ صهر إدارة الكوادر داخل ديوان العدالة لضمان وحدة الحقيقة السيادية.</p>
       </div>
       <Loader2 className="h-6 w-6 animate-spin text-primary mt-4" />
     </div>

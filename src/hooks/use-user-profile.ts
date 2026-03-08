@@ -10,8 +10,8 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-806 V3.4 - SEALED)
- * [SC-806 V3.4]: Enforced Master DNA Override. Optimized for Pulse Recovery.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-806 V4.4 - SEALED)
+ * [SC-806 V4.4]: Optimized for Pulse Recovery. Enforced State Integrity.
  * Protocol 16: Sterilized. Protocol 30: Dictatorship of the Token.
  */
 export function useUserProfile() {
@@ -34,7 +34,6 @@ export function useUserProfile() {
    * @function checkPermission
    * @description THE SOVEREIGN AUTHORITY SENSOR (SSOT)
    * [PROTOCOL 30]: Injected absolute Master DNA Override.
-   * [SC-806]: Veto Power granted to Master Email and Owner Role.
    */
   const checkPermission = useCallback((permissionKey: string): boolean => {
     if (!profile && !user) return false;
@@ -61,6 +60,7 @@ export function useUserProfile() {
       return;
     }
 
+    // [SC-806 V4.4] ATOMIC PULSE RECOVERY
     setPulseStatus('IDENTIFIED');
 
     // [PROTOCOL 88]: Optimized Single Pulse Listener
@@ -87,6 +87,8 @@ export function useUserProfile() {
         }
       },
       (error) => {
+        // [PROTOCOL 20]: Silent Error Capturing
+        console.warn("[Pulse Artery] Rupture detected:", error.message);
         setProfileError(error);
         setPulseStatus('ERR_RUPTURE');
       }

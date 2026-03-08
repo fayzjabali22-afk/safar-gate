@@ -3,18 +3,21 @@
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { firestore, auth } from '@/firebase/core';
 
+// [SSOT]: Local Session Debouncer to prevent Double Echo (متلازمة الصدى المزدوج)
+const REPORTED_CACHE = new Set<string>();
+
 /**
  * @file src/lib/sovereign-monitor.ts
- * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.3)
- * [SC-806 V4.3]: Injected Healing Genome (status, category, severity).
- * Captures ONLY lethal collapses. Ignores expected Auth/Network noise to protect Protocol 88.
+ * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.4)
+ * [SC-806 V4.4]: Injected Forensic Deduplication & Noise Filter.
+ * Captures ONLY lethal collapses. Ignores redundant noise to protect Protocol 88.
  */
 export const SovereignBlackBox = {
   /**
    * التقارير الجنائية للانهيارات القاتلة فقط.
    */
   reportLethalCrash: async (error: Error, context: string) => {
-    // 1. Protocol 88 Filter: Eliminate trivial noise
+    // 1. Protocol 88 Filter: Eliminate trivial noise and expected Auth fluctuations
     const trivialPatterns = [
       'permission-denied', 
       'unauthenticated', 
@@ -22,11 +25,12 @@ export const SovereignBlackBox = {
       'timeout',
       'user-cancelled',
       'storage/retry-limit-exceeded',
-      'auth/network-request-failed'
+      'auth/network-request-failed',
+      'ChunkLoadError' // Usually auto-recovered by local script
     ];
     
     const isTrivial = trivialPatterns.some(pattern => 
-      error.message?.toLowerCase().includes(pattern) || 
+      error.message?.toLowerCase().includes(pattern.toLowerCase()) || 
       (error as any).code?.includes(pattern)
     );
 
@@ -35,12 +39,20 @@ export const SovereignBlackBox = {
       return;
     }
 
-    // 2. Intelligence Classification
+    // 2. Double Echo Prevention: Don't log the same signature within the same session context
+    const signature = `${context}:${error.message}`;
+    if (REPORTED_CACHE.has(signature)) return;
+    
+    REPORTED_CACHE.add(signature);
+    // Auto-clear signature after 10 seconds to allow re-reporting if persists
+    setTimeout(() => REPORTED_CACHE.delete(signature), 10000);
+
+    // 3. Intelligence Classification
     const category = error.message?.includes('memoized') ? 'LOGIC' : 
                      error.message?.includes('defined') ? 'HYGIENE' : 'GENERAL';
     const severity = error.message?.includes('memoized') ? 'CRITICAL' : 'FATAL';
 
-    // 3. Protocol 20 Execution: Documenting the "Kill Shot"
+    // 4. Protocol 20 Execution: Documenting the "Kill Shot"
     try {
       if (firestore) {
         const userId = auth?.currentUser?.uid || 'ANONYMOUS';
@@ -52,7 +64,7 @@ export const SovereignBlackBox = {
           context: context,
           category: category,
           severity: severity,
-          status: 'active', // [SC-806 V4.3] Default state
+          status: 'active',
           timestamp: serverTimestamp(),
           url: typeof window !== 'undefined' ? window.location.href : 'Unknown',
           userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Server',
