@@ -34,8 +34,9 @@ import { httpsCallable } from 'firebase/functions';
 
 /**
  * @component AddStaffDialog
- * @description THE REINFORCED RECRUITER (HR CORE - SC-689)
- * [SC-689]: Trinity Check Alignment. Enforced SSOT for ID generation via sovereign-id.ts.
+ * @description THE REINFORCED RECRUITER (ERP CORE - SC-806 V3.0 - SEALED)
+ * [SC-806]: Sterilized with Conditional Rendering for Financial Hygiene.
+ * Protocol 16: useCallback Sterilization for onSubmit.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -50,7 +51,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       fullName: '',
       nationalId: '',
       email: '',
-      phoneNumber: '',
       role: 'support',
       workType: 'office',
       paymentSystem: 'monthly',
@@ -82,11 +82,14 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     }
   }, [fullName, form, tempPin]);
 
+  /**
+   * @function onSubmit
+   * Protocol 16: useCallback Sterilized.
+   */
   const onSubmit = useCallback(async (data: Partial<Staff>) => {
     if (!functions) return;
     setIsSubmitting(true);
     try {
-      // [SC-695] Structural Hygiene: Handing recruitment to the Sovereign Engine
       const recruitFn = httpsCallable(functions, 'recruitSovereignStaff');
       await recruitFn(data);
       
@@ -105,7 +108,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2 font-bold"><UserPlus className="h-4 w-4" /> إضافة كادر جديد</Button>
+        <Button className="gap-2 font-bold shadow-lg"><UserPlus className="h-4 w-4" /> إضافة كادر جديد</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[750px] max-h-[90vh] overflow-y-auto" dir="rtl">
         <DialogHeader className="text-right">
@@ -113,7 +116,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <ShieldCheck className="h-6 w-6" /> التجنيد والهيكل الإداري
           </DialogTitle>
           <DialogDescription className="text-xs">
-            إدخال القيد المدني، تحديد الرتبة، وتأسيس الملف المالي للموظف في النواة السحابية.
+            إدخال القيد المدني وتحديد الرتبة والملف المالي في النواة السحابية [SC-806].
           </DialogDescription>
         </DialogHeader>
 
@@ -128,18 +131,17 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               )} />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-dashed pb-4 bg-muted/10 p-3 rounded-lg">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-muted/10 p-4 rounded-xl border border-dashed">
               <FormField control={form.control} name="role" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-primary font-bold flex items-center gap-1"><ShieldCheck className="h-3 w-3"/> الرتبة السيادية</FormLabel>
+                  <FormLabel className="text-primary font-bold flex items-center gap-1"><ShieldCheck className="h-3 w-3"/> الرتبة</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="اختر الرتبة" /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
-                      <SelectItem value="admin">مدير نظام (Admin)</SelectItem>
-                      <SelectItem value="operations_manager">مدير عمليات (Operations)</SelectItem>
-                      <SelectItem value="developer">مبرمج/تقني (Developer)</SelectItem>
-                      <SelectItem value="moderator">مشرف (Moderator)</SelectItem>
-                      <SelectItem value="support">دعم فني (Support)</SelectItem>
+                      <SelectItem value="admin">مدير نظام</SelectItem>
+                      <SelectItem value="operations_manager">مدير عمليات</SelectItem>
+                      <SelectItem value="developer">مبرمج/تقني</SelectItem>
+                      <SelectItem value="support">دعم فني</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -150,11 +152,11 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 <FormItem>
                   <FormLabel className="flex items-center gap-1"><Briefcase className="h-3 w-3"/> طبيعة العمل</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="اختر طبيعة العمل" /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
-                      <SelectItem value="office">مكتبي (On-site)</SelectItem>
-                      <SelectItem value="remote">عن بعد (Remote)</SelectItem>
-                      <SelectItem value="hybrid">هجين (Hybrid)</SelectItem>
+                      <SelectItem value="office">مكتبي</SelectItem>
+                      <SelectItem value="remote">عن بعد</SelectItem>
+                      <SelectItem value="hybrid">هجين</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -165,29 +167,28 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 <FormItem>
                   <FormLabel className="flex items-center gap-1"><DollarSign className="h-3 w-3"/> نظام الأجور</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="نظام الدفع" /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
-                      <SelectItem value="monthly">راتب شهري مقطوع</SelectItem>
-                      <SelectItem value="hourly">نظام المياومة (ساعة)</SelectItem>
-                      <SelectItem value="commission">عمولة فقط</SelectItem>
+                      <SelectItem value="monthly">راتب شهري</SelectItem>
+                      <SelectItem value="hourly">نظام المياومة</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )} />
 
-              {paymentSystem === 'monthly' && (
+              {/* [SC-806] HYGIENE: Conditional Rendering for Financial Inputs */}
+              {paymentSystem === 'monthly' ? (
                 <FormField control={form.control} name="baseSalary" render={({ field }) => (
-                  <FormItem className="col-span-1 md:col-span-3 animate-in fade-in">
+                  <FormItem className="col-span-3 animate-in slide-in-from-top-2">
                     <FormLabel>الراتب الأساسي (JOD)</FormLabel>
                     <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-mono font-bold text-lg" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
-              )}
-              {paymentSystem === 'hourly' && (
+              ) : (
                 <FormField control={form.control} name="hourlyRate" render={({ field }) => (
-                  <FormItem className="col-span-1 md:col-span-3 animate-in fade-in">
+                  <FormItem className="col-span-3 animate-in slide-in-from-top-2">
                     <FormLabel>أجر الساعة الواحدة (JOD)</FormLabel>
                     <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-mono font-bold text-lg" /></FormControl>
                     <FormMessage />
@@ -196,14 +197,14 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-primary/5 p-4 rounded-lg border border-primary/20">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-primary/5 p-4 rounded-xl border border-primary/20">
                 <div className="space-y-2">
-                  <FormLabel className="text-primary font-bold">📧 البريد السيادي</FormLabel>
-                  <FormControl><Input value={form.watch('email')} readOnly className="bg-background font-mono text-sm" dir="ltr" /></FormControl>
+                  <FormLabel className="text-primary font-bold">📧 البريد المولد</FormLabel>
+                  <Input value={form.watch('email')} readOnly className="bg-background font-mono text-xs" dir="ltr" />
                 </div>
                 <div className="space-y-2">
-                  <FormLabel className="text-destructive font-bold">🔑 الرمز المؤقت (PIN)</FormLabel>
-                  <div className="bg-background border rounded-md px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive">
+                  <FormLabel className="text-destructive font-bold">🔑 رمزPIN المؤقت</FormLabel>
+                  <div className="bg-background border rounded-lg px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive shadow-inner">
                     {tempPin || '----'}
                   </div>
                 </div>
@@ -211,7 +212,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
 
             <div className="space-y-4">
               <h3 className="font-bold text-sm text-muted-foreground flex items-center gap-2">
-                <Activity className="h-4 w-4" /> مصفوفة الصلاحيات التفصيلية
+                <Activity className="h-4 w-4" /> مصفوفة الصلاحيات
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {PERMISSION_MATRIX.map((perm) => (
@@ -220,13 +221,13 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                     control={form.control}
                     name={`permissions.${perm.id}` as any}
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-3 space-x-reverse space-y-0 rounded-md border p-3 shadow-sm hover:bg-muted/50 transition-colors">
+                      <FormItem className="flex flex-row items-start space-x-3 space-x-reverse space-y-0 rounded-xl border p-3 shadow-sm hover:bg-muted/50 transition-all cursor-pointer">
                         <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={isSubmitting} /></FormControl>
                         <div className="space-y-1 leading-none mr-2">
-                          <FormLabel className="font-bold flex items-center gap-2 cursor-pointer text-xs">
+                          <FormLabel className="font-bold flex items-center gap-2 text-xs">
                             <perm.icon className="h-3.5 w-3.5 text-primary" /> {perm.label}
                           </FormLabel>
-                          <FormDescription className="text-[10px] leading-tight">{perm.desc}</FormDescription>
+                          <FormDescription className="text-[10px]">{perm.desc}</FormDescription>
                         </div>
                       </FormItem>
                     )}
@@ -235,10 +236,10 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               </div>
             </div>
 
-            <DialogFooter className="pt-2">
-              <Button type="submit" className="w-full font-bold text-lg h-12" disabled={!form.watch('email') || isSubmitting}>
+            <DialogFooter className="pt-4">
+              <Button type="submit" className="w-full font-black text-lg h-14 shadow-2xl" disabled={!form.watch('email') || isSubmitting}>
                 {isSubmitting ? <Loader2 className="ml-2 h-5 w-5 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
-                {isSubmitting ? "جاري الصهر السحابي..." : "اعتماد القيد وإنشاء الملف المهني"}
+                اعتماد القيد السيادي
               </Button>
             </DialogFooter>
           </form>

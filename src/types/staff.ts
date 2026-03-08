@@ -1,23 +1,23 @@
 import { z } from 'zod';
-import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, KeyRound, ShieldCheck } from 'lucide-react';
+import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, ShieldCheck } from 'lucide-react';
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-698-STERILIZED]
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-806 V3.0 - SEALED]
  * Protocol 30 & 88: Unified Matrix, Strict Typing, Financial & Operational Genome.
- * [SC-698]: Injected financeAnalytics permission.
+ * [SC-806]: Injected financeAnalytics and sterilized the hierarchy labels.
  */
 
-// مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات)
+// مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات - SSOT)
 export const PERMISSION_MATRIX = [
   { id: 'fieldControl', label: 'إدارة الميدان', desc: 'تجميد/تفعيل (ناقل/مسافر)', icon: Shield },
   { id: 'sovereignComm', label: 'التواصل السيادي', desc: 'إرسال إشعارات رسمية', icon: MessageSquare },
   { id: 'liveMonitoring', label: 'محرك النبض', desc: 'مراقبة الدردشات الحية', icon: Activity },
-  { id: 'socialMedia', label: 'الإعلام الرقمي', desc: 'الرد على السوشيال ميديا', icon: Share2 },
+  { id: 'socialMedia', label: 'الإعلام الرقمي', desc: 'إدارة وتفويض الأصول الرقمية', icon: Share2 },
   { id: 'treasury', label: 'الخزينة', desc: 'اعتماد شحن الأرصدة', icon: Banknote },
-  { id: 'securityAdmin', label: 'إدارة الهوية', desc: 'تصفير كلمات المرور', icon: Lock },
+  { id: 'securityAdmin', label: 'إدارة الهوية', desc: 'إدارة حسابات الكوادر والورثة', icon: Lock },
   { id: 'financeVault', label: 'الخزنة الماسية', desc: 'صلاحية صرف الأموال واعتماد السلف (PIN)', icon: ShieldCheck },
-  { id: 'financeAnalytics', label: 'الرادار المالي', desc: 'صلاحية الاستعلام والفلترة المتقدمة لسجلات دفتر الأستاذ', icon: Activity },
+  { id: 'financeAnalytics', label: 'الرادار المالي', desc: 'مراقبة الموازين ودفتر الأستاذ العام', icon: Activity },
 ] as const;
 
 export const StaffPermissionsSchema = z.object({
@@ -38,10 +38,10 @@ export const StaffSchema = z.object({
   email: z.string().email(),
   permissions: StaffPermissionsSchema,
   
-  // [SC-643] Sovereign Role Expansion
-  role: z.enum(['admin', 'moderator', 'support', 'operations_manager', 'developer']).default('support'),
+  // [SC-806] Sovereign Role Hierarchy
+  role: z.enum(['admin', 'owner', 'moderator', 'support', 'operations_manager', 'developer']).default('support'),
   
-  // [SC-643] Operational & Financial Genome
+  // [SC-806] Operational & Financial Genome
   workType: z.enum(['office', 'remote', 'hybrid']).default('office'),
   paymentSystem: z.enum(['monthly', 'hourly', 'commission']).default('monthly'),
   baseSalary: z.coerce.number().min(0).optional(),
@@ -50,13 +50,10 @@ export const StaffSchema = z.object({
   startDate: z.any().optional(),
 
   createdAt: z.any(),
-  createdBy: z.string(),
   isActive: z.boolean().default(true),
   tempPassword: z.string().optional(),
   authUid: z.string().optional(), 
   isFirstLogin: z.boolean().default(true),
-  trustedDeviceId: z.string().optional(),
-  lastLoginAt: z.any().optional(),
 });
 
 export type Staff = z.infer<typeof StaffSchema> & { id: string };
