@@ -5,17 +5,16 @@ import { firestore, auth } from '@/firebase/core';
 
 /**
  * @file src/lib/sovereign-monitor.ts
- * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-672)
- * [SC-672]: Enforced Protocol 20 (Anti-Silence) and Protocol 88 (Resource Protection).
- * Captures ONLY lethal collapses. Ignores expected Auth/Network noise.
+ * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.1)
+ * [SC-806]: Added classification logic (Severity/Category) for enhanced forensic filtering.
+ * Captures ONLY lethal collapses. Ignores expected Auth/Network noise to protect Protocol 88.
  */
 export const SovereignBlackBox = {
   /**
    * التقارير الجنائية للانهيارات القاتلة فقط.
-   * يتم تجاهل "الثرثرة الشبكية" الناتجة عن أخطاء تافهة أو متوقعة.
    */
   reportLethalCrash: async (error: Error, context: string) => {
-    // 1. Protocol 88 Filter: Eliminate trivial noise to protect resources
+    // 1. Protocol 88 Filter: Eliminate trivial noise
     const trivialPatterns = [
       'permission-denied', 
       'unauthenticated', 
@@ -32,35 +31,38 @@ export const SovereignBlackBox = {
     );
 
     if (isTrivial) {
-      // الصمت الإستراتيجي للأخطاء المتوقعة
-      console.warn(`[Immune System] Logged expected event: ${context}`);
+      console.warn(`[Immune System] Ignored expected noise: ${context}`);
       return;
     }
 
-    // 2. Protocol 20 Execution: Documenting the "Kill Shot"
+    // 2. Intelligence Classification
+    const category = error.message?.includes('memoized') ? 'LOGIC' : 
+                     error.message?.includes('defined') ? 'HYGIENE' : 'GENERAL';
+    const severity = error.message?.includes('memoized') ? 'CRITICAL' : 'FATAL';
+
+    // 3. Protocol 20 Execution: Documenting the "Kill Shot"
     try {
       if (firestore) {
         const userId = auth?.currentUser?.uid || 'ANONYMOUS';
         const userEmail = auth?.currentUser?.email || 'N/A';
 
-        // توثيق جزيئي في سجل "الانهيارات القاتلة"
         await addDoc(collection(firestore, 'fatal_crashes'), {
           message: error.message || 'Unknown Lethal Error',
-          stack: error.stack?.slice(0, 1500), // نأخذ الزبدة التقنية فقط
+          stack: error.stack?.slice(0, 1500),
           context: context,
+          category: category,
+          severity: severity,
           timestamp: serverTimestamp(),
           url: typeof window !== 'undefined' ? window.location.href : 'Unknown',
           userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Server',
           culpritId: userId,
           culpritEmail: userEmail,
-          severity: 'CRITICAL'
         });
         
-        console.error(`[BLACK_BOX_SEALED] Lethal crash documented. Investigating context: ${context}`);
+        console.error(`[BLACK_BOX_SEALED] Rupture documented in ${context}.`);
       }
     } catch (e) {
-      // منع الانهيار اللانهائي في حال سقوط النخاع السحابي نفسه
-      console.warn("[Black Box] Communication failure during report. System compromised.");
+      console.warn("[Black Box] Documentation failed. Artery ruptured.");
     }
   }
 };

@@ -4,7 +4,7 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit, getCountFromServer } from 'firebase/firestore';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Terminal, Database, ShieldAlert, Cpu } from 'lucide-react';
+import { Terminal, Database, ShieldAlert, Cpu, Activity } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -14,15 +14,14 @@ import { useLocale } from 'next-intl';
 /**
  * @page DevCenterPage
  * @description THE REINFORCED BLACK BOX TERMINAL (DIAMOND STERILIZED - SC-806 V4.1)
- * [SC-806 V4.1]: Fixed Build Error & JSX Structural Integrity.
  * Protocol 16: Sterilized. Protocol 20: Forensic Clarity.
- * Protocol 88: Zero-Waste Stats Pulse.
+ * Protocol 88: Zero-Waste Stats Pulse via getCountFromServer.
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
   const locale = useLocale();
 
-  // [PROTOCOL 88]: Zero-Waste Stats Pulse
+  // [PROTOCOL 88]: Zero-Waste Stats Pulse (Counter Only)
   const [totalCrashes, setTotalCrashes] = useState<number>(0);
   
   useEffect(() => {
@@ -33,16 +32,20 @@ export default function DevCenterPage() {
         const snapshot = await getCountFromServer(collRef);
         setTotalCrashes(snapshot.data().count);
       } catch (e) {
-        console.error("Pulse Sensor Rupture", e);
+        console.error("[Pulse Sensor] Stats retrieval failed:", e);
       }
     };
     fetchStats();
   }, [firestore]);
 
-  // [PROTOCOL 88]: Memoized Query Artery
+  // [PROTOCOL 88]: Memoized Query Artery (Stable Reference)
   const crashQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'fatal_crashes'), orderBy('timestamp', 'desc'), limit(25));
+    return query(
+      collection(firestore, 'fatal_crashes'), 
+      orderBy('timestamp', 'desc'), 
+      limit(50)
+    );
   }, [firestore]);
 
   const { data: crashes, isLoading } = useCollection(crashQuery);
@@ -109,7 +112,7 @@ export default function DevCenterPage() {
               <Table>
                 <TableHeader className="bg-red-500/10 sticky top-0 z-10 backdrop-blur-md">
                   <TableRow className="border-red-500/10">
-                    <TableHead className="text-right text-red-500/70 font-black">سياق الانهيار</TableHead>
+                    <TableHead className="text-right text-red-500/70 font-black py-4">سياق الانهيار</TableHead>
                     <TableHead className="text-right text-red-500/70 font-black">البلاغ الجنائي</TableHead>
                     <TableHead className="text-left text-red-500/70 font-black">التوقيت السيادي</TableHead>
                   </TableRow>
@@ -155,9 +158,9 @@ export default function DevCenterPage() {
       </Card>
 
       <div className="p-4 bg-muted/10 rounded-2xl border-2 border-dashed border-primary/10 flex items-center gap-4 opacity-50 hover:opacity-100 transition-opacity">
-          <Terminal className="h-6 w-6 text-primary/40" />
+          <Activity className="h-6 w-6 text-primary/40" />
           <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-            <strong>ميثاق الصندوق الأسود [V4.1]:</strong> يتم توثيق كافة الانهيارات التي تتجاوز مناعة النظام. الفرز يتم آلياً بناءً على خطورة التأثير التشغيلي.
+            <strong>ميثاق الصندوق الأسود [V4.1]:</strong> يتم توثيق كافة الانهيارات القاتلة التي تتجاوز مناعة النظام. الفرز يتم آلياً بناءً على خطورة التأثير التشغيلي لضمان صفر هدر في الموارد.
           </p>
       </div>
     </div>
