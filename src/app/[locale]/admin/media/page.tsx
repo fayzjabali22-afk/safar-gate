@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -60,7 +60,7 @@ export default function MediaReachPage() {
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
-  const mediaStaffList = useMemoFirebase(() => {
+  const mediaStaffList = useMemo(() => {
     if (!staffList) return [];
     return staffList.filter((s: any) => 
       s.role === 'owner' || 
