@@ -37,7 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import StaffRegistryHub from '../staff/staff-registry-hub'; // [SC-806 V3.4] Corrected Import Artery
+import StaffRegistryHub from '../staff/staff-registry-hub';
 
 /**
  * @page JudicialHubPage (Sovereign Artery)
@@ -257,7 +257,6 @@ export default function JudicialHubPage() {
         </TabsContent>
 
         <TabsContent value="staff" className="animate-in zoom-in-95 duration-500 m-0">
-          {/* [SSOT]: Using the Fused DNA Component instead of a Ghost Page */}
           <StaffRegistryHub />
         </TabsContent>
       </Tabs>
