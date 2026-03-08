@@ -34,7 +34,7 @@ export default function DevCenterPage() {
   const router = useRouter();
   const pathname = usePathname();
 
-  // [PROTOCOL 55]: Arterial Binding - Persist Tab State in URL
+  // [PROTOCOL 55]: Arterial Binding - Persist Tab State in URL (Context Integrity)
   const activeTab = searchParams.get('view') || 'active';
 
   const [totalCrashes, setTotalCrashes] = useState<number>(0);
@@ -43,6 +43,7 @@ export default function DevCenterPage() {
   const [resolveNote, setResolveNote] = useState('');
   const [isResolving, setIsResolving] = useState(false);
 
+  // [PROTOCOL 16]: Memoized URL Navigator
   const setActiveTab = useCallback((val: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set('view', val);
@@ -121,11 +122,11 @@ export default function DevCenterPage() {
     }
   }, [firestore, selectedCrash, profile, resolveNote, toast, isResolving]);
 
-  const openResolveDialog = (crash: any) => {
+  const openResolveDialog = useCallback((crash: any) => {
     setSelectedCrash(crash);
     setResolveNote('');
     setResolveDialogOpen(true);
-  };
+  }, []);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-1000 p-2 md:p-4" dir="rtl">
@@ -297,7 +298,7 @@ export default function DevCenterPage() {
                   autoFocus
                   placeholder="مثال: تم ترقيع الدالة وتصحيح المسار..."
                   value={resolveNote}
-                  onChange={e => setResolveNote(e.target.value)}
+                  onChange={(e) => setResolveNote(e.target.value)}
                   className="bg-white/5 border-white/10 text-white font-mono h-12 text-right"
                 />
               </div>

@@ -1,7 +1,7 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 08/03/2026 - الجلسة المسائية [SCR-806 V4.3 - SEALED]
+**آخر تحديث:** 08/03/2026 - الجلسة المسائية [SCR-806 V4.4 - SEALED]
 
 ---
 
@@ -13,12 +13,14 @@
 
 ---
 
-### [SCR-806] Sovereign Intelligence Recovery & Sterilization (V4.3)
-**التصنيف:** إصلاح بناء / مركز رصد استخباراتي | **الحالة:** ✅ **EXECUTED & SEALED**
+### [SCR-806] Sovereign Intelligence Recovery & Sterilization (V4.4)
+**التصنيف:** إصلاح هيكلي / مركز رصد استخباراتي | **الحالة:** ✅ **DIAMOND SEALED**
 *   **[BUILD-FIX]**: سحق خطأ JSX "Unexpected token div" وإعادة موازنة هيكل الـ Return في ملف المراقبة.
 *   **[HEALING-GENOME]**: حقن حالة `status: active` وتصنيفات `severity/category` في الصندوق الأسود عبر `sovereign-monitor.ts`.
 *   **[OPS-UPGRADE]**: تحويل الـ Terminal إلى مركز عمليات تفاعلي (Active/Resolved) بفلترة محلية صامتة (Protocol 88).
 *   **[JUDICIAL-FUSION]**: ربط زر الصيانة بديوان العدالة؛ توثيق الإصلاحات آلياً في `admin_logs` مع ترحيل العطل للأرشيف.
+*   **[ARTERIAL-BINDING]**: ربط التبويبات بالـ URL لضمان ثبات السياق (Context Integrity) ومنع فقدان الذاكرة المرحلية.
+*   **[DOUBLE-ECHO-KILL]**: إنفاذ مصفاة جنائية في الصندوق الأسود لمنع تكرار تسجيل الانهيارات المتطابقة في نفس الجلسة.
 
 ---
 
