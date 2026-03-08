@@ -1,7 +1,15 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 08/03/2026 - حزمة حماية الموارد [SC-801 - SEALED]
+**آخر تحديث:** 08/03/2026 - حزمة حصانة المكونات [SC-802 - SEALED]
+
+---
+
+### [SC-802] Component Immunity (Protocol 43)
+**التصنيف:** حصانة هيكلية | **الحالة:** ✅ **EXECUTED & SEALED**
+* **[TAB-LOGIC]**: صلب "عقد البيانات" (Data Contract) في `useStrategicIntelligence`؛ ضمان استقلال العدادات عن الواجهة عبر Interface موحد.
+* **[TAB-UI]**: تحويل `AdminStrategicVisualizer` إلى "جزيرة مستقلة"؛ حقن درع العزل `LocalErrorBoundary` لمنع انهيار قمرة القيادة عند تعثر الرسوم البيانية.
+* **[TAB-LOGIC]**: تطهير المفاعلات من أي "ثرثرة منطقية" زائدة لضمان الامتثال للمادة (3) من البروتوكول 43.
 
 ---
 
@@ -15,7 +23,7 @@
 ### [SC-722] Ghost Command Resolution
 **التصنيف:** أمني سحابي | **الحالة:** ✅ **EXECUTED & SEALED**
 * **[CLOUD-LOGIC]**: تجسيد النخاع السحابي في `functions/src/index.ts`؛ حقن دوال `approveTopup`, `rejectTopup`, `toggleUserFreezeStatus`, و `cancelBookingSovereign` باستخدام `runTransaction`.
-* **[UI-STERILIZATION]**: إصلاح أخطاء الاستيراد البصرية في شاشة المالية المركزية لضمان نقاء العرض.
+* **[UI-STERILIZATION]**: إصلاح أخطاء الاستيراد البصرية في شاشة المالية المركزية لضمان نقاء العرض البصري.
 
 ---
 

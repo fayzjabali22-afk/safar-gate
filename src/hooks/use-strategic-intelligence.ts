@@ -8,32 +8,36 @@ import { useCountersReactor } from './analytics/use-counters-reactor';
 
 /**
  * @hook useStrategicIntelligence
- * @description THE ARTERIAL COORDINATOR (REINFORCED - SC-801)
- * [SC-801]: Optimized Loading Pulse and Result Stability.
- * Protocol 88: Orchestrates parallel reactors with zero-waste coordination.
- * Protocol 16: Sterilized metrics object via useMemo.
+ * @description THE ARTERIAL COORDINATOR (REINFORCED - SC-802)
+ * [SC-802]: Enforcing Protocol 43 (Loose Coupling).
+ * Acts as the sole orchestrator, providing a strictly typed data contract to UI Islands.
  */
+
+export interface StrategicMetrics {
+  totalUsers: number;
+  activeTrips: number;
+  dailyBrokerageFlow: number;
+  todayTrips: number;
+  unpaidCarriers: number;
+  routeVitality: number;
+}
+
 export function useStrategicIntelligence(country: string) {
-  // Execute Parallel Atomic Reactors (Now Cached & Memoized)
+  // 1. Independent Reactor Execution (Modular Parallelism)
   const { growth, loading: loadGrowth } = useGrowthReactor(country);
   const { dailyVolume, loading: loadPulse } = usePulseReactor(country);
   const { routes, loading: loadRoutes } = useRoutesReactor(country);
   const { counts, loading: loadCounts } = useCountersReactor(country);
 
-  // [PROTOCOL 88]: Memoize final metrics to prevent downstream re-renders
-  const metrics = useMemo(() => {
-    return {
-      totalUsers: counts.totalUsers,
-      activeTrips: counts.activeTrips,
-      dailyBrokerageFlow: counts.dailyBrokerageFlow,
-      todayTrips: counts.todayTrips,
-      unpaidCarriers: counts.unpaidCarriers,
-      
-      routeVitality: routes.length > 0 ? routes[0].value : 0,
-      financialDebt: 0, 
-      conversionRate: 0  
-    };
-  }, [counts, routes]);
+  // 2. Data Contract Solidification (Protocol 43: No Logic Bleed)
+  const metrics = useMemo<StrategicMetrics>(() => ({
+    totalUsers: counts.totalUsers,
+    activeTrips: counts.activeTrips,
+    dailyBrokerageFlow: counts.dailyBrokerageFlow,
+    todayTrips: counts.todayTrips,
+    unpaidCarriers: counts.unpaidCarriers,
+    routeVitality: routes.length > 0 ? routes[0].value : 0
+  }), [counts, routes]);
 
   return {
     growth,
