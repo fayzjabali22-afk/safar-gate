@@ -12,17 +12,17 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  Globe, Share2, Users, ShieldCheck, ExternalLink, 
-  Loader2, Save, MessageSquare, AlertTriangle, 
+  Globe, Share2, Users, ShieldCheck, 
+  Loader2, Save, MessageSquare, 
   Facebook, Instagram, Twitter, Linkedin, Ghost, Video, Plus, Trash2, Rocket
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.2 (ABSOLUTE FIX)
- * UI Restrictions removed. Relies 100% on Backend Rules (Protocol 30).
- * Fixed visibility and color contrast for Dark Mode.
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.2 (PROTOCOL 43 - LOOSE COUPLING)
+ * [SC-806]: UI Restrictions removed. Relies 100% on Backend Rules (Protocol 30).
+ * [PROTOCOL 43]: Components operate as independent functional islands.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -44,19 +44,17 @@ export default function MediaReachPage() {
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   
-  // Asset Forge State
   const [newType, setNewType] = useState('facebook');
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // 🛰️ ARTERIAL PULSE: Fetch all platforms and staff
+  // 🛰️ ARTERIAL PULSE: Standard Interfaces (Protocol 43)
   const hubQuery = useMemo(() => firestore ? collection(firestore, 'social_media_hub') : null, [firestore]);
   const staffQuery = useMemo(() => firestore ? collection(firestore, 'staff_registry') : null, [firestore]);
 
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
-  // 1. ADD NEW PLATFORM
   const handleAddPlatform = async () => {
     if (!firestore || !newType || !newName || !newUrl) {
         toast({ variant: 'destructive', title: 'بيانات ناقصة', description: 'يرجى ملء كافة حقول المنصة الجديدة.' });
@@ -85,7 +83,6 @@ export default function MediaReachPage() {
     }
   };
 
-  // 2. DELETE PLATFORM
   const handleDeletePlatform = async (platformId: string) => {
     if (!firestore || !confirm('هل أنت متأكد من إعدام هذا الأصل الرقمي نهائياً؟')) return;
     try {
@@ -96,7 +93,6 @@ export default function MediaReachPage() {
     }
   };
 
-  // 3. UPDATE PLATFORM
   const handleUpdatePlatform = async (platformId: string, updates: any) => {
     if (!firestore) return;
     setIsUpdating(platformId);
@@ -116,7 +112,6 @@ export default function MediaReachPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-6" dir="rtl">
       
-      {/* HEADER: Colors explicitly forced for all modes */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-6 border-primary/10">
         <div>
           <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground drop-shadow-md">
@@ -130,7 +125,7 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE (ABSOLUTELY VISIBLE TO ADMINS) */}
+      {/* THE ASSET FORGE: Permanent Authority tool */}
       <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
           <CardHeader className="pb-4">
               <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
@@ -168,7 +163,6 @@ export default function MediaReachPage() {
           </CardContent>
       </Card>
 
-      {/* THE DELEGATION BOARD */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {platforms?.map((platform: any) => {
           const config = PLATFORM_CONFIG[platform.type] || PLATFORM_CONFIG['website'];
@@ -176,7 +170,6 @@ export default function MediaReachPage() {
 
           return (
             <Card key={platform.id} className="relative overflow-hidden transition-all duration-300 flex flex-col bg-card border border-muted-foreground/20 shadow-xl hover:shadow-2xl">
-              {/* Top Color Bar */}
               <div className={cn("h-2 w-full", config.color)} />
               
               <CardHeader className="pb-4">
@@ -197,7 +190,6 @@ export default function MediaReachPage() {
               </CardHeader>
 
               <CardContent className="space-y-6 flex-1">
-                {/* BREACH BUTTON (GO TO PLATFORM) */}
                 <Button 
                     onClick={() => window.open(platform.url, '_blank')}
                     className={cn("w-full h-14 text-white text-lg font-black gap-3 shadow-lg hover:scale-[1.02] transition-transform", config.color)}
@@ -206,7 +198,6 @@ export default function MediaReachPage() {
                     الدخول لغرفة العمليات
                 </Button>
 
-                {/* DELEGATION (Visible to Admins) */}
                 <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/20 space-y-2">
                     <Label className="text-xs font-black text-primary flex items-center gap-2">
                         <Users className="h-4 w-4" /> تفويض المسؤولية
@@ -233,7 +224,6 @@ export default function MediaReachPage() {
                     </Select>
                 </div>
 
-                {/* OPERATIONAL LOGS */}
                 <div className="space-y-4">
                     <div className="space-y-1.5">
                         <Label className="text-[10px] font-black opacity-60 text-foreground">رابط آخر منشور (للتوثيق)</Label>
@@ -256,7 +246,6 @@ export default function MediaReachPage() {
                 </div>
               </CardContent>
 
-              {/* SAVE BUTTON */}
               <CardFooter className="bg-muted/10 border-t border-primary/10 p-4 mt-auto">
                 <Button 
                   className="w-full h-12 font-black gap-2 shadow-sm" 

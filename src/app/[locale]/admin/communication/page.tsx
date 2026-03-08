@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useUser, useFunctions, useCollection } from '@/firebase';
-import { collection, query, orderBy, limit, serverTimestamp } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { 
-  MessageSquare, Send, ShieldCheck, Loader2, Megaphone, 
-  History, Users, Bus, User, AlertCircle, Info 
+  Send, ShieldCheck, Loader2, Megaphone, 
+  History, AlertCircle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,9 +21,8 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @page SovereignCommPage
- * @description THE REINFORCED BROADCAST HUB (SC-806)
- * [SC-806]: Transitioned to Cloud Functions for Sovereign Auditing.
- * Protocol 30: All broadcasts are logged in admin_logs.
+ * @description THE REINFORCED BROADCAST HUB (SC-806 - PROTOCOL 43)
+ * [PROTOCOL 43]: Sovereign Independence. Uses standard Cloud Function interface.
  */
 export default function SovereignCommPage() {
   const firestore = useFirestore();
@@ -34,13 +33,13 @@ export default function SovereignCommPage() {
   const [isSending, setIsSending] = useState(false);
 
   const [formData, setFormData] = useState({
-    target: 'ALL', // ALL, CARRIERS, TRAVELERS, or UID
+    target: 'ALL', 
     targetUid: '',
     title: '',
     message: ''
   });
 
-  // 🛰️ ARTERIAL PULSE: Broadcast History
+  // 🛰️ ARTERIAL PULSE: Sovereign History Interface
   const historyQuery = useMemo(() => {
     if (!firestore) return null;
     return query(
