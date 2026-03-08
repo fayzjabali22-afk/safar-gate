@@ -9,7 +9,7 @@ import {
   DialogDescription
 } from '@/components/ui/dialog';
 import { useManifestEngine } from '@/hooks/use-manifest-engine';
-import { Loader2, Users, Printer, MapPin, Bus, ShieldCheck, FileText, Smartphone } from 'lucide-react';
+import { Loader2, Users, Printer, MapPin, Bus, ShieldCheck, FileText, Clock, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Trip } from '@/lib/data';
 import { ScrollArea } from '../ui/scroll-area';
@@ -26,8 +26,9 @@ interface TripManifestDialogProps {
 
 /**
  * @component TripManifestDialog
- * @description THE SECURE SOVEREIGN MANIFEST (SC-527)
- * Fetches flattened, official data directly from the server for zero-leak security.
+ * @description THE SECURE SOVEREIGN MANIFEST (STERILIZED - SC-705)
+ * [SC-705]: Relocated to components/carrier/ for structural hygiene.
+ * Protocol 16: Pure presentation of official data.
  */
 export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripManifestDialogProps) {
   const locale = useLocale();
@@ -42,7 +43,7 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
     } else if (!open) {
         setSecureData(null);
     }
-  }, [open, tripId]);
+  }, [open, tripId, generateManifest]);
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
@@ -52,27 +53,29 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[95vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="max-w-4xl max-h-[95vh] flex flex-col p-0 overflow-hidden border-0 shadow-2xl">
         
         {/* Navigation Bar (Invisible during print) */}
         <div className="p-4 border-b bg-background flex justify-between items-center no-print">
             <div className="flex items-center gap-2">
-                <div className="bg-primary/10 p-2 rounded-full">
-                    <Users className="h-5 w-5 text-primary" />
+                <div className="bg-primary/10 p-2 rounded-full text-primary">
+                    <Users className="h-5 w-5" />
                 </div>
                 <div>
                     <DialogTitle className="text-lg">كشف الركاب الرسمي</DialogTitle>
-                    <DialogDescription className="text-[10px]">Secure Official Manifest v3.0 [SC-527]</DialogDescription>
+                    <DialogDescription className="text-[10px]">Secure Official Manifest v3.5 [SC-705]</DialogDescription>
                 </div>
             </div>
             <div className="flex gap-2">
                 {secureData && (
-                    <Button onClick={handlePrint} variant="default" size="sm" className="gap-2 bg-turquoise text-black hover:bg-turquoise/90">
+                    <Button onClick={handlePrint} variant="default" size="sm" className="gap-2 bg-turquoise text-black hover:bg-turquoise/90 font-bold">
                         <Printer className="h-4 w-4" />
                         طباعة الكشف
                     </Button>
                 )}
-                <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>إغلاق</Button>
+                <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)}>
+                    <X className="h-5 w-5" />
+                </Button>
             </div>
         </div>
 
@@ -93,9 +96,9 @@ export function TripManifestDialog({ tripId, trip, open, onOpenChange }: TripMan
                     <div className="p-6 md:p-10 space-y-8 max-w-3xl mx-auto text-black dark:text-white">
                         
                         {/* Header */}
-                        <div className="flex justify-between items-start border-b-2 border-black pb-6">
+                        <div className="flex justify-between items-start border-b-4 border-black pb-6">
                             <div className="space-y-1 text-right">
-                                <h1 className="text-3xl font-black tracking-tighter">SAFAR GATE</h1>
+                                <h1 className="text-4xl font-black tracking-tighter">SAFAR GATE</h1>
                                 <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">International Passenger Manifest</p>
                                 <p className="text-lg font-bold text-primary mt-2">{secureData.officialHeader.officeName}</p>
                                 <p className="text-xs opacity-60">Tel: {secureData.officialHeader.officePhone}</p>

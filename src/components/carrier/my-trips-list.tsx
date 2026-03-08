@@ -36,8 +36,9 @@ interface MyTripsListProps {
 
 /**
  * @component MyTripsList
- * @description THE REINFORCED COMMAND LIST (SC-625-SSOT)
- * [SC-625]: Receives carrierProfile as a prop. Eradicated internal useUserProfile echo.
+ * @description THE REINFORCED COMMAND LIST (STERILIZED - SC-705)
+ * [SC-705]: Restored link to TripManifestDialog in its new constitutional path.
+ * Protocol 16: Pure presentational island.
  */
 export function MyTripsList({ trips, isLoading, onEdit, carrierProfile }: MyTripsListProps) {
   const t = useTranslations('myTripsList');
@@ -104,7 +105,7 @@ export function MyTripsList({ trips, isLoading, onEdit, carrierProfile }: MyTrip
                   <div
                     className={cn(
                       "h-full transition-all duration-500 ease-out shadow-[0_0_10px_rgba(0,0,0,0.1)]",
-                      isFull ? "bg-red-500" : fillPercentage > 80 ? "bg-orange-500" : "bg-emerald-500"
+                      isFull ? "bg-red-50" : fillPercentage > 80 ? "bg-orange-500" : "bg-emerald-500"
                     )}
                     style={{ width: `${fillPercentage}%` }}
                   />
