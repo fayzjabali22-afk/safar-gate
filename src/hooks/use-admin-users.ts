@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useCallback, useEffect } from 'react';
-import { useFirestore, useFunctions, useCollection } from '@/firebase';
+import { useFirestore, useFunctions, useCollection, useMemoFirebase } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/data';
@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl';
  * @hook useAdminUsers
  * @description THE REINFORCED ARTERIAL ENGINE (STATE PERSISTENT - SC-720)
  * [SC-720]: Injected Arterial Persistence for Geography and Filters.
- * Protocol 16: Sterilized logic. Protocol 88: Resource Protection.
+ * [SC-806]: Enforced useMemoFirebase for Protocol 88 Compliance.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -56,7 +56,8 @@ export function useAdminUsers() {
   }, [router, pathname, searchParams]);
 
   // Unified Query: Optimized for the Master Radar (Protocol 88)
-  const usersQuery = useMemo(() => {
+  // [SC-806] FIX: Strict Memoization using useMemoFirebase
+  const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     
     const constraints: any[] = [

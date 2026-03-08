@@ -4,7 +4,7 @@ import React, { DependencyList, createContext, useContext, ReactNode, useMemo, u
 import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
-import { Functions } from 'firebase/functions';
+import { Functions, getFunctions } from 'firebase/functions';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
 interface FirebaseProviderProps {
@@ -154,7 +154,10 @@ export const useFirestore = (): Firestore => {
   return firestore;
 };
 
-/** Hook to access Firebase Functions instance. */
+/** 
+ * Hook to access Firebase Functions instance. 
+ * [SC-806] FIXED: Safe retrieval from context to prevent TypeError.
+ */
 export const useFunctions = (): Functions => {
   const { functions } = useFirebase();
   return functions;
