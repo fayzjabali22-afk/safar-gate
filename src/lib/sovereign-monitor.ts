@@ -3,21 +3,20 @@
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { firestore, auth } from '@/firebase/core';
 
-// [SSOT]: Local Session Debouncer to prevent Double Echo (متلازمة الصدى المزدوج)
+// [SSOT]: Local Session Debouncer to prevent Double Echo
 const REPORTED_CACHE = new Set<string>();
 
 /**
  * @file src/lib/sovereign-monitor.ts
- * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.5)
- * [SC-806 V4.5]: Injected Forensic Deduplication & Noise Filter.
- * Captures ONLY lethal collapses. Ignores redundant noise to protect Protocol 88.
+ * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.6)
+ * [SC-806 V4.6]: Injected Intelligence Classification for Security breaches.
+ * Captures lethal collapses and security violations for judicial review.
  */
 export const SovereignBlackBox = {
   /**
-   * التقارير الجنائية للانهيارات القاتلة فقط.
+   * التقارير الجنائية للانهيارات القاتلة والانتهاكات الأمنية.
    */
   reportLethalCrash: async (error: Error, context: string) => {
-    // 1. Protocol 88 Filter: Eliminate trivial noise and expected Auth fluctuations
     const trivialPatterns = [
       'permission-denied', 
       'unauthenticated', 
@@ -35,26 +34,29 @@ export const SovereignBlackBox = {
       (error as any).code?.includes(pattern)
     );
 
-    if (isTrivial) {
+    if (isTrivial && !context.includes('SECURITY')) {
       console.warn(`[Immune System] Ignored expected noise: ${context}`);
       return;
     }
 
-    // 2. Double Echo Prevention: Don't log the same signature within the same session context
     const signature = `${context}:${error.message}`;
     if (REPORTED_CACHE.has(signature)) return;
     
     REPORTED_CACHE.add(signature);
-    // Auto-clear signature after 15 seconds to allow re-reporting if persists
     setTimeout(() => REPORTED_CACHE.delete(signature), 15000);
 
-    // 3. Intelligence Classification
-    const category = error.message?.includes('memoized') ? 'LOGIC' : 
-                     error.message?.includes('defined') ? 'HYGIENE' : 
-                     error.name.includes('Network') ? 'NETWORK' : 'GENERAL';
-    const severity = error.message?.includes('memoized') ? 'CRITICAL' : 'FATAL';
+    // [SCR-806 V4.6] Intelligence Classification Reactor
+    const getCategory = () => {
+        if (context.includes('SECURITY') || error.message?.includes('permission-denied')) return 'SECURITY';
+        if (error.message?.includes('memoized')) return 'LOGIC';
+        if (error.message?.includes('defined')) return 'HYGIENE';
+        if (error.name.includes('Network')) return 'NETWORK';
+        return 'GENERAL';
+    };
 
-    // 4. Protocol 20 Execution: Documenting the "Kill Shot"
+    const category = getCategory();
+    const severity = category === 'SECURITY' || category === 'LOGIC' ? 'CRITICAL' : 'FATAL';
+
     try {
       if (firestore) {
         const userId = auth?.currentUser?.uid || 'ANONYMOUS';
@@ -66,7 +68,7 @@ export const SovereignBlackBox = {
           context: context,
           category: category,
           severity: severity,
-          status: 'active', // 'active' | 'resolved'
+          status: 'active', 
           resolvedAt: null,
           resolvedBy: null,
           resolveNote: '',
@@ -76,7 +78,7 @@ export const SovereignBlackBox = {
           culpritEmail: userEmail,
         });
         
-        console.error(`[BLACK_BOX_SEALED] Rupture documented in ${context}.`);
+        console.error(`[BLACK_BOX_SEALED] Rupture documented in ${context}. Category: ${category}`);
       }
     } catch (e) {
       console.warn("[Black Box] Documentation failed. Artery ruptured.");

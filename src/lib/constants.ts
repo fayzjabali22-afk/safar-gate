@@ -2,10 +2,12 @@
 
 /**
  * @file src/lib/constants.ts
- * @description THE GEOGRAPHIC CONSTITUTION (STERILIZED - SC-805)
- * [SC-805]: Consolidated all Geo-data into SOVEREIGN_GEO_REGISTRY.
- * Enforces SSOT for countries, cities, and default currencies.
+ * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (STERILIZED - SC-806 V4.6)
+ * [SC-806 V4.6]: Injected SOVEREIGN_MASTER_EMAIL as the Global SSOT for Authority.
+ * Protocol 16: Sterilized. Protocol 30: Master DNA Integrity.
  */
+
+export const SOVEREIGN_MASTER_EMAIL = 'fayz@safar.com';
 
 export const SOVEREIGN_GEO_REGISTRY: Record<string, { name: string; defaultCurrency: string; cities: string[] }> = {
   'JO': { name: 'الأردن', defaultCurrency: 'JOD', cities: ['amman', 'zarqa', 'irbid', 'aqaba', 'tafilah', 'maan', 'salt', 'karak', 'jerash', 'mafraq', 'ajloun', 'balqa', 'madaba'] },
@@ -22,7 +24,6 @@ export const SOVEREIGN_GEO_REGISTRY: Record<string, { name: string; defaultCurre
   'TR': { name: 'تركيا', defaultCurrency: 'TRY', cities: ['istanbul', 'ankara', 'izmir', 'antalya'] },
 };
 
-// Internal mapping for UI labels (SSOT for translations)
 const CITY_NAMES: Record<string, string> = {
   amman: 'عمّان', zarqa: 'الزرقاء', irbid: 'إربد', aqaba: 'العقبة', tafilah: 'الطفيلة', maan: 'معان', salt: 'السلط', karak: 'الكرك', jerash: 'جرش', mafraq: 'المفرق', ajloun: 'عجلون', balqa: 'البلقاء', madaba: 'مأدبا',
   riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام', mecca: 'مكة المكرمة', medina: 'المدينة المنورة', tabuk: 'تبوك', hail: 'حائل', qassim: 'القصيم', abha: 'أبها',
@@ -33,15 +34,11 @@ const CITY_NAMES: Record<string, string> = {
   baghdad: 'بغداد', basra: 'البصرة', erbil: 'أربيل', mosul: 'الموصل', najaf: 'النجف',
   istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
   kuwait: 'الكويت', ahmadi: 'الأحمدي', hawalli: 'حولي',
-  manama: 'المنامة', muharraq: 'المحرق', riffa: 'الرفاع',
+  manama: 'المنامة', muhارق: 'المحرق', riffa: 'الرفاع',
   doha: 'الدوحة', rayyan: 'الريان', wakrah: 'الوكرة',
   muscat: 'مسقط', salalah: 'صلالة', sohar: 'صحار',
 };
 
-/**
- * @function getCityName
- * @description PURE SSOT HELPER: Resolves city key to display name using the central registry.
- */
 export function getCityName(cityKey: string, locale: string): string {
   if (!cityKey) return 'غير محدد';
   const lowerKey = cityKey.toLowerCase().trim();

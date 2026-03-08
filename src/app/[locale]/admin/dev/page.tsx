@@ -4,7 +4,7 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit, getCountFromServer, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Terminal, Database, ShieldAlert, Cpu, Wrench, CheckCircle2, Loader2, WifiOff } from 'lucide-react';
+import { Terminal, Database, ShieldAlert, Cpu, Wrench, CheckCircle2, Loader2, WifiOff, ShieldCheck, Lock } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -22,8 +22,8 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (DIAMOND SEALED - SC-806 V4.5)
- * [SC-806 V4.5]: Arterial Binding Enforced (URL State). Double Echo Dead.
+ * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.6 - SEALED)
+ * [SC-806 V4.6]: Injected Immunity Radar & Sovereign Security Level display.
  * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
  */
 export default function DevCenterPage() {
@@ -33,7 +33,8 @@ export default function DevCenterPage() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   
-  const { profile, pulseStatus } = useUserProfile();
+  // [SCR-806 V4.6]: Extract Sovereign Security Metrics
+  const { profile, pulseStatus, securityLevel, isMaster } = useUserProfile();
   const { toast } = useToast();
 
   const [totalCrashes, setTotalCrashes] = useState<number>(0);
@@ -43,7 +44,6 @@ export default function DevCenterPage() {
   const [isResolving, setIsResolving] = useState(false);
   const [isNetworkOffline, setIsNetworkOffline] = useState(false);
 
-  // [PROTOCOL 55]: Arterial Binding - Sync active tab with URL
   const activeTab = searchParams.get('tab') || 'active';
 
   const handleTabChange = useCallback((val: string) => {
@@ -65,7 +65,6 @@ export default function DevCenterPage() {
     };
   }, []);
 
-  // [PROTOCOL 88]: Zero-Waste Stats Pulse
   useEffect(() => {
     if (!firestore || isNetworkOffline) return;
     const fetchStats = async () => {
@@ -79,7 +78,6 @@ export default function DevCenterPage() {
     fetchStats();
   }, [firestore, isNetworkOffline]);
 
-  // [PROTOCOL 88]: Single Query Pulse
   const crashQuery = useMemoFirebase(() => {
     if (!firestore || isNetworkOffline) return null;
     return query(collection(firestore, 'fatal_crashes'), orderBy('timestamp', 'desc'), limit(100));
@@ -87,11 +85,9 @@ export default function DevCenterPage() {
 
   const { data: crashes, isLoading } = useCollection(crashQuery);
 
-  // [PROTOCOL 16]: Local In-Memory Filtering (SSOT Enforcement)
   const activeCrashes = useMemo(() => crashes?.filter((c: any) => c.status !== 'resolved') || [], [crashes]);
   const resolvedCrashes = useMemo(() => crashes?.filter((c: any) => c.status === 'resolved') || [], [crashes]);
 
-  // [THE HEALING ACTION]: Atomic Update & Judicial Fusion
   const handleResolveSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firestore || !selectedCrash || !profile || isResolving) return;
@@ -134,7 +130,6 @@ export default function DevCenterPage() {
 
   const isCloudStable = !isNetworkOffline && pulseStatus === 'STABLE';
   const isCloudBooting = !isNetworkOffline && (pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED');
-  
   const pulseColor = (isNetworkOffline || pulseStatus === 'ERR_RUPTURE') ? 'red' : isCloudBooting ? 'amber' : 'emerald';
 
   return (
@@ -145,15 +140,27 @@ export default function DevCenterPage() {
             <Terminal className="h-8 w-8 text-primary animate-pulse" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.5].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.6].</p>
         </div>
-        <Badge variant="outline" className={cn(
-            "font-mono bg-black px-4 py-1 uppercase tracking-widest text-[10px]",
-            pulseColor === 'emerald' ? "text-emerald-500 border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]" :
-            pulseColor === 'amber' ? "text-amber-500 border-amber-500/30" : "text-red-500 border-red-500/30"
-        )}>
-          ● SYSTEM_INTEGRITY: {isCloudStable ? 'OPTIMAL' : isCloudBooting ? 'CONNECTING...' : 'COMPROMISED'}
-        </Badge>
+        
+        {/* [SCR-806 V4.6] IMMUNITY RADAR */}
+        <div className="flex items-center gap-2">
+            <Badge variant="outline" className={cn(
+                "font-mono bg-black px-4 py-1 uppercase tracking-widest text-[10px] gap-2",
+                securityLevel === 'MASTER' ? "text-blue-400 border-blue-500/30 shadow-[0_0_10px_rgba(96,165,250,0.2)]" :
+                securityLevel === 'ADMIN' ? "text-primary border-primary/30" : "text-slate-400 border-slate-500/30"
+            )}>
+              {securityLevel === 'MASTER' ? <ShieldCheck className="h-3 w-3 animate-pulse" /> : <Lock className="h-3 w-3" />}
+              SECURITY_LEVEL: {securityLevel}
+            </Badge>
+            <Badge variant="outline" className={cn(
+                "font-mono bg-black px-4 py-1 uppercase tracking-widest text-[10px]",
+                pulseColor === 'emerald' ? "text-emerald-500 border-emerald-500/30" :
+                pulseColor === 'amber' ? "text-amber-500 border-amber-500/30" : "text-red-500 border-red-500/30"
+            )}>
+              ● PULSE: {isCloudStable ? 'STABLE' : isCloudBooting ? 'BOOTING' : 'OFFLINE'}
+            </Badge>
+        </div>
       </header>
 
       <div className="grid gap-4 md:grid-cols-3">

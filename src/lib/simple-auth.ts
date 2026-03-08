@@ -1,4 +1,3 @@
-
 'use client';
 import { 
   type Firestore, 
@@ -23,11 +22,12 @@ import {
   signInWithPopup,
   signOut
 } from 'firebase/auth';
+import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-700-ALIGNED)
- * [SC-700]: Injected Referral Logic into Registration Pulse.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V4.6)
+ * [SC-806 V4.6]: Integrated Centralized Master DNA SSOT.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -72,22 +72,18 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
     
     let delegateUid = '';
 
-    // [SC-700] REFERRAL SEARCH & LINKING
     if (referralCode) {
         const delegateQuery = query(
             collection(db, 'users'), 
             where('isDelegate', '==', true),
-            limit(100) // Small sample for safety
+            limit(100)
         );
         const delegatesSnap = await getDocs(delegateQuery);
         
-        // Manual search to find the correct delegate by code stored in subcollection
         for (const dDoc of delegatesSnap.docs) {
             const profileSnap = await getDocs(collection(db, 'users', dDoc.id, 'delegateProfile'));
             if (!profileSnap.empty && profileSnap.docs[0].data().referralCode === referralCode) {
                 delegateUid = dDoc.id;
-                
-                // Create Referral Document in Delegate's collection
                 const referralRef = doc(collection(db, 'users', delegateUid, 'referrals'));
                 batch.set(referralRef, {
                     id: referralRef.id,
@@ -129,7 +125,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 }
 
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
-  const MASTER_EMAIL = 'fayz@safar.com';
+  const MASTER_EMAIL = SOVEREIGN_MASTER_EMAIL.toLowerCase();
   const MASTER_PASS = '2026';
   const inputEmail = email.toLowerCase().trim();
 
