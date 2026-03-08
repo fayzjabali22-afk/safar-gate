@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useState, useMemo, useCallback } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
-  ShieldAlert, User, Loader2, ShieldCheck, Mail, Fingerprint, 
-  Activity, Ban, CheckCircle2, RefreshCw, Eye, Zap, 
-  CreditCard, Search, Filter 
+  ShieldCheck, User, Loader2, RefreshCw, Eye, 
+  Search, Filter, Fingerprint, Mail, Ban, CheckCircle2,
+  Zap, CreditCard, Activity
 } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -20,34 +20,36 @@ import { useRouter } from 'next/navigation';
 import { formatDate } from '@/lib/formatters';
 import { Input } from '@/components/ui/input';
 import { useUserProfile } from '@/hooks/use-user-profile';
+import { cn } from '@/lib/utils';
 
 /**
  * @page StaffRegistry (The Golden Record)
- * @description THE UNIFIED SOVEREIGN REGISTRY (DIAMOND STERILIZED - SC-806 V3.2)
- * [SC-806 V3.2]: Fused Identity Genome with Staff Operations. 
- * Protocol 16: Sterilized. Protocol 88: Resource Protection.
+ * @description THE UNIFIED SOVEREIGN HUB (DIAMOND STERILIZED - SC-806 V3.2)
+ * [SC-806 V3.2]: Consolidated Identity Genome. Eradicated Ghost Twins.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Chatter Pulse.
+ * Protocol 43: Autonomous Island.
  */
 export default function StaffPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
   const locale = useLocale();
-  const { profile: adminProfile } = useUserProfile();
+  const { profile: adminProfile, checkPermission } = useUserProfile();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
   
   const [searchTerm, setSearchTerm] = useState('');
-  const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
-  // [PROTOCOL 88]: Zero-Chatter Pulse
+  // [PROTOCOL 88]: Zero-Chatter Pulse (Memoized Query)
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return StaffService.getRegistryQuery(firestore);
   }, [firestore]);
 
-  const { data: staffList, isLoading: isCollLoading } = useCollection<Staff>(staffQuery);
+  const { data: staffList, isLoading } = useCollection<Staff>(staffQuery);
 
+  // [PROTOCOL 16]: Memoized O(n) Refinement (Data Hygiene)
   const filteredStaff = useMemo(() => {
     if (!staffList) return [];
     if (!searchTerm) return staffList;
@@ -59,17 +61,13 @@ export default function StaffPage() {
     );
   }, [staffList, searchTerm]);
 
-  const fetchRegistry = useCallback(() => {
-    // Handled by useCollection real-time pulse
-    setLoading(false);
-  }, []);
-
+  // [PROTOCOL 16]: Memoized Sovereign Handler (Loose Coupling)
   const handleToggleStatus = useCallback(async (staff: Staff) => {
     if (!firestore) return;
     setProcessingId(staff.id);
     try {
       await StaffService.toggleStaffStatus(firestore, staff, staff.isActive);
-      toast({ title: tCommon('success') });
+      toast({ title: tCommon('success'), description: "تمَّ تحديث الحالة الوجودية للكادر." });
     } catch (error: any) {
       toast({ variant: "destructive", title: tCommon('error'), description: tError(error.message || 'DEFAULT') });
     } finally {
@@ -77,7 +75,7 @@ export default function StaffPage() {
     }
   }, [firestore, toast, tCommon, tError]);
 
-  const canSeeSensitiveData = adminProfile?.role === 'owner' || adminProfile?.email === 'fayz@safar.com';
+  const canSeeSensitiveData = checkPermission('securityAdmin');
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700 p-2 md:p-4" dir="rtl">
@@ -88,11 +86,11 @@ export default function StaffPage() {
             السجل المدني والوظيفي الموحد
           </h1>
           <p className="text-muted-foreground text-sm mt-1 font-bold">
-            القيد الذهبي لكافة حاملي مفاتيح القلعة [SC-806 V3.2 - The Golden Record].
+            القيد الذهبي لكافة حاملي مفاتيح القلعة [The Golden Record].
           </p>
         </div>
         <div className="flex gap-2">
-            <AddStaffDialog onSuccess={fetchRegistry} />
+            <AddStaffDialog />
         </div>
       </div>
 
@@ -121,7 +119,7 @@ export default function StaffPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {isCollLoading ? (
+          {isLoading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
               <p className="font-bold text-muted-foreground animate-pulse">جاري جلب القيد الذهبي...</p>
@@ -229,7 +227,7 @@ export default function StaffPage() {
       <div className="p-4 bg-muted/20 rounded-2xl border-2 border-dashed border-primary/10 flex items-center gap-4">
           <Zap className="h-6 w-6 text-primary/40" />
           <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-            <strong>ميثاق السجل الذهبي [SC-806]:</strong> يتم عرض الرقم الوطني والرواتب حصراً للمالك المرجع. كافة التعديلات على هذا السجل موثقة جنائياً في سجل الرقابة للأبد.
+            <strong>ميثاق السجل الذهبي [SC-806]:</strong> كافة التعديلات على هذا السجل موثقة جنائياً في سجل الرقابة للأبد. يُمنع حذف أي كادر، التجميد هو وسيلة الإبعاد الرسمية فقط لضمان تتبع الأثر المالي.
           </p>
       </div>
     </div>
