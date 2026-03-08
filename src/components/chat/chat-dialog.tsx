@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useUser, useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useDoc } from '@/firebase';
+import { useUser, useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 import type { Message, Trip, Booking, UserProfile } from '@/lib/data';
 import { MessageList } from './message-list';
@@ -32,6 +32,11 @@ interface ChatDialogProps {
   otherPartyId?: string;
 }
 
+/**
+ * @component ChatDialog
+ * @description THE REINFORCED CHAT HUB (SC-806 V2.6.1)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads.
+ */
 export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyName, otherPartyId }: ChatDialogProps) {
   const { user } = useUser();
   const { profile } = useUserProfile();
@@ -47,7 +52,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
   const isGroupChat = !!trip;
   const chatId = isGroupChat ? trip?.id : bookingId;
 
-  const messagesQuery = useMemo(() => {
+  const messagesQuery = useMemoFirebase(() => {
     if (!firestore || !chatId) return null;
     return query(
       collection(firestore, 'chats', chatId, 'messages'),
@@ -57,7 +62,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
 
   const { data: messages, isLoading } = useCollection<Message>(messagesQuery);
   
-  const chatDocRef = useMemo(() => {
+  const chatDocRef = useMemoFirebase(() => {
     if (!firestore || !chatId) return null;
     return doc(firestore, 'chats', chatId);
   }, [firestore, chatId]);

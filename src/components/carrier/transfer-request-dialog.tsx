@@ -7,7 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import type { Trip, UserProfile, TransferRequest } from '@/lib/data';
 import { Loader2, Send, Users, ArrowRight, UserCheck, Search } from 'lucide-react';
-import { useCollection, useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { useCollection, useFirestore, useUser, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, query, where, serverTimestamp } from 'firebase/firestore';
 import { Input } from '../ui/input';
 import { Avatar, AvatarFallback } from '../ui/avatar';
@@ -41,17 +41,22 @@ function CarrierListItem({ carrier, onSelect, isSelected }: { carrier: UserProfi
     )
 }
 
+/**
+ * @component TransferRequestDialog
+ * @description THE REINFORCED TRANSFER HUB (SC-806 V2.6.1)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads and resolve memo errors.
+ */
 export function TransferRequestDialog({ isOpen, onOpenChange, trip }: TransferRequestDialogProps) {
     const { user } = useUser();
     const firestore = useFirestore();
     const { toast } = useToast();
-    const locale = useLocale(); // <- هنا
+    const locale = useLocale();
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedCarrier, setSelectedCarrier] = useState<UserProfile | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
-    const carriersQuery = useMemo(() => {
+    const carriersQuery = useMemoFirebase(() => {
         if (!firestore || !trip || !user) return null;
         return query(
             collection(firestore, 'users'),

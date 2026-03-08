@@ -5,7 +5,7 @@ import type { Offer, Trip, UserProfile } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Clock, Star, DollarSign, LayoutGrid } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, documentId } from 'firebase/firestore';
 import { OfferCard } from '@/components/offer-card';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
@@ -21,16 +21,16 @@ interface OfferDecisionRoomProps {
 
 /**
  * @component OfferDecisionRoom
- * @description THE INTELLIGENT COMMAND CENTER (STERILIZED - SC-137)
- * Orchestrates offer enrichment with objective price/rating markers.
- * SSOT: Centralized logic for best-value determination.
+ * @description THE INTELLIGENT COMMAND CENTER (STERILIZED - SC-806 V2.6.1)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads and resolve memo errors.
  */
 export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, onBack }: OfferDecisionRoomProps) {
   const [sortMode, setSortMode] = useState<'recommended' | 'price' | 'rating'>('recommended');
   const firestore = useFirestore();
 
   const carrierIds = useMemo(() => [...new Set(offers.map(o => o.carrierId))], [offers]);
-  const carriersQuery = useMemo(() => {
+  
+  const carriersQuery = useMemoFirebase(() => {
     if (!firestore || carrierIds.length === 0) return null;
     return query(collection(firestore, 'users'), where(documentId(), 'in', carrierIds));
   }, [firestore, carrierIds]);

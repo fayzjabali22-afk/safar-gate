@@ -4,7 +4,7 @@ import type { TransferRequest, UserProfile } from '@/lib/data';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Button } from '../ui/button';
 import { Users, Calendar, ArrowRight, Check, X, Loader2 } from 'lucide-react';
-import { useFirestore, useDoc } from '@/firebase';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Skeleton } from '../ui/skeleton';
@@ -14,7 +14,7 @@ import { useLocale } from 'next-intl';
 
 function FromCarrierInfo({ carrierId }: { carrierId: string }) {
     const firestore = useFirestore();
-    const carrierRef = useMemo(() => {
+    const carrierRef = useMemoFirebase(() => {
         if (!firestore) return null;
         return doc(firestore, 'users', carrierId);
     }, [firestore, carrierId]);
@@ -38,7 +38,7 @@ function FromCarrierInfo({ carrierId }: { carrierId: string }) {
     return (
         <div className="flex items-center gap-3">
              <Avatar className="h-8 w-8">
-                <AvatarFallback>{carrier.firstName.charAt(0)}</AvatarFallback>
+                <AvatarFallback>{carrier.firstName?.charAt(0) || 'C'}</AvatarFallback>
             </Avatar>
             <div>
                  <p className="text-sm font-bold">{carrier.firstName} {carrier.lastName}</p>
@@ -54,10 +54,15 @@ interface TransferRequestCardProps {
     onReject: (request: TransferRequest) => Promise<void>;
 }
 
+/**
+ * @component TransferRequestCard
+ * @description THE REINFORCED TRANSFER CARD (SC-806 V2.6.1)
+ * Enforced useMemoFirebase for document references to ensure zero redundant reads and resolve memo errors.
+ */
 export function TransferRequestCard({ request, onAccept, onReject }: TransferRequestCardProps) {
     const [isProcessing, setIsProcessing] = useState(false);
     const { tripDetails } = request;
-    const locale = useLocale(); // <-- تم إضافة locale هنا
+    const locale = useLocale();
 
     const handleAccept = async () => {
         setIsProcessing(true);
