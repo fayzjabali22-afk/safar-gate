@@ -10,9 +10,9 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-806 V3.2 - SEALED)
- * [SC-806 V3.2]: Consolidated Owner/Master override for absolute logic immunity.
- * Protocol 16: useCallback Sterilization for checkPermission.
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-806 V3.4 - SEALED)
+ * [SC-806 V3.4]: Enforced Master DNA Override. Optimized for Pulse Recovery.
+ * Protocol 16: Sterilized. Protocol 30: Dictatorship of the Token.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -24,29 +24,26 @@ export function useUserProfile() {
   
   const unsubscribeProfile = useRef<(() => void) | null>(null);
 
+  // [PROTOCOL 88]: Stable Arterial Reference
   const userProfileRef = useMemo<DocumentReference<DocumentData> | null>(() => {
-    if (user?.uid && firestore) {
-      return doc(firestore, 'users', user.uid);
-    }
+    if (user?.uid && firestore) return doc(firestore, 'users', user.uid);
     return null;
   }, [user?.uid, !!firestore]);
 
   /**
    * @function checkPermission
    * @description THE SOVEREIGN AUTHORITY SENSOR (SSOT)
-   * [PROTOCOL 30]: Injected DNA Override for Master Email.
-   * [SC-806 V3.2]: Explicitly grants full access to Owner role and Master Email.
+   * [PROTOCOL 30]: Injected absolute Master DNA Override.
+   * [SC-806]: Veto Power granted to Master Email and Owner Role.
    */
   const checkPermission = useCallback((permissionKey: string): boolean => {
     if (!profile && !user) return false;
     
-    // [VETO OVERRIDE]: The Master and Owners bypass all granular checks
+    // Master Commander and Owners bypass all checks (VETO OVERRIDE)
     const isMaster = user?.email?.toLowerCase() === 'fayz@safar.com';
     const isOwner = profile?.role === 'owner' || isMaster;
     
     if (isOwner) return true;
-    
-    // For other staff, check specific permission flags
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, user]);
 
@@ -66,13 +63,14 @@ export function useUserProfile() {
 
     setPulseStatus('IDENTIFIED');
 
+    // [PROTOCOL 88]: Optimized Single Pulse Listener
     unsubscribeProfile.current = onSnapshot(
       userProfileRef!,
       (docSnapshot) => {
         if (docSnapshot.exists()) {
           const data = docSnapshot.data() as UserProfile;
           
-          // Security Kill-switch for Banned users
+          // Security Kill-switch: Eradicate banned sessions immediately
           if (data.isDeactivated) {
               signOut(auth).then(() => {
                   document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;

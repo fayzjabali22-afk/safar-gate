@@ -24,16 +24,16 @@ import {
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V3.0)
- * [SC-806 V3.0]: Injected Cookie Synchronization to prevent Middleware login loops.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V3.4)
+ * [SC-806 V3.4]: Enforced Atomic Cookie Synchronization.
+ * Protocol 30: Backend-First Identity Welding.
  */
 
-// Helper to sync token to cookie for Middleware
 const syncSessionCookie = async (userCredential: UserCredential) => {
   if (userCredential.user) {
     const token = await userCredential.user.getIdToken(true);
     // Protocol 30: Weld the identity into the browser session
-    // Max age set to 5 days to match typical Firebase token duration
+    // Path=/ ensures global coverage; Max-Age aligns with Firebase session lifecycle.
     document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
   }
 };
@@ -51,15 +51,11 @@ export async function checkUserExistence(db: Firestore, phone: string) {
     }
     return { exists: false, data: null };
   } catch (error) {
-    console.error("[simple-auth] Check Rupture:", error);
+    console.error("[Sovereign Auth] Check Rupture:", error);
     return { exists: false, data: null };
   }
 }
 
-/**
- * @function registerNewUser
- * @description Creates basic shell. Trial Genesis happens in Cloud Functions.
- */
 export async function registerNewUser(db: Firestore, auth: Auth, phone: string, name: string, role: string, countryCode: string = 'JO') {
   try {
     let user = auth.currentUser;
@@ -68,15 +64,14 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
       user = result.user;
     }
 
-    if (!user) {
-        throw new Error("Authentication failure: Pulse lost.");
-    }
+    if (!user) throw new Error("Auth Pulse Lost");
     
     await updateProfile(user, { displayName: name });
 
-    // [PROTOCOL 16]: Shell write.
-    await setDoc(doc(db, 'users', user.uid), {
+    const userRef = doc(db, 'users', user.uid);
+    await setDoc(userRef, {
       uid: user.uid,
+      id: user.uid,
       phoneNumber: phone,
       firstName: name,
       role: role,
@@ -87,20 +82,16 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
       updatedAt: serverTimestamp()
     });
 
-    // Force claims sync and set cookie
     const token = await user.getIdToken(true);
     document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
 
     return { success: true, user };
   } catch (error) {
-    console.error("[simple-auth] Registration Rupture:", error);
+    console.error("[Sovereign Auth] Registration Rupture:", error);
     return { success: false, error };
   }
 }
 
-/**
- * [SC-674]: SIGN IN WITH MASTER RECOVERY & TOKEN FORCING.
- */
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   const MASTER_EMAIL = 'fayz@safar.com';
   const MASTER_PASS = '2026';
@@ -108,7 +99,6 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
   try {
     const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
-    // [SC-806 V3.0]: Break the loop by syncing the cookie immediately
     await syncSessionCookie(userCredential);
     return userCredential;
   } catch (error: any) {
@@ -116,32 +106,31 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
     
     const isMasterEmail = inputEmail === MASTER_EMAIL;
     const isMasterAuthMatch = isMasterEmail && password === MASTER_PASS;
-    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential' || error.code === 'auth/invalid-email';
+    const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
 
-    if (isMasterAuthMatch && (isUserNotFound || error.code === 'auth/wrong-password')) {
+    if (isMasterAuthMatch && isUserNotFound) {
         try {
-            console.log("[SC-674] Executing Sovereign Master Genesis...");
+            console.log("[Sovereign Auth] Executing Master Genesis...");
             const userCredential = await createUserWithEmailAndPassword(auth, inputEmail, password);
             const user = userCredential.user;
 
             await setDoc(doc(firestore, 'users', user.uid), {
                 uid: user.uid,
+                id: user.uid,
                 firstName: 'Safar',
                 lastName: 'Owner',
                 email: inputEmail,
                 role: 'owner',
                 isAdmin: true,
-                permissions: { financeVault: true },
+                permissions: { financeVault: true, securityAdmin: true },
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             });
 
-            // Set cookie for the newly created master
             await syncSessionCookie(userCredential);
             return userCredential;
         } catch (createError: any) {
-            console.error("[Sovereign Genesis Failure]:", createError.message);
-            throw error; 
+            throw createError; 
         }
     }
     
@@ -158,19 +147,17 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
   try {
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
-    const userRef = doc(firestore, 'users', user.uid);
     
-    // Check if user exists
     const userSnap = await getDocs(query(collection(firestore, 'users'), where('uid', '==', user.uid), limit(1)));
 
     if (userSnap.empty) {
       const [firstName, ...lastNameParts] = (user.displayName || '').split(' ');
-      await setDoc(userRef, {
+      await setDoc(doc(firestore, 'users', user.uid), {
         uid: user.uid,
+        id: user.uid,
         firstName: firstName || 'User',
         lastName: lastNameParts.join(' ') || '',
         email: user.email!,
-        phoneNumber: user.phoneNumber || '',
         role: 'traveler',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -178,13 +165,11 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
       });
     }
     
-    // Set session cookie
     const token = await user.getIdToken(true);
     document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
-    
     return true;
   } catch (error) {
-    console.error("[simple-auth] Google Sign-In Rupture:", error);
+    console.error("[Sovereign Auth] Google Rupture:", error);
     return false;
   }
 }
@@ -192,7 +177,6 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
 export async function performSignOut(auth: Auth) {
   try {
     await signOut(auth);
-    // Delete session cookie
     document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
     return { success: true };
   } catch (error: any) {
