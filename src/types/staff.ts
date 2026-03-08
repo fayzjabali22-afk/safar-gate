@@ -3,9 +3,8 @@ import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, ShieldCheck } 
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-806 V3.1 - SEALED]
- * Protocol 30 & 88: Unified Matrix, Strict Typing, Financial & Operational Genome.
- * [SC-806]: Injected financeAnalytics and sterilized the hierarchy labels.
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V3.2 - SEALED]
+ * [SC-806 V3.2]: Injected lastActivePulse and consolidated financeAnalytics into the Golden Genome.
  */
 
 // مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات - SSOT)
@@ -48,6 +47,9 @@ export const StaffSchema = z.object({
   hourlyRate: z.coerce.number().min(0).optional(),
   currency: z.string().default('JOD'),
   startDate: z.any().optional(),
+
+  // [SC-806 V3.2] Pulse Field
+  lastActivePulse: z.any().optional(), 
 
   createdAt: z.any(),
   isActive: z.boolean().default(true),

@@ -1,9 +1,8 @@
 /**
  * @file src/services/staff-service.ts
- * @description SOVEREIGN STAFF SERVICE (DIAMOND STERILIZED - SC-695)
- * [SC-695]: Final SSOT alignment for Staff, Ledger and Timesheet operations.
+ * @description SOVEREIGN STAFF SERVICE (DIAMOND STERILIZED - SC-806 V3.2)
+ * [SC-806 V3.2]: Consolidating registry queries for the Golden Record.
  * Protocol 16: Sterilized and Atomic operations.
- * Protocol 30: Multi-collection synchronization via Cloud Functions.
  */
 import { 
   collection, 
@@ -28,10 +27,17 @@ const LEDGER_COLLECTION = 'staff_ledger';
  */
 export const StaffService = {
   /**
+   * [Protocol 88] Returns the base registry query.
+   */
+  getRegistryQuery(db: Firestore) {
+    return query(collection(db, REGISTRY_COLLECTION), orderBy('createdAt', 'desc'));
+  },
+
+  /**
    * [Protocol 88] Fetch full civil registry (Manual Pulse).
    */
   async getRegistry(db: Firestore) {
-    const q = query(collection(db, REGISTRY_COLLECTION), orderBy('createdAt', 'desc'));
+    const q = this.getRegistryQuery(db);
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({
       id: doc.id,

@@ -10,8 +10,8 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-806 V3.1 - SEALED)
- * [SC-806]: Injected "Universal Master Override" (Owner bypasses all blocks).
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-806 V3.2 - SEALED)
+ * [SC-806 V3.2]: Consolidated Owner/Master override for absolute logic immunity.
  * Protocol 16: useCallback Sterilization for checkPermission.
  */
 export function useUserProfile() {
@@ -35,7 +35,7 @@ export function useUserProfile() {
    * @function checkPermission
    * @description THE SOVEREIGN AUTHORITY SENSOR (SSOT)
    * [PROTOCOL 30]: Injected DNA Override for Master Email.
-   * Protocol 16: useCallback Sterilized.
+   * [SC-806 V3.2]: Explicitly grants full access to Owner role and Master Email.
    */
   const checkPermission = useCallback((permissionKey: string): boolean => {
     if (!profile && !user) return false;
@@ -46,6 +46,7 @@ export function useUserProfile() {
     
     if (isOwner) return true;
     
+    // For other staff, check specific permission flags
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, user]);
 
