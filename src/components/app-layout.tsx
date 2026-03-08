@@ -1,7 +1,6 @@
-
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useMemo } from "react";
 import { Link } from "@/i18n/routing";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { useAuth, useFunctions } from "@/firebase";
@@ -18,7 +17,8 @@ import {
   Archive,
   Trash2,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  Award
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -48,7 +48,7 @@ function SovereignPulseBanner({ isEngaged, engagementType }: { isEngaged: boolea
   const router = useRouter();
   const locale = useLocale();
 
-  if (!isEngaged || pathname.includes('/history')) return null;
+  if (!isEngaged || pathname.includes('/history') || pathname.includes('/delegate')) return null;
 
   const label = engagementType === 'BOOKING' 
     ? (locale === 'ar' ? 'لديك رحلة نشطة جارية الآن' : 'You have an active trip')
@@ -83,9 +83,8 @@ interface AppLayoutProps {
 
 /**
  * @component AppLayout
- * @description THE REINFORCED PASSIVE SHELL (SC-686-SSOT)
- * [SC-686]: Fully sterilized. Eradicated internal useUserProfile echoes.
- * Consumes identity pulse solely via props from the arterial page dispatcher.
+ * @description THE REINFORCED PASSIVE SHELL (SC-700-ALIGNED)
+ * [SC-700]: Injected Delegate Portal link into the main artery.
  */
 export function AppLayout({ children, profile, user, isEngaged = false, engagementType = 'NONE' }: AppLayoutProps) {
   const auth = useAuth();
@@ -98,11 +97,20 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
   const unreadChatsCount = useUnreadChats();
   const [isSocialOpen, setIsSocialOpen] = useState(false);
 
-  const navItems = [
-    { href: "/dashboard", label: t("dashboard"), icon: LayoutGrid },
-    { href: "/chats", label: t("chats"), icon: MessageSquare, count: unreadChatsCount },
-    { href: "/history", label: t("history"), icon: Archive },
-  ];
+  const navItems = useMemo(() => {
+    const items = [
+      { href: "/dashboard", label: t("dashboard"), icon: LayoutGrid },
+      { href: "/chats", label: t("chats"), icon: MessageSquare, count: unreadChatsCount },
+      { href: "/history", label: t("history"), icon: Archive },
+    ];
+
+    // [SC-700] DELEGATE ARTERY INJECTION
+    if (profile?.isDelegate) {
+      items.push({ href: "/delegate", label: "بوابة المندوب", icon: Award });
+    }
+
+    return items;
+  }, [t, unreadChatsCount, profile?.isDelegate]);
 
   const handleLogout = async () => {
     try {
@@ -153,6 +161,9 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
                     >
                       <Icon className="h-5 w-5" />
                       {item.label}
+                      {item.count && item.count > 0 ? (
+                        <span className="bg-destructive text-destructive-foreground text-[10px] rounded-full h-4 w-4 flex items-center justify-center ml-auto">{item.count}</span>
+                      ) : null}
                     </Link>
                   );
                 })}
