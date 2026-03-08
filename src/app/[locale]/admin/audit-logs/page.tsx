@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -37,12 +37,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import StaffPage from '../staff/page'; // [SC-806 V3.4] Path Correction: Using Fused DNA
+import StaffRegistryHub from '../staff/staff-registry-hub'; // [SC-806 V3.4] Corrected Import Artery
 
 /**
  * @page JudicialHubPage (Sovereign Artery)
  * @description THE REINFORCED JUDICIAL HUB (DIAMOND STERILIZED - SC-806 V3.4)
- * [SC-806 V3.4]: White Theme Integration. Corrected Staff Path.
+ * [SC-806 V3.4]: Eradicated Ghost Twins. Linked to staff-registry-hub for SSOT.
+ * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
  */
 
 interface AdminLog {
@@ -84,6 +85,7 @@ export default function JudicialHubPage() {
   const categoryFilter = searchParams.get('cat') || 'ALL';
   const searchTerm = searchParams.get('q') || '';
 
+  // [PROTOCOL 55]: Arterial Context Persistence
   const handleTabChange = useCallback((val: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', val);
@@ -137,7 +139,7 @@ export default function JudicialHubPage() {
             <History className="h-8 w-8 text-primary" />
             ديوان العدالة والسجل القانوني
           </h1>
-          <p className="text-slate-500 text-sm mt-1 font-bold">المركز الموحد لتوثيق الهوية وتتبع الأثر الجنائي للكوادر [SC-806 V3.4].</p>
+          <p className="text-slate-500 text-sm mt-1 font-bold">المركز الموحد لتوثيق الهوية وتتبع الأثر الجنائي للكوادر [SCR-806 V3.4].</p>
         </div>
       </header>
 
@@ -255,7 +257,8 @@ export default function JudicialHubPage() {
         </TabsContent>
 
         <TabsContent value="staff" className="animate-in zoom-in-95 duration-500 m-0">
-          <StaffPage />
+          {/* [SSOT]: Using the Fused DNA Component instead of a Ghost Page */}
+          <StaffRegistryHub />
         </TabsContent>
       </Tabs>
     </div>

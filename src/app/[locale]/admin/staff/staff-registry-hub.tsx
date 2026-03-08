@@ -18,32 +18,31 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { 
-  Search, UserPlus, ShieldCheck, Power, 
-  UserCog, Eye, Loader2, Fingerprint, 
-  AlertCircle, ShieldAlert
+  Search, Power, Eye, Loader2, Fingerprint, 
+  ShieldAlert
 } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 import { cn } from '@/lib/utils';
 
 /**
- * @component StaffPageRegistry (The Golden Record Hub)
- * @description THE REINFORCED SOVEREIGN HUB (DIAMOND STERILIZED - SC-806 V3.5)
- * [SC-806 V3.5]: Fused Component for the Unified Judicial Center.
- * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
+ * @component StaffRegistryHub
+ * @description THE REINFORCED SOVEREIGN DNA (DIAMOND STERILIZED - SC-806 V3.4)
+ * [SC-806 V3.4]: Fused Logic Hub. Acts as the SSOT for Staff Data display.
+ * Protocol 16: Pure presentational island. Protocol 88: Resource Protected.
  */
-export default function StaffPageRegistry() {
+export default function StaffRegistryHub() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const { profile, checkPermission } = useUserProfile();
+  const { checkPermission } = useUserProfile();
   
   const [searchTerm, setSearchTerm] = useState('');
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-  // [PROTOCOL 88]: Sovereign Single-Pulse Listener
+  // [PROTOCOL 88]: Sovereign Single-Pulse Listener (Memoized Artery)
   const registryQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return StaffService.getRegistryQuery(firestore);
@@ -51,7 +50,7 @@ export default function StaffPageRegistry() {
 
   const { data: staffList, isLoading } = useCollection<Staff>(registryQuery);
 
-  // [PROTOCOL 16]: Memoized Operational Filter
+  // [PROTOCOL 16]: Memoized Operational Filter (Zero-Waste Logic)
   const filteredStaff = useMemo(() => {
     if (!staffList) return [];
     const q = searchTerm.toLowerCase().trim();
@@ -79,7 +78,7 @@ export default function StaffPageRegistry() {
   const canManage = checkPermission('securityAdmin');
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500" dir="rtl">
+    <div className="space-y-6 animate-in fade-in duration-500 bg-white p-6 rounded-2xl border border-slate-200" dir="rtl">
       
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex-1 relative w-full max-w-md">
@@ -115,8 +114,8 @@ export default function StaffPageRegistry() {
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-20 opacity-30">
                   <div className="flex flex-col items-center gap-2">
-                    <Fingerprint className="h-12 w-12" />
-                    <p className="font-black">لا توجد سجلات مطابقة في ديوان العدالة.</p>
+                    <Fingerprint className="h-12 w-12 text-slate-300" />
+                    <p className="font-black text-slate-900">لا توجد سجلات مطابقة في ديوان العدالة.</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -154,7 +153,7 @@ export default function StaffPageRegistry() {
                         const hasPerm = (staff.permissions as any)?.[p.id];
                         if (!hasPerm) return null;
                         return (
-                          <div key={p.id} title={p.label} className="h-5 w-5 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 group">
+                          <div key={p.id} title={p.label} className="h-5 w-5 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600">
                             <p.icon className="h-3 w-3" />
                           </div>
                         );
@@ -164,7 +163,7 @@ export default function StaffPageRegistry() {
                   <TableCell className="text-center">
                     <Badge className={cn(
                       "font-black text-[10px] h-5 px-2",
-                      staff.isActive ? "bg-emerald-500" : "bg-slate-400"
+                      staff.isActive ? "bg-emerald-500 text-white" : "bg-slate-400 text-white"
                     )}>
                       {staff.isActive ? "نشط" : "مجمد"}
                     </Badge>

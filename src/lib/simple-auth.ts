@@ -25,10 +25,14 @@ import {
 /**
  * @file src/lib/simple-auth.ts
  * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V3.4)
- * [SC-806 V3.4]: Enforced Atomic Cookie Synchronization.
+ * [SC-806 V3.4]: Enforced Atomic Cookie Synchronization to prevent State Loss.
  * Protocol 30: Backend-First Identity Welding.
  */
 
+/**
+ * [PROTOCOL 30]: Sovereign Identity Welder. 
+ * Forces the browser session to match the server state immediately.
+ */
 const syncSessionCookie = async (userCredential: UserCredential) => {
   if (userCredential.user) {
     const token = await userCredential.user.getIdToken(true);
@@ -99,6 +103,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
   try {
     const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
+    // [PROTOCOL 30]: Immediate identity welding after credential acquisition
     await syncSessionCookie(userCredential);
     return userCredential;
   } catch (error: any) {
