@@ -20,9 +20,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.1)
- * [SC-806 V4.1]: Syntax Rescued. Healing Workflow Injected (Active/Resolved Tabs). Judicial Fusion Linked.
- * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads (Local Filtering).
+ * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.3 - SEALED)
+ * [SC-806 V4.3]: Final Structural Stabilization & Healing Workflow Integration.
+ * Protocol 16: Sterilized & Atomic. Protocol 88: Zero Redundant Reads (Local Filtering).
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
@@ -52,7 +52,7 @@ export default function DevCenterPage() {
     fetchStats();
   }, [firestore]);
 
-  // [PROTOCOL 88]: Single Query Pulse (Stable Reference)
+  // [PROTOCOL 88]: Single Query Pulse (Increased limit to feed both tabs via memory)
   const crashQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'fatal_crashes'), orderBy('timestamp', 'desc'), limit(100));
@@ -60,7 +60,7 @@ export default function DevCenterPage() {
 
   const { data: crashes, isLoading } = useCollection(crashQuery);
 
-  // [PROTOCOL 88 & 16]: Local In-Memory Filtering (Zero Extra Reads)
+  // [PROTOCOL 88 & 16]: Local In-Memory Filtering (Zero Extra Network Reads)
   const activeCrashes = useMemo(() => {
     if (!crashes) return [];
     return crashes.filter((c: any) => c.status !== 'resolved');
@@ -78,7 +78,7 @@ export default function DevCenterPage() {
     
     setIsResolving(true);
     try {
-      // 1. Mark Crash as Resolved in Black Box
+      // 1. Mark Crash as Resolved in Black Box (Digital Healing)
       const crashRef = doc(firestore, 'fatal_crashes', selectedCrash.id);
       await updateDoc(crashRef, {
         status: 'resolved',
@@ -87,10 +87,10 @@ export default function DevCenterPage() {
         resolvedBy: profile.email || 'SYSTEM'
       });
 
-      // 2. Judicial Fusion: Log the repair to Admin Logs (SSOT)
+      // 2. Judicial Fusion: Log the repair to Admin Logs (Audit SSOT)
       await addDoc(collection(firestore, 'admin_logs'), {
         action: 'SYSTEM_REPAIR',
-        reason: `تم إغلاق العطل [${selectedCrash.context}]. ملاحظة المبرمج: ${resolveNote}`,
+        reason: `تم إغلاق العطل [${selectedCrash.context || 'Unknown Kernel'}]. ملاحظة المبرمج: ${resolveNote}`,
         targetUserId: 'SYSTEM_KERNEL',
         adminId: profile.id || 'admin',
         adminEmail: profile.email || 'developer@safar.com',
@@ -122,7 +122,7 @@ export default function DevCenterPage() {
             <Terminal className="h-8 w-8 text-primary animate-pulse" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.1].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.3].</p>
         </div>
         <Badge variant="outline" className="font-mono bg-black text-emerald-500 border-emerald-500/30 px-4 py-1 shadow-[0_0_10px_rgba(16,185,129,0.2)] uppercase tracking-widest text-[10px]">
           ● SYSTEM_INTEGRITY: OPTIMAL
@@ -171,7 +171,7 @@ export default function DevCenterPage() {
               {isLoading ? (
                 <div className="p-12 space-y-4"><Skeleton className="h-12 w-full bg-red-500/5" /></div>
               ) : activeCrashes.length === 0 ? (
-                <div className="p-20 text-center text-emerald-500 font-mono opacity-50">
+                <div className="p-20 text-center text-emerald-500 font-mono opacity-50 font-black">
                   NO ACTIVE RUPTURES. SYSTEM CLEAR.
                 </div>
               ) : (
@@ -199,13 +199,6 @@ export default function DevCenterPage() {
                           </TableCell>
                           <TableCell className="text-xs text-slate-300 font-medium align-top pt-4 text-right leading-relaxed">
                             {crash.message}
-                            {crash.stack && (
-                              <div className="mt-2 p-2 bg-black/50 rounded border border-white/5 overflow-x-auto max-w-[500px]">
-                                <pre className="text-[8px] text-slate-500 font-mono leading-tight ltr">
-                                  {crash.stack.slice(0, 300)}...
-                                </pre>
-                              </div>
-                            )}
                           </TableCell>
                           <TableCell className="text-[10px] font-mono text-slate-500 align-top pt-4 whitespace-nowrap text-left">
                             <span className="text-foreground font-bold">{formatDate(crash.timestamp, 'HH:mm:ss', locale)}</span><br/>
@@ -232,7 +225,7 @@ export default function DevCenterPage() {
               {isLoading ? (
                 <div className="p-12 space-y-4"><Skeleton className="h-12 w-full bg-emerald-500/5" /></div>
               ) : resolvedCrashes.length === 0 ? (
-                <div className="p-20 text-center text-emerald-500 font-mono opacity-50">
+                <div className="p-20 text-center text-emerald-500 font-mono opacity-50 font-black">
                   NO RESOLVED ARCHIVES YET.
                 </div>
               ) : (
@@ -249,7 +242,7 @@ export default function DevCenterPage() {
                       {resolvedCrashes.map((crash: any) => (
                         <TableRow key={crash.id} className="border-emerald-500/5 hover:bg-emerald-500/10 transition-colors opacity-70">
                           <TableCell className="font-mono text-[10px] text-red-400 align-top pt-4 text-right">
-                            <span className="line-through">{crash.context}</span>
+                            <span className="line-through opacity-50">{crash.context}</span>
                           </TableCell>
                           <TableCell className="text-xs text-slate-300 font-medium align-top pt-4 text-right">
                             <span className="text-emerald-300 font-bold block mb-1">🛠️ {crash.resolveNote}</span>
@@ -289,7 +282,7 @@ export default function DevCenterPage() {
                 <Input 
                   required 
                   autoFocus
-                  placeholder="مثال: تم تعديل مسار الاستيراد وإغلاق الأقواس..."
+                  placeholder="مثال: تم ترقيع الدالة وتصحيح المسار..."
                   value={resolveNote}
                   onChange={e => setResolveNote(e.target.value)}
                   className="bg-white/5 border-white/10 text-white font-mono h-12 text-right"

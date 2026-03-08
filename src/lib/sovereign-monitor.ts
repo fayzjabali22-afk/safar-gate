@@ -5,8 +5,8 @@ import { firestore, auth } from '@/firebase/core';
 
 /**
  * @file src/lib/sovereign-monitor.ts
- * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.1)
- * [SC-806]: Added classification logic (Severity/Category) for enhanced forensic filtering.
+ * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.3)
+ * [SC-806 V4.3]: Injected Healing Genome (status, category, severity).
  * Captures ONLY lethal collapses. Ignores expected Auth/Network noise to protect Protocol 88.
  */
 export const SovereignBlackBox = {
@@ -52,11 +52,15 @@ export const SovereignBlackBox = {
           context: context,
           category: category,
           severity: severity,
+          status: 'active', // [SC-806 V4.3] Default state
           timestamp: serverTimestamp(),
           url: typeof window !== 'undefined' ? window.location.href : 'Unknown',
           userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Server',
           culpritId: userId,
           culpritEmail: userEmail,
+          resolvedAt: null,
+          resolvedBy: null,
+          resolveNote: '',
         });
         
         console.error(`[BLACK_BOX_SEALED] Rupture documented in ${context}.`);
