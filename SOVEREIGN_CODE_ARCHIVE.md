@@ -5,6 +5,14 @@
 
 ---
 
+### [SC-705] Structural Relocation & Link Restoration
+**التصنيف:** صيانة هيكلية | **الحالة:** ✅ **EXECUTED & SEALED**
+* **[TAB-STRUCTURAL]**: بتر ونقل مكون `TripManifestDialog` من قطاع التوجيه (app) إلى قطاع المكونات (components).
+* **[TAB-LOGIC]**: استعادة الارتباط الشرياني في `MyTripsList` لإنهاء حالة "الاستيراد الشبحي".
+* **[CLEANUP]**: تطهير المسارات القديمة لمنع تكرار المكونات (Shadow Duplicates).
+
+---
+
 ### [SC-804] Sovereign War Room & Aggregation
 **التصنيف:** حصانة تشغيلية | **الحالة:** ✅ **EXECUTED & SEALED**
 * **[TAB-FIREBASE]**: حقن مفاعلات التجميع السحابية (`aggregateDailyPulse`) لتقليل استهلاك الموارد بنسبة 99% في شاشات الرقابة.
