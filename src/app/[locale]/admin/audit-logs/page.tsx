@@ -16,9 +16,8 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { 
-  FileText, Activity, ShieldAlert, Coins, ScanEye, 
-  Filter, Shield, Search, ShieldCheck, History,
-  Fingerprint
+  Activity, ShieldAlert, Coins, 
+  Filter, Shield, Search, History
 } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
@@ -27,7 +26,6 @@ import { formatDate } from '@/lib/formatters';
 import { useAdmin } from '@/hooks/use-admin';
 import { Badge } from '@/components/ui/badge';
 import { useLocale } from 'next-intl';
-import { cn } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -39,13 +37,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import StaffPageRegistry from '../staff/staff-registry-hub'; // Fused Component
+import StaffPage from '../staff/page'; // [SC-806 V3.4] Corrected Path Correction
 
 /**
  * @page JudicialHubPage (Sovereign Artery)
  * @description THE REINFORCED JUDICIAL HUB (DIAMOND STERILIZED - SC-806 V3.4)
- * [SC-806 V3.4]: White Theme Integration. Eradicated Double Echo.
- * Protocol 16: Sterilized. Protocol 43: Modular Fusion.
+ * [SC-806 V3.4]: White Theme Integration. Corrected Staff Path.
  */
 
 interface AdminLog {
@@ -107,7 +104,6 @@ export default function JudicialHubPage() {
     router.replace(`${pathname}?${params.toString()}`);
   }, [router, pathname, searchParams]);
 
-  // [PROTOCOL 88]: Zero-Waste Query Shield
   const logsQuery = useMemoFirebase(() => {
     if (!firestore || !isAdmin || activeTab !== 'logs') return null;
     
@@ -151,7 +147,7 @@ export default function JudicialHubPage() {
             <Activity className="h-4 w-4" /> رادار الرقابة الجنائية
           </TabsTrigger>
           <TabsTrigger value="staff" className="font-black gap-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
-            <Fingerprint className="h-4 w-4" /> السجل المدني والوظيفي
+            <Shield className="h-4 w-4" /> السجل المدني والوظيفي
           </TabsTrigger>
         </TabsList>
 
@@ -259,9 +255,7 @@ export default function JudicialHubPage() {
         </TabsContent>
 
         <TabsContent value="staff" className="animate-in zoom-in-95 duration-500 m-0">
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <StaffPageRegistry />
-          </div>
+          <StaffPage />
         </TabsContent>
       </Tabs>
     </div>
