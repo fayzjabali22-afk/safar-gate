@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
  * @page AdminLoginPage
  * @description THE UNIFIED SOVEREIGN PORTAL (STERILIZED - SC-806 V3.4)
  * [SC-806 V3.4]: Hard Refactor for Reliability. Uses hard redirect to force cookie detection.
+ * Protocol 16: Diamond Sterilization. Protocol 30: Identity Welding.
  */
 
 const adminLoginSchema = z.object({
@@ -78,7 +79,7 @@ export default function AdminLoginPage() {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
         toast({ title: 'تم فتح بوابات القلعة المباشرة ✅' });
-        // Force immediate hard hop
+        // Force immediate hard hop to refresh auth state
         window.location.href = `/${locale}/admin`;
       }
     } catch (err: any) {

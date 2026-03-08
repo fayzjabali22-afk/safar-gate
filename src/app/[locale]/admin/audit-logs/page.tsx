@@ -37,7 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import StaffPage from '../staff/page'; // [SC-806 V3.4] Corrected Path Correction
+import StaffPage from '../staff/page'; // [SC-806 V3.4] Path Correction: Using Fused DNA
 
 /**
  * @page JudicialHubPage (Sovereign Artery)

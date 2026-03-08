@@ -28,9 +28,9 @@ import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 import { cn } from '@/lib/utils';
 
 /**
- * @page StaffRegistryPage
- * @description THE REINFORCED SOVEREIGN HUB (DIAMOND STERILIZED - SC-806 V3.4)
- * [SC-806 V3.4]: Unified Component Logic. Fused Registry into the actual Page file to solve imports.
+ * @page StaffPage (The Golden Record Hub)
+ * @description THE REINFORCED SOVEREIGN HUB (DIAMOND STERILIZED - SC-806 V3.4 - FUSED)
+ * [SC-806 V3.4]: Fused DNA. This file is now the SSOT for Staff Management.
  * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
  */
 export default function StaffPage() {
