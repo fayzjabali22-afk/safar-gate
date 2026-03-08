@@ -20,9 +20,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.0 - SEALED)
+ * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.1 - SEALED)
+ * [SC-806 V3.1]: Restored UI from Amputation. Implemented Absolute Owner Override.
  * Protocol 16: All Handlers Sterilized with useCallback.
- * Protocol 88: memoized staff filtering to prevent redundant renders.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -49,9 +49,10 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // [PROTOCOL 30]: Shielded Queries based on Identity Pulse
-  const isAuthority = useMemo(() => profile?.role === 'owner' || profile?.role === 'admin', [profile]);
-  const isManagement = useMemo(() => isAuthority || checkPermission('socialMedia'), [isAuthority, checkPermission]);
+  // 👑 SOVEREIGN ABSOLUTE OVERRIDE: Ensuring the Owner is NEVER blocked.
+  const isAbsoluteOwner = useMemo(() => user?.email?.toLowerCase() === 'fayz@safar.com' || profile?.role === 'owner', [user, profile]);
+  const isAuthority = useMemo(() => isAbsoluteOwner || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true, [isAbsoluteOwner, profile]);
+  const isManagement = useMemo(() => isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || checkPermission('socialMedia'), [isAuthority, profile, checkPermission]);
 
   const hubQuery = useMemoFirebase(() => (firestore && isManagement) ? collection(firestore, 'social_media_hub') : null, [firestore, isManagement]);
   const staffQuery = useMemoFirebase(() => (firestore && isAuthority) ? collection(firestore, 'staff_registry') : null, [firestore, isAuthority]);
@@ -59,10 +60,6 @@ export default function MediaReachPage() {
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
-  /**
-   * @memo mediaStaffList
-   * Protocol 88: Strategic Filtering of qualified staff ONLY.
-   */
   const mediaStaffList = useMemo(() => {
     if (!staffList) return [];
     return staffList.filter((s: any) => 
@@ -125,7 +122,10 @@ export default function MediaReachPage() {
     }
   }, [firestore, profile?.id, toast]);
 
-  if (profileLoading) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+  // [PROTOCOL 30]: Never block the whole page if profile is loading or management is still being determined
+  if (profileLoading) {
+    return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-6" dir="rtl">
@@ -143,8 +143,9 @@ export default function MediaReachPage() {
         </div>
       </header>
 
+      {/* THE ASSET FORGE (AUTHORITY ONLY) */}
       {isAuthority && (
-        <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
+        <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner animate-in slide-in-from-top-4 duration-500">
             <CardHeader className="pb-4">
                 <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
                     <Plus className="h-5 w-5 text-primary" /> مصنع الأصول الرقمية
@@ -189,8 +190,6 @@ export default function MediaReachPage() {
             const Icon = config.icon;
             const isAssignedToMe = platform.assignedStaffId === profile?.id;
             const canOperate = isAuthority || isAssignedToMe;
-
-            if (!isAuthority && !isAssignedToMe) return null;
 
             return (
               <Card key={platform.id} className="relative overflow-hidden transition-all duration-300 flex flex-col bg-card border-primary/10 shadow-xl hover:shadow-2xl">
@@ -252,7 +251,7 @@ export default function MediaReachPage() {
                           </div>
                       ) : (
                           <div className="h-10 bg-background rounded-md border flex items-center px-3 text-xs font-bold border-primary/10">
-                              المسؤول الميداني: أنت ({platform.assignedStaffName})
+                              المسؤول الميداني: {platform.assignedStaffName || 'غير محدد'}
                           </div>
                       )}
                   </div>
