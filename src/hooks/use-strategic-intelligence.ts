@@ -11,6 +11,7 @@ import { useCountersReactor } from './analytics/use-counters-reactor';
  * @description THE ARTERIAL COORDINATOR (REINFORCED - SC-803)
  * [SC-803]: Injected livePulse for SSOT Monitoring consistency.
  * Protocol 43: Loose Coupling. Provides a strictly typed data contract.
+ * [SC-801]: Implemented local session cache to prevent request stacking.
  */
 
 export interface StrategicMetrics {
@@ -25,6 +26,7 @@ export interface StrategicMetrics {
 
 export function useStrategicIntelligence(country: string) {
   // 1. Independent Reactor Execution (Modular Parallelism)
+  // Each reactor now handles its own local session cache (Protocol 88)
   const { growth, loading: loadGrowth } = useGrowthReactor(country);
   const { dailyVolume, loading: loadPulse } = usePulseReactor(country);
   const { routes, loading: loadRoutes } = useRoutesReactor(country);

@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-703: Dead logic. Notification writing handled exclusively by Cloud Brain [SC-722].
+// 💀 ERADICATED BY SC-703: Security Risk. Notification writing is strictly handled by the Cloud Brain [SC-722].

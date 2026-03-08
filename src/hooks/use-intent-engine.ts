@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-703: Dead logic. Replaced by Strategic Intelligence Engine.
+// 💀 ERADICATED BY SC-703: Ghost Engine. Functional logic consolidated into Strategic Intelligence.

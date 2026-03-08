@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-703: Dead logic. Firebase SDK integrated directly into Identity components.
+// 💀 ERADICATED BY SC-703: Dead Proxy. Using Firebase Storage SDK directly in identity modules for atomic integrity.

@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-685: Replaced by promote-user.js.
+// 💀 ERADICATED BY SC-703: Replaced by promote-user.js with Custom Claims enforcement.
