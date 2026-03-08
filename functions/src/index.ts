@@ -5,9 +5,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-804)
- * [SC-804]: Injected Daily Pulse Aggregators for the War Room.
- * [SC-705]: Injected Secure Manifest Generator.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806)
+ * [SC-806]: Injected broadcastSovereignAlert with Forensic Auditing.
  */
 
 if (!admin.apps.length) {
@@ -512,4 +511,58 @@ export const approveStaffAccrual = onCall(async (request) => {
         transaction.update(staffRef, { currentBalance, pendingHours, advancesBalance, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     });
     return { success: true };
+});
+
+// --- 📡 DOMAIN 9: COMMUNICATIONS & MEDIA [SC-806] ---
+
+export const broadcastSovereignAlert = onCall(async (request) => {
+    if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    }
+
+    const { target, title, message } = request.data;
+    if (!target || !title || !message) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+
+    const logRef = db.collection('admin_logs').doc();
+    
+    try {
+        await db.runTransaction(async (transaction) => {
+            // 1. Log the broadcast جنائياً
+            transaction.set(logRef, {
+                action: 'BROADCAST',
+                target,
+                title,
+                message,
+                adminId: request.auth?.uid,
+                adminEmail: request.auth?.token.email,
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            });
+
+            // 2. Identify Target Audience
+            let usersRef = db.collection('users') as admin.firestore.Query;
+            if (target === 'CARRIERS') usersRef = usersRef.where('role', '==', 'carrier');
+            else if (target === 'TRAVELERS') usersRef = usersRef.where('role', '==', 'traveler');
+            else if (target !== 'ALL') usersRef = usersRef.where(admin.firestore.FieldPath.documentId(), '==', target);
+
+            const usersSnap = await usersRef.get();
+            
+            // 3. Dispatch Notifications (Limited to 500 for transaction safety in this MVP)
+            usersSnap.docs.slice(0, 500).forEach(uDoc => {
+                const notifRef = uDoc.ref.collection('notifications').doc();
+                transaction.set(notifRef, {
+                    title,
+                    message,
+                    type: 'SOVEREIGN',
+                    isRead: false,
+                    isSovereign: true,
+                    priority: 'urgent',
+                    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                    senderId: request.auth?.uid
+                });
+            });
+        });
+        return { success: true };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
 });

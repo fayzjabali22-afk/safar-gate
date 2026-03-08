@@ -14,7 +14,7 @@ service cloud.firestore {
     // HELPER FUNCTIONS (Sovereign Sensors)
     function isAuthenticated() { return request.auth != null; }
     function isOwner() { return isAuthenticated() && request.auth.token.role == 'owner'; }
-    function isAdmin() { return isAuthenticated() && (request.auth.token.role == 'admin' || request.auth.token.role == 'owner' || request.auth.token.role == 'operations_manager' || request.auth.token.role == 'developer'); }
+    function isAdmin() { return isAuthenticated() && (request.auth.token.role == 'admin' || request.auth.token.role == 'owner' || request.auth.token.role == 'operations_manager' || request.auth.token.role == 'developer' || request.auth.token.role == 'moderator' || request.auth.token.role == 'support'); }
     function isCarrier() { return isAuthenticated() && request.auth.token.role == 'carrier'; }
     function isTraveler() { return isAuthenticated() && request.auth.token.role == 'traveler'; }
     function isSelf(userId) { return isAuthenticated() && request.auth.uid == userId; }
@@ -40,8 +40,6 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && (isCarrier() || (isTraveler() && request.resource.data.status == 'Awaiting-Offers'));
       
-      // [SC-803] NEUTRAL BROKER ENFORCEMENT: Standard Admins/Moderators CANNOT update trips.
-      // Updates only by Creator (Carrier/Traveler) or Root Owner.
       allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isOwner());
 
       match /offers/{offerId} {
@@ -126,6 +124,13 @@ service cloud.firestore {
     match /finance_summary/{currencyId} {
       allow read: if hasVaultAccess() || (isAuthenticated() && request.auth.token.permissions.financeAnalytics == true);
       allow write: if isOwner();
+    }
+
+    // [SC-806] SOCIAL MEDIA HUB: Delegated Authority
+    match /social_media_hub/{platformId} {
+      allow read: if isAdmin();
+      allow update: if isOwner() || (isAuthenticated() && resource.data.assignedStaffId == request.auth.uid);
+      allow create, delete: if isOwner();
     }
 
     // 9. CRASH DATA: The Black Box
