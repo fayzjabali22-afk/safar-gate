@@ -22,7 +22,7 @@ interface SubscriptionStatusCardProps {
  * [SC-721]: Silent Consumer. Receives profile from the Artery to prevent Double Echo.
  */
 export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps) {
-  // Pass the profile down to avoid a second onSnapshot listener
+  // [SC-721] SSOT: Pass the profile down to avoid a second onSnapshot listener
   const { subscriptionState, daysRemaining, gracePeriodTotal, status, isMarketActive, marketRule } = useCarrierSubscription(profile);
   const [isTopupOpen, setIsTopupOpen] = useState(false);
 
