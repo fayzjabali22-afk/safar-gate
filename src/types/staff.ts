@@ -3,7 +3,7 @@ import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, ShieldCheck } 
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-806 V3.0 - SEALED]
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - HR CORE EXPANSION [SC-806 V3.1 - SEALED]
  * Protocol 30 & 88: Unified Matrix, Strict Typing, Financial & Operational Genome.
  * [SC-806]: Injected financeAnalytics and sterilized the hierarchy labels.
  */

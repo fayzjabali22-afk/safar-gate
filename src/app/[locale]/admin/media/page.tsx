@@ -14,15 +14,15 @@ import { useToast } from '@/hooks/use-toast';
 import { 
   Globe, Share2, Users, ShieldCheck, 
   Loader2, Save, MessageSquare, 
-  Facebook, Instagram, Twitter, Linkedin, Ghost, Video, Plus, Trash2, Rocket, AlertTriangle
+  Facebook, Instagram, Twitter, Linkedin, Ghost, Video, Plus, Trash2, Rocket
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
  * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.1 - SEALED)
- * [SC-806 V3.1]: Restored UI from Amputation. Implemented Absolute Owner Override.
- * Protocol 16: All Handlers Sterilized with useCallback.
+ * Protocol 43: Loose Coupling. Functions as an independent operational island.
+ * Protocol 16: Sterilized handlers and data flow.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -49,17 +49,27 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // 👑 SOVEREIGN ABSOLUTE OVERRIDE: Ensuring the Owner is NEVER blocked.
-  const isAbsoluteOwner = useMemo(() => user?.email?.toLowerCase() === 'fayz@safar.com' || profile?.role === 'owner', [user, profile]);
-  const isAuthority = useMemo(() => isAbsoluteOwner || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true, [isAbsoluteOwner, profile]);
-  const isManagement = useMemo(() => isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || checkPermission('socialMedia'), [isAuthority, profile, checkPermission]);
+  // 👑 [SC-806] SOVEREIGN IDENTITY SHIELD: Absolute logic override for the Master
+  const isAbsoluteOwner = useMemo(() => 
+    user?.email?.toLowerCase() === 'fayz@safar.com' || profile?.role === 'owner'
+  , [user, profile]);
 
+  const isAuthority = useMemo(() => 
+    isAbsoluteOwner || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true
+  , [isAbsoluteOwner, profile]);
+
+  const isManagement = useMemo(() => 
+    isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || checkPermission('socialMedia')
+  , [isAuthority, profile, checkPermission]);
+
+  // [PROTOCOL 88]: Zero-Chatter Queries
   const hubQuery = useMemoFirebase(() => (firestore && isManagement) ? collection(firestore, 'social_media_hub') : null, [firestore, isManagement]);
   const staffQuery = useMemoFirebase(() => (firestore && isAuthority) ? collection(firestore, 'staff_registry') : null, [firestore, isAuthority]);
 
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
+  // [PROTOCOL 16]: Memoized Operational Filter (ERP Cohesion)
   const mediaStaffList = useMemo(() => {
     if (!staffList) return [];
     return staffList.filter((s: any) => 
@@ -122,7 +132,6 @@ export default function MediaReachPage() {
     }
   }, [firestore, profile?.id, toast]);
 
-  // [PROTOCOL 30]: Never block the whole page if profile is loading or management is still being determined
   if (profileLoading) {
     return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   }
@@ -143,7 +152,7 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE (AUTHORITY ONLY) */}
+      {/* THE ASSET FORGE (AUTHORITY ONLY) - Restored in V3.1 */}
       {isAuthority && (
         <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner animate-in slide-in-from-top-4 duration-500">
             <CardHeader className="pb-4">

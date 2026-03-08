@@ -35,8 +35,7 @@ import { httpsCallable } from 'firebase/functions';
 /**
  * @component AddStaffDialog
  * @description THE REINFORCED RECRUITER (ERP CORE - SC-806 V3.0 - SEALED)
- * [SC-806]: Sterilized with Conditional Rendering for Financial Hygiene.
- * Protocol 16: useCallback Sterilization for onSubmit.
+ * Protocol 16: Sterilized conditional rendering and SSOT.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -82,10 +81,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     }
   }, [fullName, form, tempPin]);
 
-  /**
-   * @function onSubmit
-   * Protocol 16: useCallback Sterilized.
-   */
   const onSubmit = useCallback(async (data: Partial<Staff>) => {
     if (!functions) return;
     setIsSubmitting(true);

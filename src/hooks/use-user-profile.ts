@@ -10,7 +10,7 @@ export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'E
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-806 V3.0)
+ * @description THE REINFORCED SOVEREIGN PULSE ENGINE (DIAMOND STERILIZED - SC-806 V3.1 - SEALED)
  * [SC-806]: Injected "Universal Master Override" (Owner bypasses all blocks).
  * Protocol 16: useCallback Sterilization for checkPermission.
  */
@@ -34,20 +34,20 @@ export function useUserProfile() {
   /**
    * @function checkPermission
    * @description THE SOVEREIGN AUTHORITY SENSOR (SSOT)
-   * Protocol 16: useCallback Sterilized.
    * [PROTOCOL 30]: Injected DNA Override for Master Email.
+   * Protocol 16: useCallback Sterilized.
    */
   const checkPermission = useCallback((permissionKey: string): boolean => {
-    if (!profile) return false;
+    if (!profile && !user) return false;
     
     // [VETO OVERRIDE]: The Master and Owners bypass all granular checks
     const isMaster = user?.email?.toLowerCase() === 'fayz@safar.com';
-    const isOwner = profile.role === 'owner' || isMaster;
+    const isOwner = profile?.role === 'owner' || isMaster;
     
     if (isOwner) return true;
     
-    return !!(profile.permissions as any)?.[permissionKey];
-  }, [profile, user?.email]);
+    return !!(profile?.permissions as any)?.[permissionKey];
+  }, [profile, user]);
 
   useEffect(() => {
     if (unsubscribeProfile.current) unsubscribeProfile.current();
