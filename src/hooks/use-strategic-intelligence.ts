@@ -8,9 +8,9 @@ import { useCountersReactor } from './analytics/use-counters-reactor';
 
 /**
  * @hook useStrategicIntelligence
- * @description THE ARTERIAL COORDINATOR (REINFORCED - SC-802)
- * [SC-802]: Enforcing Protocol 43 (Loose Coupling).
- * Acts as the sole orchestrator, providing a strictly typed data contract to UI Islands.
+ * @description THE ARTERIAL COORDINATOR (REINFORCED - SC-803)
+ * [SC-803]: Injected livePulse for SSOT Monitoring consistency.
+ * Protocol 43: Loose Coupling. Provides a strictly typed data contract.
  */
 
 export interface StrategicMetrics {
@@ -20,6 +20,7 @@ export interface StrategicMetrics {
   todayTrips: number;
   unpaidCarriers: number;
   routeVitality: number;
+  livePulse: number; // [SC-803] SSOT field for Monitoring
 }
 
 export function useStrategicIntelligence(country: string) {
@@ -36,7 +37,8 @@ export function useStrategicIntelligence(country: string) {
     dailyBrokerageFlow: counts.dailyBrokerageFlow,
     todayTrips: counts.todayTrips,
     unpaidCarriers: counts.unpaidCarriers,
-    routeVitality: routes.length > 0 ? routes[0].value : 0
+    routeVitality: routes.length > 0 ? routes[0].value : 0,
+    livePulse: counts.activeTrips // Linked to activeTrips for absolute SSOT
   }), [counts, routes]);
 
   return {

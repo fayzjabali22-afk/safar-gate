@@ -39,6 +39,9 @@ service cloud.firestore {
     match /trips/{tripId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && (isCarrier() || (isTraveler() && request.resource.data.status == 'Awaiting-Offers'));
+      
+      // [SC-803] NEUTRAL BROKER ENFORCEMENT: Standard Admins/Moderators CANNOT update trips.
+      // Updates only by Creator (Carrier/Traveler) or Root Owner.
       allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isOwner());
 
       match /offers/{offerId} {
@@ -49,7 +52,7 @@ service cloud.firestore {
     }
 
     // 4. BOOKINGS: Transactional Integrity
-    match /bookings/{bookingId} {
+    match /databases/{database}/documents/bookings/{bookingId} {
       allow read: if isAuthenticated() && (
         request.auth.uid == resource.data.userId || 
         request.auth.uid == resource.data.carrierId || 
@@ -95,18 +98,16 @@ service cloud.firestore {
     // 7. [SC-688] STAFF ERP: Human Resources & Payroll
     match /staff_registry/{staffId} {
       allow read: if isAdmin();
-      allow write: if isOwner(); // Strictly Owners only for master record edits
+      allow write: if isOwner(); 
     }
 
     match /staff_ledger/{entryId} {
       allow read: if hasVaultAccess();
-      // Writing happens through approveStaffAccrual Cloud Function
       allow write: if isOwner(); 
     }
 
     match /staff_timesheets/{tsId} {
       allow read: if isAdmin();
-      // Writing happens through logStaffTimesheet Cloud Function
       allow write: if isOwner();
     }
 
