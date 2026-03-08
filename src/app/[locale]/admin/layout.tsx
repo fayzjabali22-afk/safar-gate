@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
@@ -22,8 +21,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (JUDICIAL FUSION - SC-806 V3.3)
- * [SC-806 V3.3]: Unified Judicial Access. Staff Registry integrated into Audit Logs.
+ * @description THE REINFORCED SOVEREIGN SHELL (SC-806 V4.5 - PURIFIED)
+ * [SC-806 V4.5]: Eradicated Ghost Twin links. Unified Judicial Access.
  * Protocol 16: Sterilized. Unified access logic.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -71,7 +70,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
     }
     
-    // [SC-806 V3.3] JUDICIAL FUSION: Staff Registry is now part of the Judicial Center (Audit Logs)
+    // [SC-806 V4.5] JUDICIAL FUSION: Staff Registry is now part of the Judicial Center (Audit Logs)
     if (isOwner || checkPermission('securityAdmin')) {
       links.push({ href: "/admin/audit-logs?tab=staff", label: "سجل الكوادر", icon: Briefcase });
     }

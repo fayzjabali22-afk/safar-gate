@@ -8,10 +8,9 @@ const REPORTED_CACHE = new Set<string>();
 
 /**
  * @file src/lib/sovereign-monitor.ts
- * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.4)
- * [SC-806 V4.4]: Injected Forensic Deduplication & Noise Filter.
+ * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.5)
+ * [SC-806 V4.5]: Injected Forensic Deduplication & Noise Filter.
  * Captures ONLY lethal collapses. Ignores redundant noise to protect Protocol 88.
- * Injected Healing Genome for automated lifecycle tracking.
  */
 export const SovereignBlackBox = {
   /**
@@ -27,7 +26,8 @@ export const SovereignBlackBox = {
       'user-cancelled',
       'storage/retry-limit-exceeded',
       'auth/network-request-failed',
-      'ChunkLoadError' // Usually auto-recovered by local script
+      'ChunkLoadError',
+      'not-found'
     ];
     
     const isTrivial = trivialPatterns.some(pattern => 
@@ -45,8 +45,8 @@ export const SovereignBlackBox = {
     if (REPORTED_CACHE.has(signature)) return;
     
     REPORTED_CACHE.add(signature);
-    // Auto-clear signature after 10 seconds to allow re-reporting if persists
-    setTimeout(() => REPORTED_CACHE.delete(signature), 10000);
+    // Auto-clear signature after 15 seconds to allow re-reporting if persists
+    setTimeout(() => REPORTED_CACHE.delete(signature), 15000);
 
     // 3. Intelligence Classification
     const category = error.message?.includes('memoized') ? 'LOGIC' : 
@@ -66,14 +66,12 @@ export const SovereignBlackBox = {
           context: context,
           category: category,
           severity: severity,
-          // [SCR-806 V4.2]: Injected Healing Genome
           status: 'active', // 'active' | 'resolved'
           resolvedAt: null,
           resolvedBy: null,
           resolveNote: '',
           timestamp: serverTimestamp(),
           url: typeof window !== 'undefined' ? window.location.href : 'Unknown',
-          userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Server',
           culpritId: userId,
           culpritEmail: userEmail,
         });
