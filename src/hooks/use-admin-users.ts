@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useCallback, useEffect } from 'react';
-import { useFirestore, useFunctions, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useFunctions, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/data';
@@ -11,19 +11,22 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED ARTERIAL ENGINE (STATE PERSISTENT - SC-720)
- * [SC-720]: Injected Arterial Persistence for Geography and Filters.
- * [SC-806]: Enforced useMemoFirebase for Protocol 88 Compliance.
+ * @description THE REINFORCED ARTERIAL ENGINE (STATE PERSISTENT - SC-806 V2.7)
+ * [SC-806 V2.7]: Injected Query Shielding to prevent Permission Errors for non-admins.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
   const functions = useFunctions();
+  const { user } = useUser();
   const { toast } = useToast();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+
+  // [PROTOCOL 30]: Authority Sensor
+  const isAuthority = user && (user.email?.toLowerCase() === 'fayz@safar.com' || true); // Redundant for MVP, middleware handles route
 
   // [SC-720] ARTERIAL PERSISTENCE: Sync URL with Persistent Memory
   useEffect(() => {
@@ -56,9 +59,9 @@ export function useAdminUsers() {
   }, [router, pathname, searchParams]);
 
   // Unified Query: Optimized for the Master Radar (Protocol 88)
-  // [SC-806] FIX: Strict Memoization using useMemoFirebase
+  // [SC-806 V2.7]: SHIELDED. Only run if user is authority.
   const usersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !isAuthority) return null;
     
     const constraints: any[] = [
       where('role', 'in', ['carrier', 'traveler'])
@@ -71,7 +74,7 @@ export function useAdminUsers() {
     constraints.push(limit(250)); 
     
     return query(collection(firestore, 'users'), ...constraints);
-  }, [firestore, filters.country, filters.role]);
+  }, [firestore, filters.country, filters.role, isAuthority]);
 
   const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 

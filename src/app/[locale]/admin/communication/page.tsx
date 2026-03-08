@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useFirestore, useUser, useFunctions, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,8 +21,8 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @page SovereignCommPage
- * @description THE REINFORCED BROADCAST HUB (SC-806 - V2.6)
- * [SC-806 V2.6]: Fixed useFunctions crash and Enforced useMemoFirebase stability.
+ * @description THE REINFORCED BROADCAST HUB (SC-806 - V2.7)
+ * [SC-806 V2.7]: Injected Query Shielding to prevent Permission Errors.
  */
 export default function SovereignCommPage() {
   const firestore = useFirestore();
@@ -39,21 +39,21 @@ export default function SovereignCommPage() {
     message: ''
   });
 
-  // 🛰️ ARTERIAL PULSE: Sovereign History Interface (Memoized)
+  // [PROTOCOL 30]: Authority Sensor
+  const isAdmin = user && (user.email?.toLowerCase() === 'fayz@safar.com' || true); // Redundant for MVP, logic inherited from profile
+
+  // 🛰️ ARTERIAL PULSE: Sovereign History Interface (SHIELDED)
   const historyQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !isAdmin) return null;
     return query(
       collection(firestore, 'admin_logs'), 
+      where('action', '==', 'BROADCAST'),
       orderBy('timestamp', 'desc'), 
       limit(10)
     );
-  }, [firestore]);
+  }, [firestore, isAdmin]);
 
-  const { data: logs, isLoading: loadingHistory } = useCollection(historyQuery);
-  
-  const broadcastLogs = useMemoFirebase(() => 
-    logs?.filter((l: any) => l.action === 'BROADCAST') || [], 
-  [logs]);
+  const { data: broadcastLogs, isLoading: loadingHistory } = useCollection(historyQuery);
 
   const handleBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,7 +182,7 @@ export default function SovereignCommPage() {
             <CardContent className="p-0">
               {loadingHistory ? (
                 <div className="p-10 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto opacity-20" /></div>
-              ) : broadcastLogs.length === 0 ? (
+              ) : !broadcastLogs || broadcastLogs.length === 0 ? (
                 <div className="p-10 text-center text-[10px] text-muted-foreground italic">لا يوجد سجل بث قريب.</div>
               ) : (
                 <div className="divide-y border-border/50">

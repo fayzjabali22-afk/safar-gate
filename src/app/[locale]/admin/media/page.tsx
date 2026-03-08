@@ -20,8 +20,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.6 (STABILITY UPDATE - SC-806)
- * [SC-806 V2.6]: Enforced useMemoFirebase for absolute query stability.
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.7 (SHIELDED - SC-806)
+ * [SC-806 V2.7]: Injected Query Shielding to prevent Permission Errors for non-admins.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -47,14 +47,16 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // 🛰️ ARTERIAL PULSE: Memoized Interfaces
-  const hubQuery = useMemoFirebase(() => firestore ? collection(firestore, 'social_media_hub') : null, [firestore]);
-  const staffQuery = useMemoFirebase(() => firestore ? collection(firestore, 'staff_registry') : null, [firestore]);
+  // [PROTOCOL 30]: Authority & Management Sensors
+  const isAuthority = profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
+  const isManagement = isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || profile?.permissions?.socialMedia === true;
+
+  // 🛰️ ARTERIAL PULSE: Shielded Memoized Interfaces
+  const hubQuery = useMemoFirebase(() => (firestore && isManagement) ? collection(firestore, 'social_media_hub') : null, [firestore, isManagement]);
+  const staffQuery = useMemoFirebase(() => (firestore && isAuthority) ? collection(firestore, 'staff_registry') : null, [firestore, isAuthority]);
 
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
-
-  const isAuthority = profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
 
   const mediaStaffList = useMemoFirebase(() => {
     if (!staffList) return [];
@@ -121,6 +123,11 @@ export default function MediaReachPage() {
   };
 
   if (loadingHub) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+
+  // [PROTOCOL 30]: Hard Block UI if somehow bypassed middleware
+  if (!isManagement) {
+    return <div className="p-8 text-center font-black text-destructive">عذراً، هذا القطاع السيادي محظور على رتبتك الحالية.</div>;
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-6" dir="rtl">
