@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
@@ -5,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
   ShieldCheck, User, Loader2, RefreshCw, Eye, 
   Search, Filter, Fingerprint, Mail, Ban, CheckCircle2,
-  Zap, CreditCard, Activity
+  Zap, CreditCard, Activity, History
 } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -16,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations, useLocale } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDate } from '@/lib/formatters';
 import { Input } from '@/components/ui/input';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -24,22 +25,31 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page StaffRegistry (The Golden Record)
- * @description THE UNIFIED SOVEREIGN HUB (DIAMOND STERILIZED - SC-806 V3.2)
- * [SC-806 V3.2]: Consolidated Identity Genome. Eradicated Ghost Twins.
+ * @description THE REINFORCED SOVEREIGN HUB (FUSED - SC-806 V3.3)
+ * [SC-806 V3.3]: Fused into Judicial Hub. Serves as a sub-view component.
  * Protocol 16: Sterilized. Protocol 88: Zero-Chatter Pulse.
- * Protocol 43: Autonomous Island.
  */
 export default function StaffPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
   const locale = useLocale();
+  const searchParams = useSearchParams();
   const { profile: adminProfile, checkPermission } = useUserProfile();
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
   
-  const [searchTerm, setSearchTerm] = useState('');
   const [processingId, setProcessingId] = useState<string | null>(null);
+
+  // [PROTOCOL 55]: Arterial Persistence Check
+  const searchTerm = searchParams.get('q') || '';
+
+  const setSearchTerm = useCallback((val: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!val) params.delete('q');
+    else params.set('q', val);
+    router.replace(`${window.location.pathname}?${params.toString()}`);
+  }, [router, searchParams]);
 
   // [PROTOCOL 88]: Zero-Chatter Pulse (Memoized Query)
   const staffQuery = useMemoFirebase(() => {
@@ -49,7 +59,7 @@ export default function StaffPage() {
 
   const { data: staffList, isLoading } = useCollection<Staff>(staffQuery);
 
-  // [PROTOCOL 16]: Memoized O(n) Refinement (Data Hygiene)
+  // [PROTOCOL 16]: Memoized O(n) Refinement
   const filteredStaff = useMemo(() => {
     if (!staffList) return [];
     if (!searchTerm) return staffList;
@@ -61,7 +71,6 @@ export default function StaffPage() {
     );
   }, [staffList, searchTerm]);
 
-  // [PROTOCOL 16]: Memoized Sovereign Handler (Loose Coupling)
   const handleToggleStatus = useCallback(async (staff: Staff) => {
     if (!firestore) return;
     setProcessingId(staff.id);
@@ -78,26 +87,23 @@ export default function StaffPage() {
   const canSeeSensitiveData = checkPermission('securityAdmin');
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 p-2 md:p-4" dir="rtl">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
-            <ShieldCheck className="h-8 w-8 text-primary animate-pulse" />
-            السجل المدني والوظيفي الموحد
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1 font-bold">
-            القيد الذهبي لكافة حاملي مفاتيح القلعة [The Golden Record].
-          </p>
+    <div className="space-y-6 animate-in fade-in duration-700">
+      
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-1">
+        <div className="text-right">
+          <h2 className="text-lg font-black flex items-center gap-2">
+            <Fingerprint className="h-5 w-5 text-primary" />
+            السجل الذهبي للكوادر
+          </h2>
+          <p className="text-xs font-bold text-muted-foreground">إدارة حاملي مفاتيح القلعة بختم الديوان الموحد.</p>
         </div>
-        <div className="flex gap-2">
-            <AddStaffDialog />
-        </div>
+        <AddStaffDialog />
       </div>
 
       <Card className="border-primary/10 bg-primary/5 shadow-sm">
           <CardContent className="p-4 flex items-center gap-4">
               <div className="flex items-center gap-2 text-primary font-black px-2 border-l border-primary/20 shrink-0">
-                  <Filter className="h-5 w-5" /> الرادار
+                  <Filter className="h-5 w-5" /> الفرز
               </div>
               <div className="flex-1 relative">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -111,13 +117,7 @@ export default function StaffPage() {
           </CardContent>
       </Card>
 
-      <Card className="border-0 shadow-2xl overflow-hidden bg-card/50 backdrop-blur-md">
-        <CardHeader className="bg-muted/30 border-b">
-          <CardTitle className="text-lg font-black flex items-center gap-2">
-            <Fingerprint className="h-5 w-5 text-primary" />
-            بيانات الهوية والنبض الوظيفي
-          </CardTitle>
-        </CardHeader>
+      <Card className="border-0 shadow-xl overflow-hidden bg-card/50 backdrop-blur-md">
         <CardContent className="p-0">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
@@ -127,7 +127,7 @@ export default function StaffPage() {
           ) : filteredStaff.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 text-center">
               <User className="h-12 w-12 text-muted-foreground opacity-20 mb-4" />
-              <h3 className="text-lg font-bold">السجل خالي حالياً</h3>
+              <h3 className="text-lg font-bold">لا توجد نتائج مطابقة لبحثك.</h3>
             </div>
           ) : (
             <Table>
@@ -227,7 +227,7 @@ export default function StaffPage() {
       <div className="p-4 bg-muted/20 rounded-2xl border-2 border-dashed border-primary/10 flex items-center gap-4">
           <Zap className="h-6 w-6 text-primary/40" />
           <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-            <strong>ميثاق السجل الذهبي [SC-806]:</strong> كافة التعديلات على هذا السجل موثقة جنائياً في سجل الرقابة للأبد. يُمنع حذف أي كادر، التجميد هو وسيلة الإبعاد الرسمية فقط لضمان تتبع الأثر المالي.
+            <strong>قانون الدمج القضائي [SC-806]:</strong> تم دمج سجل الكوادر داخل ديوان السجل القانوني لضمان وحدة الهوية والأثر. كافة الأفعال والأسماء الآن في محرك واحد.
           </p>
       </div>
     </div>

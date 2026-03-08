@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { 
   Home, Users, CircleUser, Menu, ShieldCheck, LogOut, 
   Coins, FileCheck, Loader2, Briefcase, Banknote, 
-  Shield, Zap, MessageSquare, Globe, Fingerprint, Code 
+  Shield, Zap, MessageSquare, Globe, Fingerprint, Code,
+  History
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -21,8 +22,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (DIAMOND STERILIZED - SC-716)
- * [SC-716]: UNIFIED RADAR. Removed "Public Intelligence" to prevent role conflict.
+ * @description THE REINFORCED SOVEREIGN SHELL (JUDICIAL FUSION - SC-806 V3.3)
+ * [SC-806 V3.3]: Unified Judicial Access. Staff Registry integrated into Audit Logs.
  * Protocol 16: Sterilized. Unified access logic.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -46,12 +47,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, [isSovereignCommander, profile?.role]);
 
   const navLinks = useMemo(() => {
-    // 1. BASE OPS (Consolidated Radar as the primary hub)
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
     ];
     
-    // [SC-716] UNIFIED RADAR: The primary gate for managing the population
     if (isOwner || checkPermission('fieldControl')) {
       links.push({ href: "/admin/field", label: "رادار الميدان والعدالة", icon: Shield });
     }
@@ -72,9 +71,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
     }
     
+    // [SC-806 V3.3] JUDICIAL FUSION: Staff Registry is now part of the Judicial Center (Audit Logs)
     if (isOwner || checkPermission('securityAdmin')) {
-      links.push({ href: "/admin/staff", label: "سجل الكوادر", icon: Briefcase });
-      links.push({ href: "/admin/identity", label: "إدارة الهوية", icon: Fingerprint });
+      links.push({ href: "/admin/audit-logs?tab=staff", label: "سجل الكوادر", icon: Briefcase });
     }
 
     if (isOwner || checkPermission('financeVault')) {
@@ -86,7 +85,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }
 
     if (isOwner || isAdmin) {
-      links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: FileCheck });
+      links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: History });
     }
 
     return links;

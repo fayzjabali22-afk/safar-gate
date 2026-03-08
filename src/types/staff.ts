@@ -1,10 +1,11 @@
+
 import { z } from 'zod';
-import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, ShieldCheck } from 'lucide-react';
+import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, ShieldCheck, History } from 'lucide-react';
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V3.2 - SEALED]
- * [SC-806 V3.2]: Injected lastActivePulse and consolidated financeAnalytics into the Golden Genome.
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V3.3 - FUSED]
+ * [SC-806 V3.3]: Unified Labels. Security Admin fused into Judicial Artery.
  */
 
 // مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات - SSOT)
@@ -14,7 +15,7 @@ export const PERMISSION_MATRIX = [
   { id: 'liveMonitoring', label: 'محرك النبض', desc: 'مراقبة الدردشات الحية', icon: Activity },
   { id: 'socialMedia', label: 'الإعلام الرقمي', desc: 'إدارة وتفويض الأصول الرقمية', icon: Share2 },
   { id: 'treasury', label: 'الخزينة', desc: 'اعتماد شحن الأرصدة', icon: Banknote },
-  { id: 'securityAdmin', label: 'إدارة الهوية', desc: 'إدارة حسابات الكوادر والورثة', icon: Lock },
+  { id: 'securityAdmin', label: 'ديوان العدالة', desc: 'إدارة سجل الكوادر والسجل القانوني', icon: History },
   { id: 'financeVault', label: 'الخزنة الماسية', desc: 'صلاحية صرف الأموال واعتماد السلف (PIN)', icon: ShieldCheck },
   { id: 'financeAnalytics', label: 'الرادار المالي', desc: 'مراقبة الموازين ودفتر الأستاذ العام', icon: Activity },
 ] as const;
