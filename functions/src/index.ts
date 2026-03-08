@@ -7,7 +7,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
  * @file functions/src/index.ts
  * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-804)
  * [SC-804]: Injected Daily Pulse Aggregators for the War Room.
- * Protocol 16: Sterilized and restricted. 
+ * [SC-705]: Injected Secure Manifest Generator.
  */
 
 if (!admin.apps.length) {
@@ -245,6 +245,49 @@ export const confirmArrivalSovereign = onCall(async (request) => {
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
     return { success: true };
+});
+
+export const generateOfficialManifestSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    const { tripId } = request.data;
+    if (!tripId) throw new HttpsError('invalid-argument', 'TRIP_ID_REQUIRED');
+
+    const tripSnap = await db.collection('trips').doc(tripId).get();
+    if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
+    const tripData = tripSnap.data()!;
+
+    const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
+    const carrierSnap = await db.collection('users').doc(tripData.carrierId).get();
+    const carrierData = carrierSnap.data() || {};
+
+    const passengersList: any[] = [];
+    bookingsSnap.docs.forEach(doc => {
+        const b = doc.data();
+        if (b.passengersDetails) {
+            passengersList.push(...b.passengersDetails);
+        }
+    });
+
+    return {
+        manifestData: {
+            generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            officialHeader: {
+                officeName: carrierData.officeName || 'Safar Gate Logistics',
+                officePhone: carrierData.officePhone || carrierData.phoneNumber || '--',
+                carrierName: `${carrierData.firstName} ${carrierData.lastName}`,
+                carrierNationalId: carrierData.nationalId || '--',
+                plateNumber: carrierData.plateNumber || tripData.vehiclePlateNumber || '--'
+            },
+            tripDetails: {
+                id: tripId,
+                origin: tripData.origin,
+                destination: tripData.destination,
+                departureDate: tripData.departureDate,
+                vehicle: tripData.vehicleType
+            },
+            passengersList: passengersList
+        }
+    };
 });
 
 // --- 👁️ DOMAIN 4: WAR ROOM & AGGREGATION [SC-804] ---
