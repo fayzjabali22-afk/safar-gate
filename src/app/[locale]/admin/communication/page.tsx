@@ -167,7 +167,7 @@ export default function SovereignCommPage() {
           <Card className="border-primary/10 bg-primary/5">
             <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertCircle className="h-4 w-4" /> ميثاق البث</CardTitle></CardHeader>
             <CardContent className="text-[10px] text-muted-foreground leading-relaxed space-y-2">
-              <p>كافة البلاغات الصادرة عن هذا المحرك تُعد <strong>"أوامر سيادية"</strong> ملزمة للأطراف.</p>
+              <p>كافة البلاغات الصادرة عن هذا محرك تُعد <strong>"أوامر سيادية"</strong> ملزمة للأطراف.</p>
               <p>يتم توثيق كل حرف في سجلات الرقابة للأبد، بما في ذلك هوية المسؤول المنفذ وتوقيت الإرسال بدقة مليمترية.</p>
             </CardContent>
           </Card>
