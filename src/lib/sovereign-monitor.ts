@@ -11,6 +11,7 @@ const REPORTED_CACHE = new Set<string>();
  * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.4)
  * [SC-806 V4.4]: Injected Forensic Deduplication & Noise Filter.
  * Captures ONLY lethal collapses. Ignores redundant noise to protect Protocol 88.
+ * Injected Healing Genome for automated lifecycle tracking.
  */
 export const SovereignBlackBox = {
   /**
@@ -49,7 +50,8 @@ export const SovereignBlackBox = {
 
     // 3. Intelligence Classification
     const category = error.message?.includes('memoized') ? 'LOGIC' : 
-                     error.message?.includes('defined') ? 'HYGIENE' : 'GENERAL';
+                     error.message?.includes('defined') ? 'HYGIENE' : 
+                     error.name.includes('Network') ? 'NETWORK' : 'GENERAL';
     const severity = error.message?.includes('memoized') ? 'CRITICAL' : 'FATAL';
 
     // 4. Protocol 20 Execution: Documenting the "Kill Shot"
@@ -64,15 +66,16 @@ export const SovereignBlackBox = {
           context: context,
           category: category,
           severity: severity,
-          status: 'active',
+          // [SCR-806 V4.2]: Injected Healing Genome
+          status: 'active', // 'active' | 'resolved'
+          resolvedAt: null,
+          resolvedBy: null,
+          resolveNote: '',
           timestamp: serverTimestamp(),
           url: typeof window !== 'undefined' ? window.location.href : 'Unknown',
           userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Server',
           culpritId: userId,
           culpritEmail: userEmail,
-          resolvedAt: null,
-          resolvedBy: null,
-          resolveNote: '',
         });
         
         console.error(`[BLACK_BOX_SEALED] Rupture documented in ${context}.`);

@@ -17,6 +17,7 @@
 **التصنيف:** إصلاح هيكلي / مركز رصد استخباراتي | **الحالة:** ✅ **DIAMOND SEALED**
 *   **[BUILD-FIX]**: سحق خطأ JSX "Unexpected token div" وإعادة موازنة هيكل الـ Return في ملف المراقبة.
 *   **[HEALING-GENOME]**: حقن حالة `status: active` وتصنيفات `severity/category` في الصندوق الأسود عبر `sovereign-monitor.ts`.
+*   **[TRUE-PULSE]**: تحويل واجهة المراقبة (Terminal) من نصوص ثابتة إلى "نبض حي" يعكس حالة الاتصال الفيزيائي (Navigator) والمنطقي (Cloud Status) بذكاء شرطي.
 *   **[OPS-UPGRADE]**: تحويل الـ Terminal إلى مركز عمليات تفاعلي (Active/Resolved) بفلترة محلية صامتة (Protocol 88).
 *   **[JUDICIAL-FUSION]**: ربط زر الصيانة بديوان العدالة؛ توثيق الإصلاحات آلياً في `admin_logs` مع ترحيل العطل للأرشيف.
 *   **[ARTERIAL-BINDING]**: ربط التبويبات بالـ URL لضمان ثبات السياق (Context Integrity) ومنع فقدان الذاكرة المرحلية.
