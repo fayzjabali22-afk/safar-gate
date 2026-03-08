@@ -126,7 +126,8 @@ service cloud.firestore {
       allow write: if isOwner();
     }
 
-    // [SC-806] SOCIAL MEDIA HUB: Delegated Authority
+    // [SC-806] SOCIAL MEDIA HUB: Delegated Authority (REINFORCED)
+    // Owner manages everything. Staff can only update if assigned to that specific platform.
     match /social_media_hub/{platformId} {
       allow read: if isAdmin();
       allow update: if isOwner() || (isAuthenticated() && resource.data.assignedStaffId == request.auth.uid);
