@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Trip } from '@/lib/data';
 import { Button } from '@/components/ui/button';
@@ -25,8 +24,8 @@ import { useCarrierSubscription } from '@/hooks/use-carrier-subscription';
 
 /**
  * @file src/app/[locale]/carrier/opportunities/page.tsx
- * @description THE REINFORCED MARKET (SC-721-STERILIZED)
- * [SC-721]: Eradicated Double Echo. Subscription check now uses layouts pulse.
+ * @description THE REINFORCED MARKET (SC-806 V2.6)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
@@ -36,7 +35,6 @@ export default function OpportunitiesPage() {
   const router = useRouter();
   const { profile, isEngaged, engagementType, activeEngagement, isLoading: isLoadingProfile } = useUserProfile();
   
-  // [SC-721] SSOT: Passing profile directly to avoid re-fetching the same doc
   const { isMarketActive, marketRule, status: subStatus } = useCarrierSubscription(profile);
   
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
@@ -47,7 +45,7 @@ export default function OpportunitiesPage() {
 
   const activeTrip = (isEngaged && engagementType === 'ACTIVE_TRIP') ? activeEngagement?.data as Trip : null;
 
-  const carrierPlannedTripsQuery = useMemo(() => {
+  const carrierPlannedTripsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'trips'),
@@ -68,7 +66,7 @@ export default function OpportunitiesPage() {
     handleSendOffer,
   } = useOfferDialog();
 
-  const opportunitiesQuery = useMemo(() => {
+  const opportunitiesQuery = useMemoFirebase(() => {
     if (!firestore || !user || !profile || !profile.vehicleCapacity || !sessionNowISO || !isMarketActive) return null;
 
     const constraints: any[] = [
@@ -127,7 +125,6 @@ export default function OpportunitiesPage() {
     );
   }
 
-  // [SC-680] KILL-SWITCH: Block market access if sector is inactive
   if (!isMarketActive) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-8 space-y-6 animate-in fade-in zoom-in duration-700 bg-card rounded-2xl border border-destructive/20 mx-4">

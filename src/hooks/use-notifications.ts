@@ -1,15 +1,19 @@
 'use client';
 
-import { useMemo } from 'react';
-import { useUser, useFirestore, useCollection } from '@/firebase';
-import { collection, query, where, orderBy, doc, writeBatch } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, doc, writeBatch } from 'firebase/firestore';
 import type { Notification } from '@/lib/data';
 
+/**
+ * @hook useNotifications
+ * @description THE REINFORCED NOTIFICATION ENGINE (SC-806 V2.6)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads.
+ */
 export function useNotifications() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  const notificationsQuery = useMemo(() => {
+  const notificationsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'users', user.uid, 'notifications'),

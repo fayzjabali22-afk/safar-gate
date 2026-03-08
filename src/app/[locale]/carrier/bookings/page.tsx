@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useUser, useFirestore, useCollection, useFunctions, useDoc } from '@/firebase';
+import { useState, useMemo } from 'react';
+import { useUser, useFirestore, useCollection, useFunctions, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { BookingActionCard } from '@/components/carrier/booking-action-card';
@@ -19,7 +19,7 @@ import { useTranslations, useLocale } from 'next-intl';
 
 function FromCarrierInfo({ carrierId }: { carrierId: string }) {
     const firestore = useFirestore();
-    const carrierRef = useMemo(() => {
+    const carrierRef = useMemoFirebase(() => {
         if (!firestore) return null;
         return doc(firestore, 'users', carrierId);
     }, [firestore, carrierId]);
@@ -45,8 +45,8 @@ function FromCarrierInfo({ carrierId }: { carrierId: string }) {
 
 /**
  * @page BookingRequestsPage
- * @description THE REINFORCED OPS BOX (SC-634-SSOT)
- * Enforced Error Dictionary exclusivity.
+ * @description THE REINFORCED OPS BOX (SC-806 V2.6)
+ * Enforced useMemoFirebase for arterial stability.
  */
 export default function BookingRequestsPage() {
   const { user } = useUser();
@@ -70,17 +70,17 @@ export default function BookingRequestsPage() {
     handleSendOffer,
   } = useOfferDialog();
 
-  const bookingReqQuery = useMemo(() => {
+  const bookingReqQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
     return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'));
   }, [user, firestore]);
 
-  const directReqQuery = useMemo(() => {
+  const directReqQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
     return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'));
   }, [user, firestore]);
 
-  const transferReqQuery = useMemo(() => {
+  const transferReqQuery = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
     return query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'));
   }, [user, firestore]);

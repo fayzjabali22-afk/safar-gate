@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -7,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useUser, useFirestore, useCollection, useFunctions, useDoc } from '@/firebase';
+import { useUser, useFirestore, useCollection, useFunctions, useDoc, useMemoFirebase } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking, UserProfile } from '@/lib/data';
 import { PackageOpen, LayoutGrid, ArrowRight } from 'lucide-react';
@@ -26,7 +25,7 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @component AwaitingOffersWrapper
- * @description THE ARTERIAL MATCHER [SC-538]
+ * @description THE ARTERIAL MATCHER [SC-806 V2.6]
  */
 function AwaitingOffersWrapper({ 
     trip, 
@@ -39,13 +38,13 @@ function AwaitingOffersWrapper({
 }) {
     const firestore = useFirestore();
     
-    const offersQuery = useMemo(() => {
+    const offersQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'trips', trip.id, 'offers'));
     }, [firestore, trip.id]);
     const { data: offers } = useCollection(offersQuery);
 
-    const radarQuery = useMemo(() => {
+    const radarQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         const tripDateDay = trip.departureDate.split('T')[0];
         const nextDay = new Date(new Date(tripDateDay).getTime() + 86400000).toISOString().split('T')[0];
@@ -77,15 +76,14 @@ function AwaitingOffersWrapper({
 
 /**
  * @component ConfirmedTripWrapper
- * @description THE ARTERIAL IDENTITY DISPATCHER [SC-687]
- * Fetches the specific carrier identity for the confirmed booking.
+ * @description THE ARTERIAL IDENTITY DISPATCHER [SC-806 V2.6]
  */
 const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onChat }: any) => {
     const firestore = useFirestore();
-    const tripRef = useMemo(() => firestore ? doc(firestore, 'trips', booking.tripId) : null, [firestore, booking.tripId]);
+    const tripRef = useMemoFirebase(() => firestore ? doc(firestore, 'trips', booking.tripId) : null, [firestore, booking.tripId]);
     const { data: trip } = useDoc<Trip>(tripRef);
     
-    const carrierRef = useMemo(() => firestore ? doc(firestore, 'users', booking.carrierId) : null, [firestore, booking.carrierId]);
+    const carrierRef = useMemoFirebase(() => firestore ? doc(firestore, 'users', booking.carrierId) : null, [firestore, booking.carrierId]);
     const { data: carrierProfile } = useDoc<UserProfile>(carrierRef);
 
     if (!trip) return <Skeleton className="h-48 w-full rounded-lg mb-4" />;
@@ -104,8 +102,8 @@ const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onChat }: any) => {
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED OPS ROOM (DIAMOND SEALED - SC-687)
- * [SC-687]: Central Dispatcher for identities. Protocol 43 Enforcement.
+ * @description THE REINFORCED OPS ROOM (SC-806 V2.6)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -141,7 +139,7 @@ export default function HistoryPage() {
   const activeBooking = engagementType === 'BOOKING' ? activeEngagement?.data as Booking : null;
   const activeIntent = engagementType === 'INTENT' ? activeEngagement?.data as Trip : null;
 
-  const offersQuery = useMemo(() => {
+  const offersQuery = useMemoFirebase(() => {
     if (!firestore || !activeIntent) return null;
     return query(collection(firestore, 'trips', activeIntent.id, 'offers'));
   }, [firestore, activeIntent?.id]);

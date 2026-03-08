@@ -1,20 +1,19 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 
 /**
  * @file src/hooks/use-unread-chats.ts
- * @description SOVEREIGN HOOK (PROTOCOL 16)
- * This hook encapsulates the logic for fetching and counting unread chat messages
- * for the currently authenticated user. It prevents code duplication across different layouts.
+ * @description SOVEREIGN HOOK (SC-806 V2.6)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
 export function useUnreadChats() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  const chatsQuery = useMemo(() => {
+  const chatsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'chats'),

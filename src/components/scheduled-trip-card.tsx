@@ -2,11 +2,11 @@
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
-import { Flag, Ban, MessageSquare, Wallet, Star, Ticket, ChevronDown, Phone, Car, Image as ImageIcon, Building2, User } from 'lucide-react';
+import { Star, Ticket, ChevronDown, Phone, Car, Image as ImageIcon, Building2, User, MessageSquare, Flag, Ban } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { useDoc, useFirestore } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { CarrierTrustSheet } from './carrier/carrier-trust-sheet';
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
@@ -20,7 +20,7 @@ function CarrierInfo({ trip }: { trip: Trip }) {
   const firestore = useFirestore();
   const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
 
-  const carrierProfileRef = useMemo(() => {
+  const carrierProfileRef = useMemoFirebase(() => {
     if (!firestore || !trip.carrierId) return null;
     return doc(firestore, 'users', trip.carrierId);
   }, [firestore, trip.carrierId]);
@@ -61,7 +61,7 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   const [isOpen, setIsOpen] = useState(false);
   const firestore = useFirestore();
 
-  const carrierProfileRef = useMemo(() => {
+  const carrierProfileRef = useMemoFirebase(() => {
     if (!firestore || !trip.carrierId) return null;
     return doc(firestore, 'users', trip.carrierId);
   }, [firestore, trip.carrierId]);
@@ -155,8 +155,7 @@ export function ScheduledTripCard({
   const [confirmedEmail, setConfirmedEmail] = useState('');
   const [isSendingEmail, setIsSendingEmail] = useState(false);
 
-  // [SC-494] Cross-Linking: Derive country code from carrier profile for dynamic pricing
-  const carrierRef = useMemo(() => {
+  const carrierRef = useMemoFirebase(() => {
     if (!firestore || !trip.carrierId) return null;
     return doc(firestore, 'users', trip.carrierId);
   }, [firestore, trip.carrierId]);

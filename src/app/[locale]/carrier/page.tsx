@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
+import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Link } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
-import { AlertCircle, Route, Search, Star, ChevronLeft, ArrowRightLeft, Zap } from 'lucide-react';
+import { AlertCircle, Route, Search, Star, ChevronLeft, ArrowRightLeft, Zap, User } from 'lucide-react';
 import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { MyTripsList } from '@/components/carrier/my-trips-list';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -22,20 +22,19 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @component BookingActionCardDispatcher
- * @description THE ARTERIAL IDENTITY DISPATCHER FOR CARRIERS [SC-687]
+ * @description THE ARTERIAL IDENTITY DISPATCHER FOR CARRIERS [SC-806 V2.6]
  */
 function BookingActionCardDispatcher({ booking, onReject }: { booking: Booking, onReject: any }) {
     const firestore = useFirestore();
-    const travelerRef = useMemo(() => firestore ? doc(firestore, 'users', booking.userId) : null, [firestore, booking.userId]);
+    const travelerRef = useMemoFirebase(() => firestore ? doc(firestore, 'users', booking.userId) : null, [firestore, booking.userId]);
     const { data: travelerProfile } = useDoc<UserProfile>(travelerRef);
     return <BookingActionCard booking={booking} travelerProfile={travelerProfile} onReject={onReject} />;
 }
 
 /**
  * @page CarrierDashboard
- * @description THE REINFORCED OPS CENTER (DIAMOND SEALED - SC-721)
- * [SC-721]: Eradicated Double Echo. Uses profile pulse from layout context.
- * Protocol 16: Sterilized. Protocol 88: Resource Protection.
+ * @description THE REINFORCED OPS CENTER (SC-806 V2.6)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();
@@ -47,12 +46,12 @@ export default function CarrierDashboardPage() {
   const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
   const [isMyTrustSheetOpen, setIsMyTrustSheetOpen] = useState(false);
   
-  const pendingBookingsQuery = useMemo(() => {
+  const pendingBookingsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), limit(3));
   }, [user, firestore]);
 
-  const nextTripQuery = useMemo(() => {
+  const nextTripQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(collection(firestore, 'trips'), where('carrierId', '==', user.uid), where('status', 'in', ['Planned', 'In-Transit']));
   }, [firestore, user]);
@@ -106,7 +105,6 @@ export default function CarrierDashboardPage() {
          </div>
 
          <LocalErrorBoundary fallbackTitle="تعثر مستشعر الاشتراك">
-            {/* [SC-721] SSOT: Passing profile down to prevent a secondary onSnapshot echo */}
             <SubscriptionStatusCard profile={userProfile} />
          </LocalErrorBoundary>
 

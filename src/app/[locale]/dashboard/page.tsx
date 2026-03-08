@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { useRouter } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
@@ -31,9 +31,8 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page DashboardPage
- * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-714)
- * [SC-714]: Enforced SSOT for Active Markets. Removed dead local definitions.
- * Protocol 16: Sterilized handlers. Protocol 88: Resource Protection.
+ * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-806 V2.6)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -115,7 +114,7 @@ export default function DashboardPage() {
     setOpenDest(false);
   }, []);
 
-  const tripsQuery = useMemo(() => {
+  const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !sessionNowISO) return null;
     let constraints: any[] = [where('status', '==', 'Planned')];
 

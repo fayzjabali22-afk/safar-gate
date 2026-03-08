@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import { MyTripsList } from '@/components/carrier/my-trips-list';
-import type { Trip } from '@/lib/data';
+import type { Trip, UserProfile } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFirestore, useUser, useCollection } from '@/firebase';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { EditTripDialog, type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
 import { useTripActions } from '@/hooks/use-trip-actions';
 import { useTranslations } from 'next-intl';
+import { useUserProfile } from '@/hooks/use-user-profile';
 
 function LoadingState() {
   return (
@@ -23,14 +24,20 @@ function LoadingState() {
   );
 }
 
+/**
+ * @page CarrierTripsPage
+ * @description THE REINFORCED TRIPS LIST (SC-806 V2.6)
+ * Enforced useMemoFirebase for arterial stability.
+ */
 export default function CarrierTripsPage() {
   const t = useTranslations('carrierTripsPage');
   const { user } = useUser();
   const firestore = useFirestore();
+  const { profile } = useUserProfile();
   const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
   const { editTrip } = useTripActions();
 
-  const activeTripsQuery = useMemo(() => {
+  const activeTripsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'trips'),
@@ -76,6 +83,7 @@ export default function CarrierTripsPage() {
             trips={sortedTrips}
             isLoading={isLoading}
             onEdit={handleEditTrip}
+            carrierProfile={profile}
           />
         </main>
       </div>

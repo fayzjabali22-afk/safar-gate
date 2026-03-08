@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { AppLayout } from '@/components/app-layout';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, doc, updateDoc } from 'firebase/firestore';
 import type { Chat, Trip } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -57,8 +57,8 @@ const ChatListItem = ({ chat, onClick }: { chat: Chat, onClick: () => void }) =>
 
 /**
  * @page ChatsPage
- * @description THE REINFORCED CHAT HUB (SC-626-SSOT)
- * [SC-626]: Syncs with Pulse Artery and provides props to AppLayout.
+ * @description THE REINFORCED CHAT HUB (SC-806 V2.6)
+ * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
 export default function ChatsPage() {
   const t = useTranslations('chatsPage');
@@ -69,7 +69,7 @@ export default function ChatsPage() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const router = useRouter();
 
-  const chatsQuery = useMemo(() => {
+  const chatsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
       collection(firestore, 'chats'),
