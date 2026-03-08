@@ -29,8 +29,8 @@ import { Button } from '@/components/ui/button';
 
 /**
  * @page FieldCommandPage
- * @description THE REINFORCED SOVEREIGN RADAR (DIAMOND LINKED - SC-719)
- * [SC-719]: Injected Sovereign Cross-Links. Cyber-Green refined.
+ * @description THE REINFORCED SOVEREIGN RADAR (SC-806 V2.6)
+ * [SC-806 V2.6]: Fixed Memoization Stability for the Master Radar.
  */
 
 // Pure Stateless Helper (Protocol 16)
@@ -95,7 +95,7 @@ export default function FieldCommandPage() {
             <Shield className="h-8 w-8 text-emerald-500 animate-pulse" />
             رادار الميدان والعدالة الموحد
           </h1>
-          <p className="text-muted-foreground text-sm mt-1 font-bold italic text-emerald-600/70">غرفة العمليات المركزية للسيطرة على الجمهور والعتاد والمستحقات المباشرة.</p>
+          <p className="text-muted-foreground text-sm mt-1 font-bold italic text-emerald-600/70">غرفة العمليات المركزية للسيطرة على الجمهور والعتاد [SC-806 V2.6].</p>
         </div>
         <div className="flex items-center gap-3">
             <Button variant="outline" className="gap-2 font-black border-emerald-200 text-emerald-600 hover:bg-emerald-50" onClick={() => router.push('/admin/audit-logs?cat=FIELD_MGMT')}>
@@ -104,12 +104,11 @@ export default function FieldCommandPage() {
             </Button>
             <div className="bg-emerald-500/10 px-4 py-2 rounded-xl border border-emerald-500/20 flex items-center gap-2 shadow-inner">
               <ShieldAlert className="h-5 w-5 text-emerald-500" />
-              <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">Sovereign Pulse Radar v2.5</span>
+              <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">Sovereign Pulse Radar v2.6</span>
             </div>
         </div>
       </header>
 
-      {/* 🔍 THE RADAR CONTROLS */}
       <Card className="border-emerald-500/20 bg-emerald-500/5 shadow-sm overflow-visible">
         <CardContent className="p-4 flex flex-wrap gap-4 items-center">
           <div className="flex items-center gap-2 text-emerald-600 font-black px-2 border-l border-emerald-500/20 shrink-0">
@@ -119,10 +118,10 @@ export default function FieldCommandPage() {
           <div className="flex-1 min-w-[200px] relative w-full">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500/50" />
             <Input 
-              placeholder="ابحث عن اسم، هاتف، أو بريد إلكتروني..." 
+              placeholder="ابحث..." 
               value={filters.query}
               onChange={(e) => updateFilter('q', e.target.value)}
-              className="pr-10 h-12 font-bold bg-background border-emerald-500/10 focus:ring-emerald-500/30" 
+              className="pr-10 h-12 font-bold bg-background border-emerald-500/10 focus:ring-emerald-500/30 text-right" 
             />
           </div>
 
@@ -134,20 +133,6 @@ export default function FieldCommandPage() {
               <SelectItem value="all">كل الجمهور</SelectItem>
               <SelectItem value="carrier" className="font-bold text-blue-600">الناقلون</SelectItem>
               <SelectItem value="traveler" className="font-bold">المسافرون</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={filters.category} onValueChange={(v) => updateFilter('vcat', v)}>
-            <SelectTrigger className="w-full md:w-[160px] h-12 font-bold bg-background border-emerald-500/20">
-              <div className="flex items-center gap-2">
-                <Bus className="h-4 w-4 text-emerald-600" />
-                <SelectValue placeholder="فئة العتاد" />
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل المركبات</SelectItem>
-              <SelectItem value="small" className="font-bold">🚗 مركبات صغيرة</SelectItem>
-              <SelectItem value="bus" className="font-bold">🚌 حافلات</SelectItem>
             </SelectContent>
           </Select>
 
@@ -165,33 +150,20 @@ export default function FieldCommandPage() {
               ))}
             </SelectContent>
           </Select>
-
-          <Select value={filters.status} onValueChange={(v) => updateFilter('status', v)}>
-            <SelectTrigger className="w-full md:w-[140px] h-12 font-bold bg-background border-emerald-500/10">
-              <SelectValue placeholder="الحالة" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل الحالات</SelectItem>
-              <SelectItem value="active" className="text-emerald-600 font-bold">🟢 نشط</SelectItem>
-              <SelectItem value="unpaid" className="text-red-600 font-bold">🔴 مديونية (متأخر)</SelectItem>
-              <SelectItem value="frozen" className="text-orange-600 font-bold">🟠 عقوبة (مجمد)</SelectItem>
-            </SelectContent>
-          </Select>
         </CardContent>
       </Card>
 
-      {/* 🚀 UNIFIED LEDGER TABLE */}
       <Card className="border-0 shadow-xl overflow-hidden bg-card/50 backdrop-blur-md">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-emerald-500/5">
                 <TableRow className="border-emerald-500/10">
-                  <TableHead className="w-[250px] py-4 text-emerald-700 font-black text-right">المنتسب (الهوية)</TableHead>
+                  <TableHead className="w-[250px] py-4 text-emerald-700 font-black text-right">المنتسب</TableHead>
                   <TableHead className="text-emerald-700 font-black text-center">التصنيف</TableHead>
-                  <TableHead className="text-emerald-700 font-black text-center">النطاق والعتاد</TableHead>
+                  <TableHead className="text-emerald-700 font-black text-center">النطاق</TableHead>
                   <TableHead className="text-emerald-700 font-black text-center">وضعية النبض</TableHead>
-                  <TableHead className="w-[100px] text-center text-emerald-700 font-black">إجراء سيادي</TableHead>
+                  <TableHead className="w-[100px] text-center text-emerald-700 font-black">إجراء</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -199,12 +171,12 @@ export default function FieldCommandPage() {
                   [...Array(8)].map((_, i) => (
                     <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-12 w-full bg-emerald-500/5" /></TableCell></TableRow>
                   ))
-                ) : users.length === 0 ? (
+                ) : !users || users.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="h-64 text-center opacity-30">
                       <div className="flex flex-col items-center justify-center gap-4">
                         <Users className="h-16 w-16 text-emerald-500" />
-                        <p className="text-xl font-black italic">الرادار لم يرصد أي أهداف تطابق الفلترة الحالية.</p>
+                        <p className="text-xl font-black italic">لا يوجد أهداف.</p>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -212,16 +184,15 @@ export default function FieldCommandPage() {
                   users.map(user => (
                     <TableRow key={user.id} className={cn(
                       "group transition-colors hover:bg-emerald-500/5 border-emerald-500/5",
-                      user.isDeactivated && "bg-destructive/5",
-                      user.subscriptionStatus === 'expired' && !user.isDeactivated && "bg-red-500/5"
+                      user.isDeactivated && "bg-destructive/5"
                     )}>
                       <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-10 w-10 border-2 border-background shadow-md group-hover:border-emerald-500/30 transition-all">
+                        <div className="flex items-center gap-3 text-right">
+                          <Avatar className="h-10 w-10 border-2 border-background shadow-md">
                             <AvatarImage src={user.photoURL || ""} alt={user.firstName} />
                             <AvatarFallback className="bg-emerald-500/10 text-emerald-600 font-black">{user.firstName?.charAt(0)}</AvatarFallback>
                           </Avatar>
-                          <div className="flex flex-col min-w-0 text-right">
+                          <div className="flex flex-col min-w-0">
                             <span className="font-black text-sm truncate">{user.firstName} {user.lastName}</span>
                             <span className="text-[10px] font-mono text-muted-foreground truncate" dir="ltr">{user.phoneNumber || user.email}</span>
                           </div>
@@ -241,11 +212,6 @@ export default function FieldCommandPage() {
                             <Globe className="h-3 w-3 text-emerald-500" /> 
                             {getMarketName(user.operatingCountry || '')}
                           </div>
-                          {user.role === 'carrier' && (
-                            <Badge variant="outline" className="text-[8px] h-4 bg-background font-black uppercase">
-                              {user.vehicleCategory === 'bus' ? '🚌 BUS' : '🚗 SMALL'}
-                            </Badge>
-                          )}
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
@@ -267,19 +233,6 @@ export default function FieldCommandPage() {
           </div>
         </CardContent>
       </Card>
-
-      <div className="p-6 bg-slate-900 text-white rounded-3xl relative overflow-hidden shadow-2xl border border-emerald-500/20">
-        <div className="absolute top-0 left-0 w-full h-1 bg-emerald-500 animate-pulse" />
-        <div className="flex items-center gap-4">
-          <div className="bg-emerald-500/20 p-3 rounded-full border border-emerald-500/30"><Gavel className="h-8 w-8 text-emerald-500" /></div>
-          <div className="text-right">
-            <h4 className="text-lg font-black italic text-emerald-500 uppercase tracking-tighter">Sovereign Operations & Judicial Intelligence</h4>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-2xl font-medium">
-              أيها القائد، تمَّ إنفاذ هندسة الربط المتبادل. رادارك الآن يكتشف المديونيات آلياً ويربط كل منتسب بسجله الجنائي الموثق لضمان وحدة الحقيقة الميدانية [SC-719].
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

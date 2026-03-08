@@ -1,11 +1,9 @@
-
 'use client';
 
-import { useMemo } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Code, Terminal, AlertCircle, Database, ShieldAlert, Cpu } from 'lucide-react';
+import { Terminal, Database, ShieldAlert, Cpu } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -14,14 +12,14 @@ import { useLocale } from 'next-intl';
 
 /**
  * @page DevCenterPage
- * @description THE BLACK BOX VIEWER (PROTOCOL 20 - SC-710)
- * [SC-710]: Exposing Fatal Crashes and System Config for Devs/Owners.
+ * @description THE BLACK BOX VIEWER (PROTOCOL 20 - SC-806 V2.6)
+ * [SC-806 V2.6]: Fixed Memoization Stability for Dev Logs.
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
   const locale = useLocale();
 
-  const crashQuery = useMemo(() => {
+  const crashQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'fatal_crashes'), orderBy('timestamp', 'desc'), limit(20));
   }, [firestore]);
@@ -36,24 +34,24 @@ export default function DevCenterPage() {
             <Terminal className="h-8 w-8 text-primary" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز المراقبة التقنية وفحص الانهيارات القاتلة [Protocol 20].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز المراقبة التقنية وفحص الانهيارات [SC-806 V2.6].</p>
         </div>
         <Badge variant="outline" className="font-mono bg-black text-green-500 border-green-500/30 px-4 py-1">
           SYSTEM_STATUS: STABLE
         </Badge>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2">
         <Card className="bg-black border-primary/20">
           <CardContent className="p-4 flex flex-col gap-1">
-            <span className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1"><Cpu className="h-3 w-3"/> CPU Usage</span>
-            <span className="text-xl font-mono text-primary">0.02% Avg</span>
+            <span className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1"><Cpu className="h-3 w-3"/> Engine Pulse</span>
+            <span className="text-xl font-mono text-primary">Active</span>
           </CardContent>
         </Card>
         <Card className="bg-black border-primary/20">
           <CardContent className="p-4 flex flex-col gap-1">
-            <span className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1"><Database className="h-3 w-3"/> DB Latency</span>
-            <span className="text-xl font-mono text-primary">42ms</span>
+            <span className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1"><Database className="h-3 w-3"/> DB Connection</span>
+            <span className="text-xl font-mono text-primary">Stable</span>
           </CardContent>
         </Card>
       </div>
@@ -64,12 +62,12 @@ export default function DevCenterPage() {
             <ShieldAlert className="h-5 w-5" />
             الصندوق الأسود (Fatal Crashes)
           </CardTitle>
-          <CardDescription className="text-red-500/50">توثيق الانهيارات القاتلة التي تمَّ عزلها بواسطة جهاز المناعة الرقمي.</CardDescription>
+          <CardDescription className="text-red-500/50">توثيق الانهيارات القاتلة المعزولة موضعياً.</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
             <div className="p-12 space-y-4"><Skeleton className="h-12 w-full bg-red-500/5" /></div>
-          ) : crashes?.length === 0 ? (
+          ) : !crashes || crashes.length === 0 ? (
             <div className="p-20 text-center text-green-500 font-mono opacity-50">
               NO CRITICAL RUPTURES DETECTED. SYSTEM PURITY: 100%.
             </div>
@@ -83,7 +81,7 @@ export default function DevCenterPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {crashes?.map((crash: any) => (
+                {crashes.map((crash: any) => (
                   <TableRow key={crash.id} className="border-red-500/5 hover:bg-red-500/5 transition-colors">
                     <TableCell className="font-mono text-[10px] text-red-400">{crash.context}</TableCell>
                     <TableCell className="text-xs text-slate-300 font-medium">{crash.message}</TableCell>

@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState, useCallback } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useState, useCallback } from 'react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -20,10 +20,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.4 (COHESION UPDATE - SC-806)
- * [SC-806 V2.4]: Implemented Smart Cohesion Logic. Expanded permission filtering 
- * to ensure newly authorized staff appear instantly in the delegation menu.
- * [PROTOCOL 16]: Sterilized context and unified authority checks.
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.6 (STABILITY UPDATE - SC-806)
+ * [SC-806 V2.6]: Enforced useMemoFirebase for absolute query stability.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -49,28 +47,16 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // 🛰️ ARTERIAL PULSE: Standard Interfaces (Protocol 43)
-  const hubQuery = useMemo(() => firestore ? collection(firestore, 'social_media_hub') : null, [firestore]);
-  const staffQuery = useMemo(() => firestore ? collection(firestore, 'staff_registry') : null, [firestore]);
+  // 🛰️ ARTERIAL PULSE: Memoized Interfaces
+  const hubQuery = useMemoFirebase(() => firestore ? collection(firestore, 'social_media_hub') : null, [firestore]);
+  const staffQuery = useMemoFirebase(() => firestore ? collection(firestore, 'staff_registry') : null, [firestore]);
 
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
-  /**
-   * @logic isAuthority
-   * @description THE SOVEREIGN GATEKEEPER [SC-806 V2.4]
-   * Ensures Owner, Admins, and Developers see all controls.
-   */
-  const isAuthority = useMemo(() => {
-    return profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
-  }, [profile]);
+  const isAuthority = profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
 
-  /**
-   * @logic mediaStaffList
-   * @description THE COHESION REACTOR [SC-806 V2.4 - REINFORCED]
-   * Expanded filter to capture staff with various media-related markers.
-   */
-  const mediaStaffList = useMemo(() => {
+  const mediaStaffList = useMemoFirebase(() => {
     if (!staffList) return [];
     return staffList.filter((s: any) => 
       s.role === 'owner' || 
@@ -101,7 +87,7 @@ export default function MediaReachPage() {
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp()
         });
-        toast({ title: 'تم تأسيس الأصل الرقمي ✅', description: `تمت إضافة ${newName} إلى وكالة الميديا.` });
+        toast({ title: 'تم تأسيس الأصل الرقمي ✅' });
         setNewName(''); setNewUrl('');
     } catch (e: any) {
         toast({ variant: 'destructive', title: 'فشل التأسيس', description: e.message });
@@ -152,7 +138,6 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE (AUTHORITY ONLY) */}
       {isAuthority && (
         <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
             <CardHeader className="pb-4">
@@ -199,13 +184,11 @@ export default function MediaReachPage() {
           const isAssignedToMe = platform.assignedStaffId === profile?.id;
           const canOperate = isAuthority || isAssignedToMe;
 
-          // SC-806 V2.4: Authority (Owner/Admins) see all. Staff see only theirs.
           if (!isAuthority && !isAssignedToMe) return null;
 
           return (
             <Card key={platform.id} className="relative overflow-hidden transition-all duration-300 flex flex-col bg-card border border-muted-foreground/20 shadow-xl hover:shadow-2xl">
               <div className={cn("h-2 w-full", config.color)} />
-              
               <CardHeader className="pb-4">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-3">
@@ -318,15 +301,6 @@ export default function MediaReachPage() {
           );
         })}
       </div>
-
-      {platforms?.length === 0 && (
-          <div className="text-center py-20 bg-muted/10 rounded-3xl border-2 border-dashed border-primary/30">
-              <Globe className="h-16 w-16 mx-auto text-primary/40 mb-4 animate-pulse" />
-              <h3 className="text-xl font-black text-foreground drop-shadow-sm">لا توجد أصول رقمية مسجلة</h3>
-              <p className="text-sm text-muted-foreground mt-2 font-medium">استخدم "مصنع الأصول" بالأعلى لإضافة روابط القلعة الرسمية.</p>
-          </div>
-      )}
-
     </div>
   );
 }

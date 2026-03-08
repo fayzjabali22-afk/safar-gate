@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { useFirestore, useUser, useFunctions, useCollection } from '@/firebase';
+import { useState } from 'react';
+import { useFirestore, useUser, useFunctions, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -21,8 +21,8 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @page SovereignCommPage
- * @description THE REINFORCED BROADCAST HUB (SC-806 - PROTOCOL 43)
- * [PROTOCOL 43]: Sovereign Independence. Uses standard Cloud Function interface.
+ * @description THE REINFORCED BROADCAST HUB (SC-806 - V2.6)
+ * [SC-806 V2.6]: Fixed useFunctions crash and Enforced useMemoFirebase stability.
  */
 export default function SovereignCommPage() {
   const firestore = useFirestore();
@@ -39,8 +39,8 @@ export default function SovereignCommPage() {
     message: ''
   });
 
-  // 🛰️ ARTERIAL PULSE: Sovereign History Interface
-  const historyQuery = useMemo(() => {
+  // 🛰️ ARTERIAL PULSE: Sovereign History Interface (Memoized)
+  const historyQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
       collection(firestore, 'admin_logs'), 
@@ -50,7 +50,10 @@ export default function SovereignCommPage() {
   }, [firestore]);
 
   const { data: logs, isLoading: loadingHistory } = useCollection(historyQuery);
-  const broadcastLogs = useMemo(() => logs?.filter((l: any) => l.action === 'BROADCAST') || [], [logs]);
+  
+  const broadcastLogs = useMemoFirebase(() => 
+    logs?.filter((l: any) => l.action === 'BROADCAST') || [], 
+  [logs]);
 
   const handleBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +78,7 @@ export default function SovereignCommPage() {
         message: formData.message,
       });
 
-      toast({ title: 'تم بث البلاغ السيادي بنجاح ✅', description: 'تم توثيق الأمر في السجل الجنائي وتوزيعه.' });
+      toast({ title: 'تم بث البلاغ السيادي بنجاح ✅' });
       setFormData({ ...formData, title: '', message: '', targetUid: '' });
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'فشل الإرسال', description: error.message || 'حدث خطأ في النواة السحابية.' });

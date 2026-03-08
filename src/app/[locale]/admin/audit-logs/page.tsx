@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -19,7 +19,7 @@ import {
   FileText, Activity, ShieldAlert, Coins, User, Info, ScanEye, 
   Filter, Shield, Search, ArrowRight, ShieldCheck 
 } from 'lucide-react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/formatters';
@@ -41,9 +41,8 @@ import { Button } from '@/components/ui/button';
 
 /**
  * @page AuditLogsPage
- * @description THE REINFORCED ARTERIAL RADAR (DIAMOND STERILIZED - SC-720)
- * [SC-720]: Enhanced Arterial Persistence. Returns carry full context.
- * Protocol 16: Sterilized. Pure memoized filters.
+ * @description THE REINFORCED ARTERIAL RADAR (V2.6 - MEMOIZED)
+ * [SC-806 V2.6]: Fixed useMemoFirebase stability.
  */
 
 interface AdminLog {
@@ -90,7 +89,7 @@ export default function AuditLogsPage() {
     setSearchTerm(searchParams.get('q') || '');
   }, [searchParams]);
 
-  const logsQuery = useMemo(() => {
+  const logsQuery = useMemoFirebase(() => {
     if (!firestore || !isAdmin) return null;
     
     const constraints: any[] = [orderBy('timestamp', 'desc'), limit(150)];
@@ -108,7 +107,7 @@ export default function AuditLogsPage() {
 
   const { data: rawLogs, isLoading: isLoadingLogs } = useCollection<AdminLog>(logsQuery);
   
-  const logs = useMemo(() => {
+  const logs = useMemoFirebase(() => {
     if (!rawLogs) return [];
     if (!searchTerm) return rawLogs;
     const q = searchTerm.toLowerCase();
@@ -122,12 +121,6 @@ export default function AuditLogsPage() {
 
   const isLoading = isAdminLoading || isLoadingLogs;
   
-  const safeFormatTimestamp = useCallback((timestamp: any) => {
-    if (!timestamp?.toDate) return 'الآن';
-    return formatDate(timestamp.toDate(), 'd MMM yyyy, h:mm a', locale);
-  }, [locale]);
-
-  // [SC-720] ARTERIAL BACK: Return to Radar preserving full context
   const handleReturnToRadar = useCallback(() => {
     const memory = localStorage.getItem('safar_admin_geo_memory') || 'all';
     const params = new URLSearchParams();
@@ -147,7 +140,7 @@ export default function AuditLogsPage() {
                     سجل الرقابة والعدالة الفوري
                 </CardTitle>
                 <CardDescription className="text-sm font-bold mt-1 text-muted-foreground">
-                    توثيق تاريخي جزيئي لكافة الإجراءات السيادية والمالية [Sterilized Audit].
+                    توثيق تاريخي جزيئي لكافة الإجراءات السيادية والمالية [SC-806 V2.6].
                 </CardDescription>
             </div>
             
@@ -174,7 +167,7 @@ export default function AuditLogsPage() {
               <div className="flex-1 relative w-full">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
-                    placeholder="بحث استخباري في سجلات الحظر والاعتمادات..." 
+                    placeholder="بحث استخباري..." 
                     className="pr-10 h-11 bg-background border-primary/10 shadow-inner font-bold text-right"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -192,7 +185,7 @@ export default function AuditLogsPage() {
                 <TableHeader className="bg-muted/10 text-right">
                 <TableRow>
                     <TableHead className="w-[160px] py-4 text-right">نوع الإجراء</TableHead>
-                    <TableHead className="text-right">الهدف (المستهدف)</TableHead>
+                    <TableHead className="text-right">الهدف</TableHead>
                     <TableHead className="text-right">السبب الموثق</TableHead>
                     <TableHead className="text-right">المنفذ</TableHead>
                     <TableHead className="text-right">التوقيت</TableHead>
@@ -208,7 +201,7 @@ export default function AuditLogsPage() {
                         <TableCell colSpan={5} className="text-center h-48 opacity-30">
                             <div className="flex flex-col items-center justify-center gap-2">
                                 <FileText className="h-10 w-10" />
-                                <span className="font-bold">لا توجد سجلات تطابق فلترة الرادار الحالية.</span>
+                                <span className="font-bold">لا توجد سجلات.</span>
                             </div>
                         </TableCell>
                     </TableRow>
@@ -220,9 +213,8 @@ export default function AuditLogsPage() {
                                     <TableCell className="text-right">{getActionBadge(log)}</TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex flex-col items-end">
-                                            <span className="font-black text-xs text-foreground flex items-center gap-1">
+                                            <span className="font-black text-xs text-foreground">
                                                 {log.snapshot?.userEmail || log.targetUserId}
-                                                {log.action === 'PRICING_UPDATE' ? <Coins className="h-3 w-3 text-blue-600"/> : <User className="h-3 w-3 text-primary"/>}
                                             </span>
                                             <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[120px]">{log.targetUserId}</span>
                                         </div>
@@ -233,12 +225,11 @@ export default function AuditLogsPage() {
                                     <TableCell className="text-right">
                                         <div className="flex flex-col items-end">
                                             <span className="font-black text-[10px] text-primary">{log.adminEmail?.split('@')[0] || 'المسؤول'}</span>
-                                            <span className="font-mono text-[9px] text-muted-foreground opacity-50">{log.adminId.slice(0,8)}...</span>
                                         </div>
                                     </TableCell>
                                     <TableCell className="font-mono text-[10px] whitespace-nowrap text-right">
                                         <div className="flex items-center justify-end gap-2">
-                                            {safeFormatTimestamp(log.timestamp)}
+                                            {formatDate(log.timestamp, 'd MMM yyyy, h:mm a', locale)}
                                             <ScanEye className="h-4 w-4 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
                                         </div>
                                     </TableCell>
@@ -251,38 +242,26 @@ export default function AuditLogsPage() {
                                         تفاصيل القرار السيادي
                                     </DialogTitle>
                                 </DialogHeader>
-                                <div className="space-y-6 py-4">
+                                <div className="space-y-6 py-4 text-right">
                                     <div className="grid grid-cols-2 gap-4">
-                                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed shadow-inner text-right">
-                                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">المنفذ ( المسؤول )</p>
-                                            <p className="text-sm font-black text-primary">{log.adminEmail || 'مسؤول القلعة'}</p>
-                                            <p className="text-[10px] font-mono opacity-50">{log.adminId}</p>
+                                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed text-right">
+                                            <p className="text-[10px] font-black text-muted-foreground mb-1">المُنفذ</p>
+                                            <p className="text-sm font-black text-primary">{log.adminEmail || 'النظام'}</p>
                                         </div>
-                                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed shadow-inner text-right">
-                                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">الهدف ( المعرف )</p>
+                                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed text-right">
+                                            <p className="text-[10px] font-black text-muted-foreground mb-1">الهدف</p>
                                             <p className="text-sm font-black">{log.targetUserId}</p>
-                                            <p className="text-[10px] font-mono opacity-50 uppercase text-emerald-600 font-bold">{log.action}</p>
                                         </div>
                                     </div>
-                                    <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20 relative overflow-hidden shadow-sm text-right">
-                                        <div className="absolute top-0 right-0 w-1 h-full bg-primary" />
-                                        <h4 className="text-xs font-black text-primary mb-2 flex items-center justify-start gap-2"><Info className="h-4 w-4"/> الحيثيات الموثقة</h4>
+                                    <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20 text-right">
+                                        <h4 className="text-xs font-black text-primary mb-2 flex items-center justify-start gap-2"><Info className="h-4 w-4"/> الحيثيات</h4>
                                         <p className="text-sm leading-relaxed font-bold italic">{log.reason}</p>
                                     </div>
                                     {log.snapshot && (
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between">
-                                                <Badge variant="outline" className="text-[9px] font-mono">JSON SNAPSHOT</Badge>
-                                                <h4 className="text-xs font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                                                    لقطة البيانات ( الحقيقة الجزيئية )
-                                                    <ScanEye className="h-4 w-4 text-emerald-500" />
-                                                </h4>
-                                            </div>
-                                            <div className="bg-black/90 p-5 rounded-2xl border border-emerald-500/20 overflow-x-auto shadow-inner ltr">
-                                                <pre className="text-[11px] text-emerald-400 font-mono leading-relaxed">
-                                                    {JSON.stringify(log.snapshot, null, 2)}
-                                                </pre>
-                                            </div>
+                                        <div className="bg-black/90 p-5 rounded-2xl border border-emerald-500/20 overflow-x-auto shadow-inner ltr">
+                                            <pre className="text-[11px] text-emerald-400 font-mono leading-relaxed">
+                                                {JSON.stringify(log.snapshot, null, 2)}
+                                            </pre>
                                         </div>
                                     )}
                                 </div>

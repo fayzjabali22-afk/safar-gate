@@ -1,15 +1,13 @@
-
 'use client';
 
-import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
-import { useFirestore, useFunctions } from '@/firebase';
+import { useFirestore, useFunctions, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, where, orderBy } from 'firebase/firestore';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, ShieldAlert, Calendar, User, Activity, FileText, Ban, DollarSign, ShieldCheck, Clock, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Calendar, Activity, FileText, Ban, DollarSign, ShieldCheck, Clock } from 'lucide-react';
 import { UserRowActions } from '@/components/admin/users/user-row-actions';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
@@ -20,8 +18,8 @@ import { formatDate } from '@/lib/formatters';
 
 /**
  * @page UserDetailPage
- * @description THE REINFORCED SOVEREIGN AUDIT (SC-634-SSOT)
- * [SC-Audit]: Injected Trial Expiry display for financial transparency (Protocol 12).
+ * @description THE REINFORCED SOVEREIGN AUDIT (SC-806 - V2.6)
+ * [SC-806 V2.6]: Fixed Stability and useMemoFirebase enforcement. Purged external hooks.
  */
 export default function UserDetailPage() {
   const { userId } = useParams();
@@ -33,21 +31,21 @@ export default function UserDetailPage() {
   const tError = useTranslations('errorDictionary');
   const tCommon = useTranslations('common');
 
-  const [userSnapshot, loadingUser] = useDocument(
-    firestore ? doc(firestore, 'users', userId as string) : null
-  );
+  // 🛰️ ARTERIAL PULSE: Memoized Identity & Audit Logs
+  const userDocRef = useMemoFirebase(() => 
+    firestore && userId ? doc(firestore, 'users', userId as string) : null
+  , [firestore, userId]);
 
-  const [logsSnapshot, loadingLogs] = useCollection(
-    firestore 
-      ? query(
-          collection(firestore, 'admin_logs'), 
-          where('targetUserId', '==', userId), 
-          orderBy('timestamp', 'desc')
-        ) 
-      : null
-  );
+  const logsQuery = useMemoFirebase(() => 
+    firestore && userId ? query(
+      collection(firestore, 'admin_logs'), 
+      where('targetUserId', '==', userId), 
+      orderBy('timestamp', 'desc')
+    ) : null
+  , [firestore, userId]);
 
-  const userData = userSnapshot?.data() as UserProfile;
+  const { data: userData, isLoading: loadingUser } = useDoc<UserProfile>(userDocRef);
+  const { data: logs, isLoading: loadingLogs } = useCollection(logsQuery);
 
   const handleAction = async (action: any, id: string) => {
       if (!functions) return;
@@ -183,20 +181,19 @@ export default function UserDetailPage() {
             </CardHeader>
             <CardContent className="p-6">
                 {loadingLogs ? <Skeleton className="h-40 w-full" /> : 
-                 logsSnapshot?.empty ? (
+                 !logs || logs.length === 0 ? (
                     <div className="text-center py-12 text-slate-400">
                         <FileText className="w-12 h-12 mx-auto mb-2 opacity-20" />
                         <p className="font-bold">لا توجد سجلات جنائية أو إدارية لهذا المستخدم.</p>
                     </div>
                  ) : (
                     <div className="relative border-r border-slate-200 mr-3 space-y-8">
-                        {logsSnapshot?.docs.map((logDoc) => {
-                            const log = logDoc.data();
+                        {logs.map((log) => {
                             const isFreeze = log.action === 'FREEZE';
                             const isSecurity = log.freezeType === 'security';
                             
                             return (
-                                <div key={logDoc.id} className="relative mr-6">
+                                <div key={log.id} className="relative mr-6">
                                     <span className={cn(
                                         "absolute -right-[31px] flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white",
                                         isFreeze ? (isSecurity ? "bg-red-600" : "bg-orange-500") : "bg-green-500"
@@ -216,7 +213,7 @@ export default function UserDetailPage() {
                                             </div>
                                             <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
                                                 <Calendar className="w-3 h-3" />
-                                                {log.timestamp?.toDate().toLocaleString('ar-JO')}
+                                                {formatDate(log.timestamp, 'dd/MM/yyyy HH:mm', locale)}
                                             </span>
                                         </div>
                                         <div className="mt-2 space-y-1">
