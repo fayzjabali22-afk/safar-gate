@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useCallback } from 'react';
@@ -14,16 +15,16 @@ import { useToast } from '@/hooks/use-toast';
 import { 
   Globe, Share2, Users, ShieldCheck, 
   Loader2, Save, MessageSquare, 
-  Facebook, Instagram, Twitter, Linkedin, Ghost, Video, Plus, Trash2, Rocket
+  Facebook, Instagram, Twitter, Linkedin, Ghost, Video, Plus, Trash2, Rocket, AlertTriangle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.3 (COHESION UPDATE - SC-806)
- * [SC-806 V2.3]: Implemented Structural Cohesion. Delegation list now filters 
- * based on staff permissions defined in the HR Registry.
- * [PROTOCOL 43]: Components operate as independent functional islands.
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.4 (COHESION UPDATE - SC-806)
+ * [SC-806 V2.4]: Implemented Smart Cohesion Logic. Expanded permission filtering 
+ * to ensure newly authorized staff appear instantly in the delegation menu.
+ * [PROTOCOL 16]: Sterilized context and unified authority checks.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -57,16 +58,28 @@ export default function MediaReachPage() {
   const { data: staffList } = useCollection(staffQuery);
 
   /**
+   * @logic isAuthority
+   * @description THE SOVEREIGN GATEKEEPER [SC-806 V2.4]
+   * Ensures Owner, Admins, and Developers see all controls.
+   */
+  const isAuthority = useMemo(() => {
+    return profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
+  }, [profile]);
+
+  /**
    * @logic mediaStaffList
-   * @description THE COHESION REACTOR [SC-806 V2.3]
-   * Filters the staff registry to only show members authorized for media operations.
+   * @description THE COHESION REACTOR [SC-806 V2.4 - REINFORCED]
+   * Expanded filter to capture staff with various media-related markers.
    */
   const mediaStaffList = useMemo(() => {
     if (!staffList) return [];
     return staffList.filter((s: any) => 
       s.role === 'owner' || 
       s.role === 'admin' || 
-      s.permissions?.socialMedia === true
+      s.role === 'marketing' ||
+      s.permissions?.socialMedia === true ||
+      s.permissions?.media === true ||
+      s.permissions?.digitalMedia === true
     );
   }, [staffList]);
 
@@ -140,48 +153,55 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE */}
-      <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
-          <CardHeader className="pb-4">
-              <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
-                  <Plus className="h-5 w-5 text-primary" /> مصنع الأصول الرقمية (إضافة رابط جديد)
-              </CardTitle>
-          </CardHeader>
-          <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                  <div className="space-y-2">
-                      <Label className="text-xs font-bold text-foreground">نوع المنصة</Label>
-                      <Select value={newType} onValueChange={setNewType}>
-                          <SelectTrigger className="h-12 bg-background font-bold text-foreground border-primary/20">
-                              <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                              {Object.entries(PLATFORM_CONFIG).map(([key, config]) => (
-                                  <SelectItem key={key} value={key} className="font-bold">{config.label}</SelectItem>
-                              ))}
-                          </SelectContent>
-                      </Select>
-                  </div>
-                  <div className="space-y-2 md:col-span-1">
-                      <Label className="text-xs font-bold text-foreground">اسم الحساب / الفرع</Label>
-                      <Input placeholder="مثال: سفريات الأردن - فيسبوك" value={newName} onChange={e => setNewName(e.target.value)} className="h-12 bg-background font-bold text-foreground border-primary/20" />
-                  </div>
-                  <div className="space-y-2 md:col-span-1">
-                      <Label className="text-xs font-bold text-foreground">الرابط الرسمي (URL)</Label>
-                      <Input placeholder="https://..." value={newUrl} onChange={e => setNewUrl(e.target.value)} className="h-12 bg-background font-mono text-left text-foreground border-primary/20" dir="ltr" />
-                  </div>
-                  <Button onClick={handleAddPlatform} disabled={isAdding || !newName || !newUrl} className="h-12 font-black gap-2 w-full shadow-lg">
-                      {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
-                      اعتماد الأصل
-                  </Button>
-              </div>
-          </CardContent>
-      </Card>
+      {/* THE ASSET FORGE (AUTHORITY ONLY) */}
+      {isAuthority && (
+        <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
+            <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
+                    <Plus className="h-5 w-5 text-primary" /> مصنع الأصول الرقمية (إضافة رابط جديد)
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div className="space-y-2">
+                        <Label className="text-xs font-bold text-foreground">نوع المنصة</Label>
+                        <Select value={newType} onValueChange={setNewType}>
+                            <SelectTrigger className="h-12 bg-background font-bold text-foreground border-primary/20">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {Object.entries(PLATFORM_CONFIG).map(([key, config]) => (
+                                    <SelectItem key={key} value={key} className="font-bold">{config.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2 md:col-span-1">
+                        <Label className="text-xs font-bold text-foreground">اسم الحساب / الفرع</Label>
+                        <Input placeholder="مثال: سفريات الأردن - فيسبوك" value={newName} onChange={e => setNewName(e.target.value)} className="h-12 bg-background font-bold text-foreground border-primary/20" />
+                    </div>
+                    <div className="space-y-2 md:col-span-1">
+                        <Label className="text-xs font-bold text-foreground">الرابط الرسمي (URL)</Label>
+                        <Input placeholder="https://..." value={newUrl} onChange={e => setNewUrl(e.target.value)} className="h-12 bg-background font-mono text-left text-foreground border-primary/20" dir="ltr" />
+                    </div>
+                    <Button onClick={handleAddPlatform} disabled={isAdding || !newName || !newUrl} className="h-12 font-black gap-2 w-full shadow-lg">
+                        {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
+                        اعتماد الأصل
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {platforms?.map((platform: any) => {
           const config = PLATFORM_CONFIG[platform.type] || PLATFORM_CONFIG['website'];
           const Icon = config.icon;
+          const isAssignedToMe = platform.assignedStaffId === profile?.id;
+          const canOperate = isAuthority || isAssignedToMe;
+
+          // SC-806 V2.4: Authority (Owner/Admins) see all. Staff see only theirs.
+          if (!isAuthority && !isAssignedToMe) return null;
 
           return (
             <Card key={platform.id} className="relative overflow-hidden transition-all duration-300 flex flex-col bg-card border border-muted-foreground/20 shadow-xl hover:shadow-2xl">
@@ -198,9 +218,11 @@ export default function MediaReachPage() {
                         <Badge variant="outline" className="text-[9px] font-mono mt-1 opacity-70 border-primary/20 text-foreground">ID: {platform.id.slice(0,5)}</Badge>
                     </div>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={() => handleDeletePlatform(platform.id)} className="text-red-500 hover:bg-red-50 hover:text-red-700">
-                      <Trash2 className="h-4 w-4" />
-                  </Button>
+                  {isAuthority && (
+                    <Button variant="ghost" size="icon" onClick={() => handleDeletePlatform(platform.id)} className="text-red-500 hover:bg-red-50 hover:text-red-700">
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
               </CardHeader>
 
@@ -217,64 +239,82 @@ export default function MediaReachPage() {
                     <Label className="text-xs font-black text-primary flex items-center gap-2">
                         <Users className="h-4 w-4" /> تفويض المسؤولية (موظفي الميديا)
                     </Label>
-                    <Select 
-                        value={platform.assignedStaffId || 'unassigned'} 
-                        onValueChange={(val) => {
-                            const staff = mediaStaffList?.find((s: any) => s.id === val);
-                            handleUpdatePlatform(platform.id, { 
-                                assignedStaffId: val === 'unassigned' ? '' : val, 
-                                assignedStaffName: val === 'unassigned' ? '' : (staff?.fullName || 'Unknown') 
-                            });
-                        }}
-                    >
-                        <SelectTrigger className="h-10 text-xs font-bold bg-background text-foreground border-primary/20">
-                            <SelectValue placeholder="اختر موظفاً مصرحاً له..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="unassigned" className="text-destructive font-bold">بدون تفويض (سحب الصلاحية)</SelectItem>
-                            {mediaStaffList?.map((s: any) => (
-                                <SelectItem key={s.id} value={s.id} className="font-bold">{s.fullName}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    {isAuthority ? (
+                        <div className="space-y-2">
+                            <Select 
+                                value={platform.assignedStaffId || 'unassigned'} 
+                                onValueChange={(val) => {
+                                    const staff = mediaStaffList?.find((s: any) => s.id === val);
+                                    handleUpdatePlatform(platform.id, { 
+                                        assignedStaffId: val === 'unassigned' ? '' : val, 
+                                        assignedStaffName: val === 'unassigned' ? '' : (staff?.fullName || 'Unknown') 
+                                    });
+                                }}
+                            >
+                                <SelectTrigger className="h-10 text-xs font-bold bg-background text-foreground border-primary/20">
+                                    <SelectValue placeholder="اختر موظفاً مصرحاً له..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="unassigned" className="text-destructive font-bold">بدون تفويض (سحب الصلاحية)</SelectItem>
+                                    {mediaStaffList?.map((s: any) => (
+                                        <SelectItem key={s.id} value={s.id} className="font-bold">{s.fullName}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {mediaStaffList.length === 0 && (
+                                <div className="flex items-center gap-1 text-[9px] text-orange-600 font-bold animate-pulse">
+                                    <AlertTriangle className="h-3 w-3" />
+                                    <span>لا يوجد موظفون بصلاحية ميديا في السجل.</span>
+                                </div>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="h-10 bg-background rounded-md border flex items-center px-3 text-xs font-bold">
+                            المسؤول الميداني: أنت ({platform.assignedStaffName})
+                        </div>
+                    )}
                 </div>
 
-                <div className="space-y-4">
-                    <div className="space-y-1.5">
-                        <Label className="text-[10px] font-black opacity-60 text-foreground">رابط آخر منشور (للتوثيق)</Label>
-                        <Input 
-                            placeholder="https://..." 
-                            defaultValue={platform.lastPostUrl}
-                            className="h-10 text-xs font-mono bg-muted/10 text-left text-foreground border-primary/10" dir="ltr"
-                            id={`url-${platform.id}`}
-                        />
+                {canOperate && (
+                    <div className="space-y-4">
+                        <div className="space-y-1.5">
+                            <Label className="text-[10px] font-black opacity-60 text-foreground">رابط آخر منشور (للتوثيق)</Label>
+                            <Input 
+                                placeholder="https://..." 
+                                defaultValue={platform.lastPostUrl}
+                                className="h-10 text-xs font-mono bg-muted/10 text-left text-foreground border-primary/10" dir="ltr"
+                                id={`url-${platform.id}`}
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label className="text-[10px] font-black opacity-60 text-foreground">ملاحظات التشغيل اليومية</Label>
+                            <Input 
+                                placeholder="تم إطلاق حملة جديدة..." 
+                                defaultValue={platform.notes}
+                                className="h-10 text-xs font-medium bg-muted/10 text-foreground border-primary/10"
+                                id={`notes-${platform.id}`}
+                            />
+                        </div>
                     </div>
-                    <div className="space-y-1.5">
-                        <Label className="text-[10px] font-black opacity-60 text-foreground">ملاحظات التشغيل اليومية</Label>
-                        <Input 
-                            placeholder="تم إطلاق حملة جديدة..." 
-                            defaultValue={platform.notes}
-                            className="h-10 text-xs font-medium bg-muted/10 text-foreground border-primary/10"
-                            id={`notes-${platform.id}`}
-                        />
-                    </div>
-                </div>
+                )}
               </CardContent>
 
-              <CardFooter className="bg-muted/10 border-t border-primary/10 p-4 mt-auto">
-                <Button 
-                  className="w-full h-12 font-black gap-2 shadow-sm" 
-                  disabled={isUpdating === platform.id}
-                  onClick={() => {
-                    const url = (document.getElementById(`url-${platform.id}`) as HTMLInputElement)?.value;
-                    const notes = (document.getElementById(`notes-${platform.id}`) as HTMLInputElement)?.value;
-                    handleUpdatePlatform(platform.id, { lastPostUrl: url, notes });
-                  }}
-                >
-                  {isUpdating === platform.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
-                  حفظ التحديثات الميدانية
-                </Button>
-              </CardFooter>
+              {canOperate && (
+                <CardFooter className="bg-muted/10 border-t border-primary/10 p-4 mt-auto">
+                    <Button 
+                    className="w-full h-12 font-black gap-2 shadow-sm" 
+                    disabled={isUpdating === platform.id}
+                    onClick={() => {
+                        const url = (document.getElementById(`url-${platform.id}`) as HTMLInputElement)?.value;
+                        const notes = (document.getElementById(`notes-${platform.id}`) as HTMLInputElement)?.value;
+                        handleUpdatePlatform(platform.id, { lastPostUrl: url, notes });
+                    }}
+                    >
+                    {isUpdating === platform.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
+                    حفظ التحديثات الميدانية
+                    </Button>
+                </CardFooter>
+              )}
             </Card>
           );
         })}
