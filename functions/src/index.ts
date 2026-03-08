@@ -49,7 +49,7 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
 // --- ⚖️ DOMAIN 1: JUDICIAL & FIELD CONTROL ---
 
 export const toggleUserFreezeStatus = onCall(async (request) => {
-    if (!request.auth || !['owner', 'admin', 'operations_manager'].includes(request.auth.token.role)) {
+    if (!request.auth || !['owner', 'admin', 'operations_manager', 'developer'].includes(request.auth.token.role)) {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
     }
 
@@ -516,7 +516,7 @@ export const approveStaffAccrual = onCall(async (request) => {
 // --- 📡 DOMAIN 9: COMMUNICATIONS & MEDIA [SC-806] ---
 
 export const broadcastSovereignAlert = onCall(async (request) => {
-    if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
+    if (!request.auth || !['owner', 'admin', 'operations_manager', 'developer'].includes(request.auth.token.role)) {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
     }
 

@@ -20,9 +20,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.0 (SC-806)
- * [SC-806]: Injected Asset Forge, Breach Buttons, and Smart Delegation.
- * Protocol 30: Backend-enforced authority via assignedStaffId.
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.1 (SC-806 - STABLE)
+ * [SC-806]: Asset Forge, Breach Buttons, and Authority Escalation.
+ * Fixed Dark Mode Visibility and Authority Checks.
  */
 
 // Sovereign Platform Dictionary (Icons and Colors)
@@ -50,7 +50,8 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  const isOwner = profile?.role === 'owner';
+  // Sovereign Authority Check: Includes Owner, Admin, and Developer roles.
+  const isAuthority = profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
 
   // 🛰️ ARTERIAL PULSE: Fetch all platforms and staff
   const hubQuery = useMemo(() => firestore ? collection(firestore, 'social_media_hub') : null, [firestore]);
@@ -59,7 +60,7 @@ export default function MediaReachPage() {
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
-  // 1. ADD NEW PLATFORM (Owner Only)
+  // 1. ADD NEW PLATFORM (Authority Only)
   const handleAddPlatform = async () => {
     if (!firestore || !newType || !newName || !newUrl) {
         toast({ variant: 'destructive', title: 'بيانات ناقصة', description: 'يرجى ملء كافة حقول المنصة الجديدة.' });
@@ -88,7 +89,7 @@ export default function MediaReachPage() {
     }
   };
 
-  // 2. DELETE PLATFORM (Owner Only)
+  // 2. DELETE PLATFORM (Authority Only)
   const handleDeletePlatform = async (platformId: string) => {
     if (!firestore || !confirm('هل أنت متأكد من إعدام هذا الأصل الرقمي نهائياً؟')) return;
     try {
@@ -99,7 +100,7 @@ export default function MediaReachPage() {
     }
   };
 
-  // 3. UPDATE PLATFORM (Owner or Assigned Staff)
+  // 3. UPDATE PLATFORM (Authority or Assigned Staff)
   const handleUpdatePlatform = async (platformId: string, updates: any) => {
     if (!firestore) return;
     setIsUpdating(platformId);
@@ -119,10 +120,10 @@ export default function MediaReachPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-6" dir="rtl">
       
-      {/* HEADER */}
+      {/* HEADER: Adjusted for Dark Mode visibility */}
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-6 border-primary/10">
         <div>
-          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
+          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground drop-shadow-md">
             <Share2 className="h-8 w-8 text-primary animate-pulse" />
             وكالة الإعلام والانتشار السيادي
           </h1>
@@ -133,18 +134,18 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE (OWNER ONLY) */}
-      {isOwner && (
+      {/* THE ASSET FORGE (Authority ONLY) */}
+      {isAuthority && (
         <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
             <CardHeader className="pb-4">
-                <CardTitle className="text-lg font-black flex items-center gap-2">
+                <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
                     <Plus className="h-5 w-5 text-primary" /> مصنع الأصول الرقمية (إضافة رابط جديد)
                 </CardTitle>
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div className="space-y-2">
-                        <Label className="text-xs font-bold">نوع المنصة</Label>
+                        <Label className="text-xs font-bold text-foreground">نوع المنصة</Label>
                         <Select value={newType} onValueChange={setNewType}>
                             <SelectTrigger className="h-12 bg-background font-bold">
                                 <SelectValue />
@@ -157,11 +158,11 @@ export default function MediaReachPage() {
                         </Select>
                     </div>
                     <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold">اسم الحساب / الفرع</Label>
+                        <Label className="text-xs font-bold text-foreground">اسم الحساب / الفرع</Label>
                         <Input placeholder="مثال: سفريات الأردن - فيسبوك" value={newName} onChange={e => setNewName(e.target.value)} className="h-12 bg-background font-bold" />
                     </div>
                     <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold">الرابط الرسمي (URL)</Label>
+                        <Label className="text-xs font-bold text-foreground">الرابط الرسمي (URL)</Label>
                         <Input placeholder="https://..." value={newUrl} onChange={e => setNewUrl(e.target.value)} className="h-12 bg-background font-mono text-left" dir="ltr" />
                     </div>
                     <Button onClick={handleAddPlatform} disabled={isAdding || !newName || !newUrl} className="h-12 font-black gap-2 w-full">
@@ -179,15 +180,15 @@ export default function MediaReachPage() {
           const config = PLATFORM_CONFIG[platform.type] || PLATFORM_CONFIG['website'];
           const Icon = config.icon;
           const isAssignedToMe = platform.assignedStaffId === profile?.id;
-          const canOperate = isOwner || isAssignedToMe;
+          const canOperate = isAuthority || isAssignedToMe;
 
-          // If not owner, and not assigned to this platform, hide it completely to keep interface clean for staff
-          if (!isOwner && !isAssignedToMe) return null;
+          // If not authority, and not assigned to this platform, hide it
+          if (!isAuthority && !isAssignedToMe) return null;
 
           return (
             <Card key={platform.id} className={cn(
-              "relative overflow-hidden transition-all duration-300 flex flex-col",
-              isAssignedToMe ? "border-2 border-primary shadow-xl" : "border border-muted-foreground/20 shadow-sm"
+              "relative overflow-hidden transition-all duration-300 flex flex-col bg-card",
+              isAssignedToMe ? "border-2 border-primary shadow-xl scale-[1.02]" : "border border-muted-foreground/20 shadow-sm"
             )}>
               {/* Top Color Bar */}
               <div className={cn("h-2 w-full", config.color)} />
@@ -199,11 +200,11 @@ export default function MediaReachPage() {
                       <Icon className="h-6 w-6" />
                     </div>
                     <div>
-                        <CardTitle className="text-lg font-black">{platform.name}</CardTitle>
+                        <CardTitle className="text-lg font-black text-foreground">{platform.name}</CardTitle>
                         <Badge variant="outline" className="text-[9px] font-mono mt-1 opacity-70 border-primary/20">ID: {platform.id.slice(0,5)}</Badge>
                     </div>
                   </div>
-                  {isOwner && (
+                  {isAuthority && (
                       <Button variant="ghost" size="icon" onClick={() => handleDeletePlatform(platform.id)} className="text-red-500 hover:bg-red-50 hover:text-red-700">
                           <Trash2 className="h-4 w-4" />
                       </Button>
@@ -221,12 +222,12 @@ export default function MediaReachPage() {
                     الدخول لغرفة العمليات
                 </Button>
 
-                {/* DELEGATION (OWNER ONLY) */}
+                {/* DELEGATION (Authority ONLY) */}
                 <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/10 space-y-2">
                     <Label className="text-xs font-black text-primary flex items-center gap-2">
                         <Users className="h-4 w-4" /> تفويض المسؤولية
                     </Label>
-                    {isOwner ? (
+                    {isAuthority ? (
                         <Select 
                             value={platform.assignedStaffId || 'unassigned'} 
                             onValueChange={(val) => {
@@ -248,7 +249,7 @@ export default function MediaReachPage() {
                             </SelectContent>
                         </Select>
                     ) : (
-                        <div className="h-10 bg-background rounded-md border flex items-center px-3 text-xs font-bold">
+                        <div className="h-10 bg-background rounded-md border flex items-center px-3 text-xs font-bold text-foreground">
                             المسؤول الميداني: أنت ({platform.assignedStaffName})
                         </div>
                     )}
@@ -258,20 +259,20 @@ export default function MediaReachPage() {
                 {canOperate && (
                     <div className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label className="text-[10px] font-black opacity-60">رابط آخر منشور (للتوثيق)</Label>
+                            <Label className="text-[10px] font-black opacity-60 text-foreground">رابط آخر منشور (للتوثيق)</Label>
                             <Input 
                                 placeholder="https://..." 
                                 defaultValue={platform.lastPostUrl}
-                                className="h-10 text-xs font-mono bg-muted/20 text-left" dir="ltr"
+                                className="h-10 text-xs font-mono bg-muted/20 text-left text-foreground" dir="ltr"
                                 id={`url-${platform.id}`}
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label className="text-[10px] font-black opacity-60">ملاحظات التشغيل اليومية</Label>
+                            <Label className="text-[10px] font-black opacity-60 text-foreground">ملاحظات التشغيل اليومية</Label>
                             <Input 
                                 placeholder="تم إطلاق حملة جديدة..." 
                                 defaultValue={platform.notes}
-                                className="h-10 text-xs font-medium bg-muted/20"
+                                className="h-10 text-xs font-medium bg-muted/20 text-foreground"
                                 id={`notes-${platform.id}`}
                             />
                         </div>
@@ -304,7 +305,7 @@ export default function MediaReachPage() {
       {platforms?.length === 0 && (
           <div className="text-center py-20 bg-muted/20 rounded-3xl border-2 border-dashed border-primary/20">
               <Globe className="h-16 w-16 mx-auto text-primary/30 mb-4" />
-              <h3 className="text-xl font-black text-slate-700">لا توجد أصول رقمية مسجلة</h3>
+              <h3 className="text-xl font-black text-foreground">لا توجد أصول رقمية مسجلة</h3>
               <p className="text-sm text-muted-foreground mt-2">استخدم "مصنع الأصول" بالأعلى لإضافة روابط القلعة الرسمية.</p>
           </div>
       )}

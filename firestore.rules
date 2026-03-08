@@ -130,8 +130,8 @@ service cloud.firestore {
     // Owner manages everything. Staff can only update if assigned to that specific platform.
     match /social_media_hub/{platformId} {
       allow read: if isAdmin();
-      allow update: if isOwner() || (isAuthenticated() && resource.data.assignedStaffId == request.auth.uid);
-      allow create, delete: if isOwner();
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.assignedStaffId == request.auth.uid);
+      allow create, delete: if isAdmin();
     }
 
     // 9. CRASH DATA: The Black Box

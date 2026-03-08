@@ -89,7 +89,7 @@ export default function SovereignCommPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-10 animate-in zoom-in-95 duration-500" dir="rtl">
       <header className="border-b pb-6">
-        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
+        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground drop-shadow-sm">
           <Megaphone className="h-8 w-8 text-primary animate-bounce" />
           محرك البث السيادي (Broadcaster)
         </h1>
@@ -97,10 +97,10 @@ export default function SovereignCommPage() {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <Card className="lg:col-span-2 border-2 border-primary/20 shadow-2xl relative overflow-hidden">
+        <Card className="lg:col-span-2 border-2 border-primary/20 shadow-2xl relative overflow-hidden bg-card">
           <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
           <CardHeader className="bg-muted/30 border-b">
-            <CardTitle className="text-lg font-black flex items-center gap-2">
+            <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
               <ShieldCheck className="h-5 w-5 text-primary" />
               تأسيس بلاغ رسمي
             </CardTitle>
@@ -112,7 +112,7 @@ export default function SovereignCommPage() {
                 <div className="space-y-2">
                   <Label className="text-xs font-black uppercase text-muted-foreground tracking-widest">الفئة المستهدفة</Label>
                   <Select value={formData.target} onValueChange={v => setFormData({...formData, target: v})}>
-                    <SelectTrigger className="h-12 bg-muted/20 border-primary/10 font-bold">
+                    <SelectTrigger className="h-12 bg-muted/20 border-primary/10 font-bold text-foreground">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -130,7 +130,7 @@ export default function SovereignCommPage() {
                       placeholder="أدخل المعرف الرقمي..." 
                       value={formData.targetUid}
                       onChange={e => setFormData({...formData, targetUid: e.target.value})}
-                      className="h-12 font-mono bg-muted/20 border-primary/10"
+                      className="h-12 font-mono bg-muted/20 border-primary/10 text-foreground"
                     />
                   </div>
                 )}
@@ -142,7 +142,7 @@ export default function SovereignCommPage() {
                   placeholder="مثال: تنبيه بخصوص الالتزام بالتسعيرة" 
                   value={formData.title}
                   onChange={e => setFormData({...formData, title: e.target.value})}
-                  className="font-bold h-12 bg-muted/20 border-primary/10"
+                  className="font-bold h-12 bg-muted/20 border-primary/10 text-foreground"
                 />
               </div>
               <div className="space-y-2">
@@ -151,7 +151,7 @@ export default function SovereignCommPage() {
                   placeholder="اكتب التعليمات الرسمية هنا..." 
                   value={formData.message}
                   onChange={e => setFormData({...formData, message: e.target.value})}
-                  className="h-32 bg-muted/20 border-primary/10 resize-none font-medium"
+                  className="h-32 bg-muted/20 border-primary/10 resize-none font-medium text-foreground"
                 />
               </div>
             </CardContent>
@@ -165,16 +165,16 @@ export default function SovereignCommPage() {
 
         <div className="space-y-6">
           <Card className="border-primary/10 bg-primary/5">
-            <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertCircle className="h-4 w-4" /> ميثاق البث</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2 text-foreground"><AlertCircle className="h-4 w-4" /> ميثاق البث</CardTitle></CardHeader>
             <CardContent className="text-[10px] text-muted-foreground leading-relaxed space-y-2">
               <p>كافة البلاغات الصادرة عن هذا محرك تُعد <strong>"أوامر سيادية"</strong> ملزمة للأطراف.</p>
               <p>يتم توثيق كل حرف في سجلات الرقابة للأبد، بما في ذلك هوية المسؤول المنفذ وتوقيت الإرسال بدقة مليمترية.</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg border-muted overflow-hidden">
+          <Card className="shadow-lg border-muted overflow-hidden bg-card">
             <CardHeader className="bg-muted/30 border-b pb-3">
-              <CardTitle className="text-xs font-black flex items-center gap-2">
+              <CardTitle className="text-xs font-black flex items-center gap-2 text-foreground">
                 <History className="h-4 w-4" /> سجل البث الأخير
               </CardTitle>
             </CardHeader>
@@ -184,16 +184,16 @@ export default function SovereignCommPage() {
               ) : broadcastLogs.length === 0 ? (
                 <div className="p-10 text-center text-[10px] text-muted-foreground italic">لا يوجد سجل بث قريب.</div>
               ) : (
-                <div className="divide-y">
+                <div className="divide-y border-border/50">
                   {broadcastLogs.map((log: any) => (
                     <div key={log.id} className="p-3 space-y-1 hover:bg-muted/10 transition-colors">
                       <div className="flex justify-between items-center">
-                        <Badge variant="outline" className="text-[8px] h-4 bg-background uppercase font-bold">
+                        <Badge variant="outline" className="text-[8px] h-4 bg-background uppercase font-bold text-foreground">
                           {log.target}
                         </Badge>
-                        <span className="text-[8px] font-mono opacity-50">{formatDate(log.timestamp, 'dd/MM HH:mm', locale)}</span>
+                        <span className="text-[8px] font-mono opacity-50 text-muted-foreground">{formatDate(log.timestamp, 'dd/MM HH:mm', locale)}</span>
                       </div>
-                      <p className="text-[10px] font-black truncate">{log.title}</p>
+                      <p className="text-[10px] font-black truncate text-foreground">{log.title}</p>
                       <p className="text-[9px] text-muted-foreground truncate">{log.message}</p>
                     </div>
                   ))}
