@@ -19,6 +19,7 @@ interface SubscriptionStatusCardProps {
  * @component SubscriptionStatusCard
  * @description THE REINFORCED SOVEREIGN SENSOR (DIAMOND SYNC - SC-721)
  * [SC-721]: Silent Consumer. Receives profile from the Artery to prevent Double Echo.
+ * Protocol 16: Sterilized. Protocol 88: Resource Protection.
  */
 export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps) {
   // [SC-721] SSOT: Pass the profile down to avoid a second onSnapshot listener

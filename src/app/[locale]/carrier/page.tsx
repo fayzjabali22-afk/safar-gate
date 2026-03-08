@@ -35,6 +35,7 @@ function BookingActionCardDispatcher({ booking, onReject }: { booking: Booking, 
  * @page CarrierDashboard
  * @description THE REINFORCED OPS CENTER (DIAMOND SEALED - SC-721)
  * [SC-721]: Eradicated Double Echo. Uses profile pulse from layout context.
+ * Protocol 16: Sterilized. Protocol 88: Resource Protection.
  */
 export default function CarrierDashboardPage() {
   const { user } = useUser();

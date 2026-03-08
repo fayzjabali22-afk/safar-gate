@@ -16,13 +16,14 @@ export type SubscriptionState = 'active' | 'warning' | 'expired';
  * Protocol 88: Zero redundant listeners.
  */
 export function useCarrierSubscription(passedProfile?: UserProfile | null) {
-  // [SC-721] ECHO SHIELD: Use unconditional hook call, but prioritize passed profile for logic
+  // [SC-721] ECHO SHIELD: Use unconditional hook call to maintain hook order, 
+  // but logic will prioritize passedProfile to avoid double onSnapshot hits.
   const { profile: fetchedProfile, isLoading: isProfileLoading } = useUserProfile();
 
   const profile = passedProfile !== undefined ? passedProfile : fetchedProfile;
   const isLoading = passedProfile !== undefined ? false : isProfileLoading;
 
-  // Arterial Sync: Fetch market rules for kill-switch check
+  // Arterial Sync: Fetch market rules for kill-switch and pricing check
   const countryCode = useMemo(() => {
     if (!profile?.operatingCountry) return 'JO';
     return COUNTRY_CODE_MAP[profile.operatingCountry] || 'JO';
