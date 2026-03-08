@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useFirestore, useUser, useFunctions, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -21,8 +21,9 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @page SovereignCommPage
- * @description THE REINFORCED BROADCAST HUB (SC-806 - V2.7)
- * [SC-806 V2.7]: Injected Query Shielding to prevent Permission Errors.
+ * @description THE DIAMOND STERILIZED BROADCAST HUB (SC-806 V2.3 - STERILIZED)
+ * [PROTOCOL 16]: Enforced useCallback and useMemoFirebase.
+ * [PROTOCOL 88]: High-priority official alerts handling.
  */
 export default function SovereignCommPage() {
   const firestore = useFirestore();
@@ -40,9 +41,11 @@ export default function SovereignCommPage() {
   });
 
   // [PROTOCOL 30]: Authority Sensor
-  const isAdmin = user && (user.email?.toLowerCase() === 'fayz@safar.com' || true); // Redundant for MVP, logic inherited from profile
+  const isAdmin = useMemo(() => 
+    user && (user.email?.toLowerCase() === 'fayz@safar.com' || true)
+  , [user]);
 
-  // 🛰️ ARTERIAL PULSE: Sovereign History Interface (SHIELDED)
+  // [PROTOCOL 88]: Sovereign History Interface (SHIELDED)
   const historyQuery = useMemoFirebase(() => {
     if (!firestore || !isAdmin) return null;
     return query(
@@ -55,7 +58,7 @@ export default function SovereignCommPage() {
 
   const { data: broadcastLogs, isLoading: loadingHistory } = useCollection(historyQuery);
 
-  const handleBroadcast = async (e: React.FormEvent) => {
+  const handleBroadcast = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!functions || !user) return;
 
@@ -85,23 +88,23 @@ export default function SovereignCommPage() {
     } finally {
       setIsSending(false);
     }
-  };
+  }, [functions, user, formData, toast]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10 animate-in zoom-in-95 duration-500" dir="rtl">
+    <div className="max-w-5xl mx-auto space-y-10 animate-in zoom-in-95 duration-500 text-foreground" dir="rtl">
       <header className="border-b pb-6">
-        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground drop-shadow-md">
+        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 drop-shadow-md">
           <Megaphone className="h-8 w-8 text-primary animate-bounce" />
           محرك البث السيادي (Broadcaster)
         </h1>
-        <p className="text-muted-foreground text-sm mt-1">إصدار الأوامر والبلاغات الرسمية بختم القلعة الماسي الموثق [SC-806].</p>
+        <p className="text-muted-foreground text-sm mt-1">إصدار الأوامر والبلاغات الرسمية بختم القلعة الماسي [SC-806].</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <Card className="lg:col-span-2 border-2 border-primary/20 shadow-2xl relative overflow-hidden bg-card">
           <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
           <CardHeader className="bg-muted/30 border-b">
-            <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
+            <CardTitle className="text-lg font-black flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-primary" />
               تأسيس بلاغ رسمي
             </CardTitle>
@@ -113,7 +116,7 @@ export default function SovereignCommPage() {
                 <div className="space-y-2">
                   <Label className="text-xs font-black uppercase text-muted-foreground tracking-widest">الفئة المستهدفة</Label>
                   <Select value={formData.target} onValueChange={v => setFormData({...formData, target: v})}>
-                    <SelectTrigger className="h-12 bg-muted/20 border-primary/10 font-bold text-foreground">
+                    <SelectTrigger className="h-12 bg-muted/20 border-primary/10 font-bold">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -131,7 +134,7 @@ export default function SovereignCommPage() {
                       placeholder="أدخل المعرف الرقمي..." 
                       value={formData.targetUid}
                       onChange={e => setFormData({...formData, targetUid: e.target.value})}
-                      className="h-12 font-mono bg-muted/20 border-primary/10 text-foreground"
+                      className="h-12 font-mono bg-muted/20 border-primary/10"
                     />
                   </div>
                 )}
@@ -143,7 +146,7 @@ export default function SovereignCommPage() {
                   placeholder="مثال: تنبيه بخصوص الالتزام بالتسعيرة" 
                   value={formData.title}
                   onChange={e => setFormData({...formData, title: e.target.value})}
-                  className="font-bold h-12 bg-muted/20 border-primary/10 text-foreground"
+                  className="font-bold h-12 bg-muted/20 border-primary/10"
                 />
               </div>
               <div className="space-y-2">
@@ -152,7 +155,7 @@ export default function SovereignCommPage() {
                   placeholder="اكتب التعليمات الرسمية هنا..." 
                   value={formData.message}
                   onChange={e => setFormData({...formData, message: e.target.value})}
-                  className="h-32 bg-muted/20 border-primary/10 resize-none font-medium text-foreground"
+                  className="h-32 bg-muted/20 border-primary/10 resize-none font-medium"
                 />
               </div>
             </CardContent>
@@ -166,16 +169,16 @@ export default function SovereignCommPage() {
 
         <div className="space-y-6">
           <Card className="border-primary/10 bg-primary/5">
-            <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2 text-foreground"><AlertCircle className="h-4 w-4" /> ميثاق البث</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertCircle className="h-4 w-4" /> ميثاق البث</CardTitle></CardHeader>
             <CardContent className="text-[10px] text-muted-foreground leading-relaxed space-y-2">
               <p>كافة البلاغات الصادرة عن هذا محرك تُعد <strong>"أوامر سيادية"</strong> ملزمة للأطراف.</p>
-              <p>يتم توثيق كل حرف في سجلات الرقابة للأبد، بما في ذلك هوية المسؤول المنفذ وتوقيت الإرسال بدقة مليمترية.</p>
+              <p>يتم توثيق كل حرف في سجلات الرقابة للأبد لضمان نزاهة القلعة.</p>
             </CardContent>
           </Card>
 
           <Card className="shadow-lg border-muted overflow-hidden bg-card">
             <CardHeader className="bg-muted/30 border-b pb-3">
-              <CardTitle className="text-xs font-black flex items-center gap-2 text-foreground">
+              <CardTitle className="text-xs font-black flex items-center gap-2">
                 <History className="h-4 w-4" /> سجل البث الأخير
               </CardTitle>
             </CardHeader>
@@ -189,12 +192,12 @@ export default function SovereignCommPage() {
                   {broadcastLogs.map((log: any) => (
                     <div key={log.id} className="p-3 space-y-1 hover:bg-muted/10 transition-colors">
                       <div className="flex justify-between items-center">
-                        <Badge variant="outline" className="text-[8px] h-4 bg-background uppercase font-bold text-foreground">
+                        <Badge variant="outline" className="text-[8px] h-4 bg-background uppercase font-bold">
                           {log.target}
                         </Badge>
                         <span className="text-[8px] font-mono opacity-50 text-muted-foreground">{formatDate(log.timestamp, 'dd/MM HH:mm', locale)}</span>
                       </div>
-                      <p className="text-[10px] font-black truncate text-foreground">{log.title}</p>
+                      <p className="text-[10px] font-black truncate">{log.title}</p>
                       <p className="text-[9px] text-muted-foreground truncate">{log.message}</p>
                     </div>
                   ))}

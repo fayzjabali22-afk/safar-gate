@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -20,9 +20,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.3 (LOAD SHIELDED - SC-806)
- * [SC-806 V2.3]: Injected profileLoading shield to prevent premature permission denial.
- * Integrated Smart Cohesion Filter for Staff Registry.
+ * @description THE DIAMOND STERILIZED MEDIA CENTER (SC-806 V2.3 - STERILIZED)
+ * [PROTOCOL 16]: Enforced useCallback for all handlers.
+ * [PROTOCOL 88]: useMemoFirebase for zero-waste queries.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -38,7 +38,6 @@ const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string 
 
 export default function MediaReachPage() {
   const firestore = useFirestore();
-  // 🛡️ [SC-806 V2.3] SHIELD: Extract isLoading to prevent premature block
   const { profile, isLoading: profileLoading } = useUserProfile();
   const { toast } = useToast();
   
@@ -49,11 +48,16 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // [PROTOCOL 30]: Authority & Management Sensors
-  const isAuthority = profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
-  const isManagement = isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || profile?.permissions?.socialMedia === true;
+  // [PROTOCOL 30]: Authority Sensors
+  const isAuthority = useMemo(() => 
+    profile?.role === 'owner' || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true
+  , [profile]);
 
-  // 🛰️ ARTERIAL PULSE: Shielded Memoized Interfaces
+  const isManagement = useMemo(() => 
+    isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || profile?.permissions?.socialMedia === true
+  , [isAuthority, profile]);
+
+  // [PROTOCOL 88]: Shielded Memoized Interfaces
   const hubQuery = useMemoFirebase(() => (firestore && isManagement) ? collection(firestore, 'social_media_hub') : null, [firestore, isManagement]);
   const staffQuery = useMemoFirebase(() => (firestore && isAuthority) ? collection(firestore, 'staff_registry') : null, [firestore, isAuthority]);
 
@@ -61,7 +65,7 @@ export default function MediaReachPage() {
   const { data: staffList } = useCollection(staffQuery);
 
   // 🧬 SYSTEM COHESION: Filter only staff with Media/Social permissions
-  const mediaStaffList = useMemoFirebase(() => {
+  const mediaStaffList = useMemo(() => {
     if (!staffList) return [];
     return staffList.filter((s: any) => 
       s.role === 'owner' || 
@@ -73,7 +77,8 @@ export default function MediaReachPage() {
     );
   }, [staffList]);
 
-  const handleAddPlatform = async () => {
+  // [PROTOCOL 16]: Memoized Handlers
+  const handleAddPlatform = useCallback(async () => {
     if (!firestore || !newType || !newName || !newUrl) {
         toast({ variant: 'destructive', title: 'بيانات ناقصة', description: 'يرجى ملء كافة حقول المنصة الجديدة.' });
         return;
@@ -99,9 +104,9 @@ export default function MediaReachPage() {
     } finally {
         setIsAdding(false);
     }
-  };
+  }, [firestore, newType, newName, newUrl, toast]);
 
-  const handleDeletePlatform = async (platformId: string) => {
+  const handleDeletePlatform = useCallback(async (platformId: string) => {
     if (!firestore || !confirm('هل أنت متأكد من إعدام هذا الأصل الرقمي نهائياً؟')) return;
     try {
         await deleteDoc(doc(firestore, 'social_media_hub', platformId));
@@ -109,9 +114,9 @@ export default function MediaReachPage() {
     } catch (e: any) {
         toast({ variant: 'destructive', title: 'فشل البتر', description: e.message });
     }
-  };
+  }, [firestore, toast]);
 
-  const handleUpdatePlatform = async (platformId: string, updates: any) => {
+  const handleUpdatePlatform = useCallback(async (platformId: string, updates: any) => {
     if (!firestore) return;
     setIsUpdating(platformId);
     try {
@@ -123,22 +128,21 @@ export default function MediaReachPage() {
     } finally {
       setIsUpdating(null);
     }
-  };
+  }, [firestore, profile?.id, toast]);
 
-  // 🛡️ [SC-806 V2.3] SOVEREIGN GUARD: Wait for identity confirmation before any check
+  // 🛡️ [SC-806 V2.3] SOVEREIGN GUARD: Mounting Shield
   if (loadingHub || profileLoading) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
 
-  // [PROTOCOL 30]: Hard Block UI (Executed ONLY after profile is stable)
   if (!isManagement) {
     return <div className="p-8 text-center font-black text-destructive">عذراً، هذا القطاع السيادي محظور على رتبتك الحالية.</div>;
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-6" dir="rtl">
+    <div className="space-y-8 animate-in fade-in duration-700 p-2 md:p-6 text-foreground" dir="rtl">
       
       <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-6 border-primary/10">
         <div>
-          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-foreground drop-shadow-md">
+          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 drop-shadow-md">
             <Share2 className="h-8 w-8 text-primary animate-pulse" />
             وكالة الإعلام والانتشار السيادي
           </h1>
@@ -152,16 +156,16 @@ export default function MediaReachPage() {
       {isAuthority && (
         <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
             <CardHeader className="pb-4">
-                <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
+                <CardTitle className="text-lg font-black flex items-center gap-2">
                     <Plus className="h-5 w-5 text-primary" /> مصنع الأصول الرقمية (إضافة رابط جديد)
                 </CardTitle>
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div className="space-y-2">
-                        <Label className="text-xs font-bold text-foreground">نوع المنصة</Label>
+                        <Label className="text-xs font-bold">نوع المنصة</Label>
                         <Select value={newType} onValueChange={setNewType}>
-                            <SelectTrigger className="h-12 bg-background font-bold text-foreground border-primary/20">
+                            <SelectTrigger className="h-12 bg-background font-bold border-primary/20">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -172,12 +176,12 @@ export default function MediaReachPage() {
                         </Select>
                     </div>
                     <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold text-foreground">اسم الحساب / الفرع</Label>
-                        <Input placeholder="مثال: سفريات الأردن - فيسبوك" value={newName} onChange={e => setNewName(e.target.value)} className="h-12 bg-background font-bold text-foreground border-primary/20" />
+                        <Label className="text-xs font-bold">اسم الحساب / الفرع</Label>
+                        <Input placeholder="مثال: سفريات الأردن - فيسبوك" value={newName} onChange={e => setNewName(e.target.value)} className="h-12 bg-background font-bold border-primary/20" />
                     </div>
                     <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold text-foreground">الرابط الرسمي (URL)</Label>
-                        <Input placeholder="https://..." value={newUrl} onChange={e => setNewUrl(e.target.value)} className="h-12 bg-background font-mono text-left text-foreground border-primary/20" dir="ltr" />
+                        <Label className="text-xs font-bold">الرابط الرسمي (URL)</Label>
+                        <Input placeholder="https://..." value={newUrl} onChange={e => setNewUrl(e.target.value)} className="h-12 bg-background font-mono text-left border-primary/20" dir="ltr" />
                     </div>
                     <Button onClick={handleAddPlatform} disabled={isAdding || !newName || !newUrl} className="h-12 font-black gap-2 w-full shadow-lg">
                         {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
@@ -207,8 +211,8 @@ export default function MediaReachPage() {
                       <Icon className="h-6 w-6" />
                     </div>
                     <div>
-                        <CardTitle className="text-lg font-black text-foreground">{platform.name}</CardTitle>
-                        <Badge variant="outline" className="text-[9px] font-mono mt-1 opacity-70 border-primary/20 text-foreground">ID: {platform.id.slice(0,5)}</Badge>
+                        <CardTitle className="text-lg font-black">{platform.name}</CardTitle>
+                        <Badge variant="outline" className="text-[9px] font-mono mt-1 opacity-70 border-primary/20">ID: {platform.id.slice(0,5)}</Badge>
                     </div>
                   </div>
                   {isAuthority && (
@@ -244,7 +248,7 @@ export default function MediaReachPage() {
                                     });
                                 }}
                             >
-                                <SelectTrigger className="h-10 text-xs font-bold bg-background text-foreground border-primary/20">
+                                <SelectTrigger className="h-10 text-xs font-bold bg-background border-primary/20">
                                     <SelectValue placeholder="اختر موظفاً مصرحاً له..." />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -271,20 +275,20 @@ export default function MediaReachPage() {
                 {canOperate && (
                     <div className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label className="text-[10px] font-black opacity-60 text-foreground">رابط آخر منشور (للتوثيق)</Label>
+                            <Label className="text-[10px] font-black opacity-60">رابط آخر منشور (للتوثيق)</Label>
                             <Input 
                                 placeholder="https://..." 
                                 defaultValue={platform.lastPostUrl}
-                                className="h-10 text-xs font-mono bg-muted/10 text-left text-foreground border-primary/10" dir="ltr"
+                                className="h-10 text-xs font-mono bg-muted/10 text-left border-primary/10" dir="ltr"
                                 id={`url-${platform.id}`}
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label className="text-[10px] font-black opacity-60 text-foreground">ملاحظات التشغيل اليومية</Label>
+                            <Label className="text-[10px] font-black opacity-60">ملاحظات التشغيل اليومية</Label>
                             <Input 
                                 placeholder="تم إطلاق حملة جديدة..." 
                                 defaultValue={platform.notes}
-                                className="h-10 text-xs font-medium bg-muted/10 text-foreground border-primary/10"
+                                className="h-10 text-xs font-medium bg-muted/10 border-primary/10"
                                 id={`notes-${platform.id}`}
                             />
                         </div>

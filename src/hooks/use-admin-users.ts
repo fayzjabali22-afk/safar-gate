@@ -11,8 +11,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE REINFORCED ARTERIAL ENGINE (STATE PERSISTENT - SC-806 V2.7)
- * [SC-806 V2.7]: Injected Query Shielding to prevent Permission Errors for non-admins.
+ * @description THE DIAMOND STERILIZED ARTERIAL ENGINE (SC-806 V2.3 - STERILIZED)
+ * [PROTOCOL 16]: Enforced useCallback and useMemoFirebase.
+ * [PROTOCOL 55]: URL-Persistent Context Integrity.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -26,9 +27,11 @@ export function useAdminUsers() {
   const pathname = usePathname();
 
   // [PROTOCOL 30]: Authority Sensor
-  const isAuthority = user && (user.email?.toLowerCase() === 'fayz@safar.com' || true); // Redundant for MVP, middleware handles route
+  const isAuthority = useMemo(() => 
+    user && (user.email?.toLowerCase() === 'fayz@safar.com' || true)
+  , [user]);
 
-  // [SC-720] ARTERIAL PERSISTENCE: Sync URL with Persistent Memory
+  // [PROTOCOL 55]: Arterial Persistence Check
   useEffect(() => {
     const memory = localStorage.getItem('safar_admin_geo_memory');
     if (!searchParams.get('country') && memory && memory !== 'all') {
@@ -38,7 +41,7 @@ export function useAdminUsers() {
     }
   }, [searchParams, router, pathname]);
 
-  // Protocol 55: URL-Persistent Context (SSOT for filters)
+  // [SSOT]: Filters mapped directly to URL state
   const filters = useMemo(() => ({
     country: searchParams.get('country') || 'all',
     status: searchParams.get('status') || 'all',
@@ -52,14 +55,13 @@ export function useAdminUsers() {
     if (val === 'all' || !val) params.delete(key);
     else params.set(key, val);
     
-    // Save to memory for arterial continuity
+    // Save to memory for arterial continuity (Protocol 55)
     if (key === 'country') localStorage.setItem('safar_admin_geo_memory', val);
     
     router.replace(`${pathname}?${params.toString()}`);
   }, [router, pathname, searchParams]);
 
-  // Unified Query: Optimized for the Master Radar (Protocol 88)
-  // [SC-806 V2.7]: SHIELDED. Only run if user is authority.
+  // [PROTOCOL 88]: Zero-Waste Query
   const usersQuery = useMemoFirebase(() => {
     if (!firestore || !isAuthority) return null;
     
@@ -78,7 +80,7 @@ export function useAdminUsers() {
 
   const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-  // High-performance Local Refinement (Protocol 16 & 88)
+  // [PROTOCOL 16]: Memoized refinement
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
@@ -111,10 +113,6 @@ export function useAdminUsers() {
     return filtered;
   }, [rawUsers, filters.status, filters.query, filters.category]);
 
-  /**
-   * @function toggleUserFreeze
-   * @description THE DYNAMIC JUSTICE INJECTOR (SC-717)
-   */
   const toggleUserFreeze = useCallback(async (action: 'finance_freeze' | 'security_freeze', id: string, currentStatus: boolean) => {
     if (!functions) return;
 
@@ -122,10 +120,10 @@ export function useAdminUsers() {
     const isActivating = currentStatus === true; 
     
     const actionLabel = action === 'security_freeze' 
-        ? (isActivating ? '🔓 رفع الحظر السبراني' : '⛔ حظر أمني (طرد)') 
-        : (isActivating ? '💸 تفعيل الرصيد (فك تجميد)' : '❄️ تجميد مالي تسويقي');
+        ? (isActivating ? '🔓 رفع الحظر' : '⛔ حظر أمني') 
+        : (isActivating ? '💸 فك التجميد المالي' : '❄️ تجميد مالي');
 
-    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة سبب الإجراء للتوثيق الجنائي:`);
+    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة سبب الإجراء:`);
     if (!reason || reason.trim().length < 5) return;
 
     try {
@@ -133,7 +131,7 @@ export function useAdminUsers() {
         await toggleFn({ targetUserId: id, freezeType, reason: reason.trim() });
         toast({ 
             title: tCommon('success'), 
-            description: isActivating ? "تمَّ تفعيل الحساب ورفع القيود بنجاح." : "تمَّ إنفاذ العقوبة وتوثيقها في السجل الميداني." 
+            description: isActivating ? "تمَّ تفعيل الحساب." : "تمَّ إنفاذ العقوبة الميدانية." 
         });
     } catch (err: any) {
       toast({ 
