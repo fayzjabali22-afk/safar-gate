@@ -1,12 +1,12 @@
 import * as admin from "firebase-admin";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-722)
- * [SC-722]: Eradicated Ghost Commands. Injected missing Arterial Logic.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-804)
+ * [SC-804]: Injected Daily Pulse Aggregators for the War Room.
  * Protocol 16: Sterilized and restricted. 
  */
 
@@ -47,7 +47,7 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
     });
 });
 
-// --- ⚖️ DOMAIN 1: JUDICIAL & FIELD CONTROL [SC-722] ---
+// --- ⚖️ DOMAIN 1: JUDICIAL & FIELD CONTROL ---
 
 export const toggleUserFreezeStatus = onCall(async (request) => {
     if (!request.auth || !['owner', 'admin', 'operations_manager'].includes(request.auth.token.role)) {
@@ -97,7 +97,7 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
     }
 });
 
-// --- 🏦 DOMAIN 2: TREASURY & TOPUPS [SC-722] ---
+// --- 🏦 DOMAIN 2: TREASURY & TOPUPS ---
 
 export const approveTopup = onCall(async (request) => {
     if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
@@ -155,7 +155,7 @@ export const rejectTopup = onCall(async (request) => {
     return { success: true };
 });
 
-// --- 🚀 DOMAIN 3: LOGISTICS & TRANSFERS [SC-722] ---
+// --- 🚀 DOMAIN 3: LOGISTICS & TRANSFERS ---
 
 export const cancelBookingSovereign = onCall(async (request) => {
     const { bookingId, cancelledBy, reason } = request.data;
@@ -247,7 +247,58 @@ export const confirmArrivalSovereign = onCall(async (request) => {
     return { success: true };
 });
 
-// --- 🧹 DOMAIN 4: MAINTENANCE & PURGE ---
+// --- 👁️ DOMAIN 4: WAR ROOM & AGGREGATION [SC-804] ---
+
+export const aggregateDailyPulseOnTrip = onDocumentUpdated('trips/{tripId}', async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+
+    const todayDate = new Date().toISOString().split('T')[0];
+    const country = (after.originCountryCode || 'JO').toUpperCase();
+    const statRef = db.collection('daily_stats').doc(`${country}_${todayDate}`);
+
+    // Trigger: Trip goes 'In-Transit' (The Kinetic Pulse)
+    if (after.status === 'In-Transit' && before.status !== 'In-Transit') {
+        await statRef.set({
+            date: todayDate,
+            country: country,
+            activeTrips: admin.firestore.FieldValue.increment(1),
+            totalTripsToday: admin.firestore.FieldValue.increment(1),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+    }
+
+    // Trigger: Trip completes or cancels from In-Transit
+    if ((after.status === 'Completed' || after.status === 'Cancelled') && before.status === 'In-Transit') {
+        await statRef.set({
+            activeTrips: admin.firestore.FieldValue.increment(-1),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+    }
+});
+
+export const aggregateDailyPulseOnBooking = onDocumentCreated('bookings/{bookingId}', async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const todayDate = new Date().toISOString().split('T')[0];
+    const country = (data.countryCode || 'JO').toUpperCase();
+    const statRef = db.collection('daily_stats').doc(`${country}_${todayDate}`);
+
+    // Assuming booking carries a platformFee field for revenue tracking
+    const fee = data.platformFee || 0;
+
+    await statRef.set({
+        date: todayDate,
+        country: country,
+        dailyBookings: admin.firestore.FieldValue.increment(1),
+        dailyRevenue: admin.firestore.FieldValue.increment(fee),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+});
+
+// --- 🧹 DOMAIN 5: MAINTENANCE & PURGE ---
 
 export const sovereignMaintenancePulse = onSchedule("0 0 * * *", async () => {
     const now = new Date();
@@ -306,7 +357,7 @@ async function deleteChatSubcollection(chatId: string) {
     return batch.commit();
 }
 
-// --- 🔒 DOMAIN 5: VAULT SECURITY ---
+// --- 🔒 DOMAIN 6: VAULT SECURITY ---
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { pin } = request.data;
@@ -320,7 +371,7 @@ export const verifySovereignPin = onCall(async (request) => {
     return { success: isMatch };
 });
 
-// --- 🏦 DOMAIN 6: LEDGER ---
+// --- 🏦 DOMAIN 7: LEDGER ---
 export const addManualLedgerEntry = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED');
@@ -351,7 +402,7 @@ export const addManualLedgerEntry = onCall(async (request) => {
     return { success: true };
 });
 
-// --- 🧬 DOMAIN 7: STAFF ---
+// --- 🧬 DOMAIN 8: STAFF ---
 export const recruitSovereignStaff = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') throw new HttpsError('permission-denied', 'UNAUTHORIZED');
     const { email, tempPassword, fullName, role, nationalId, phoneNumber, permissions, workType, paymentSystem, baseSalary, hourlyRate } = request.data;

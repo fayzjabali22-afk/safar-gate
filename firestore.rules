@@ -95,6 +95,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // [SC-804] WAR ROOM PULSE SECURITY (Protocol 30)
+    match /daily_stats/{statId} {
+      allow read: if isAdmin();
+      allow write: if false; 
+    }
+
     // 7. [SC-688] STAFF ERP: Human Resources & Payroll
     match /staff_registry/{staffId} {
       allow read: if isAdmin();
