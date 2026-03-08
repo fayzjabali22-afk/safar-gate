@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-685: Shadow duplicate of pwa-install-prompt.
+// 💀 ERADICATED BY SC-703: Shadow Duplicate. Use pwa-install-prompt.tsx.

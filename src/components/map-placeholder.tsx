@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-685: Zero utility component.
+// 💀 ERADICATED BY SC-703: Structural Waste. Unified Visual Components active.

@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-685: Obsolete API route.
+// 💀 ERADICATED BY SC-703: Ghost Route. Obsolete and insecure endpoint.
