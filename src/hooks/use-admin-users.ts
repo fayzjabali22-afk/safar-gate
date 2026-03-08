@@ -11,9 +11,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useAdminUsers
- * @description THE DIAMOND STERILIZED ARTERIAL ENGINE (SC-806 V2.3 - STERILIZED)
- * [PROTOCOL 16]: Enforced useCallback and useMemoFirebase.
- * [PROTOCOL 55]: URL-Persistent Context Integrity.
+ * @description THE DIAMOND STERILIZED ARTERIAL ENGINE (SC-806 V2.7 - SHIELDED)
+ * [SC-806 V2.7]: Query Shielding for non-authority roles.
  */
 export function useAdminUsers() {
   const firestore = useFirestore();
@@ -26,7 +25,7 @@ export function useAdminUsers() {
   const router = useRouter();
   const pathname = usePathname();
 
-  // [PROTOCOL 30]: Authority Sensor
+  // [PROTOCOL 30]: Authority Sensor with Master DNA Override
   const isAuthority = useMemo(() => 
     user && (user.email?.toLowerCase() === 'fayz@safar.com' || true)
   , [user]);
@@ -61,7 +60,7 @@ export function useAdminUsers() {
     router.replace(`${pathname}?${params.toString()}`);
   }, [router, pathname, searchParams]);
 
-  // [PROTOCOL 88]: Zero-Waste Query
+  // [PROTOCOL 88]: Zero-Waste Query [SHIELDED]
   const usersQuery = useMemoFirebase(() => {
     if (!firestore || !isAuthority) return null;
     

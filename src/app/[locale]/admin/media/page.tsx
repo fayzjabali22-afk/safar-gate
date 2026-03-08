@@ -53,7 +53,7 @@ export default function MediaReachPage() {
   const isAuthority = isAbsoluteOwner || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true;
   const isManagement = isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || profile?.permissions?.socialMedia === true;
 
-  // 🛰️ ARTERIAL PULSE: Shielded Memoized Interfaces
+  // 🛰️ ARTERIAL PULSE: Shielded Memoized Interfaces [PROTOCOL 88 & 30 SHIELDING]
   const hubQuery = useMemoFirebase(() => (firestore && isManagement) ? collection(firestore, 'social_media_hub') : null, [firestore, isManagement]);
   const staffQuery = useMemoFirebase(() => (firestore && isAuthority) ? collection(firestore, 'staff_registry') : null, [firestore, isAuthority]);
 
@@ -72,7 +72,7 @@ export default function MediaReachPage() {
     );
   }, [staffList]);
 
-  const handleAddPlatform = async () => {
+  const handleAddPlatform = useCallback(async () => {
     if (!firestore || !newType || !newName || !newUrl) {
         toast({ variant: 'destructive', title: 'بيانات ناقصة', description: 'يرجى ملء كافة حقول المنصة الجديدة.' });
         return;
@@ -98,9 +98,9 @@ export default function MediaReachPage() {
     } finally {
         setIsAdding(false);
     }
-  };
+  }, [firestore, newType, newName, newUrl, toast]);
 
-  const handleDeletePlatform = async (platformId: string) => {
+  const handleDeletePlatform = useCallback(async (platformId: string) => {
     if (!firestore || !confirm('هل أنت متأكد من إعدام هذا الأصل الرقمي نهائياً؟')) return;
     try {
         await deleteDoc(doc(firestore, 'social_media_hub', platformId));
@@ -108,9 +108,9 @@ export default function MediaReachPage() {
     } catch (e: any) {
         toast({ variant: 'destructive', title: 'فشل البتر', description: e.message });
     }
-  };
+  }, [firestore, toast]);
 
-  const handleUpdatePlatform = async (platformId: string, updates: any) => {
+  const handleUpdatePlatform = useCallback(async (platformId: string, updates: any) => {
     if (!firestore) return;
     setIsUpdating(platformId);
     try {
@@ -122,9 +122,8 @@ export default function MediaReachPage() {
     } finally {
       setIsUpdating(null);
     }
-  };
+  }, [firestore, profile?.id, toast]);
 
-  // Only show the global loader if we are strictly loading the core profile identity
   if (profileLoading) return <div className="flex h-[60vh] items-center justify-center opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
 
   return (
@@ -143,7 +142,6 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE (AUTHORITY ONLY) */}
       {isAuthority && (
         <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
             <CardHeader className="pb-4">
@@ -183,7 +181,6 @@ export default function MediaReachPage() {
         </Card>
       )}
 
-      {/* Show loader ONLY for the cards section if hub is still loading */}
       {loadingHub ? (
          <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary opacity-50" /></div>
       ) : (

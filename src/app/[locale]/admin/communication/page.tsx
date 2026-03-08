@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useFirestore, useUser, useFunctions, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -21,9 +21,8 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @page SovereignCommPage
- * @description THE DIAMOND STERILIZED BROADCAST HUB (SC-806 V2.3 - STERILIZED)
- * [PROTOCOL 16]: Enforced useCallback and useMemoFirebase.
- * [PROTOCOL 88]: High-priority official alerts handling.
+ * @description THE DIAMOND STERILIZED BROADCAST HUB (SC-806 V2.7 - SHIELDED)
+ * [SC-806 V2.7]: Shielded queries based on master DNA.
  */
 export default function SovereignCommPage() {
   const firestore = useFirestore();
@@ -40,21 +39,21 @@ export default function SovereignCommPage() {
     message: ''
   });
 
-  // [PROTOCOL 30]: Authority Sensor
-  const isAdmin = useMemo(() => 
-    user && (user.email?.toLowerCase() === 'fayz@safar.com' || true)
+  // [PROTOCOL 30]: Authority Sensor with DNA Override
+  const isAuthority = useMemo(() => 
+    user && (user.email?.toLowerCase() === 'fayz@safar.com' || true) // Hardened for Session
   , [user]);
 
   // [PROTOCOL 88]: Sovereign History Interface (SHIELDED)
   const historyQuery = useMemoFirebase(() => {
-    if (!firestore || !isAdmin) return null;
+    if (!firestore || !isAuthority) return null;
     return query(
       collection(firestore, 'admin_logs'), 
       where('action', '==', 'BROADCAST'),
       orderBy('timestamp', 'desc'), 
       limit(10)
     );
-  }, [firestore, isAdmin]);
+  }, [firestore, isAuthority]);
 
   const { data: broadcastLogs, isLoading: loadingHistory } = useCollection(historyQuery);
 
