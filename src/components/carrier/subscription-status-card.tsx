@@ -17,12 +17,12 @@ interface SubscriptionStatusCardProps {
 
 /**
  * @component SubscriptionStatusCard
- * @description THE REINFORCED SOVEREIGN SENSOR (DIAMOND SYNC - SC-721)
- * [SC-721]: Silent Consumer. Receives profile from the Artery to prevent Double Echo.
- * Protocol 16: Sterilized. Protocol 88: Resource Protection.
+ * @description THE REINFORCED SOVEREIGN SENSOR (DIAMOND STERILIZED - SC-721)
+ * [SC-721]: Passive Component. Consumes profile from parent to prevent Double Echo.
+ * Protocol 16: Sterilized. Zero internal logic, pure view.
+ * Protocol 88: Zero redundant listeners.
  */
 export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps) {
-  // [SC-721] SSOT: Pass the profile down to avoid a second onSnapshot listener
   const { subscriptionState, daysRemaining, gracePeriodTotal, status, isMarketActive, marketRule } = useCarrierSubscription(profile);
   const [isTopupOpen, setIsTopupOpen] = useState(false);
 
@@ -38,7 +38,7 @@ export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps)
           <div className="bg-destructive/10 p-2 rounded-full">
             <ShieldAlert className="h-6 w-6 text-destructive animate-pulse" />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1 text-right">
             <h3 className="font-black text-sm text-destructive uppercase tracking-tighter">القطاع مجمد سيادياً</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               عذراً كابتن، يخضع قطاع <strong>{marketRule?.countryName || 'الحالي'}</strong> للصيانة الجغرافية حالياً. تم تعليق قبول الطلبات الجديدة مؤقتاً.
@@ -112,8 +112,8 @@ export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps)
       <Card className={`border-l-4 ${borderClass} shadow-sm mb-4 transition-all duration-300`}>
         <CardContent className="p-4 pt-4">
           <div className="flex justify-between items-start mb-2">
-            <div className="flex flex-col gap-1">
-              <h3 className="font-bold text-foreground flex items-center gap-2 text-sm">
+            <div className="flex flex-col gap-1 text-right">
+              <h3 className="font-bold text-foreground flex items-center justify-start gap-2 text-sm">
                 <Icon className={`w-4 h-4 ${iconColorClass} ${isTrial ? 'animate-pulse' : ''}`} />
                 {config.title}
               </h3>

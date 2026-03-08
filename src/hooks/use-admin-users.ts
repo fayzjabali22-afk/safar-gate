@@ -35,7 +35,7 @@ export function useAdminUsers() {
     }
   }, [searchParams, router, pathname]);
 
-  // Protocol 55: URL-Persistent Context
+  // Protocol 55: URL-Persistent Context (SSOT for filters)
   const filters = useMemo(() => ({
     country: searchParams.get('country') || 'all',
     status: searchParams.get('status') || 'all',
@@ -55,7 +55,7 @@ export function useAdminUsers() {
     router.replace(`${pathname}?${params.toString()}`);
   }, [router, pathname, searchParams]);
 
-  // Unified Query: Optimized for the Master Radar
+  // Unified Query: Optimized for the Master Radar (Protocol 88)
   const usersQuery = useMemo(() => {
     if (!firestore) return null;
     
@@ -74,13 +74,13 @@ export function useAdminUsers() {
 
   const { data: rawUsers, isLoading: loading } = useCollection<UserProfile>(usersQuery);
 
-  // High-performance Local Refinement (Protocol 88)
+  // High-performance Local Refinement (Protocol 16 & 88)
   const users = useMemo(() => {
     if (!rawUsers) return [];
     
     let filtered = rawUsers;
     
-    // Status Logic Expansion
+    // Status Logic Aggregation
     if (filters.status === 'active') {
         filtered = filtered.filter(u => !u.isDeactivated && !u.isFinancialFrozen && u.subscriptionStatus !== 'expired');
     } else if (filters.status === 'frozen') {
@@ -100,7 +100,7 @@ export function useAdminUsers() {
             u.lastName?.toLowerCase().includes(q) || 
             u.phoneNumber?.includes(q) ||
             u.email?.toLowerCase().includes(q) ||
-            u.id === q // Direct UID match for arterial deep links
+            u.id === q
         );
     }
     
@@ -121,7 +121,7 @@ export function useAdminUsers() {
         ? (isActivating ? '🔓 رفع الحظر السبراني' : '⛔ حظر أمني (طرد)') 
         : (isActivating ? '💸 تفعيل الرصيد (فك تجميد)' : '❄️ تجميد مالي تسويقي');
 
-    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة سبب الإجراء للتوثيق الجنائي (مداركة، عقوبة، أو تسويق):`);
+    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel}\nيرجى كتابة سبب الإجراء للتوثيق الجنائي:`);
     if (!reason || reason.trim().length < 5) return;
 
     try {

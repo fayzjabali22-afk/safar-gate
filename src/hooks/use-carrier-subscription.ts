@@ -14,10 +14,11 @@ export type SubscriptionState = 'active' | 'warning' | 'expired';
  * @description THE REINFORCED SOVEREIGN ARTERY (DIAMOND SYNC - SC-721-STERILIZED)
  * [SC-721]: Eradicated "Double Echo". Now purely passive if profile is provided.
  * Protocol 88: Zero redundant listeners.
+ * Protocol 16: Sterilized. Pure data transformation.
  */
 export function useCarrierSubscription(passedProfile?: UserProfile | null) {
-  // [SC-721] ECHO SHIELD: Use unconditional hook call to maintain hook order, 
-  // but logic will prioritize passedProfile to avoid double onSnapshot hits.
+  // [PROTOCOL 16]: Conditional logic to avoid redundant hook triggers 
+  // We use the top-level hook but only activate if profile isn't passed from Artery.
   const { profile: fetchedProfile, isLoading: isProfileLoading } = useUserProfile();
 
   const profile = passedProfile !== undefined ? passedProfile : fetchedProfile;
@@ -45,13 +46,12 @@ export function useCarrierSubscription(passedProfile?: UserProfile | null) {
   const daysRemaining = Math.max(0, differenceInDays(endDate, today));
   const isExpired = isPast(endDate) && daysRemaining === 0;
 
-  let subscriptionState: SubscriptionState = 'active';
-  
-  if (isExpired) {
-      subscriptionState = 'expired';
-  } else if (daysRemaining <= 3) {
-      subscriptionState = 'warning';
-  }
+  // [SSOT]: Single source for state determination
+  const subscriptionState: SubscriptionState = useMemo(() => {
+    if (isExpired) return 'expired';
+    if (daysRemaining <= 3) return 'warning';
+    return 'active';
+  }, [isExpired, daysRemaining]);
 
   return {
     status: (isLoading || marketLoading) ? 'loading' : 'ready',

@@ -17,7 +17,9 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 /**
  * @page AdminDashboard
  * @description THE ARTERIAL CONTROL CENTER (DIAMOND STERILIZED - SC-714)
- * [SC-714]: Sterilized transition handlers. SSOT Market resolution.
+ * [SC-714]: Enforced SSOT for Active Markets. Persistent URL Context.
+ * Protocol 16: Sterilized transition handlers. 
+ * Protocol 88: Resource Protection via transitions.
  */
 export default function AdminDashboard() {
   const router = useRouter();
@@ -29,6 +31,7 @@ export default function AdminDashboard() {
   const selectedCountry = searchParams.get('country') || 'all';
   const { activeMarkets, getMarketName, isLoading: isLoadingMarkets } = useActiveMarkets();
 
+  // [PROTOCOL 55]: Arterial Persistence Check
   useEffect(() => {
     const memory = localStorage.getItem('safar_admin_geo_memory');
     if (!searchParams.get('country') && memory && memory !== 'all') {
@@ -41,6 +44,7 @@ export default function AdminDashboard() {
 
   const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
 
+  // [PROTOCOL 16]: Memoized Sovereign Handler
   const handleCountryChange = useCallback((val: string) => {
     localStorage.setItem('safar_admin_geo_memory', val);
     startTransition(() => {
@@ -51,6 +55,7 @@ export default function AdminDashboard() {
     });
   }, [router, pathname, searchParams]);
 
+  // [PROTOCOL 16]: Memoized Arterial Navigator
   const navigateWithContext = useCallback((targetPath: string) => {
     const params = new URLSearchParams(searchParams.toString());
     const finalUrl = `${targetPath}${params.toString() ? `?${params.toString()}` : ''}`;
@@ -79,17 +84,17 @@ export default function AdminDashboard() {
     )} dir="rtl">
       
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
-                <LayoutGrid className="h-8 w-8 text-primary" />
-                غرفة العمليات المركزية
-            </h1>
+        <div className="text-right">
+          <div className="flex items-center justify-end gap-3">
             {selectedCountry !== 'all' && (
                 <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 animate-in zoom-in">
                     قطاع: {getMarketName(selectedCountry)}
                 </Badge>
             )}
+            <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
+                غرفة العمليات المركزية
+                <LayoutGrid className="h-8 w-8 text-primary" />
+            </h1>
           </div>
           <p className="text-muted-foreground text-sm mt-1">نظام الاستخبارات الموحد: وضعية الرؤية الشاملة [State Persistent].</p>
         </div>
@@ -97,14 +102,14 @@ export default function AdminDashboard() {
         <div className="flex items-center gap-3 bg-card p-2 rounded-xl border shadow-sm ring-primary/10 focus-within:ring-2 transition-all">
             <Globe className={cn("h-5 w-5 text-primary", (isPending || isLoadingMarkets) && "animate-spin")} />
             <Select value={selectedCountry} onValueChange={handleCountryChange} disabled={isLoadingMarkets}>
-                <SelectTrigger className="w-[200px] border-0 bg-transparent focus:ring-0 font-bold text-xs">
+                <SelectTrigger className="w-[200px] border-0 bg-transparent focus:ring-0 font-bold text-xs text-right">
                     <SelectValue placeholder="تصفية النطاق الجغرافي" />
                 </SelectTrigger>
                 <SelectContent align="end">
-                    <SelectItem value="all">🌍 الرؤية العالمية الشاملة</SelectItem>
+                    <SelectItem value="all" className="text-right font-black">🌍 الرؤية العالمية الشاملة</SelectItem>
                     <div className="h-px bg-muted my-1" />
                     {activeMarkets.map((market) => (
-                        <SelectItem key={market.id} value={market.id}>{market.name}</SelectItem>
+                        <SelectItem key={market.id} value={market.id} className="text-right">{market.name}</SelectItem>
                     ))}
                 </SelectContent>
             </Select>
@@ -120,66 +125,66 @@ export default function AdminDashboard() {
       </LocalErrorBoundary>
 
       <section className="space-y-4">
-          <h2 className="text-sm font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2 px-1">
-              <ShieldCheck className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-black text-muted-foreground uppercase tracking-widest flex items-center justify-end gap-2 px-1">
               بوابات الإدارة والسيادة
+              <ShieldCheck className="h-4 w-4 text-primary" />
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <Card 
-                className="group cursor-pointer hover:border-primary/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
+                className="group cursor-pointer hover:border-primary/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden text-right"
                 onClick={() => navigateWithContext('/admin/settings/pricing')}
               >
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">
-                          <div className="space-y-1">
-                              <h3 className="font-black text-lg flex items-center gap-2">
-                                  <AlertCircle className="h-5 w-5 text-primary" />
-                                  غرفة التسعير
-                              </h3>
-                              <p className="text-xs text-muted-foreground">إدارة العمولات والموازين المالية دولياً.</p>
-                          </div>
                           <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
                               <ArrowLeft className="h-5 w-5 text-primary" />
+                          </div>
+                          <div className="space-y-1">
+                              <h3 className="font-black text-lg flex items-center justify-end gap-2">
+                                  غرفة التسعير
+                                  <AlertCircle className="h-5 w-5 text-primary" />
+                              </h3>
+                              <p className="text-xs text-muted-foreground">إدارة العمولات والموازين المالية دولياً.</p>
                           </div>
                       </div>
                   </CardContent>
               </Card>
 
               <Card 
-                className="group cursor-pointer hover:border-blue-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
+                className="group cursor-pointer hover:border-blue-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden text-right"
                 onClick={() => navigateWithContext('/admin/staff')}
               >
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">
-                          <div className="space-y-1">
-                              <h3 className="font-black text-lg flex items-center gap-2">
-                                  <ShieldCheck className="h-5 w-5 text-blue-600" />
-                                  سجل الكوادر
-                              </h3>
-                              <p className="text-xs text-muted-foreground">تجنيد الموظفين وإدارة الصلاحيات المهنية.</p>
-                          </div>
                           <div className="h-10 w-10 bg-blue-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
                               <ArrowLeft className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div className="space-y-1">
+                              <h3 className="font-black text-lg flex items-center justify-end gap-2">
+                                  سجل الكوادر
+                                  <ShieldCheck className="h-5 w-5 text-blue-600" />
+                              </h3>
+                              <p className="text-xs text-muted-foreground">تجنيد الموظفين وإدارة الصلاحيات المهنية.</p>
                           </div>
                       </div>
                   </CardContent>
               </Card>
 
               <Card 
-                className="group cursor-pointer hover:border-slate-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden"
+                className="group cursor-pointer hover:border-slate-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden text-right"
                 onClick={() => navigateWithContext('/admin/users')}
               >
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">
-                          <div className="space-y-1">
-                              <h3 className="font-black text-lg flex items-center gap-2">
-                                  <LayoutGrid className="h-5 w-5 text-slate-600" />
-                                  إدارة الجمهور
-                              </h3>
-                              <p className="text-xs text-muted-foreground">الرقابة والتحكم في الناقلين والمسافرين.</p>
-                          </div>
                           <div className="h-10 w-10 bg-slate-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
                               <ArrowLeft className="h-5 w-5 text-slate-600" />
+                          </div>
+                          <div className="space-y-1">
+                              <h3 className="font-black text-lg flex items-center justify-end gap-2">
+                                  إدارة الجمهور
+                                  <LayoutGrid className="h-5 w-5 text-slate-600" />
+                              </h3>
+                              <p className="text-xs text-muted-foreground">الرقابة والتحكم في الناقلين والمسافرين.</p>
                           </div>
                       </div>
                   </CardContent>
@@ -204,7 +209,7 @@ export default function AdminDashboard() {
           <div className="h-px w-32 bg-gradient-to-r from-transparent via-primary to-transparent" />
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               <AlertCircle className="h-3 w-3" />
-              Sovereign Artery v6.3 [SC-714]
+              Sovereign Artery v6.5 [SC-714]
           </div>
       </div>
 

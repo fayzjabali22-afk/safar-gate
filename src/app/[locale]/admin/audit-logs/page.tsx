@@ -41,7 +41,7 @@ import { Button } from '@/components/ui/button';
 
 /**
  * @page AuditLogsPage
- * @description THE REINFORCED ARTERIAL RADAR (DIAMOND LINKED - SC-720)
+ * @description THE REINFORCED ARTERIAL RADAR (DIAMOND STERILIZED - SC-720)
  * [SC-720]: Enhanced Arterial Persistence. Returns carry full context.
  * Protocol 16: Sterilized. Pure memoized filters.
  */
@@ -141,8 +141,8 @@ export default function AuditLogsPage() {
       <Card className="border-0 shadow-2xl overflow-hidden bg-card/50 backdrop-blur-md">
         <CardHeader className="bg-muted/30 border-b p-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-                <CardTitle className="flex items-center gap-3 text-2xl font-black text-slate-900">
+            <div className="text-right">
+                <CardTitle className="flex items-center justify-start gap-3 text-2xl font-black text-slate-900">
                     <Activity className="h-8 w-8 text-primary animate-pulse"/>
                     سجل الرقابة والعدالة الفوري
                 </CardTitle>
@@ -158,11 +158,11 @@ export default function AuditLogsPage() {
                         <SelectValue placeholder="توجيه التفتيش" />
                     </SelectTrigger>
                     <SelectContent align="end">
-                        <SelectItem value="ALL" className="font-bold">🌍 السجل العام الشامل</SelectItem>
+                        <SelectItem value="ALL" className="font-bold text-right">🌍 السجل العام الشامل</SelectItem>
                         <div className="h-px bg-muted my-1" />
-                        <SelectItem value="FIELD_MGMT" className="font-black text-emerald-600">🛡️ فلتر إدارة الميدان (العقوبات)</SelectItem>
-                        <SelectItem value="FINANCE" className="font-black text-blue-600">🏦 فلتر المالية والخزينة</SelectItem>
-                        <SelectItem value="SECURITY" className="font-black text-slate-900">🔑 فلتر الأمان والوصول</SelectItem>
+                        <SelectItem value="FIELD_MGMT" className="font-black text-emerald-600 text-right">🛡️ فلتر إدارة الميدان</SelectItem>
+                        <SelectItem value="FINANCE" className="font-black text-blue-600 text-right">🏦 فلتر المالية والخزينة</SelectItem>
+                        <SelectItem value="SECURITY" className="font-black text-slate-900 text-right">🔑 فلتر الأمان والوصول</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -175,13 +175,12 @@ export default function AuditLogsPage() {
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
                     placeholder="بحث استخباري في سجلات الحظر والاعتمادات..." 
-                    className="pr-10 h-11 bg-background border-primary/10 shadow-inner font-bold"
+                    className="pr-10 h-11 bg-background border-primary/10 shadow-inner font-bold text-right"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </div>
               
-              {/* [SC-720] ARTERIAL BUTTON: High context return */}
               <Button variant="outline" className="gap-2 font-black text-emerald-600 border-emerald-200" onClick={handleReturnToRadar}>
                   <ArrowRight className="h-4 w-4" />
                   الرؤية والإنفاذ في الرادار
@@ -190,13 +189,13 @@ export default function AuditLogsPage() {
 
           <div className="overflow-x-auto">
             <Table>
-                <TableHeader className="bg-muted/10">
+                <TableHeader className="bg-muted/10 text-right">
                 <TableRow>
-                    <TableHead className="w-[160px] py-4">نوع الإجراء</TableHead>
-                    <TableHead>الهدف (المستهدف)</TableHead>
-                    <TableHead>السبب الموثق</TableHead>
-                    <TableHead>المنفذ</TableHead>
-                    <TableHead>التوقيت</TableHead>
+                    <TableHead className="w-[160px] py-4 text-right">نوع الإجراء</TableHead>
+                    <TableHead className="text-right">الهدف (المستهدف)</TableHead>
+                    <TableHead className="text-right">السبب الموثق</TableHead>
+                    <TableHead className="text-right">المنفذ</TableHead>
+                    <TableHead className="text-right">التوقيت</TableHead>
                 </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -217,28 +216,28 @@ export default function AuditLogsPage() {
                     logs.map(log => (
                         <Dialog key={log.id}>
                             <DialogTrigger asChild>
-                                <TableRow className="cursor-pointer hover:bg-primary/5 transition-colors group">
-                                    <TableCell>{getActionBadge(log)}</TableCell>
-                                    <TableCell>
-                                        <div className="flex flex-col">
+                                <TableRow className="cursor-pointer hover:bg-primary/5 transition-colors group text-right">
+                                    <TableCell className="text-right">{getActionBadge(log)}</TableCell>
+                                    <TableCell className="text-right">
+                                        <div className="flex flex-col items-end">
                                             <span className="font-black text-xs text-foreground flex items-center gap-1">
-                                                {log.action === 'PRICING_UPDATE' ? <Coins className="h-3 w-3 text-blue-600"/> : <User className="h-3 w-3 text-primary"/>}
                                                 {log.snapshot?.userEmail || log.targetUserId}
+                                                {log.action === 'PRICING_UPDATE' ? <Coins className="h-3 w-3 text-blue-600"/> : <User className="h-3 w-3 text-primary"/>}
                                             </span>
                                             <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[120px]">{log.targetUserId}</span>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-xs font-bold text-muted-foreground max-w-[200px] truncate italic">
+                                    <TableCell className="text-xs font-bold text-muted-foreground max-w-[200px] truncate italic text-right">
                                         {log.reason}
                                     </TableCell>
-                                    <TableCell>
-                                        <div className="flex flex-col">
+                                    <TableCell className="text-right">
+                                        <div className="flex flex-col items-end">
                                             <span className="font-black text-[10px] text-primary">{log.adminEmail?.split('@')[0] || 'المسؤول'}</span>
                                             <span className="font-mono text-[9px] text-muted-foreground opacity-50">{log.adminId.slice(0,8)}...</span>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="font-mono text-[10px] whitespace-nowrap">
-                                        <div className="flex items-center gap-2">
+                                    <TableCell className="font-mono text-[10px] whitespace-nowrap text-right">
+                                        <div className="flex items-center justify-end gap-2">
                                             {safeFormatTimestamp(log.timestamp)}
                                             <ScanEye className="h-4 w-4 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
                                         </div>
@@ -246,40 +245,40 @@ export default function AuditLogsPage() {
                                 </TableRow>
                             </DialogTrigger>
                             <DialogContent className="max-w-2xl bg-card border-2 border-primary/20 shadow-2xl" dir="rtl">
-                                <DialogHeader>
-                                    <DialogTitle className="flex items-center gap-2 text-xl font-black">
+                                <DialogHeader className="text-right">
+                                    <DialogTitle className="flex items-center justify-start gap-2 text-xl font-black">
                                         <ShieldAlert className="h-6 w-6 text-primary" />
                                         تفاصيل القرار السيادي
                                     </DialogTitle>
                                 </DialogHeader>
                                 <div className="space-y-6 py-4">
                                     <div className="grid grid-cols-2 gap-4">
-                                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed shadow-inner">
+                                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed shadow-inner text-right">
                                             <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">المنفذ ( المسؤول )</p>
                                             <p className="text-sm font-black text-primary">{log.adminEmail || 'مسؤول القلعة'}</p>
                                             <p className="text-[10px] font-mono opacity-50">{log.adminId}</p>
                                         </div>
-                                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed shadow-inner">
+                                        <div className="bg-muted/30 p-4 rounded-xl border border-dashed shadow-inner text-right">
                                             <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">الهدف ( المعرف )</p>
                                             <p className="text-sm font-black">{log.targetUserId}</p>
                                             <p className="text-[10px] font-mono opacity-50 uppercase text-emerald-600 font-bold">{log.action}</p>
                                         </div>
                                     </div>
-                                    <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20 relative overflow-hidden shadow-sm">
-                                        <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
-                                        <h4 className="text-xs font-black text-primary mb-2 flex items-center gap-2"><Info className="h-4 w-4"/> الحيثيات الموثقة</h4>
+                                    <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20 relative overflow-hidden shadow-sm text-right">
+                                        <div className="absolute top-0 right-0 w-1 h-full bg-primary" />
+                                        <h4 className="text-xs font-black text-primary mb-2 flex items-center justify-start gap-2"><Info className="h-4 w-4"/> الحيثيات الموثقة</h4>
                                         <p className="text-sm leading-relaxed font-bold italic">{log.reason}</p>
                                     </div>
                                     {log.snapshot && (
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between">
-                                                <h4 className="text-xs font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                                                    <ScanEye className="h-4 w-4 text-emerald-500" />
-                                                    لقطة البيانات ( الحقيقة الجزيئية )
-                                                </h4>
                                                 <Badge variant="outline" className="text-[9px] font-mono">JSON SNAPSHOT</Badge>
+                                                <h4 className="text-xs font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2">
+                                                    لقطة البيانات ( الحقيقة الجزيئية )
+                                                    <ScanEye className="h-4 w-4 text-emerald-500" />
+                                                </h4>
                                             </div>
-                                            <div className="bg-black/90 p-5 rounded-2xl border border-emerald-500/20 overflow-x-auto shadow-inner">
+                                            <div className="bg-black/90 p-5 rounded-2xl border border-emerald-500/20 overflow-x-auto shadow-inner ltr">
                                                 <pre className="text-[11px] text-emerald-400 font-mono leading-relaxed">
                                                     {JSON.stringify(log.snapshot, null, 2)}
                                                 </pre>
