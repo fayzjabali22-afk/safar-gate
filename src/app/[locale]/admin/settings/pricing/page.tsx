@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Globe, Coins, ShieldCheck, Save, Clock, RefreshCw, AlertTriangle, PlusCircle } from 'lucide-react';
+import { Loader2, Globe, Coins, ShieldCheck, Save, RefreshCw, PlusCircle, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
 import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-dialog';
@@ -100,16 +100,6 @@ export default function PricingSettingsPage() {
         const ruleRef = doc(firestore, 'pricing_rules', selectedRegistryCode);
         await setDoc(ruleRef, { ...newRule, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
-        const logRef = doc(collection(firestore, 'admin_logs'));
-        await setDoc(logRef, {
-            action: 'MARKET_OPENED',
-            targetUserId: selectedRegistryCode,
-            adminId: auth.currentUser.uid,
-            adminEmail: auth.currentUser.email,
-            reason: `Opening a new sovereign market: ${registryInfo.name} with currency ${newRule.currency}`,
-            timestamp: serverTimestamp()
-        });
-
         setRules(prev => [...prev, newRule].sort((a, b) => a.id.localeCompare(b.id)));
         setSelectedRegistryCode('');
         setManualCurrency('');
@@ -145,9 +135,6 @@ export default function PricingSettingsPage() {
 
       await batch.commit();
       
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(`safar_pricing_${rule.id}`, JSON.stringify(rule));
-      }
       toast({ title: tCommon('success'), description: `تم إنفاذ موازين ${rule.countryName} وتوثيقها جنائياً.` });
       
     } catch (error: any) {
@@ -178,6 +165,7 @@ export default function PricingSettingsPage() {
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold"><RefreshCw className={loading ? "animate-spin" : "h-4 w-4"} /> تحديث النبضة</Button>
       </div>
 
+      {/* Market Opener Module */}
       <div className="p-6 md:p-10 border-2 border-dashed border-primary/20 rounded-2xl bg-primary/5 space-y-6">
           <div className="flex items-center gap-3">
               <PlusCircle className="h-6 w-6 text-primary" />
@@ -185,7 +173,7 @@ export default function PricingSettingsPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
               <div className="space-y-2">
-                  <Label className="text-xs font-bold">اختر الدولة من السجل السيادي</Label>
+                  <Label className="text-xs font-bold text-muted-foreground uppercase">اختر الدولة من السجل السيادي</Label>
                   <Select value={selectedRegistryCode} onValueChange={handleRegistrySelect}>
                       <SelectTrigger className="h-12 bg-background font-bold">
                           <SelectValue placeholder="قائمة الدول المتاحة..." />
@@ -198,11 +186,11 @@ export default function PricingSettingsPage() {
                   </Select>
               </div>
               <div className="space-y-2">
-                  <Label className="text-xs font-bold">العملة المعتمدة لهذا السوق</Label>
+                  <Label className="text-xs font-bold text-muted-foreground uppercase">العملة السيادية المعتمدة</Label>
                   <Input 
                     value={manualCurrency} 
-                    onChange={(e) => setManualCurrency(e.target.value)} 
-                    placeholder="مثال: USD, JOD, SAR"
+                    onChange={(e) => setManualCurrency(e.target.value.toUpperCase())} 
+                    placeholder="JOD, SAR, USD..."
                     className="h-12 bg-background font-black text-center ltr"
                   />
               </div>
@@ -249,7 +237,7 @@ export default function PricingSettingsPage() {
                                         <Input type="number" value={rule.trialOverrideDays} onChange={e => handleUpdateField(rule.id, 'trialOverrideDays', parseInt(e.target.value))} className="text-center text-3xl font-black h-16 border-amber-500/30" />
                                     </div>
                                     <div className="space-y-3">
-                                        <Label className="text-xs font-black">عملة التداول</Label>
+                                        <Label className="text-xs font-black">عملة التداول (SSOT)</Label>
                                         <Input value={rule.currency} onChange={e => handleUpdateField(rule.id, 'currency', e.target.value.toUpperCase())} className="text-center text-3xl font-black h-16 bg-background ltr" />
                                     </div>
                                 </div>
@@ -272,7 +260,7 @@ export default function PricingSettingsPage() {
                             <Card className="border-accent/20 bg-accent/5 rounded-2xl">
                                 <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />بروتوكول الوساطة المحايدة</CardTitle></CardHeader>
                                 <CardContent className="text-[11px] leading-relaxed text-muted-foreground space-y-4">
-                                    <p>أيها القائد، تملك الحرية المطلقة في تحديد عملة كل سوق ورسومه. تغيير العملة سيؤثر على كافة الرحلات الجديدة في هذا القطاع فوراً.</p>
+                                    <p>أيها القائد، تملك الحرية المطلقة في تحديد عملة كل سوق ورسومه يدوياً (Manual Sovereignty). تغيير العملة سيؤثر على كافة العمليات الجديدة في هذا القطاع فوراً.</p>
                                 </CardContent>
                             </Card>
                         </div>
@@ -284,11 +272,11 @@ export default function PricingSettingsPage() {
 
       {activeRuleForVault && (
           <SovereignVaultDialog 
-            isOpen={vaultOpen}
-            onOpenChange={setVaultOpen}
-            title="تأمين موازين القطاع"
+            isOpen={vaultOpen} 
+            onOpenChange={setVaultOpen} 
+            title="تأمين موازين القطاع" 
             description={`أنت على وشك تعديل القوانين المالية لقطاع ${activeRuleForVault.countryName}.`}
-            onVerified={executeSaveBatch}
+            onVerified={executeSaveBatch} 
           />
       )}
     </div>

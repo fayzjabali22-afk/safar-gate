@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useCallback } from 'react';
+import { useMemo } from 'react';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
@@ -14,43 +14,50 @@ import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 export function useActiveMarkets() {
   const firestore = useFirestore();
 
+  // Listen directly to the Owner's established markets in pricing_rules
   const pricingQuery = useMemo(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'pricing_rules'), where('isActive', '==', true));
+    // We fetch all rules, active status is handled in the mapping
+    return query(collection(firestore, 'pricing_rules'));
   }, [firestore]);
 
-  const { data: activeRules, isLoading } = useCollection(pricingQuery);
+  const { data: rules, isLoading } = useCollection(pricingQuery);
 
   const activeMarkets = useMemo(() => {
-    if (!activeRules) return [];
+    if (!rules) return [];
 
-    return activeRules.map(rule => {
-      const registryInfo = SOVEREIGN_GEO_REGISTRY[rule.id] || { 
-        name: rule.countryName || rule.id, 
-        defaultCurrency: rule.currency || 'USD', 
-        cities: [] 
-      };
-      
-      return {
-        id: rule.id, // e.g., JO
-        code: rule.id,
-        name: registryInfo.name,
-        currency: rule.currency || registryInfo.defaultCurrency,
-        cities: registryInfo.cities,
-        subscriptionFee: rule.carrierSubscriptionFee || 0,
-        passengerFee: rule.travelerCommissionFee || 0
-      };
-    }).sort((a, b) => a.name.localeCompare(b.name));
-  }, [activeRules]);
+    return rules
+      .filter(rule => rule.isActive) // Only return markets explicitly activated by Owner
+      .map(rule => {
+        const registryInfo = SOVEREIGN_GEO_REGISTRY[rule.id] || { 
+          name: rule.countryName || rule.id, 
+          defaultCurrency: rule.currency || 'USD', 
+          cities: [] 
+        };
+        
+        return {
+          id: rule.id, // e.g., JO
+          code: rule.id,
+          name: registryInfo.name,
+          // Sovereign Control: System uses Owner's defined currency
+          currency: rule.currency || registryInfo.defaultCurrency,
+          cities: registryInfo.cities,
+          subscriptionFee: rule.carrierSubscriptionFee || 0,
+          passengerFee: rule.travelerCommissionFee || 0
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [rules]);
 
   /**
    * @function getMarketName
    * @description PURE SSOT HELPER: Resolves country key to display name.
    */
-  const getMarketName = useCallback((id: string) => {
+  const getMarketName = (id: string) => {
     if (id === 'all') return 'العالم';
-    return activeMarkets.find(m => m.id === id)?.name || id;
-  }, [activeMarkets]);
+    // First check registry for instant resolution, then fallback to active list
+    return SOVEREIGN_GEO_REGISTRY[id.toUpperCase()]?.name || activeMarkets.find(m => m.id === id)?.name || id;
+  };
 
   return { activeMarkets, getMarketName, isLoading };
 }
