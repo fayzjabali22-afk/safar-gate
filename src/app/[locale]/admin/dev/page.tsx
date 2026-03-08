@@ -13,9 +13,10 @@ import { useLocale } from 'next-intl';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (DIAMOND STERILIZED - SC-806 V4.0)
- * [SC-806 V4.0]: Injected Protocol 88 Stats & Intelligent Categorization.
+ * @description THE REINFORCED BLACK BOX TERMINAL (DIAMOND STERILIZED - SC-806 V4.1)
+ * [SC-806 V4.1]: Fixed Build Error & JSX Structural Integrity.
  * Protocol 16: Sterilized. Protocol 20: Forensic Clarity.
+ * Protocol 88: Zero-Waste Stats Pulse.
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
@@ -23,6 +24,7 @@ export default function DevCenterPage() {
 
   // [PROTOCOL 88]: Zero-Waste Stats Pulse
   const [totalCrashes, setTotalCrashes] = useState<number>(0);
+  
   useEffect(() => {
     if (!firestore) return;
     const fetchStats = async () => {
@@ -53,7 +55,7 @@ export default function DevCenterPage() {
             <Terminal className="h-8 w-8 text-primary animate-pulse" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي وفحص سلامة النخاع البرمجي [SCR-806 V4.0].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي وفحص سلامة النخاع البرمجي [SCR-806 V4.1].</p>
         </div>
         <Badge variant="outline" className="font-mono bg-black text-emerald-500 border-emerald-500/30 px-4 py-1 shadow-[0_0_10px_rgba(16,185,129,0.2)] uppercase tracking-widest text-[10px]">
           ● SYSTEM_INTEGRITY: OPTIMAL
@@ -76,6 +78,7 @@ export default function DevCenterPage() {
             <span className="text-[10px] font-black text-blue-500/70 uppercase flex items-center gap-1"><Database className="h-3 w-3"/> Firebase Link</span>
             <span className="text-xl font-mono text-blue-500 font-black">SECURE</span>
           </CardContent>
+        </Card>
 
         <Card className="bg-black border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.1)] overflow-hidden relative group">
           <div className="absolute top-0 left-0 w-1 h-full bg-red-500 opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -154,7 +157,7 @@ export default function DevCenterPage() {
       <div className="p-4 bg-muted/10 rounded-2xl border-2 border-dashed border-primary/10 flex items-center gap-4 opacity-50 hover:opacity-100 transition-opacity">
           <Terminal className="h-6 w-6 text-primary/40" />
           <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-            <strong>ميثاق الصندوق الأسود [V4.0]:</strong> يتم توثيق كافة الانهيارات التي تتجاوز مناعة النظام. الفرز يتم آلياً بناءً على خطورة التأثير التشغيلي.
+            <strong>ميثاق الصندوق الأسود [V4.1]:</strong> يتم توثيق كافة الانهيارات التي تتجاوز مناعة النظام. الفرز يتم آلياً بناءً على خطورة التأثير التشغيلي.
           </p>
       </div>
     </div>
