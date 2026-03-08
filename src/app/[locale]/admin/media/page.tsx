@@ -20,9 +20,10 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA DELEGATION CENTER v2.2 (PROTOCOL 43 - LOOSE COUPLING)
+ * @description THE REINFORCED MEDIA DELEGATION CENTER v2.2 (ABSOLUTE VISIBILITY - SC-806)
  * [SC-806]: UI Restrictions removed. Relies 100% on Backend Rules (Protocol 30).
  * [PROTOCOL 43]: Components operate as independent functional islands.
+ * Fixed: Visual blindness in Dark Mode via text-foreground.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -125,7 +126,7 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE: Permanent Authority tool */}
+      {/* THE ASSET FORGE: Permanent Authority tool (Visible to Authority) */}
       <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner">
           <CardHeader className="pb-4">
               <CardTitle className="text-lg font-black flex items-center gap-2 text-foreground">
