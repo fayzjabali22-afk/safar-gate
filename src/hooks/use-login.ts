@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -13,8 +14,8 @@ import { useSearchParams } from 'next/navigation';
 
 /**
  * @hook useLogin
- * @description THE ARTERIAL-RESILIENT LOGIN ENGINE (SC-551 - FINAL SYNC)
- * Ensures returning users land exactly where they should by forcing Token Sync.
+ * @description THE ARTERIAL-RESILIENT LOGIN ENGINE (SC-700-ALIGNED)
+ * [SC-700]: Injected Referral Sniffer to ensure commission persistence.
  */
 export function useLogin() {
   const router = useRouter();
@@ -36,6 +37,15 @@ export function useLogin() {
     role: (searchParams.get('role') as 'carrier' | 'traveler') || 'traveler',
     agreed: false,
   });
+
+  // [SC-700] ARTERIAL REFERRAL SNIFFER
+  useEffect(() => {
+    const referralCode = searchParams.get('ref');
+    if (referralCode) {
+      localStorage.setItem('safar_pending_ref', referralCode);
+      console.log(`[Referral Artery] Snipped Code: ${referralCode}`);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const role = searchParams.get('role');
@@ -72,9 +82,13 @@ export function useLogin() {
     if (!formData.agreed || !db || !auth) return;
     setLoading(true);
     try {
-      const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role);
+      // Pull pending referral from memory
+      const refCode = localStorage.getItem('safar_pending_ref') || undefined;
+      
+      const result = await registerNewUser(db, auth, formData.phone, formData.firstName, formData.role, 'JO', refCode);
+      
       if (result.success) {
-        // [SC-551] FORCE SYNC
+        localStorage.removeItem('safar_pending_ref');
         if (result.user) await result.user.getIdToken(true);
         window.location.href = returnPath || (formData.role === 'carrier' ? '/carrier' : '/dashboard');
       } else {
@@ -97,7 +111,6 @@ export function useLogin() {
         user = result.user;
       }
 
-      // [SC-551] SOVEREIGN SYNC: Force token update before redirection
       if (user) await user.getIdToken(true);
 
       if (returningUser.role === 'carrier') {

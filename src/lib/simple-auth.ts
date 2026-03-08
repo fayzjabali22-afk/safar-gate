@@ -1,3 +1,4 @@
+
 'use client';
 import { 
   type Firestore, 
@@ -8,7 +9,8 @@ import {
   limit, 
   doc, 
   setDoc, 
-  serverTimestamp
+  serverTimestamp,
+  writeBatch
 } from 'firebase/firestore';
 import { 
   type Auth, 
@@ -24,20 +26,13 @@ import {
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V3.4)
- * [SC-806 V3.4]: Enforced Atomic Cookie Synchronization to prevent State Loss.
- * Protocol 30: Backend-First Identity Welding.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-700-ALIGNED)
+ * [SC-700]: Injected Referral Logic into Registration Pulse.
  */
 
-/**
- * [PROTOCOL 30]: Sovereign Identity Welder. 
- * Forces the browser session to match the server state immediately.
- */
 const syncSessionCookie = async (userCredential: UserCredential) => {
   if (userCredential.user) {
     const token = await userCredential.user.getIdToken(true);
-    // Protocol 30: Weld the identity into the browser session
-    // Path=/ ensures global coverage; Max-Age aligns with Firebase session lifecycle.
     document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
   }
 };
@@ -60,7 +55,7 @@ export async function checkUserExistence(db: Firestore, phone: string) {
   }
 }
 
-export async function registerNewUser(db: Firestore, auth: Auth, phone: string, name: string, role: string, countryCode: string = 'JO') {
+export async function registerNewUser(db: Firestore, auth: Auth, phone: string, name: string, role: string, countryCode: string = 'JO', referralCode?: string) {
   try {
     let user = auth.currentUser;
     if (!user) {
@@ -72,19 +67,56 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
     
     await updateProfile(user, { displayName: name });
 
+    const batch = writeBatch(db);
     const userRef = doc(db, 'users', user.uid);
-    await setDoc(userRef, {
+    
+    let delegateUid = '';
+
+    // [SC-700] REFERRAL SEARCH & LINKING
+    if (referralCode) {
+        const delegateQuery = query(
+            collection(db, 'users'), 
+            where('isDelegate', '==', true),
+            limit(100) // Small sample for safety
+        );
+        const delegatesSnap = await getDocs(delegateQuery);
+        
+        // Manual search to find the correct delegate by code stored in subcollection
+        for (const dDoc of delegatesSnap.docs) {
+            const profileSnap = await getDocs(collection(db, 'users', dDoc.id, 'delegateProfile'));
+            if (!profileSnap.empty && profileSnap.docs[0].data().referralCode === referralCode) {
+                delegateUid = dDoc.id;
+                
+                // Create Referral Document in Delegate's collection
+                const referralRef = doc(collection(db, 'users', delegateUid, 'referrals'));
+                batch.set(referralRef, {
+                    id: referralRef.id,
+                    referredUserId: user.uid,
+                    status: 'PENDING',
+                    referralCodeUsed: referralCode,
+                    referredAt: serverTimestamp()
+                });
+                break;
+            }
+        }
+    }
+
+    batch.set(userRef, {
       uid: user.uid,
       id: user.uid,
       phoneNumber: phone,
       firstName: name,
       role: role,
       operatingCountry: countryCode.toLowerCase(),
+      referredByCode: referralCode || null,
+      delegateUid: delegateUid || null,
       createdAt: serverTimestamp(),
       isPartial: true,
       status: 'active',
       updatedAt: serverTimestamp()
     });
+
+    await batch.commit();
 
     const token = await user.getIdToken(true);
     document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
@@ -103,7 +135,6 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
   try {
     const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
-    // [PROTOCOL 30]: Immediate identity welding after credential acquisition
     await syncSessionCookie(userCredential);
     return userCredential;
   } catch (error: any) {

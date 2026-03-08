@@ -1,3 +1,4 @@
+
 import * as admin from "firebase-admin";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -6,7 +7,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 /**
  * @file functions/src/index.ts
  * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806)
- * [SC-806]: Injected broadcastSovereignAlert with Forensic Auditing.
+ * [SC-700]: Injected Commission Reactor for Affiliate Growth.
  */
 
 if (!admin.apps.length) {
@@ -340,7 +341,80 @@ export const aggregateDailyPulseOnBooking = onDocumentCreated('bookings/{booking
     }, { merge: true });
 });
 
-// --- 🧹 DOMAIN 5: MAINTENANCE & PURGE ---
+// --- 💰 DOMAIN 5: COMMISSION REACTOR [SC-700] ---
+
+export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}', async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+
+    // Pulse: Status transitions to 'Completed'
+    if (after.status === 'Completed' && before.status !== 'Completed') {
+        console.log(`[Commission Reactor] Processing Booking: ${event.params.bookingId}`);
+        
+        const travelerId = after.userId;
+        const travelerSnap = await db.collection('users').doc(travelerId).get();
+        const travelerData = travelerSnap.data();
+
+        if (travelerData?.delegateUid) {
+            const delegateId = travelerData.delegateUid;
+            const referralCode = travelerData.referredByCode;
+
+            await db.runTransaction(async (transaction) => {
+                // 1. Find the Referral Record
+                const referralsRef = db.collection('users').doc(delegateId).collection('referrals');
+                const referralQuery = await transaction.get(referralsRef.where('referredUserId', '==', travelerId).where('status', '==', 'PENDING').limit(1));
+
+                if (referralQuery.empty) {
+                    console.log("[Commission Reactor] No pending referral found or already converted.");
+                    return;
+                }
+
+                const referralDoc = referralQuery.docs[0];
+                const delegateProfileRef = db.collection('users').doc(delegateId).collection('delegateProfile').doc('default');
+                const delegateProfileSnap = await transaction.get(delegateProfileRef);
+                const delegateData = delegateProfileSnap.data() || { commissionRate: 1.00, currency: 'JOD' };
+
+                // 2. Calculate Reward (Fixed 1.00 JOD for MVP or percentage)
+                const reward = delegateData.commissionRate || 1.00;
+                const currency = delegateData.currency || 'JOD';
+
+                // 3. Issue Commission
+                const commissionRef = db.collection('users').doc(delegateId).collection('commissions').doc();
+                transaction.set(commissionRef, {
+                    id: commissionRef.id,
+                    amount: reward,
+                    currency: currency,
+                    referralId: referralDoc.id,
+                    bookingId: event.params.bookingId,
+                    status: 'EARNED',
+                    earnedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+
+                // 4. Update Referral Status
+                transaction.update(referralDoc.ref, {
+                    status: 'CONVERTED',
+                    convertedAt: admin.firestore.FieldValue.serverTimestamp(),
+                    earnedCommissionId: commissionRef.id
+                });
+
+                // 5. Notify Delegate
+                const notifRef = db.collection('users').doc(delegateId).collection('notifications').doc();
+                transaction.set(notifRef, {
+                    title: 'عمولة جديدة! 💰',
+                    message: `مبروك! لقد حصلت على عمولة بقيمة ${reward} ${currency} مقابل إحالة ناجحة.`,
+                    type: 'new_offer', // Reusing type for UI icon
+                    isRead: false,
+                    isSovereign: true,
+                    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                    link: '/delegate'
+                });
+            });
+        }
+    }
+});
+
+// --- 🧹 DOMAIN 6: MAINTENANCE & PURGE ---
 
 export const sovereignMaintenancePulse = onSchedule("0 0 * * *", async () => {
     const now = new Date();
@@ -399,7 +473,7 @@ async function deleteChatSubcollection(chatId: string) {
     return batch.commit();
 }
 
-// --- 🔒 DOMAIN 6: VAULT SECURITY ---
+// --- 🔒 DOMAIN 7: VAULT SECURITY ---
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { pin } = request.data;
@@ -413,7 +487,7 @@ export const verifySovereignPin = onCall(async (request) => {
     return { success: isMatch };
 });
 
-// --- 🏦 DOMAIN 7: LEDGER ---
+// --- 🏦 DOMAIN 8: LEDGER ---
 export const addManualLedgerEntry = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED');
@@ -444,7 +518,7 @@ export const addManualLedgerEntry = onCall(async (request) => {
     return { success: true };
 });
 
-// --- 🧬 DOMAIN 8: STAFF ---
+// --- 🧬 DOMAIN 9: STAFF ---
 export const recruitSovereignStaff = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') throw new HttpsError('permission-denied', 'UNAUTHORIZED');
     const { email, tempPassword, fullName, role, nationalId, phoneNumber, permissions, workType, paymentSystem, baseSalary, hourlyRate } = request.data;
@@ -513,7 +587,7 @@ export const approveStaffAccrual = onCall(async (request) => {
     return { success: true };
 });
 
-// --- 📡 DOMAIN 9: COMMUNICATIONS & MEDIA [SC-806] ---
+// --- 📡 DOMAIN 10: COMMUNICATIONS & MEDIA [SC-806] ---
 
 export const broadcastSovereignAlert = onCall(async (request) => {
     if (!request.auth || !['owner', 'admin', 'operations_manager', 'developer'].includes(request.auth.token.role)) {
@@ -527,7 +601,6 @@ export const broadcastSovereignAlert = onCall(async (request) => {
     
     try {
         await db.runTransaction(async (transaction) => {
-            // 1. Log the broadcast جنائياً
             transaction.set(logRef, {
                 action: 'BROADCAST',
                 target,
@@ -538,7 +611,6 @@ export const broadcastSovereignAlert = onCall(async (request) => {
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
             });
 
-            // 2. Identify Target Audience
             let usersRef = db.collection('users') as admin.firestore.Query;
             if (target === 'CARRIERS') usersRef = usersRef.where('role', '==', 'carrier');
             else if (target === 'TRAVELERS') usersRef = usersRef.where('role', '==', 'traveler');
@@ -546,7 +618,6 @@ export const broadcastSovereignAlert = onCall(async (request) => {
 
             const usersSnap = await usersRef.get();
             
-            // 3. Dispatch Notifications (Limited to 500 for transaction safety in this MVP)
             usersSnap.docs.slice(0, 500).forEach(uDoc => {
                 const notifRef = uDoc.ref.collection('notifications').doc();
                 transaction.set(notifRef, {
