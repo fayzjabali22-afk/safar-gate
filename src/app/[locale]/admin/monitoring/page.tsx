@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Activity, Globe2, TrendingUp, DollarSign, Zap, Clock, ShieldCheck, MapPin } from 'lucide-react';
+import { Activity, Globe2, TrendingUp, DollarSign, Zap, Clock, ShieldCheck } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDailyPulse } from '@/hooks/use-daily-pulse';
