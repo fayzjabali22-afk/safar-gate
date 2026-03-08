@@ -13,7 +13,7 @@ import { useLocale } from 'next-intl';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.0)
+ * @description THE REINFORCED BLACK BOX TERMINAL (DIAMOND STERILIZED - SC-806 V4.0)
  * [SC-806 V4.0]: Injected Protocol 88 Stats & Intelligent Categorization.
  * Protocol 16: Sterilized. Protocol 20: Forensic Clarity.
  */
@@ -37,6 +37,7 @@ export default function DevCenterPage() {
     fetchStats();
   }, [firestore]);
 
+  // [PROTOCOL 88]: Memoized Query Artery
   const crashQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'fatal_crashes'), orderBy('timestamp', 'desc'), limit(25));
@@ -59,6 +60,7 @@ export default function DevCenterPage() {
         </Badge>
       </header>
 
+      {/* VITAL CARDS: Sovereign Pulse Radar */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="bg-black border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)] overflow-hidden relative group">
           <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500 opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -74,7 +76,6 @@ export default function DevCenterPage() {
             <span className="text-[10px] font-black text-blue-500/70 uppercase flex items-center gap-1"><Database className="h-3 w-3"/> Firebase Link</span>
             <span className="text-xl font-mono text-blue-500 font-black">SECURE</span>
           </CardContent>
-        </Card>
 
         <Card className="bg-black border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.1)] overflow-hidden relative group">
           <div className="absolute top-0 left-0 w-1 h-full bg-red-500 opacity-50 group-hover:opacity-100 transition-opacity" />
