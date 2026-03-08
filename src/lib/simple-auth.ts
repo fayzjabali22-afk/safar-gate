@@ -24,9 +24,18 @@ import {
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-706)
- * [PROTOCOL 16]: Eradicated redundant Trial logic. Handed Genesis to Cloud Brain.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V3.0)
+ * [SC-806 V3.0]: Injected Cookie Synchronization to prevent Middleware login loops.
  */
+
+// Helper to sync token to cookie for Middleware
+const syncSessionCookie = async (userCredential: UserCredential) => {
+  if (userCredential.user) {
+    const token = await userCredential.user.getIdToken();
+    // Protocol 30: Weld the identity into the browser session
+    document.cookie = `__session=${token}; path=/; SameSite=Strict; Secure`;
+  }
+};
 
 export async function checkUserExistence(db: Firestore, phone: string) {
   try {
@@ -64,7 +73,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
     
     await updateProfile(user, { displayName: name });
 
-    // [PROTOCOL 16]: Shell write. trialEndsAt will be injected by the Cloud Brain.
+    // [PROTOCOL 16]: Shell write.
     await setDoc(doc(db, 'users', user.uid), {
       uid: user.uid,
       phoneNumber: phone,
@@ -77,8 +86,9 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
       updatedAt: serverTimestamp()
     });
 
-    // Force claims sync
-    await user.getIdToken(true);
+    // Force claims sync and set cookie
+    const token = await user.getIdToken(true);
+    document.cookie = `__session=${token}; path=/; SameSite=Strict; Secure`;
 
     return { success: true, user };
   } catch (error) {
@@ -97,7 +107,8 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
   try {
     const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
-    if (userCredential.user) await userCredential.user.getIdToken(true);
+    // [SC-806 V3.0]: Break the loop by syncing the cookie immediately
+    await syncSessionCookie(userCredential);
     return userCredential;
   } catch (error: any) {
     console.warn("[Sovereign Auth] Primary Login failed, checking recovery eligibility...");
@@ -124,7 +135,8 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
                 updatedAt: serverTimestamp(),
             });
 
-            await user.getIdToken(true);
+            // Set cookie for the newly created master
+            await syncSessionCookie(userCredential);
             return userCredential;
         } catch (createError: any) {
             console.error("[Sovereign Genesis Failure]:", createError.message);
@@ -163,7 +175,10 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
       });
     }
     
-    await user.getIdToken(true);
+    // Set session cookie
+    const token = await user.getIdToken(true);
+    document.cookie = `__session=${token}; path=/; SameSite=Strict; Secure`;
+    
     return true;
   } catch (error) {
     console.error("[simple-auth] Google Sign-In Rupture:", error);
@@ -174,6 +189,8 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
 export async function performSignOut(auth: Auth) {
   try {
     await signOut(auth);
+    // Delete session cookie
+    document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };

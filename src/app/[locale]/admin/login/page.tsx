@@ -18,8 +18,8 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page AdminLoginPage
- * @description THE UNIFIED SOVEREIGN PORTAL (STERILIZED - SC-806 V2.9)
- * [SC-806 V2.9]: Integrated the Secret Command Access into the formal login to eliminate redundancy.
+ * @description THE UNIFIED SOVEREIGN PORTAL (STERILIZED - SC-806 V3.0)
+ * [SC-806 V3.0]: Final Loop Breaker. Ensures cookies are set before redirect.
  */
 
 const adminLoginSchema = z.object({
@@ -35,7 +35,6 @@ export default function AdminLoginPage() {
   const { toast } = useToast();
   const locale = useLocale();
   const tError = useTranslations('errorDictionary');
-  const t = useTranslations();
   
   const [error, setError] = useState('');
   const [showSecretPortal, setShowSecretPortal] = useState(false);
@@ -56,6 +55,7 @@ export default function AdminLoginPage() {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
+            // Protocol 88: Hard redirect to clear any stale state
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
@@ -77,8 +77,8 @@ export default function AdminLoginPage() {
     try {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
-        await result.user.getIdToken(true);
         toast({ title: 'تم فتح بوابات القلعة المباشرة ✅' });
+        // Protocol 88: Direct Artery Entry
         window.location.href = `/${locale}/admin`;
       }
     } catch (err: any) {
@@ -95,7 +95,6 @@ export default function AdminLoginPage() {
         
         <Card className="w-full max-w-md border-2 border-primary/30 shadow-2xl animate-in zoom-in duration-500 bg-card/80 backdrop-blur-xl">
           <CardHeader className="text-center space-y-2">
-            {/* [SC-806 V2.9]: The Logo is now the Secret Toggle to eliminate redundancy */}
             <div 
               onClick={() => setShowSecretPortal(true)}
               className="bg-primary/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-2 border border-primary/20 cursor-pointer hover:scale-110 hover:bg-primary/20 transition-all duration-300 group"
@@ -144,7 +143,6 @@ export default function AdminLoginPage() {
           </CardFooter>
         </Card>
 
-        {/* [SC-806 V2.9]: The Secret Master Portal (The Fast Track for the Owner) */}
         <Dialog open={showSecretPortal} onOpenChange={setShowSecretPortal}>
           <DialogContent className="sm:max-w-md bg-card border-2 border-primary shadow-2xl" dir="rtl">
             <form onSubmit={handleSecretLogin}>
