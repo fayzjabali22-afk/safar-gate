@@ -7,12 +7,11 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, Zap, BarChart3, Loader2 } from 'lucide-react';
 import { usePulseReactor } from '@/hooks/analytics/use-pulse-reactor';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { CITIES } from '@/lib/constants';
+import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 
 /**
  * @page PulseAnalyticsPage
- * @description THE DEEP DIVE: WEEKLY PULSE (SC-619 Persistence Update)
- * [SC-619]: Synced with Geo-Memory.
+ * @description THE DEEP DIVE: WEEKLY PULSE (SC-805 Registry Update)
  */
 export default function PulseAnalyticsPage() {
   const searchParams = useSearchParams();
@@ -20,7 +19,7 @@ export default function PulseAnalyticsPage() {
   const [mounted, setMounted] = useState(false);
 
   const country = searchParams.get('country') || 'all';
-  const countryName = country === 'all' ? 'العالم' : CITIES[country as keyof typeof CITIES]?.name;
+  const countryName = country === 'all' ? 'العالم' : SOVEREIGN_GEO_REGISTRY[country.toUpperCase()]?.name || country;
 
   useEffect(() => {
     setMounted(true);
@@ -96,7 +95,7 @@ export default function PulseAnalyticsPage() {
           <div>
               <h4 className="font-black text-primary mb-1">الرؤية التشغيلية</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                  هذا المخطط يتبع آخر فلتر تمَّ اختياره في قمرة القيادة بفضل الذاكرة الجغرافية المستمرة.
+                  هذا المخطط يتبع آخر فلتر تمَّ اختياره في قمرة القيادة بفضل الذاكرة الجغرافية المستمرة.
               </p>
           </div>
       </div>

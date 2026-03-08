@@ -16,23 +16,14 @@ import { Loader2, Globe, Coins, ShieldCheck, Save, Clock, RefreshCw, AlertTriang
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
 import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-dialog';
+import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 
 /**
  * @page PricingSettingsPage
- * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-683)
- * [STERILIZED]: Applied Protocol 16. Enforced useCallback for all resource writes.
- * Protocol 88: Zero-Chatter writes via writeBatch.
+ * @description THE DIAMOND FINANCIAL VAULT (STERILIZED - SC-805)
+ * [SC-805]: Integrated Geo-Registry. Enforced Manual Currency Sovereignty.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Chatter.
  */
-
-const AVAILABLE_MARKETS = [
-  { id: 'JO', name: 'الأردن', currency: 'JOD' },
-  { id: 'IQ', name: 'العراق', currency: 'IQD' },
-  { id: 'SA', name: 'السعودية', currency: 'SAR' },
-  { id: 'EG', name: 'مصر', currency: 'EGP' },
-  { id: 'AE', name: 'الإمارات', currency: 'AED' },
-  { id: 'SY', name: 'سوريا', currency: 'SYP' },
-  { id: 'LB', name: 'لبنان', currency: 'LBP' },
-];
 
 export default function PricingSettingsPage() {
   const firestore = useFirestore();
@@ -45,7 +36,10 @@ export default function PricingSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState<string | null>(null);
   const [isOpeningMarket, setIsOpeningMarket] = useState(false);
-  const [selectedNewMarket, setSelectedNewMarket] = useState<string>('');
+  
+  // Sovereign Market Selection State
+  const [selectedRegistryCode, setSelectedRegistryCode] = useState<string>('');
+  const [manualCurrency, setManualCurrency] = useState<string>('');
 
   // Vault State
   const [vaultOpen, setVaultOpen] = useState(false);
@@ -74,13 +68,18 @@ export default function PricingSettingsPage() {
     setRules(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
   }, []);
 
-  const handleOpenNewMarket = useCallback(async () => {
-    if (!firestore || !auth.currentUser || !selectedNewMarket) return;
-    
-    const marketInfo = AVAILABLE_MARKETS.find(m => m.id === selectedNewMarket);
-    if (!marketInfo) return;
+  const handleRegistrySelect = useCallback((code: string) => {
+    setSelectedRegistryCode(code);
+    setManualCurrency(SOVEREIGN_GEO_REGISTRY[code]?.defaultCurrency || 'USD');
+  }, []);
 
-    if (rules.some(r => r.id === marketInfo.id)) {
+  const handleOpenNewMarket = useCallback(async () => {
+    if (!firestore || !auth.currentUser || !selectedRegistryCode) return;
+    
+    const registryInfo = SOVEREIGN_GEO_REGISTRY[selectedRegistryCode];
+    if (!registryInfo) return;
+
+    if (rules.some(r => r.id === selectedRegistryCode)) {
         toast({ variant: 'destructive', title: 'السوق موجود مسبقاً', description: 'هذا السوق مفتوح بالفعل في الغرفة.' });
         return;
     }
@@ -88,9 +87,9 @@ export default function PricingSettingsPage() {
     setIsOpeningMarket(true);
     try {
         const newRule: PricingRule = {
-            id: marketInfo.id,
-            countryName: marketInfo.name,
-            currency: marketInfo.currency,
+            id: selectedRegistryCode,
+            countryName: registryInfo.name,
+            currency: manualCurrency.toUpperCase() || registryInfo.defaultCurrency,
             carrierSubscriptionFee: 0,
             travelerCommissionFee: 0,
             travelerDiscount: 0,
@@ -98,28 +97,29 @@ export default function PricingSettingsPage() {
             isActive: false,
         };
 
-        const ruleRef = doc(firestore, 'pricing_rules', marketInfo.id);
+        const ruleRef = doc(firestore, 'pricing_rules', selectedRegistryCode);
         await setDoc(ruleRef, { ...newRule, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
         const logRef = doc(collection(firestore, 'admin_logs'));
         await setDoc(logRef, {
             action: 'MARKET_OPENED',
-            targetUserId: marketInfo.id,
+            targetUserId: selectedRegistryCode,
             adminId: auth.currentUser.uid,
             adminEmail: auth.currentUser.email,
-            reason: `Opening a new sovereign market for expansion: ${marketInfo.name}`,
+            reason: `Opening a new sovereign market: ${registryInfo.name} with currency ${newRule.currency}`,
             timestamp: serverTimestamp()
         });
 
         setRules(prev => [...prev, newRule].sort((a, b) => a.id.localeCompare(b.id)));
-        setSelectedNewMarket('');
-        toast({ title: 'تم افتتاح السوق ✅', description: `تم تجهيز موازين ${marketInfo.name} بنجاح.` });
+        setSelectedRegistryCode('');
+        setManualCurrency('');
+        toast({ title: 'تم افتتاح السوق ✅', description: `تم تجهيز موازين ${registryInfo.name} بنجاح.` });
     } catch (error: any) {
         toast({ variant: 'destructive', title: 'فشل التأسيس', description: error.message });
     } finally {
         setIsOpeningMarket(false);
     }
-  }, [firestore, auth.currentUser, selectedNewMarket, rules, toast]);
+  }, [firestore, auth.currentUser, selectedRegistryCode, manualCurrency, rules, toast]);
 
   const executeSaveBatch = useCallback(async (reason: string) => {
     if (!firestore || !auth.currentUser || !activeRuleForVault) return;
@@ -173,62 +173,55 @@ export default function PricingSettingsPage() {
                 <Globe className="w-10 h-10 text-primary animate-pulse" />
                 غرفة التسعير السيادية
             </h1>
-            <p className="text-muted-foreground text-sm">إدارة الاشتراكات والرسوم الجغرافية [Audit Protocol Active].</p>
+            <p className="text-muted-foreground text-sm">إدارة الاشتراكات والرسوم الجغرافية [Geo-Registry v2.0].</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchRules} className="gap-2 font-bold"><RefreshCw className={loading ? "animate-spin" : "h-4 w-4"} /> تحديث النبضة</Button>
       </div>
 
-      {rules.length === 0 ? (
-          <div className="p-10 md:p-20 text-center border-2 border-dashed border-primary/20 rounded-2xl bg-primary/5 flex flex-col items-center justify-center space-y-6">
-              <ShieldCheck className="h-16 w-16 text-primary mb-2 opacity-50" />
-              <div>
-                  <h2 className="text-2xl font-black mb-2">الغرفة خاوية - أسس سوقك الأول</h2>
-                  <p className="text-muted-foreground text-sm">لم يتم افتتاح أي أسواق بعد. اختر الدولة التي تملك فيها تصريحاً رسمياً للبدء.</p>
-              </div>
-              <div className="flex items-center gap-3 w-full max-w-sm mt-4">
-                  <Select value={selectedNewMarket} onValueChange={setSelectedNewMarket}>
-                      <SelectTrigger className="h-14 text-lg font-bold bg-background">
-                          <SelectValue placeholder="اختر الدولة..." />
+      <div className="p-6 md:p-10 border-2 border-dashed border-primary/20 rounded-2xl bg-primary/5 space-y-6">
+          <div className="flex items-center gap-3">
+              <PlusCircle className="h-6 w-6 text-primary" />
+              <h2 className="text-xl font-black">افتتاح سوق إقليمي جديد</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div className="space-y-2">
+                  <Label className="text-xs font-bold">اختر الدولة من السجل السيادي</Label>
+                  <Select value={selectedRegistryCode} onValueChange={handleRegistrySelect}>
+                      <SelectTrigger className="h-12 bg-background font-bold">
+                          <SelectValue placeholder="قائمة الدول المتاحة..." />
                       </SelectTrigger>
                       <SelectContent>
-                          {AVAILABLE_MARKETS.map(m => (
-                              <SelectItem key={m.id} value={m.id} className="font-bold">{m.name} ({m.currency})</SelectItem>
+                          {Object.entries(SOVEREIGN_GEO_REGISTRY).map(([code, data]) => (
+                              <SelectItem key={code} value={code} className="font-bold">{data.name} ({code})</SelectItem>
                           ))}
                       </SelectContent>
                   </Select>
-                  <Button onClick={handleOpenNewMarket} disabled={!selectedNewMarket || isOpeningMarket} className="h-14 px-8 font-black text-lg gap-2">
-                      {isOpeningMarket ? <Loader2 className="h-5 w-5 animate-spin" /> : <PlusCircle className="h-5 w-5" />}
-                      افتتاح
-                  </Button>
               </div>
+              <div className="space-y-2">
+                  <Label className="text-xs font-bold">العملة المعتمدة لهذا السوق</Label>
+                  <Input 
+                    value={manualCurrency} 
+                    onChange={(e) => setManualCurrency(e.target.value)} 
+                    placeholder="مثال: USD, JOD, SAR"
+                    className="h-12 bg-background font-black text-center ltr"
+                  />
+              </div>
+              <Button onClick={handleOpenNewMarket} disabled={!selectedRegistryCode || !manualCurrency || isOpeningMarket} className="h-12 font-black gap-2">
+                  {isOpeningMarket ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldCheck className="h-5 w-5" />}
+                  اعتماد وافتتاح السوق
+              </Button>
           </div>
-      ) : (
+      </div>
+
+      {rules.length > 0 && (
         <Tabs defaultValue={rules[0]?.id} className="w-full">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
-                <TabsList className="bg-card border p-1 flex flex-wrap h-auto gap-2 rounded-xl flex-1">
-                    {rules.map(rule => (
-                        <TabsTrigger key={rule.id} value={rule.id} className="font-black px-8 py-3 rounded-lg data-[state=active]:bg-primary transition-all">
-                            {rule.countryName}
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
-                
-                <div className="flex items-center gap-2 bg-muted/30 p-1.5 rounded-xl border">
-                    <Select value={selectedNewMarket} onValueChange={setSelectedNewMarket}>
-                        <SelectTrigger className="w-[180px] h-10 border-0 bg-transparent focus:ring-0 font-bold text-xs">
-                            <SelectValue placeholder="افتتاح سوق جديد..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {AVAILABLE_MARKETS.filter(m => !rules.some(r => r.id === m.id)).map(m => (
-                                <SelectItem key={m.id} value={m.id} className="font-bold">{m.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Button size="sm" onClick={handleOpenNewMarket} disabled={!selectedNewMarket || isOpeningMarket} variant="default" className="gap-2 font-bold">
-                        {isOpeningMarket ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusCircle className="h-4 w-4" />}
-                    </Button>
-                </div>
-            </div>
+            <TabsList className="bg-card border p-1 flex flex-wrap h-auto gap-2 rounded-xl mb-8">
+                {rules.map(rule => (
+                    <TabsTrigger key={rule.id} value={rule.id} className="font-black px-8 py-3 rounded-lg data-[state=active]:bg-primary transition-all">
+                        {rule.countryName}
+                    </TabsTrigger>
+                ))}
+            </TabsList>
 
             {rules.map(rule => (
                 <TabsContent key={rule.id} value={rule.id} className="animate-in slide-in-from-bottom-4 duration-500">
@@ -237,32 +230,33 @@ export default function PricingSettingsPage() {
                             <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
                             <CardHeader className="bg-muted/30 border-b">
                                 <CardTitle className="flex items-center gap-2 text-xl font-black"><ShieldCheck className="h-6 w-6 text-primary" />موازين قطاع {rule.countryName}</CardTitle>
-                                <CardDescription>التحكم الجغرافي الكامل في الرسوم والزمن لقطاع {rule.id}.</CardDescription>
+                                <CardDescription>التحكم في الرسوم والعملة لقطاع {rule.id}.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-8 p-6">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-3">
                                         <Label className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Coins className="h-4 w-4" /> اشتراك الناقل الشهري ({rule.currency})</Label>
                                         <Input type="number" value={rule.carrierSubscriptionFee} onChange={e => handleUpdateField(rule.id, 'carrierSubscriptionFee', parseFloat(e.target.value))} className="text-2xl font-black h-16 bg-muted/20 border-primary/10" />
-                                        <p className="text-[10px] text-muted-foreground font-bold">رسوم ثابتة تُدفع من قبل السائق دورياً.</p>
                                     </div>
                                     <div className="space-y-3">
                                         <Label className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Coins className="h-4 w-4" /> رسوم حجز المسافر ({rule.currency})</Label>
                                         <Input type="number" value={rule.travelerCommissionFee} onChange={e => handleUpdateField(rule.id, 'travelerCommissionFee', parseFloat(e.target.value))} className="text-2xl font-black h-16 bg-muted/20 border-primary/10" />
-                                        <p className="text-[10px] text-muted-foreground font-bold">رسوم رمزية تُضاف على المسافر عند كل حجز.</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center justify-between p-5 bg-amber-50/5 rounded-2xl border border-amber-500/20">
-                                    <div className="space-y-1">
-                                        <Label className="text-sm font-black text-amber-600 flex items-center gap-2"><Clock className="h-4 w-4" /> فترة السماح المجانية للكوادر (يوم)</Label>
-                                        <p className="text-[10px] text-muted-foreground">يتم إعفاء السائق من الاشتراك الشهري طوال هذه الفترة منذ تسجيله.</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-3">
+                                        <Label className="text-xs font-black text-amber-600">فترة السماح (يوم)</Label>
+                                        <Input type="number" value={rule.trialOverrideDays} onChange={e => handleUpdateField(rule.id, 'trialOverrideDays', parseInt(e.target.value))} className="text-center text-3xl font-black h-16 border-amber-500/30" />
                                     </div>
-                                    <Input type="number" value={rule.trialOverrideDays} onChange={e => handleUpdateField(rule.id, 'trialOverrideDays', parseInt(e.target.value))} className="w-32 text-center text-3xl font-black h-16 border-amber-500/30" />
+                                    <div className="space-y-3">
+                                        <Label className="text-xs font-black">عملة التداول</Label>
+                                        <Input value={rule.currency} onChange={e => handleUpdateField(rule.id, 'currency', e.target.value.toUpperCase())} className="text-center text-3xl font-black h-16 bg-background ltr" />
+                                    </div>
                                 </div>
                                 <div className="flex items-center justify-between p-5 bg-muted/30 rounded-2xl border border-primary/5">
                                     <div className="flex items-center gap-4">
                                         <Switch checked={rule.isActive} onCheckedChange={c => handleUpdateField(rule.id, 'isActive', c)} />
-                                        <div><p className="text-sm font-bold">تفعيل السوق رسمياً</p><p className="text-[10px] text-muted-foreground">تعطيل هذا الخيار سيجمد كافة الاشتراكات والحجوزات في هذه الدولة.</p></div>
+                                        <div><p className="text-sm font-bold">تفعيل السوق رسمياً</p></div>
                                     </div>
                                     <Badge variant={rule.isActive ? 'default' : 'destructive'} className="font-black px-4 py-1">{rule.isActive ? 'سوق نشط' : 'سوق مجمد'}</Badge>
                                 </div>
@@ -276,10 +270,9 @@ export default function PricingSettingsPage() {
                         </Card>
                         <div className="space-y-6">
                             <Card className="border-accent/20 bg-accent/5 rounded-2xl">
-                                <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />بروتوكول الذرية الجنائية</CardTitle></CardHeader>
+                                <CardHeader><CardTitle className="text-sm font-black flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />بروتوكول الوساطة المحايدة</CardTitle></CardHeader>
                                 <CardContent className="text-[11px] leading-relaxed text-muted-foreground space-y-4">
-                                    <p>أيها القائد، تمَّ إنفاذ المادة 12. أي تعديل هنا يتطلب تبريراً مكتوباً يُحفظ للأبد في سجل الرقابة المالي مع لقطة (Snapshot) للبيانات القديمة والجديدة عبر الخزنة.</p>
-                                    <p className="text-primary font-bold">المنصة لا تخصم أي عمولة من أجرة السائق (تنفيذاً للدستور).</p>
+                                    <p>أيها القائد، تملك الحرية المطلقة في تحديد عملة كل سوق ورسومه. تغيير العملة سيؤثر على كافة الرحلات الجديدة في هذا القطاع فوراً.</p>
                                 </CardContent>
                             </Card>
                         </div>
@@ -294,7 +287,7 @@ export default function PricingSettingsPage() {
             isOpen={vaultOpen}
             onOpenChange={setVaultOpen}
             title="تأمين موازين القطاع"
-            description={`أنت على وشك تعديل القوانين المالية لقطاع ${activeRuleForVault.countryName}. هذا الإجراء يتطلب بصمة الـ PIN.`}
+            description={`أنت على وشك تعديل القوانين المالية لقطاع ${activeRuleForVault.countryName}.`}
             onVerified={executeSaveBatch}
           />
       )}

@@ -7,13 +7,12 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, MapPin, Info, Loader2 } from 'lucide-react';
 import { useRoutesReactor } from '@/hooks/analytics/use-routes-reactor';
 import { PieChart as ReChartsPie, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { CITIES } from '@/lib/constants';
+import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 import { Badge } from '@/components/ui/badge';
 
 /**
  * @page RoutesAnalyticsPage
- * @description THE DEEP DIVE: ROUTES (SC-619 Persistence Update)
- * [SC-619]: Synced with Geo-Memory.
+ * @description THE DEEP DIVE: ROUTES (SC-805 Registry Update)
  */
 export default function RoutesAnalyticsPage() {
   const searchParams = useSearchParams();
@@ -21,7 +20,7 @@ export default function RoutesAnalyticsPage() {
   const [mounted, setMounted] = useState(false);
 
   const country = searchParams.get('country') || 'all';
-  const countryName = country === 'all' ? 'العالم' : CITIES[country as keyof typeof CITIES]?.name;
+  const countryName = country === 'all' ? 'العالم' : SOVEREIGN_GEO_REGISTRY[country.toUpperCase()]?.name || country;
 
   useEffect(() => {
     setMounted(true);

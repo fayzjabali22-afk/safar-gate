@@ -3,12 +3,12 @@
 import { useMemo, useCallback } from 'react';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
-import { CITIES, COUNTRY_CODE_MAP } from '@/lib/constants';
+import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 
 /**
  * @hook useActiveMarkets
- * @description THE REINFORCED GEOGRAPHIC SSOT (STERILIZED - SC-714)
- * [SC-714]: Injected getMarketName helper. Pure SSOT for approved markets.
+ * @description THE REINFORCED GEOGRAPHIC SSOT (STERILIZED - SC-805)
+ * [SC-805]: Pure SSOT for approved markets. Merges Registry defaults with Owner's pricing rules.
  * Protocol 16: Sterilized. No local data fallback without cloud verification.
  */
 export function useActiveMarkets() {
@@ -24,20 +24,21 @@ export function useActiveMarkets() {
   const activeMarkets = useMemo(() => {
     if (!activeRules) return [];
 
-    const reverseMap: Record<string, string> = {};
-    Object.entries(COUNTRY_CODE_MAP).forEach(([key, code]) => {
-      reverseMap[code] = key;
-    });
-
     return activeRules.map(rule => {
-      const cityKey = reverseMap[rule.id] || rule.id.toLowerCase();
-      const cityData = CITIES[cityKey];
+      const registryInfo = SOVEREIGN_GEO_REGISTRY[rule.id] || { 
+        name: rule.countryName || rule.id, 
+        defaultCurrency: rule.currency || 'USD', 
+        cities: [] 
+      };
       
       return {
-        id: cityKey,
+        id: rule.id, // e.g., JO
         code: rule.id,
-        name: rule.countryName || cityData?.name || rule.id,
-        cities: cityData?.cities || []
+        name: registryInfo.name,
+        currency: rule.currency || registryInfo.defaultCurrency,
+        cities: registryInfo.cities,
+        subscriptionFee: rule.carrierSubscriptionFee || 0,
+        passengerFee: rule.travelerCommissionFee || 0
       };
     }).sort((a, b) => a.name.localeCompare(b.name));
   }, [activeRules]);

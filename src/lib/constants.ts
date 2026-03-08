@@ -2,64 +2,47 @@
 
 /**
  * @file src/lib/constants.ts
- * @description THE GEOGRAPHIC CONSTITUTION (STERILIZED - SC-667)
- * [SC-667]: Injected COUNTRY_CODE_MAP for centralized financial routing.
+ * @description THE GEOGRAPHIC CONSTITUTION (STERILIZED - SC-805)
+ * [SC-805]: Consolidated all Geo-data into SOVEREIGN_GEO_REGISTRY.
+ * Enforces SSOT for countries, cities, and default currencies.
  */
 
-export const CITIES: { [key: string]: { name: string; cities: string[] } } = {
-  jordan: {
-    name: 'الأردن',
-    cities: ['amman', 'zarqa', 'irbid', 'aqaba', 'tafilah', 'maan', 'salt', 'karak', 'jerash', 'mafraq', 'ajloun', 'balqa', 'madaba']
-  },
-  lebanon: { name: 'لبنان', cities: ['beirut', 'tripoli', 'sidon'] },
-  ksa: { name: 'السعودية', cities: ['riyadh', 'jeddah', 'dammam', 'mecca', 'medina', 'tabuk', 'hail'] },
-  syria: { name: 'سوريا', cities: ['damascus', 'aleppo', 'homs', 'latakia', 'tartus', 'hama', 'daraa', 'suwayda'] },
-  iraq: { name: 'العراق', cities: ['baghdad', 'basra', 'erbil', 'najaf', 'karbala', 'mosul'] },
-  kuwait: { name: 'الكويت', cities: ['kuwait'] },
-  bahrain: { name: 'البحرين', cities: ['manama'] },
-  qatar: { name: 'قطر', cities: ['doha'] },
-  uae: { name: 'الإمارات', cities: ['dubai', 'abudhabi', 'sharjah'] },
-  oman: { name: 'عُمان', cities: ['muscat', 'salalah', 'sohar'] },
-  yemen: { name: 'اليمن', cities: ['sanaa', 'aden', 'taiz'] },
-  iran: { name: 'إيران', cities: ['tehran', 'mashhad', 'isfahan', 'shiraz'] },
-  turkey: { name: 'تركيا', cities: ['istanbul', 'ankara', 'izmir', 'antalya'] },
+export const SOVEREIGN_GEO_REGISTRY: Record<string, { name: string; defaultCurrency: string; cities: string[] }> = {
+  'JO': { name: 'الأردن', defaultCurrency: 'JOD', cities: ['amman', 'zarqa', 'irbid', 'aqaba', 'tafilah', 'maan', 'salt', 'karak', 'jerash', 'mafraq', 'ajloun', 'balqa', 'madaba'] },
+  'SA': { name: 'السعودية', defaultCurrency: 'SAR', cities: ['riyadh', 'jeddah', 'dammam', 'mecca', 'medina', 'tabuk', 'hail'] },
+  'AE': { name: 'الإمارات', defaultCurrency: 'AED', cities: ['dubai', 'abudhabi', 'sharjah'] },
+  'EG': { name: 'مصر', defaultCurrency: 'EGP', cities: ['cairo', 'alexandria', 'giza', 'sharm', 'hurghada'] },
+  'LB': { name: 'لبنان', defaultCurrency: 'USD', cities: ['beirut', 'tripoli', 'sidon'] },
+  'SY': { name: 'سوريا', defaultCurrency: 'USD', cities: ['damascus', 'aleppo', 'homs', 'latakia', 'tartus'] },
+  'BH': { name: 'البحرين', defaultCurrency: 'BHD', cities: ['manama'] },
+  'QA': { name: 'قطر', defaultCurrency: 'QAR', cities: ['doha'] },
+  'KW': { name: 'الكويت', defaultCurrency: 'KWD', cities: ['kuwait'] },
+  'OM': { name: 'عُمان', defaultCurrency: 'OMR', cities: ['muscat', 'salalah'] },
+  'IQ': { name: 'العراق', defaultCurrency: 'USD', cities: ['baghdad', 'basra', 'erbil'] },
+  'TR': { name: 'تركيا', defaultCurrency: 'TRY', cities: ['istanbul', 'ankara', 'izmir'] },
 };
 
-export const COUNTRY_CODE_MAP: Record<string, string> = {
-  jordan: 'JO',
-  lebanon: 'LB',
-  ksa: 'SA',
-  syria: 'SY',
-  iraq: 'IQ',
-  kuwait: 'KW',
-  bahrain: 'BH',
-  qatar: 'QA',
-  uae: 'AE',
-  oman: 'OM',
-  yemen: 'YE',
-  iran: 'IR',
-  turkey: 'TR',
-};
-
-const CITY_NAMES: { [key: string]: string } = {
+// Internal mapping for UI labels (Legacy support & Translation bridge)
+const CITY_NAMES: Record<string, string> = {
   amman: 'عمّان', zarqa: 'الزرقاء', irbid: 'إربد', aqaba: 'العقبة', tafilah: 'الطفيلة', maan: 'معان', salt: 'السلط', karak: 'الكرك', jerash: 'جرش', mafraq: 'المفرق', ajloun: 'عجلون', balqa: 'البلقاء', madaba: 'مأدبا',
-  beirut: 'بيروت', tripoli: 'طرابلس (لبنان)', sidon: 'صيدا',
   riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام', mecca: 'مكة المكرمة', medina: 'المدينة المنورة', tabuk: 'تبوك', hail: 'حائل',
-  damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', latakia: 'اللاذقية', tartus: 'طرطوس', hama: 'حماة', daraa: 'درعا', suwayda: 'السويداء',
-  baghdad: 'بغداد', basra: 'البصرة', erbil: 'أربيل', najaf: 'النجف', karbala: 'كربلاء', mosul: 'الموصل',
-  kuwait: 'الكويت', manama: 'المنامة', doha: 'الدوحة', dubai: 'دبي', abudhabi: 'أبو ظبي', sharjah: 'الشارقة', muscat: 'مسقط', salalah: 'صلالة', sohar: 'صحار',
-  sanaa: 'صنعاء', aden: 'عدن', taiz: 'تعز',
-  tehran: 'طهران', mashhad: 'مشهد', isfahan: 'أصفهان', shiraz: 'شيراز',
-  istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
+  dubai: 'دبي', abudhabi: 'أبو ظبي', sharjah: 'الشارقة',
+  cairo: 'القاهرة', alexandria: 'الإسكندرية', giza: 'الجيزة', sharm: 'شرم الشيخ', hurghada: 'الغردقة',
+  beirut: 'بيروت', tripoli: 'طرابلس', sidon: 'صيدا',
+  damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', latakia: 'اللاذقية', tartus: 'طرطوس',
+  baghdad: 'بغداد', basra: 'البصرة', erbil: 'أربيل',
+  istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير',
+  kuwait: 'الكويت', manama: 'المنامة', doha: 'الدوحة', muscat: 'مسقط', salalah: 'صلالة',
 };
+
+export const COUNTRY_CODE_MAP: Record<string, string> = Object.keys(SOVEREIGN_GEO_REGISTRY).reduce((acc, code) => {
+  const key = SOVEREIGN_GEO_REGISTRY[code].name;
+  acc[key] = code;
+  return acc;
+}, {} as Record<string, string>);
 
 export function getCityName(cityKey: string, locale: string): string {
   if (!cityKey) return 'غير محدد';
   const lowerKey = cityKey.toLowerCase().trim();
-  const name = CITY_NAMES[lowerKey];
-  if (!name) {
-    console.error(`[GEOGRAPHIC_DESYNC] Missing name for city key: "${cityKey}".`);
-    return cityKey;
-  }
-  return name;
+  return CITY_NAMES[lowerKey] || cityKey;
 }

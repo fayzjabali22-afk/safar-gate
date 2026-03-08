@@ -7,12 +7,11 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, TrendingUp, Calendar, Loader2, Info } from 'lucide-react';
 import { useGrowthReactor } from '@/hooks/analytics/use-growth-reactor';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { CITIES } from '@/lib/constants';
+import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 
 /**
  * @page GrowthAnalyticsPage
- * @description THE DEEP DIVE: GROWTH (SC-619 Persistence Update)
- * [SC-619]: Synced with Geo-Memory.
+ * @description THE DEEP DIVE: GROWTH (SC-805 Registry Update)
  */
 export default function GrowthAnalyticsPage() {
   const searchParams = useSearchParams();
@@ -20,7 +19,7 @@ export default function GrowthAnalyticsPage() {
   const [mounted, setMounted] = useState(false);
 
   const country = searchParams.get('country') || 'all';
-  const countryName = country === 'all' ? 'العالم' : CITIES[country as keyof typeof CITIES]?.name;
+  const countryName = country === 'all' ? 'العالم' : SOVEREIGN_GEO_REGISTRY[country.toUpperCase()]?.name || country;
 
   useEffect(() => {
     setMounted(true);
@@ -120,7 +119,7 @@ export default function GrowthAnalyticsPage() {
               <CardContent className="p-6 space-y-2">
                   <h4 className="font-bold text-primary flex items-center gap-2"><Info className="h-4 w-4" /> تحليل الكثافة</h4>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                      يُظهر المخطط التوازن بين العرض والطلب. تمَّ تثبيت السياق الجغرافي بناءً على آخر معايرة سيادية لك.
+                      يُظهر المخطط التوازن بين العرض والطلب. تمَّ تثبيت السياق الجغرافي بناءً على آخر معايرة سيادية لك.
                   </p>
               </CardContent>
           </Card>
