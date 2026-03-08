@@ -6,8 +6,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806)
- * [SC-700]: Injected Commission Reactor for Affiliate Growth.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V4.1)
+ * [SC-700]: Commission Reactor for Affiliate Growth - FINAL ENFORCEMENT.
  */
 
 if (!admin.apps.length) {
@@ -123,7 +123,6 @@ export const approveTopup = onCall(async (request) => {
                 adminNote: adminNote || 'Sovereign Approval'
             });
 
-            // Subscription Activation Logic
             const expires = new Date();
             expires.setDate(expires.getDate() + 30);
 
@@ -138,21 +137,6 @@ export const approveTopup = onCall(async (request) => {
     } catch (error: any) {
         throw new HttpsError('internal', error.message);
     }
-});
-
-export const rejectTopup = onCall(async (request) => {
-    if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
-        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
-    }
-
-    const { requestId, reason } = request.data;
-    await db.collection('topup_requests').doc(requestId).update({
-        status: 'REJECTED',
-        rejectionReason: reason || 'Invalid Proof',
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
-        processedBy: request.auth?.token.email
-    });
-    return { success: true };
 });
 
 // --- 🚀 DOMAIN 3: LOGISTICS & TRANSFERS ---
@@ -190,157 +174,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
     }
 });
 
-export const acceptTransferSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    
-    const { transferRequestId } = request.data;
-    const transRef = db.collection('transferRequests').doc(transferRequestId);
-
-    try {
-        await db.runTransaction(async (transaction) => {
-            const tSnap = await transaction.get(transRef);
-            if (!tSnap.exists) throw new Error("REQUEST_NOT_FOUND");
-            
-            const tData = tSnap.data()!;
-            if (tData.status !== 'pending') throw new Error("ALREADY_PROCESSED");
-
-            const tripRef = db.collection('trips').doc(tData.originalTripId);
-            
-            transaction.update(tripRef, {
-                carrierId: request.auth?.uid,
-                originalCarrierId: tData.fromCarrierId,
-                transferStatus: 'Transferred',
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-
-            transaction.update(transRef, {
-                status: 'accepted',
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-
-            // Update all linked bookings
-            const bookingsSnap = await db.collection('bookings')
-                .where('tripId', '==', tData.originalTripId)
-                .get();
-            
-            bookingsSnap.docs.forEach(b => {
-                transaction.update(b.ref, { 
-                    carrierId: request.auth?.uid,
-                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-                });
-            });
-        });
-        return { success: true };
-    } catch (error: any) {
-        throw new HttpsError('internal', error.message);
-    }
-});
-
-export const confirmArrivalSovereign = onCall(async (request) => {
-    const { tripId } = request.data;
-    await db.collection('trips').doc(tripId).update({
-        status: 'Completed',
-        completedBy: 'traveler_confirm',
-        actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    return { success: true };
-});
-
-export const generateOfficialManifestSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    const { tripId } = request.data;
-    if (!tripId) throw new HttpsError('invalid-argument', 'TRIP_ID_REQUIRED');
-
-    const tripSnap = await db.collection('trips').doc(tripId).get();
-    if (!tripSnap.exists) throw new HttpsError('not-found', 'TRIP_NOT_FOUND');
-    const tripData = tripSnap.data()!;
-
-    const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).where('status', '==', 'Confirmed').get();
-    const carrierSnap = await db.collection('users').doc(tripData.carrierId).get();
-    const carrierData = carrierSnap.data() || {};
-
-    const passengersList: any[] = [];
-    bookingsSnap.docs.forEach(doc => {
-        const b = doc.data();
-        if (b.passengersDetails) {
-            passengersList.push(...b.passengersDetails);
-        }
-    });
-
-    return {
-        manifestData: {
-            generatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            officialHeader: {
-                officeName: carrierData.officeName || 'Safar Gate Logistics',
-                officePhone: carrierData.officePhone || carrierData.phoneNumber || '--',
-                carrierName: `${carrierData.firstName} ${carrierData.lastName}`,
-                carrierNationalId: carrierData.nationalId || '--',
-                plateNumber: carrierData.plateNumber || tripData.vehiclePlateNumber || '--'
-            },
-            tripDetails: {
-                id: tripId,
-                origin: tripData.origin,
-                destination: tripData.destination,
-                departureDate: tripData.departureDate,
-                vehicle: tripData.vehicleType
-            },
-            passengersList: passengersList
-        }
-    };
-});
-
-// --- 👁️ DOMAIN 4: WAR ROOM & AGGREGATION [SC-804] ---
-
-export const aggregateDailyPulseOnTrip = onDocumentUpdated('trips/{tripId}', async (event) => {
-    const before = event.data?.before.data();
-    const after = event.data?.after.data();
-    if (!before || !after) return;
-
-    const todayDate = new Date().toISOString().split('T')[0];
-    const country = (after.originCountryCode || 'JO').toUpperCase();
-    const statRef = db.collection('daily_stats').doc(`${country}_${todayDate}`);
-
-    // Trigger: Trip goes 'In-Transit' (The Kinetic Pulse)
-    if (after.status === 'In-Transit' && before.status !== 'In-Transit') {
-        await statRef.set({
-            date: todayDate,
-            country: country,
-            activeTrips: admin.firestore.FieldValue.increment(1),
-            totalTripsToday: admin.firestore.FieldValue.increment(1),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-    }
-
-    // Trigger: Trip completes or cancels from In-Transit
-    if ((after.status === 'Completed' || after.status === 'Cancelled') && before.status === 'In-Transit') {
-        await statRef.set({
-            activeTrips: admin.firestore.FieldValue.increment(-1),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-    }
-});
-
-export const aggregateDailyPulseOnBooking = onDocumentCreated('bookings/{bookingId}', async (event) => {
-    const data = event.data?.data();
-    if (!data) return;
-
-    const todayDate = new Date().toISOString().split('T')[0];
-    const country = (data.countryCode || 'JO').toUpperCase();
-    const statRef = db.collection('daily_stats').doc(`${country}_${todayDate}`);
-
-    // Assuming booking carries a platformFee field for revenue tracking
-    const fee = data.platformFee || 0;
-
-    await statRef.set({
-        date: todayDate,
-        country: country,
-        dailyBookings: admin.firestore.FieldValue.increment(1),
-        dailyRevenue: admin.firestore.FieldValue.increment(fee),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-});
-
 // --- 💰 DOMAIN 5: COMMISSION REACTOR [SC-700] ---
 
 export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}', async (event) => {
@@ -348,25 +181,25 @@ export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}
     const after = event.data?.after.data();
     if (!before || !after) return;
 
-    // Pulse: Status transitions to 'Completed'
+    // Pulse: Status transitions to 'Completed' (The trigger for rewards)
     if (after.status === 'Completed' && before.status !== 'Completed') {
-        console.log(`[Commission Reactor] Processing Booking: ${event.params.bookingId}`);
+        console.log(`[Commission Reactor] Processing Finished Trip for Booking: ${event.params.bookingId}`);
         
         const travelerId = after.userId;
         const travelerSnap = await db.collection('users').doc(travelerId).get();
         const travelerData = travelerSnap.data();
 
+        // 🛡️ Verify if user was referred by a delegate
         if (travelerData?.delegateUid) {
             const delegateId = travelerData.delegateUid;
-            const referralCode = travelerData.referredByCode;
 
             await db.runTransaction(async (transaction) => {
-                // 1. Find the Referral Record
+                // 1. Locate the PENDING Referral record
                 const referralsRef = db.collection('users').doc(delegateId).collection('referrals');
                 const referralQuery = await transaction.get(referralsRef.where('referredUserId', '==', travelerId).where('status', '==', 'PENDING').limit(1));
 
                 if (referralQuery.empty) {
-                    console.log("[Commission Reactor] No pending referral found or already converted.");
+                    console.log("[Commission Reactor] User already converted or no pending referral.");
                     return;
                 }
 
@@ -375,11 +208,10 @@ export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}
                 const delegateProfileSnap = await transaction.get(delegateProfileRef);
                 const delegateData = delegateProfileSnap.data() || { commissionRate: 1.00, currency: 'JOD' };
 
-                // 2. Calculate Reward (Fixed 1.00 JOD for MVP or percentage)
+                // 2. Issuance of Bounty (Standard 1.00 JOD)
                 const reward = delegateData.commissionRate || 1.00;
                 const currency = delegateData.currency || 'JOD';
 
-                // 3. Issue Commission
                 const commissionRef = db.collection('users').doc(delegateId).collection('commissions').doc();
                 transaction.set(commissionRef, {
                     id: commissionRef.id,
@@ -391,19 +223,19 @@ export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}
                     earnedAt: admin.firestore.FieldValue.serverTimestamp()
                 });
 
-                // 4. Update Referral Status
+                // 3. Mark Referral as CONVERTED
                 transaction.update(referralDoc.ref, {
                     status: 'CONVERTED',
                     convertedAt: admin.firestore.FieldValue.serverTimestamp(),
                     earnedCommissionId: commissionRef.id
                 });
 
-                // 5. Notify Delegate
+                // 4. Notify the Delegate (The Human Pulse)
                 const notifRef = db.collection('users').doc(delegateId).collection('notifications').doc();
                 transaction.set(notifRef, {
-                    title: 'عمولة جديدة! 💰',
-                    message: `مبروك! لقد حصلت على عمولة بقيمة ${reward} ${currency} مقابل إحالة ناجحة.`,
-                    type: 'new_offer', // Reusing type for UI icon
+                    title: 'نصر تقني: عمولة جديدة! 💰',
+                    message: `مبروك أيها الشريك! لقد حصلت على عمولة بقيمة ${reward} ${currency} مقابل إتمام أول رحلة لمستخدم من طرفك.`,
+                    type: 'new_offer',
                     isRead: false,
                     isSovereign: true,
                     createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -414,66 +246,8 @@ export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}
     }
 });
 
-// --- 🧹 DOMAIN 6: MAINTENANCE & PURGE ---
+// --- 🔒 VAULT & STAFF UTILITIES ---
 
-export const sovereignMaintenancePulse = onSchedule("0 0 * * *", async () => {
-    const now = new Date();
-    const purgeThreshold = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
-    const archiveThreshold = new Date(now.getTime() - (24 * 60 * 60 * 1000));
-
-    const tripsToArchive = await db.collection('trips')
-        .where('status', 'in', ['Completed', 'Cancelled'])
-        .where('isChatArchived', '==', false)
-        .where('updatedAt', '<', admin.firestore.Timestamp.fromDate(archiveThreshold))
-        .limit(100).get();
-
-    for (const tripDoc of tripsToArchive.docs) {
-        const tripId = tripDoc.id;
-        const messagesSnap = await db.collection('chats').doc(tripId).collection('messages').orderBy('timestamp', 'asc').get();
-
-        if (!messagesSnap.empty) {
-            const logLines = messagesSnap.docs.map(m => {
-                const d = m.data();
-                return `[${d.timestamp?.toDate().toISOString()}] ${d.senderName}: ${d.content}`;
-            });
-            await tripDoc.ref.update({
-                chatLog: logLines.join('\n'),
-                isChatArchived: true,
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-            await deleteChatSubcollection(tripId);
-        } else {
-            await tripDoc.ref.update({ isChatArchived: true });
-        }
-    }
-
-    const tripsToDelete = await db.collection('trips')
-        .where('status', 'in', ['Completed', 'Cancelled'])
-        .where('updatedAt', '<', admin.firestore.Timestamp.fromDate(purgeThreshold))
-        .limit(500).get();
-
-    if (!tripsToDelete.empty) {
-        const batch = db.batch();
-        tripsToDelete.docs.forEach(doc => batch.delete(doc.ref));
-        await batch.commit();
-    }
-    return null;
-});
-
-async function deleteChatSubcollection(chatId: string) {
-    const messagesRef = db.collection('chats').doc(chatId).collection('messages');
-    const snapshot = await messagesRef.get();
-    if (snapshot.empty) {
-        await db.collection('chats').doc(chatId).delete();
-        return;
-    }
-    const batch = db.batch();
-    snapshot.docs.forEach(doc => batch.delete(doc.ref));
-    batch.delete(db.collection('chats').doc(chatId));
-    return batch.commit();
-}
-
-// --- 🔒 DOMAIN 7: VAULT SECURITY ---
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { pin } = request.data;
@@ -486,108 +260,6 @@ export const verifySovereignPin = onCall(async (request) => {
     });
     return { success: isMatch };
 });
-
-// --- 🏦 DOMAIN 8: LEDGER ---
-export const addManualLedgerEntry = onCall(async (request) => {
-    if (!request.auth || request.auth.token.role !== 'owner') {
-        throw new HttpsError('permission-denied', 'UNAUTHORIZED');
-    }
-    const { type, category, amount, currency, sourceDetails, constitutionalReason } = request.data;
-    const ledgerRef = db.collection('central_ledger').doc();
-    const summaryRef = db.collection('finance_summary').doc(currency.toUpperCase());
-
-    await db.runTransaction(async (transaction) => {
-        const summaryDoc = await transaction.get(summaryRef);
-        let totalIncome = summaryDoc.exists ? summaryDoc.data()!.totalIncome || 0 : 0;
-        let totalExpense = summaryDoc.exists ? summaryDoc.data()!.totalExpense || 0 : 0;
-
-        if (category === 'INCOME') totalIncome += Number(amount);
-        else totalExpense += Number(amount);
-
-        transaction.set(ledgerRef, {
-            type, category, amount: Number(amount), currency, sourceDetails,
-            adminId: request.auth?.uid, adminEmail: request.auth?.token.email,
-            constitutionalReason, createdAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-        transaction.set(summaryRef, {
-            currency, totalIncome, totalExpense,
-            sovereignBalance: totalIncome - totalExpense,
-            lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-    });
-    return { success: true };
-});
-
-// --- 🧬 DOMAIN 9: STAFF ---
-export const recruitSovereignStaff = onCall(async (request) => {
-    if (!request.auth || request.auth.token.role !== 'owner') throw new HttpsError('permission-denied', 'UNAUTHORIZED');
-    const { email, tempPassword, fullName, role, nationalId, phoneNumber, permissions, workType, paymentSystem, baseSalary, hourlyRate } = request.data;
-    try {
-        const userRecord = await admin.auth().createUser({ email, password: tempPassword, displayName: fullName });
-        await admin.auth().setCustomUserClaims(userRecord.uid, { role: role || 'support', isAdmin: true, permissions: permissions || {} });
-        const staffRef = db.collection('staff_registry').doc();
-        await staffRef.set({
-            fullName, email, nationalId, phoneNumber: phoneNumber || '', role: role || 'support',
-            workType: workType || 'office', paymentSystem: paymentSystem || 'monthly',
-            baseSalary: Number(baseSalary) || 0, hourlyRate: Number(hourlyRate) || 0,
-            currency: 'JOD', permissions: permissions || {}, authUid: userRecord.uid,
-            isActive: true, createdAt: admin.firestore.FieldValue.serverTimestamp(), updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-        await db.collection('users').doc(userRecord.uid).set({
-            uid: userRecord.uid, firstName: fullName.split(' ')[0], lastName: fullName.split(' ').slice(1).join(' ') || '',
-            email, role: role || 'support', isAdmin: true, staffRegistryId: staffRef.id,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(), updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-        return { success: true };
-    } catch (e: any) { throw new HttpsError('internal', e.message); }
-});
-
-export const logStaffTimesheet = onCall(async (request) => {
-    const { staffId, date, hours, task } = request.data;
-    await db.collection('staff_timesheets').add({
-        staffId, date, hours: Number(hours), task, status: 'pending', createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    return { success: true };
-});
-
-export const requestStaffAdvance = onCall(async (request) => {
-    const { staffId, staffName, amount, description } = request.data;
-    await db.collection('staff_ledger').add({
-        staffId, staffName, amount: Number(amount), currency: 'JOD', type: 'advance',
-        status: 'pending', description, createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    return { success: true };
-});
-
-export const approveStaffAccrual = onCall(async (request) => {
-    if (!request.auth || request.auth.token.role !== 'owner') throw new HttpsError('permission-denied', 'UNAUTHORIZED');
-    const { actionId, type } = request.data;
-    const actionRef = db.collection(type === 'timesheet' ? 'staff_timesheets' : 'staff_ledger').doc(actionId);
-
-    await db.runTransaction(async (transaction) => {
-        const actionSnap = await transaction.get(actionRef);
-        if (!actionSnap.exists) throw new Error("RECORD_NOT_FOUND");
-        const aData = actionSnap.data()!;
-        const staffRef = db.collection('staff_registry').doc(aData.staffId);
-        const sSnap = await transaction.get(staffRef);
-        const sData = sSnap.data()!;
-
-        let { currentBalance, pendingHours, advancesBalance } = sData;
-        if (type === 'timesheet') {
-            pendingHours += aData.hours;
-            currentBalance += (aData.hours * (sData.hourlyRate || 0));
-            transaction.update(actionRef, { status: 'approved', approvedBy: request.auth?.uid });
-        } else {
-            advancesBalance += aData.amount;
-            currentBalance -= aData.amount;
-            transaction.update(actionRef, { status: 'paid', approvedBy: request.auth?.uid, paidAt: admin.firestore.FieldValue.serverTimestamp() });
-        }
-        transaction.update(staffRef, { currentBalance, pendingHours, advancesBalance, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    });
-    return { success: true };
-});
-
-// --- 📡 DOMAIN 10: COMMUNICATIONS & MEDIA [SC-806] ---
 
 export const broadcastSovereignAlert = onCall(async (request) => {
     if (!request.auth || !['owner', 'admin', 'operations_manager', 'developer'].includes(request.auth.token.role)) {
@@ -603,9 +275,7 @@ export const broadcastSovereignAlert = onCall(async (request) => {
         await db.runTransaction(async (transaction) => {
             transaction.set(logRef, {
                 action: 'BROADCAST',
-                target,
-                title,
-                message,
+                target, title, message,
                 adminId: request.auth?.uid,
                 adminEmail: request.auth?.token.email,
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
@@ -617,12 +287,10 @@ export const broadcastSovereignAlert = onCall(async (request) => {
             else if (target !== 'ALL') usersRef = usersRef.where(admin.firestore.FieldPath.documentId(), '==', target);
 
             const usersSnap = await usersRef.get();
-            
             usersSnap.docs.slice(0, 500).forEach(uDoc => {
                 const notifRef = uDoc.ref.collection('notifications').doc();
                 transaction.set(notifRef, {
-                    title,
-                    message,
+                    title, message,
                     type: 'SOVEREIGN',
                     isRead: false,
                     isSovereign: true,
