@@ -1,42 +1,50 @@
 'use client';
 
-/**
- * @file src/firebase/index.ts
- * @description THE MASTER GATEWAY (DIAMOND STERILIZED - SC-501)
- * Circular dependencies strictly eliminated. This is the pure exit barrel.
- * [SC-636]: Exported SovereignBlackBox for global monitoring.
- */
+import { firebaseConfig } from '@/firebase/config';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore'
 
-// 1. Core Services (Leaf Nodes)
-export { firebaseConfig } from './config';
-export { firebaseApp, auth, firestore, functions, storage } from './core';
+// IMPORTANT: DO NOT MODIFY THIS FUNCTION
+export function initializeFirebase() {
+  if (!getApps().length) {
+    // Important! initializeApp() is called without any arguments because Firebase App Hosting
+    // integrates with the initializeApp() function to provide the environment variables needed to
+    // populate the FirebaseOptions in production. It is critical that we attempt to call initializeApp()
+    // without arguments.
+    let firebaseApp;
+    try {
+      // Attempt to initialize via Firebase App Hosting environment variables
+      firebaseApp = initializeApp();
+    } catch (e) {
+      // Only warn in production because it's normal to use the firebaseConfig to initialize
+      // during development
+      if (process.env.NODE_ENV === "production") {
+        console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
+      }
+      firebaseApp = initializeApp(firebaseConfig);
+    }
 
-// 2. Providers and Global Hooks
-export { 
-  FirebaseProvider, 
-  useFirebase, 
-  useAuth, 
-  useFirestore, 
-  useFunctions, 
-  useStorage, 
-  useUser, 
-  useFirebaseApp 
-} from './provider';
+    return getSdks(firebaseApp);
+  }
 
-// 3. Infrastructure Bridge
-export { FirebaseClientProvider } from './client-provider';
-export { errorEmitter } from './error-emitter';
-export { FirestorePermissionError } from './errors';
+  // If already initialized, return the SDKs with the already initialized App
+  return getSdks(getApp());
+}
 
-// 4. Managed Sensors (Logic Layer)
-export { useDoc } from './firestore/use-doc';
-export { useCollection } from './firestore/use-collection';
-export { 
-  addDocumentNonBlocking, 
-  updateDocumentNonBlocking, 
-  setDocumentNonBlocking, 
-  deleteDocumentNonBlocking 
-} from './non-blocking-updates';
+export function getSdks(firebaseApp: FirebaseApp) {
+  return {
+    firebaseApp,
+    auth: getAuth(firebaseApp),
+    firestore: getFirestore(firebaseApp)
+  };
+}
 
-// 5. Sovereign Monitoring
-export { SovereignBlackBox } from '../lib/sovereign-monitor';
+export * from './provider';
+export * from './client-provider';
+export * from './firestore/use-collection';
+export * from './firestore/use-doc';
+export * from './non-blocking-updates';
+export * from './non-blocking-login';
+export * from './errors';
+export * from './error-emitter';

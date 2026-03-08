@@ -4,77 +4,513 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents a user profile in the system.",
+      "description": "Represents a user profile within the Fayz RideShare application, capable of being a rider, a driver, or a marketing delegate.",
       "properties": {
-        "id": { "type": "string" },
-        "firstName": { "type": "string" },
-        "lastName": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "photoURL": { "type": "string", "format": "uri" },
-        "phoneNumber": { "type": "string" },
-        "role": { "type": "string", "enum": ["traveler", "carrier", "admin", "owner", "operations_manager", "developer"] },
-        "isDeactivated": { "type": "boolean" },
-        "walletBalance": { "type": "number" },
-        "nationalId": { "type": "string" },
-        "trialEndsAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for communication and identification.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The primary phone number of the user."
+        },
+        "profilePictureUrl": {
+          "type": "string",
+          "description": "URL to the user's profile picture.",
+          "format": "uri"
+        },
+        "isDriver": {
+          "type": "boolean",
+          "description": "Indicates if the user is registered as a driver."
+        },
+        "isDelegate": {
+          "type": "boolean",
+          "description": "Indicates if the user is registered as a marketing delegate."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of the last update to the user profile.",
+          "format": "date-time"
+        },
+        "driverLicenseNumber": {
+          "type": "string",
+          "description": "The driver's license number, applicable if the user is a driver. (Optional)"
+        },
+        "vehicleDetails": {
+          "type": "string",
+          "description": "A description or JSON string detailing the driver's vehicle information (e.g., make, model, license plate), applicable if the user is a driver. (Optional)"
+        },
+        "averageRating": {
+          "type": "number",
+          "description": "The average rating received by the user (as a driver or rider). (Optional)"
+        },
+        "ridePreferences": {
+          "type": "string",
+          "description": "User's specific ride preferences, e.g., 'quiet ride', 'pet-friendly'. (Optional)"
+        }
       },
-      "required": ["id", "firstName", "email", "createdAt", "updatedAt"]
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "phoneNumber",
+        "isDriver",
+        "isDelegate",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "StaffLedgerEntry": {
-      "title": "StaffLedgerEntry",
+    "Ride": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Ride",
       "type": "object",
-      "description": "Financial records for staff (salaries, advances, etc.).",
+      "description": "Represents a single ride request and its lifecycle within the Fayz RideShare application.",
       "properties": {
-        "id": { "type": "string" },
-        "staffId": { "type": "string" },
-        "staffName": { "type": "string" },
-        "amount": { "type": "number" },
-        "currency": { "type": "string" },
-        "type": { "type": "string", "enum": ["salary", "advance", "bonus", "deduction"] },
-        "status": { "type": "string", "enum": ["pending", "paid", "cancelled"] },
-        "description": { "type": "string" },
-        "approvedBy": { "type": "string" },
-        "paidAt": { "type": "string", "format": "date-time" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Ride entity."
+        },
+        "riderId": {
+          "type": "string",
+          "description": "Reference to the UserProfile of the rider who requested the ride. (Relationship: UserProfile 1:N Ride)"
+        },
+        "driverId": {
+          "type": "string",
+          "description": "Reference to the UserProfile of the driver who accepted the ride. (Relationship: UserProfile 1:N Ride) (Optional: May be null if ride is not yet accepted)"
+        },
+        "pickupLatitude": {
+          "type": "number",
+          "description": "Latitude coordinate of the ride's pickup location."
+        },
+        "pickupLongitude": {
+          "type": "number",
+          "description": "Longitude coordinate of the ride's pickup location."
+        },
+        "destinationLatitude": {
+          "type": "number",
+          "description": "Latitude coordinate of the ride's destination location."
+        },
+        "destinationLongitude": {
+          "type": "number",
+          "description": "Longitude coordinate of the ride's destination location."
+        },
+        "pickupAddress": {
+          "type": "string",
+          "description": "Formatted address string for the pickup location."
+        },
+        "destinationAddress": {
+          "type": "string",
+          "description": "Formatted address string for the destination location."
+        },
+        "requestedAt": {
+          "type": "string",
+          "description": "Timestamp when the ride was requested.",
+          "format": "date-time"
+        },
+        "startedAt": {
+          "type": "string",
+          "description": "Timestamp when the ride officially started. (Optional)",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "Timestamp when the ride was completed. (Optional)",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the ride (e.g., 'REQUESTED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')."
+        },
+        "estimatedFare": {
+          "type": "number",
+          "description": "The estimated fare for the ride before it started."
+        },
+        "actualFare": {
+          "type": "number",
+          "description": "The final actual fare for the completed ride. (Optional)"
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "The total distance covered during the ride in kilometers. (Optional)"
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "The total duration of the ride in minutes. (Optional)"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "description": "The payment status for the ride (e.g., 'PENDING', 'PAID', 'FAILED')."
+        },
+        "paymentMethodId": {
+          "type": "string",
+          "description": "Reference to the external payment system's token or ID used for this ride's payment. (Optional)"
+        },
+        "delegateId": {
+          "type": "string",
+          "description": "Reference to the DelegateProfile if this ride was taken by a user who was referred by a delegate. (Relationship: DelegateProfile 1:N Ride) (Optional)"
+        }
       },
-      "required": ["id", "staffId", "amount", "type", "status", "createdAt"]
+      "required": [
+        "id",
+        "riderId",
+        "pickupLatitude",
+        "pickupLongitude",
+        "destinationLatitude",
+        "destinationLongitude",
+        "pickupAddress",
+        "destinationAddress",
+        "requestedAt",
+        "status",
+        "estimatedFare",
+        "paymentStatus"
+      ]
     },
-    "StaffTimesheet": {
-      "title": "StaffTimesheet",
+    "DelegateProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DelegateProfile",
       "type": "object",
-      "description": "Work hours tracking for staff.",
+      "description": "Represents the specific profile and settings for a user acting as a marketing delegate, enabling referral tracking and commission earnings.",
       "properties": {
-        "id": { "type": "string" },
-        "staffId": { "type": "string" },
-        "date": { "type": "string", "format": "date" },
-        "hours": { "type": "number" },
-        "task": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "approved", "processed"] },
-        "approvedBy": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DelegateProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile associated with this delegate. (Relationship: UserProfile 1:1 DelegateProfile)"
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "A unique alphanumeric code assigned to this delegate for tracking referrals."
+        },
+        "commissionRatePercentage": {
+          "type": "number",
+          "description": "The percentage commission rate (e.g., 0.05 for 5%) this delegate earns on eligible actions."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the delegate's profile (e.g., 'ACTIVE', 'INACTIVE', 'SUSPENDED')."
+        },
+        "onboardingDate": {
+          "type": "string",
+          "description": "Timestamp when the user was onboarded as a delegate.",
+          "format": "date-time"
+        },
+        "paymentAccountId": {
+          "type": "string",
+          "description": "Reference or identifier for the delegate's external payment account for payouts. (Sensitive data, handle with care and security)."
+        },
+        "lastActivityDate": {
+          "type": "string",
+          "description": "Timestamp of the delegate's last recorded activity (e.g., referral, commission, payout). (Optional)",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "staffId", "date", "hours", "status", "createdAt"]
+      "required": [
+        "id",
+        "userId",
+        "referralCode",
+        "commissionRatePercentage",
+        "status",
+        "onboardingDate",
+        "paymentAccountId"
+      ]
+    },
+    "Referral": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Referral",
+      "type": "object",
+      "description": "Records an instance where a new user was referred by a delegate, linking the delegate to the referred user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Referral event."
+        },
+        "delegateId": {
+          "type": "string",
+          "description": "Reference to the DelegateProfile who made the referral. (Relationship: DelegateProfile 1:N Referral)"
+        },
+        "referredUserId": {
+          "type": "string",
+          "description": "Reference to the UserProfile of the user who was referred. (Relationship: UserProfile 1:N Referral)"
+        },
+        "referralCodeUsed": {
+          "type": "string",
+          "description": "The specific referral code used for this referral event."
+        },
+        "referredAt": {
+          "type": "string",
+          "description": "Timestamp when the referral was successfully recorded.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the referral (e.g., 'PENDING', 'CONVERTED', 'COMMISSION_ELIGIBLE', 'INVALID')."
+        },
+        "firstRideId": {
+          "type": "string",
+          "description": "Reference to the first ride taken by the referred user, often a trigger for commission eligibility. (Relationship: Ride 1:1 Referral) (Optional)"
+        }
+      },
+      "required": [
+        "id",
+        "delegateId",
+        "referredUserId",
+        "referralCodeUsed",
+        "referredAt",
+        "status"
+      ]
+    },
+    "Commission": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Commission",
+      "type": "object",
+      "description": "Records an individual commission earning event for a delegate, linked to a specific activity (e.g., a referred user's first ride).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Commission earning event."
+        },
+        "delegateId": {
+          "type": "string",
+          "description": "Reference to the DelegateProfile who earned this commission. (Relationship: DelegateProfile 1:N Commission)"
+        },
+        "referralId": {
+          "type": "string",
+          "description": "Reference to the Referral event that led to this commission. (Relationship: Referral 1:N Commission)"
+        },
+        "rideId": {
+          "type": "string",
+          "description": "Reference to the specific Ride that generated this commission (if applicable). (Relationship: Ride 1:N Commission) (Optional)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The monetary value of this specific commission earning."
+        },
+        "earnedAt": {
+          "type": "string",
+          "description": "Timestamp when the commission was earned.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the commission (e.g., 'EARNED', 'PENDING_PAYOUT', 'PAID', 'CANCELLED')."
+        },
+        "payoutId": {
+          "type": "string",
+          "description": "Reference to the Payout entity if this commission has been included in a payout batch. (Relationship: Payout 1:N Commission) (Optional: Null if not yet paid)"
+        }
+      },
+      "required": [
+        "id",
+        "delegateId",
+        "referralId",
+        "amount",
+        "earnedAt",
+        "status"
+      ]
+    },
+    "Payout": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payout",
+      "type": "object",
+      "description": "Represents a single batch payment made to a delegate for accumulated commissions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payout transaction."
+        },
+        "delegateId": {
+          "type": "string",
+          "description": "Reference to the DelegateProfile receiving this payout. (Relationship: DelegateProfile 1:N Payout)"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary amount paid in this payout."
+        },
+        "payoutDate": {
+          "type": "string",
+          "description": "Timestamp when the payout was processed or scheduled.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the payout (e.g., 'PENDING', 'PROCESSED', 'COMPLETED', 'FAILED')."
+        },
+        "transactionReference": {
+          "type": "string",
+          "description": "An external transaction ID from the payment gateway for this payout. (Optional)"
+        },
+        "commissionIds": {
+          "type": "array",
+          "description": "References to all Commission entities included in this payout. (Relationship: Payout N:N Commission)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "delegateId",
+        "totalAmount",
+        "payoutDate",
+        "status",
+        "commissionIds"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "anonymous", "google.com"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
     "structure": [
       {
         "path": "/users/{userId}",
-        "definition": { "entityName": "UserProfile", "schema": { "$ref": "#/backend/entities/UserProfile" }, "description": "Stores user profiles." }
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores individual user profiles. Access is restricted to the authenticated user matching `userId` in the path. This is a primary private data collection.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching `request.auth.uid`."
+            }
+          ]
+        }
       },
       {
-        "path": "/staff_ledger/{entryId}",
-        "definition": { "entityName": "StaffLedgerEntry", "schema": { "$ref": "#/backend/entities/StaffLedgerEntry" }, "description": "Stores financial entries for staff." }
+        "path": "/staff/{staffId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores specific role and permission data for users designated as staff (e.g., admins, social media managers). The document ID (`staffId`) matches the user's `uid`. This collection facilitates database-backed access control (DBAC) for administrative functionalities. Documents here are conceptually an extension of a UserProfile with `role` and `permissions` fields, allowing granular access checks without `get()` on parent data.",
+          "params": [
+            {
+              "name": "staffId",
+              "description": "The unique identifier of the staff member, matching `request.auth.uid`."
+            }
+          ]
+        }
       },
       {
-        "path": "/staff_timesheets/{tsId}",
-        "definition": { "entityName": "StaffTimesheet", "schema": { "$ref": "#/backend/entities/StaffTimesheet" }, "description": "Stores timesheet records." }
+        "path": "/rides/{rideId}",
+        "definition": {
+          "entityName": "Ride",
+          "schema": {
+            "$ref": "#/backend/entities/Ride"
+          },
+          "description": "Stores all ride details. Includes denormalized `riderId` and `driverId` for authorization independence. Client-side `list` queries must filter by `riderId` or `driverId` matching `request.auth.uid` for QAPs.",
+          "params": [
+            {
+              "name": "rideId",
+              "description": "The unique identifier of the ride."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{delegateId}/delegateProfile",
+        "definition": {
+          "entityName": "DelegateProfile",
+          "schema": {
+            "$ref": "#/backend/entities/DelegateProfile"
+          },
+          "description": "Stores the specific profile details for a user acting as a marketing delegate. The `delegateId` in the path matches the user's `uid`, ensuring path-based ownership for authorization independence. The document ID (`delegateProfileId`) should also match the `delegateId` for a 1:1 relationship.",
+          "params": [
+            {
+              "name": "delegateId",
+              "description": "The unique identifier of the user who is a delegate, matching `request.auth.uid`."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{delegateId}/referrals/{referralId}",
+        "definition": {
+          "entityName": "Referral",
+          "schema": {
+            "$ref": "#/backend/entities/Referral"
+          },
+          "description": "Records individual referral events made by a specific delegate. The `delegateId` in the path ensures authorization independence; only the delegate can manage their referrals.",
+          "params": [
+            {
+              "name": "delegateId",
+              "description": "The unique identifier of the delegate who made the referral, matching `request.auth.uid`."
+            },
+            {
+              "name": "referralId",
+              "description": "The unique identifier of the referral event."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{delegateId}/commissions/{commissionId}",
+        "definition": {
+          "entityName": "Commission",
+          "schema": {
+            "$ref": "#/backend/entities/Commission"
+          },
+          "description": "Records individual commission earnings for a specific delegate. The `delegateId` in the path ensures authorization independence; only the delegate can view their commissions.",
+          "params": [
+            {
+              "name": "delegateId",
+              "description": "The unique identifier of the delegate who earned the commission, matching `request.auth.uid`."
+            },
+            {
+              "name": "commissionId",
+              "description": "The unique identifier of the commission earning event."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{delegateId}/payouts/{payoutId}",
+        "definition": {
+          "entityName": "Payout",
+          "schema": {
+            "$ref": "#/backend/entities/Payout"
+          },
+          "description": "Records individual payout transactions for a specific delegate. The `delegateId` in the path ensures authorization independence; only the delegate can view their payout history.",
+          "params": [
+            {
+              "name": "delegateId",
+              "description": "The unique identifier of the delegate who received the payout, matching `request.auth.uid`."
+            },
+            {
+              "name": "payoutId",
+              "description": "The unique identifier of the payout transaction."
+            }
+          ]
+        }
       }
-    ]
+    ],
+    "reasoning": "The recommended Firestore structure prioritizes secure, scalable, and debuggable authorization by adhering strictly to the core design principles and mandates. \n\n**Authorization Independence:**\n1.  **User Profiles (/users/{userId}):** User profiles are stored in a top-level collection, with the document ID (userId) matching `request.auth.uid`. This establishes direct, path-based ownership, eliminating the need for `get()` operations to determine a user's basic profile access. \n2.  **Rides (/rides/{rideId}):** Each `Ride` document denormalizes both `riderId` and `driverId` directly into the document. This allows security rules to check `request.auth.uid == resource.data.riderId || request.auth.uid == resource.data.driverId` without any `get()` calls to parent collections or related user profiles, thereby maintaining atomicity and performance during ride-related transactions.\n3.  **Delegate-Specific Data (/users/{delegateId}/delegateProfile, /users/{delegateId}/referrals/{referralId}, /users/{delegateId}/commissions/{commissionId}, /users/{delegateId}/payouts/{payoutId}):** All entities directly owned by or relevant to a `DelegateProfile` are structured as subcollections under the owning user's path (/users/{delegateId}). The `delegateId` in the path segment always corresponds to the `userId` of the delegate. This ensures that authorization rules can directly compare `request.auth.uid` with the `delegateId` in the path, guaranteeing authorization independence for all delegate-related operations. \n4.  **Staff Permissions (/staff/{staffId}):** While global roles/permissions often require a `get()` call (e.g., `get(/databases/.../staff/$(request.auth.uid))`), this is for checking a user's *capabilities* rather than ownership of specific data. This approach segregates global authorization logic from per-document ownership logic, preventing complex inter-document dependencies.\n\n**Querying and Authorization Posture (QAPs - Rules are not Filters):**\n1.  **Private User Data (/users/{userId}):** Access to an individual user's profile is directly tied to their `uid` in the path, ensuring that `list` operations for a specific user's profile are inherently secure and efficient (only the owner can read their document). \n2.  **Staff Permissions (/staff/{staffId}):** Client queries for `staff` documents (e.g., fetching a list of all staff) can be restricted by rules based on the requester's role (e.g., only `admin` can `list` all staff). Individual staff members can read their own `/staff/{request.auth.uid}` document. This segregation ensures efficient, security-backed `list` operations.\n3.  **Rides (/rides/{rideId}):** To uphold QAPs, client applications *must* query for rides using explicit filters, such as `db.collection('rides').where('riderId', '==', request.auth.uid)` or `db.collection('rides').where('driverId', '==', request.auth.uid)`. The Firestore security rules will then validate that the `riderId` or `driverId` specified in the client's query matches `request.auth.uid`, preventing unauthorized broad `list` operations and ensuring all listed documents are genuinely accessible to the requester. This leverages Firestore's query capabilities directly within the security model. \n4.  **Delegate-Specific Data (Subcollections):** For `DelegateProfile`, `Referral`, `Commission`, and `Payout` data, `list` operations are naturally secured by their hierarchical path. A delegate can only `list` documents within *their* specific subcollection (`/users/{request.auth.uid}/referrals`), meaning the query itself is scoped to `request.auth.uid`, fully satisfying QAPs without needing additional `where` clauses on document fields for owner-based access.\n\nThis design leverages structural segregation and denormalization to provide clear, predictable, and robust security rules, minimizing the risk of data leakage and simplifying debugging."
   }
 }

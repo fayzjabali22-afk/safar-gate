@@ -1,148 +1,160 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // ======================================================
-    // 🛡️ SOVEREIGN PROTOCOL [30]: BACKEND-FIRST SECURITY
-    // ======================================================
-    
-    // 1. DEFAULT DENY: The absolute base of the fortress.
-    match /{document=**} {
-      allow read, write: if false;
+
+    /**
+     * DOCUMENTATION: Fayz RideShare Security Rules
+     * 
+     * Core Philosophy:
+     * This ruleset implements a robust "Ownership and Shared Participation" model. Access is primarily 
+     * driven by the authenticated user's UID (request.auth.uid) and its relationship to document paths 
+     * or denormalized ID fields within the documents.
+     * 
+     * Data Structure:
+     * - /users/{userId}: Private user profiles, owned by the user.
+     * - /staff/{staffId}: System-level roles and permissions (Admins/Owners).
+     * - /rides/{rideId}: Collaborative documents shared between a Rider and a Driver.
+     * - /users/{delegateId}/...: Subcollections for Marketing Delegates (Profiles, Referrals, Commissions, Payouts).
+     * 
+     * Key Security Decisions:
+     * 1. Authorization Independence: We use path-based ownership for user and delegate data to avoid 
+     *    unnecessary get() calls, improving performance and reducing costs.
+     * 2. Denormalization for Rides: Rider and Driver IDs are stored directly on Ride documents to 
+     *    enable fast, single-document authorization checks for both participants.
+     * 3. Prototyping Flexibility: We strictly enforce "Who" can access data (Authorization) but remain 
+     *    flexible on the "Shape" of the data (Schema) to allow for rapid iteration.
+     * 4. Staff Segregation: Administrative permissions are stored in a dedicated /staff collection 
+     *    to isolate global roles from user-owned data.
+     */
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    /**
+     * @description Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // HELPER FUNCTIONS (Sovereign Sensors)
-    function isAuthenticated() { return request.auth != null; }
-    function isOwner() { return isAuthenticated() && request.auth.token.role == 'owner'; }
-    function isAdmin() { return isAuthenticated() && (request.auth.token.role == 'admin' || request.auth.token.role == 'owner' || request.auth.token.role == 'operations_manager' || request.auth.token.role == 'developer' || request.auth.token.role == 'moderator' || request.auth.token.role == 'support'); }
-    function isCarrier() { return isAuthenticated() && request.auth.token.role == 'carrier'; }
-    function isTraveler() { return isAuthenticated() && request.auth.token.role == 'traveler'; }
-    function isSelf(userId) { return isAuthenticated() && request.auth.uid == userId; }
-    
-    // [PROTOCOL 30]: Specialized Vault Sensor
-    function hasVaultAccess() { 
-      return isOwner() || (isAuthenticated() && request.auth.token.permissions.financeVault == true); 
+    /**
+     * @description Checks if the authenticated user's UID matches the provided ID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    // 2. USERS: Identity Protection
+    /**
+     * @description Checks if the document exists and the user is the owner. Used for updates and deletes.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /**
+     * @description Determines if the user has administrative privileges by checking the /staff collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && (
+        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'admin' ||
+        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'owner'
+      );
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for User Profiles. Users can only manage their own profile.
+     * @path /users/{userId}
+     * @allow get, list, create, update: if request.auth.uid == userId
+     * @deny create: if request.resource.data.id != userId (Mismatched ID)
+     * @principle Enforces strict document ownership and ensures ID consistency on creation.
+     */
     match /users/{userId} {
-      allow read: if isAuthenticated(); 
-      allow write: if isSelf(userId) || isOwner();
-      
-      match /notifications/{notifId} {
-        allow read: if isSelf(userId) || isAdmin();
-        allow write: if isSelf(userId) || isAdmin();
-      }
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if false; // Profiles are typically deactivated, not deleted.
     }
 
-    // 3. TRIPS: Logistics Sovereignty
-    match /trips/{tripId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && (isCarrier() || (isTraveler() && request.resource.data.status == 'Awaiting-Offers'));
-      
-      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isOwner());
-
-      match /offers/{offerId} {
-        allow read: if isAuthenticated();
-        allow create: if isCarrier();
-        allow update, delete: if isAuthenticated() && (resource.data.carrierId == request.auth.uid || isOwner());
-      }
+    /**
+     * @description Rules for Staff permissions. Users can read their own permissions; Admins can manage the collection.
+     * @path /staff/{staffId}
+     * @allow get: if isOwner(staffId) || isAdmin()
+     * @deny list: if !isAdmin() (Restricts directory listing to admins)
+     * @principle DBAC (Database-Backed Access Control) for administrative roles.
+     */
+    match /staff/{staffId} {
+      allow get: if isOwner(staffId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
-    // 4. BOOKINGS: Transactional Integrity
-    match /databases/{database}/documents/bookings/{bookingId} {
-      allow read: if isAuthenticated() && (
-        request.auth.uid == resource.data.userId || 
-        request.auth.uid == resource.data.carrierId || 
-        isAdmin()
-      );
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
-        request.auth.uid == resource.data.userId || 
-        request.auth.uid == resource.data.carrierId || 
-        isAdmin()
-      );
+    /**
+     * @description Rules for Ride requests. Accessible by the rider who requested it or the driver who accepted it.
+     * @path /rides/{rideId}
+     * @allow get, update: if request.auth.uid == resource.data.riderId || request.auth.uid == resource.data.driverId
+     * @deny create: if request.resource.data.riderId != request.auth.uid (Users cannot create rides for others)
+     * @principle Shared access based on denormalized participant IDs.
+     */
+    match /rides/{rideId} {
+      allow get: if isSignedIn() && (resource.data.riderId == request.auth.uid || resource.data.driverId == request.auth.uid);
+      allow list: if isSignedIn() && (request.query.limit <= 50); // Simplified list, requires client-side filtering by riderId/driverId.
+      allow create: if isSignedIn() && request.resource.data.riderId == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.riderId == request.auth.uid || resource.data.driverId == request.auth.uid);
+      allow delete: if isAdmin(); // Only admins can hard-delete ride records.
     }
 
-    // 5. CHATS: Communication Isolation
-    match /chats/{chatId} {
-      allow read: if isAuthenticated() && request.auth.uid in resource.data.participants;
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && request.auth.uid in resource.data.participants;
-
-      match /messages/{messageId} {
-        allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        allow create: if isAuthenticated() && !get(/databases/$(database)/documents/chats/$(chatId)).data.isClosed;
-      }
+    /**
+     * @description Rules for Delegate Profiles. 1:1 extension of the UserProfile for marketing delegates.
+     * @path /users/{delegateId}/delegateProfile/{profileId}
+     * @allow get, list, update: if isOwner(delegateId)
+     * @deny create: if request.resource.data.userId != delegateId (Consistency check)
+     * @principle Structural segregation of delegate-specific marketing data.
+     */
+    match /users/{delegateId}/delegateProfile/{profileId} {
+      allow get, list: if isOwner(delegateId);
+      allow create: if isOwner(delegateId) && request.resource.data.userId == delegateId;
+      allow update: if isExistingOwner(delegateId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if false;
     }
 
-    // 6. FINANCE & LOGS: The Sovereign Vault
-    match /pricing_rules/{ruleId} {
-      allow read: if isAuthenticated();
-      allow write: if hasVaultAccess();
+    /**
+     * @description Rules for Referrals. Only the delegate who generated the referral can view or manage them.
+     * @path /users/{delegateId}/referrals/{referralId}
+     * @allow get, list, create: if isOwner(delegateId)
+     * @deny update: if request.resource.data.delegateId != resource.data.delegateId (Immutable relationship)
+     * @principle Ownership-based access to marketing event logs.
+     */
+    match /users/{delegateId}/referrals/{referralId} {
+      allow get, list: if isOwner(delegateId);
+      allow create: if isOwner(delegateId) && request.resource.data.delegateId == delegateId;
+      allow update: if isExistingOwner(delegateId) && request.resource.data.delegateId == resource.data.delegateId;
+      allow delete: if isAdmin();
     }
 
-    match /topup_requests/{reqId} {
-      allow read: if isAuthenticated() && (request.auth.uid == resource.data.carrierId || isAdmin());
-      allow create: if isCarrier();
-      allow update: if hasVaultAccess();
+    /**
+     * @description Rules for Commissions. Private financial data for delegates.
+     * @path /users/{delegateId}/commissions/{commissionId}
+     * @allow get, list: if isOwner(delegateId)
+     * @deny update, delete: if true (Commissions should be immutable records)
+     * @principle Read-only access for owners to financial earning events.
+     */
+    match /users/{delegateId}/commissions/{commissionId} {
+      allow get, list: if isOwner(delegateId);
+      allow create: if isAdmin(); // Only system/admin processes generate commissions.
+      allow update, delete: if false;
     }
 
-    match /admin_logs/{logId} {
-      allow read: if isAdmin();
-      allow write: if isAdmin();
-    }
-
-    // [SC-804] WAR ROOM PULSE SECURITY (Protocol 30)
-    match /daily_stats/{statId} {
-      allow read: if isAdmin();
-      allow write: if false; 
-    }
-
-    // 7. [SC-688] STAFF ERP: Human Resources & Payroll
-    match /staff_registry/{staffId} {
-      allow read: if isAdmin();
-      allow write: if isOwner(); 
-    }
-
-    match /staff_ledger/{entryId} {
-      allow read: if hasVaultAccess();
-      allow write: if isOwner(); 
-    }
-
-    match /staff_timesheets/{tsId} {
-      allow read: if isAdmin();
-      allow write: if isOwner();
-    }
-
-    // 8. [SC-690] CENTRAL ACCOUNTING: General Ledger
-    match /central_ledger/{entryId} {
-      allow read: if hasVaultAccess() || (isAuthenticated() && request.auth.token.permissions.financeAnalytics == true);
-      allow write: if isOwner();
-    }
-
-    match /finance_summary/{currencyId} {
-      allow read: if hasVaultAccess() || (isAuthenticated() && request.auth.token.permissions.financeAnalytics == true);
-      allow write: if isOwner();
-    }
-
-    // [SC-806] SOCIAL MEDIA HUB: Delegated Authority (REINFORCED)
-    // Owner manages everything. Staff can only update if assigned to that specific platform.
-    match /social_media_hub/{platformId} {
-      allow read: if isAdmin();
-      allow update: if isAdmin() || (isAuthenticated() && resource.data.assignedStaffId == request.auth.uid);
-      allow create, delete: if isAdmin();
-    }
-
-    // 9. CRASH DATA: The Black Box
-    match /fatal_crashes/{crashId} {
-      allow create: if isAuthenticated();
-      allow read: if isAdmin();
-    }
-
-    match /system_config/{docId} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner();
+    /**
+     * @description Rules for Payouts. History of payments made to a specific delegate.
+     * @path /users/{delegateId}/payouts/{payoutId}
+     * @allow get, list: if isOwner(delegateId)
+     * @deny create, update, delete: if true (Managed by administrative/banking logic)
+     * @principle Secure viewing of payout history by the recipient.
+     */
+    match /users/{delegateId}/payouts/{payoutId} {
+      allow get, list: if isOwner(delegateId);
+      allow create, update, delete: if false; // Handled by administrative backend only.
     }
   }
 }

@@ -1,103 +1,176 @@
 'use client';
 
-import React, { createContext, useContext, useMemo, useState, useEffect, type ReactNode } from 'react';
-import { onIdTokenChanged, type User, type Auth } from 'firebase/auth';
-import { type Firestore } from 'firebase/firestore';
-import { type Functions } from 'firebase/functions';
-import { type FirebaseStorage } from 'firebase/storage';
-import { type FirebaseApp } from 'firebase/app';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
-import { 
-  auth as authInstance, 
-  firestore as firestoreInstance, 
-  functions as functionsInstance, 
-  storage as storageInstance, 
-  firebaseApp as appInstance 
-} from './core';
+import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
+import { FirebaseApp } from 'firebase/app';
+import { Firestore } from 'firebase/firestore';
+import { Auth, User, onAuthStateChanged } from 'firebase/auth';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
-/**
- * @file src/firebase/provider.tsx
- * @description THE REINFORCED SOVEREIGN DISPATCHER (DIAMOND SYNC - SC-688)
- * [SC-688]: Enforcing Protocol 30. Atomic Token Welding for Claims Synchronization.
- * Ensures the session cookie is always perfectly mirrored with the latest Custom Claims.
- */
-
-interface FirebaseContextState {
+interface FirebaseProviderProps {
+  children: ReactNode;
   firebaseApp: FirebaseApp;
   firestore: Firestore;
   auth: Auth;
-  functions: Functions;
-  storage: FirebaseStorage;
+}
+
+// Internal state for user authentication
+interface UserAuthState {
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
 
-const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
+// Combined state for the Firebase context
+export interface FirebaseContextState {
+  areServicesAvailable: boolean; // True if core services (app, firestore, auth instance) are provided
+  firebaseApp: FirebaseApp | null;
+  firestore: Firestore | null;
+  auth: Auth | null; // The Auth service instance
+  // User authentication state
+  user: User | null;
+  isUserLoading: boolean; // True during initial auth check
+  userError: Error | null; // Error from auth listener
+}
 
-export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
-  const [userState, setUserState] = useState<{ user: User | null; loading: boolean; error: Error | null }>({
+// Return type for useFirebase()
+export interface FirebaseServicesAndUser {
+  firebaseApp: FirebaseApp;
+  firestore: Firestore;
+  auth: Auth;
+  user: User | null;
+  isUserLoading: boolean;
+  userError: Error | null;
+}
+
+// Return type for useUser() - specific to user auth state
+export interface UserHookResult { // Renamed from UserAuthHookResult for consistency if desired, or keep as UserAuthHookResult
+  user: User | null;
+  isUserLoading: boolean;
+  userError: Error | null;
+}
+
+// React Context
+export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
+
+/**
+ * FirebaseProvider manages and provides Firebase services and user authentication state.
+ */
+export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
+  children,
+  firebaseApp,
+  firestore,
+  auth,
+}) => {
+  const [userAuthState, setUserAuthState] = useState<UserAuthState>({
     user: null,
-    loading: true,
-    error: null,
+    isUserLoading: true, // Start loading until first auth event
+    userError: null,
   });
 
+  // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
-    // [SC-688] ATOMIC WELDING: Syncing Custom Claims with Session Cookies
-    const unsubscribe = onIdTokenChanged(authInstance, async (user) => {
-      if (user) {
-        try {
-          // Force fresh token from Google's servers to ensure latest claims are captured
-          const token = await user.getIdToken(true);
-          
-          // Protocol 30: Welding the session to a secure, synchronized cookie
-          document.cookie = `__session=${token}; path=/; max-age=3600; SameSite=Strict; Secure`;
-          
-          setUserState({ user, loading: false, error: null });
-        } catch (error: any) {
-          console.error('[Sovereign Sync] Atomic Welding Failed:', error);
-          setUserState({ user, loading: false, error });
-        }
-      } else {
-        // Purging the session on logout
-        document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-        setUserState({ user: null, loading: false, error: null });
-      }
-    });
-    return () => unsubscribe();
-  }, []);
+    if (!auth) { // If no Auth service instance, cannot determine user state
+      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
+      return;
+    }
 
-  const value = useMemo(() => ({
-    firebaseApp: appInstance,
-    firestore: firestoreInstance,
-    auth: authInstance,
-    functions: functionsInstance,
-    storage: storageInstance,
-    user: userState.user,
-    isUserLoading: userState.loading,
-    userError: userState.error,
-  }), [userState]);
+    setUserAuthState({ user: null, isUserLoading: true, userError: null }); // Reset on auth instance change
+
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (firebaseUser) => { // Auth state determined
+        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+      },
+      (error) => { // Auth listener error
+        console.error("FirebaseProvider: onAuthStateChanged error:", error);
+        setUserAuthState({ user: null, isUserLoading: false, userError: error });
+      }
+    );
+    return () => unsubscribe(); // Cleanup
+  }, [auth]); // Depends on the auth instance
+
+  // Memoize the context value
+  const contextValue = useMemo((): FirebaseContextState => {
+    const servicesAvailable = !!(firebaseApp && firestore && auth);
+    return {
+      areServicesAvailable: servicesAvailable,
+      firebaseApp: servicesAvailable ? firebaseApp : null,
+      firestore: servicesAvailable ? firestore : null,
+      auth: servicesAvailable ? auth : null,
+      user: userAuthState.user,
+      isUserLoading: userAuthState.isUserLoading,
+      userError: userAuthState.userError,
+    };
+  }, [firebaseApp, firestore, auth, userAuthState]);
 
   return (
-    <FirebaseContext.Provider value={value}>
+    <FirebaseContext.Provider value={contextValue}>
       <FirebaseErrorListener />
       {children}
     </FirebaseContext.Provider>
   );
 };
 
-export const useFirebase = () => {
+/**
+ * Hook to access core Firebase services and user authentication state.
+ * Throws error if core services are not available or used outside provider.
+ */
+export const useFirebase = (): FirebaseServicesAndUser => {
   const context = useContext(FirebaseContext);
-  if (!context) throw new Error('useFirebase must be used within FirebaseProvider');
-  return context;
+
+  if (context === undefined) {
+    throw new Error('useFirebase must be used within a FirebaseProvider.');
+  }
+
+  if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth) {
+    throw new Error('Firebase core services not available. Check FirebaseProvider props.');
+  }
+
+  return {
+    firebaseApp: context.firebaseApp,
+    firestore: context.firestore,
+    auth: context.auth,
+    user: context.user,
+    isUserLoading: context.isUserLoading,
+    userError: context.userError,
+  };
 };
 
-export const useAuth = () => useFirebase().auth;
-export const useFirestore = () => useFirebase().firestore;
-export const useFunctions = () => useFirebase().functions;
-export const useStorage = () => useFirebase().storage;
-export const useFirebaseApp = () => useFirebase().firebaseApp;
-export const useUser = () => {
-  const { user, isUserLoading, userError } = useFirebase();
+/** Hook to access Firebase Auth instance. */
+export const useAuth = (): Auth => {
+  const { auth } = useFirebase();
+  return auth;
+};
+
+/** Hook to access Firestore instance. */
+export const useFirestore = (): Firestore => {
+  const { firestore } = useFirebase();
+  return firestore;
+};
+
+/** Hook to access Firebase App instance. */
+export const useFirebaseApp = (): FirebaseApp => {
+  const { firebaseApp } = useFirebase();
+  return firebaseApp;
+};
+
+type MemoFirebase <T> = T & {__memo?: boolean};
+
+export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | (MemoFirebase<T>) {
+  const memoized = useMemo(factory, deps);
+  
+  if(typeof memoized !== 'object' || memoized === null) return memoized;
+  (memoized as MemoFirebase<T>).__memo = true;
+  
+  return memoized;
+}
+
+/**
+ * Hook specifically for accessing the authenticated user's state.
+ * This provides the User object, loading status, and any auth errors.
+ * @returns {UserHookResult} Object with user, isUserLoading, userError.
+ */
+export const useUser = (): UserHookResult => { // Renamed from useAuthUser
+  const { user, isUserLoading, userError } = useFirebase(); // Leverages the main hook
   return { user, isUserLoading, userError };
 };
