@@ -16,6 +16,7 @@ import { useLocale } from 'next-intl';
  * @description THE REINFORCED BLACK BOX TERMINAL (DIAMOND STERILIZED - SC-806 V4.1)
  * Protocol 16: Sterilized. Protocol 20: Forensic Clarity.
  * Protocol 88: Zero-Waste Stats Pulse via getCountFromServer.
+ * [FIX]: Corrected Syntax/JSX nesting to eliminate build crash.
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
