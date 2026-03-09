@@ -23,7 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { 
   Search, Power, Eye, Loader2, Fingerprint, 
-  ShieldAlert, Target, Zap, ShieldCheck
+  ShieldAlert, Target, Zap
 } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
 import { cn } from '@/lib/utils';
@@ -75,8 +75,6 @@ export default function StaffRegistryHub() {
       setIsProcessing(null);
     }
   }, [firestore, toast]);
-
-  const canManage = checkPermission('securityAdmin');
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 bg-white p-6 rounded-2xl border border-slate-200" dir="rtl">

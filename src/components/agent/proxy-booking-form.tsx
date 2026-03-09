@@ -9,6 +9,7 @@ import { Zap, Copy, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
+import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @component ProxyBookingForm
@@ -46,6 +47,7 @@ export function ProxyBookingForm() {
       const result = await createProxy(data);
       const link = (result.data as any).magicLink;
       setMagicLink(link);
+      triggerHaptic('success');
       toast({ title: "تم الحجز بالنيابة ✅" });
     } catch (error: any) {
       toast({ variant: "destructive", title: "فشل الحجز", description: error.message });
@@ -57,6 +59,7 @@ export function ProxyBookingForm() {
   const copyLink = useCallback(() => {
     if (!magicLink) return;
     navigator.clipboard.writeText(magicLink);
+    triggerHaptic('light');
     toast({ title: "تم النسخ 📋" });
   }, [magicLink, toast]);
 

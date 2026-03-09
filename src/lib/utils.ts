@@ -12,13 +12,19 @@ export function cn(...inputs: ClassValue[]) {
  */
 let lastHapticTime = 0;
 
-export const triggerHaptic = (type: 'light' | 'heavy' = 'light') => {
+export const triggerHaptic = (type: 'light' | 'heavy' | 'success' | 'limit' = 'light') => {
   if (typeof window !== 'undefined' && window.navigator && window.navigator.vibrate) {
     const now = Date.now();
     // Protocol 88: Prevent excessive hardware usage (Haptic Storm Protection)
     if (now - lastHapticTime < 100) return;
     
     lastHapticTime = now;
-    window.navigator.vibrate(type === 'heavy' ? [50, 50, 50] : 50);
+    
+    switch (type) {
+      case 'heavy': window.navigator.vibrate([50, 50, 50]); break;
+      case 'success': window.navigator.vibrate(15); break;
+      case 'limit': window.navigator.vibrate([50, 50, 50]); break;
+      default: window.navigator.vibrate(50); // light
+    }
   }
 };
