@@ -6,9 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V5.7)
- * [SC-806 V5.7]: Ghost Command Exorcism. Implementing missing operational handlers.
- * Protocol 30: Absolute Backend Sovereignty.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V6.5)
+ * [SC-806 V6.5]: Forensic Patch for "Internal" Transaction crashes. 
+ * Eradicated undefined field injections into Firestore.
  */
 
 if (!admin.apps.length) {
@@ -87,7 +87,7 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
                 reason: reason || 'Sovereign Field Adjustment',
                 targetUserId,
                 adminId: request.auth?.uid,
-                adminEmail: request.auth?.token.email,
+                adminEmail: request.auth?.token.email || null, // [SC-806] SHIELD: Prevent undefined
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
                 snapshot: { before: userData, after: { ...userData, ...update } }
             });
@@ -240,7 +240,7 @@ export const approveStaffAccrual = onCall(async (request) => {
                 // Update Timesheet
                 transaction.update(tsRef, { 
                     status: 'approved', 
-                    approvedBy: request.auth?.token.email,
+                    approvedBy: request.auth?.token.email || 'SYSTEM',
                     updatedAt: admin.firestore.FieldValue.serverTimestamp()
                 });
 
@@ -261,7 +261,7 @@ export const approveStaffAccrual = onCall(async (request) => {
                     type: 'salary',
                     status: 'pending',
                     description: `ساعات عمل معتمدة: ${tsData.task}`,
-                    approvedBy: request.auth?.token.email,
+                    approvedBy: request.auth?.token.email || 'SYSTEM',
                     createdAt: admin.firestore.FieldValue.serverTimestamp()
                 });
 
@@ -274,7 +274,7 @@ export const approveStaffAccrual = onCall(async (request) => {
                     currency: staffData.currency || 'JOD',
                     sourceDetails: `راتب كادر: ${staffData.fullName}`,
                     adminId: request.auth?.uid,
-                    adminEmail: request.auth?.token.email,
+                    adminEmail: request.auth?.token.email || null,
                     constitutionalReason: judicialReason,
                     createdAt: admin.firestore.FieldValue.serverTimestamp()
                 });
@@ -316,7 +316,7 @@ export const approveTopup = onCall(async (request) => {
             transaction.update(reqRef, {
                 status: 'APPROVED',
                 processedAt: admin.firestore.FieldValue.serverTimestamp(),
-                processedBy: request.auth?.token.email,
+                processedBy: request.auth?.token.email || 'SYSTEM',
                 adminNote: adminNote || 'Sovereign Approval'
             });
 
@@ -348,13 +348,13 @@ export const rejectTopup = onCall(async (request) => {
         status: 'REJECTED',
         rejectionReason: reason,
         processedAt: admin.firestore.FieldValue.serverTimestamp(),
-        processedBy: request.auth?.token.email
+        processedBy: request.auth?.token.email || 'SYSTEM'
     });
 
     return { success: true };
 });
 
-// --- 🚀 DOMAIN 3: FIELD OPERATIONS [V5.7 EXORCISM] ---
+// --- 🚀 DOMAIN 3: FIELD OPERATIONS ---
 
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -458,9 +458,6 @@ export const acceptTransferSovereign = onCall(async (request) => {
                 originalCarrierId: reqData.fromCarrierId,
                 updatedAt: admin.firestore.FieldValue.serverTimestamp() 
             });
-
-            // Note: In a production environment, we'd loop through associated bookings here.
-            // For MVP, we maintain the arterial integrity of the trip object.
         });
         return { success: true };
     } catch (e: any) {
@@ -498,7 +495,7 @@ export const repairSystemRupture = onCall(async (request) => {
                 reason: `إصلاح العطل [${crashData.context || 'Kernel'}]: ${resolveNote}`,
                 targetUserId: 'SYSTEM_KERNEL',
                 adminId: request.auth?.uid,
-                adminEmail: request.auth?.token.email,
+                adminEmail: request.auth?.token.email || null, // [SC-806] SHIELD: Prevent undefined
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
                 snapshot: { crashId, context: crashData.context, severity: crashData.severity }
             });
@@ -601,7 +598,7 @@ export const broadcastSovereignAlert = onCall(async (request) => {
                 action: 'BROADCAST',
                 target, title, message,
                 adminId: request.auth?.uid,
-                adminEmail: request.auth?.token.email,
+                adminEmail: request.auth?.token.email || null,
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
             });
 

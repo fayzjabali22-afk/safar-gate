@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
@@ -55,6 +56,9 @@ export interface UserHookResult {
 
 // React Context
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
+
+// [SC-806] SOVEREIGN MEMO REGISTRY: A WeakSet to track memoized objects safely without mutation.
+const memoizedRegistry = new WeakSet();
 
 /**
  * FirebaseProvider manages and provides Firebase services and user authentication state.
@@ -156,7 +160,6 @@ export const useFirestore = (): Firestore => {
 
 /** 
  * Hook to access Firebase Functions instance. 
- * [SC-806] FIXED: Safe retrieval from context to prevent TypeError.
  */
 export const useFunctions = (): Functions => {
   const { functions } = useFirebase();
@@ -169,15 +172,27 @@ export const useFirebaseApp = (): FirebaseApp => {
   return firebaseApp;
 };
 
-type MemoFirebase <T> = T & {__memo?: boolean};
-
-export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | (MemoFirebase<T>) {
+/**
+ * [SC-806] REINFORCED MEMOIZATION:
+ * Uses a WeakSet instead of property mutation to support frozen Firestore objects.
+ */
+export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
   const memoized = useMemo(factory, deps);
   
-  if(typeof memoized !== 'object' || memoized === null) return memoized;
-  (memoized as MemoFirebase<T>).__memo = true;
+  if (typeof memoized === 'object' && memoized !== null) {
+    memoizedRegistry.add(memoized);
+  }
   
   return memoized;
+}
+
+/**
+ * [SC-806] INTERNAL SENSOR:
+ * Validates if an object has been registered through useMemoFirebase.
+ */
+export function isMemoized(obj: any): boolean {
+  if (typeof obj !== 'object' || obj === null) return true; // Primitive values are inherently stable
+  return memoizedRegistry.has(obj);
 }
 
 /**
