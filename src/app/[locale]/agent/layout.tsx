@@ -3,12 +3,13 @@
 import { ReactNode } from 'react';
 import { AppLayout } from '@/components/app-layout';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { Loader2, Cloud } from 'lucide-react';
+import { Cloud } from 'lucide-react';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - SCR-812)
- * [SCR-812]: Rebuilt from ashes to prevent White Screen of Death (WSOD).
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - SCR-815 V1.0)
+ * [SCR-815 V1.0]: Scroll Rupture Fix. Injected a scrolling container (Artificial Lung)
+ * to allow vertical overflow while enforcing horizontal CSS Freeze.
  * Protocol 16: Zero dead code. Ensures identity pulse before rendering.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
@@ -25,7 +26,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // [PROTOCOL 16]: Pass the stable pulse to the App Shell
+  // [PROTOCOL 14 & 100]: Surgical Injection of the Scrollable Container
   return (
     <AppLayout 
         profile={profile} 
@@ -33,7 +34,15 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
         isEngaged={isEngaged} 
         engagementType={engagementType}
     >
-      {children}
+      {/* [SCR-815 V1.0] The Artificial Lung (Scroll Container):
+        - h-[100dvh]: Takes full dynamic viewport height.
+        - overflow-y-auto: Unlocks vertical scrolling.
+        - overflow-x-hidden: Strict enforcement of Article 6 (No lateral scrolling).
+        - pb-24: Bottom padding to protect elements from mobile screen edges.
+      */}
+      <div className="h-[100dvh] w-full overflow-y-auto overflow-x-hidden pb-24 scroll-smooth">
+        {children}
+      </div>
     </AppLayout>
   );
 }

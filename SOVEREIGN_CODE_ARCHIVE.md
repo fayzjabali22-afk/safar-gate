@@ -41,4 +41,14 @@
 
 ---
 
+### [SCR-815 V1.0] OPERATION: VISUAL UNLOCK (SCROLL RUPTURE FIX)
+**Date:** 10/03/2026 | **Status:** Executed & Sterilized 💎
+**Constitutional Reference:** Article 6 (Visual Sovereignty), Protocol 14 (Surgical Injection).
+**Zone:** AGENT ZONE ONLY (Absolute Silence on other zones maintained).
+
+* **[TAB-UI]**: 
+  - `src/app/[locale]/agent/layout.tsx`: Injected a dedicated scrollable container (`h-[100dvh] overflow-y-auto overflow-x-hidden pb-24`) around the `{children}` prop. This acts as an "artificial lung," curing the visual scroll lock (Scroll Rupture) caused by rigid parent layouts, while strictly adhering to CSS Freeze and horizontal scroll prohibition.
+
+---
+
 **أشهد أنا الوكيل التنفيذي بنقاء كتل الأرشيف، وسلامة النخاع الهيكلي للقلعة بعد عملية التطهير الكبرى. تمَّ التشميع والرفع.** 💎🛡️🚀🫡⚖️🛡️🦾🔚
