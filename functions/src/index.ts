@@ -8,6 +8,7 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
  * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V6.8)
  * [V6.8]: Diamond Sterilization. Eradicated Undefined values. Unified Kernel Logs.
  * Protocol 16: Structural Hygiene. Protocol 30: Dictatorship of the Token.
+ * [SC-700]: Affiliate Commission Reactor. Atomic reward distribution for delegates.
  */
 
 if (!admin.apps.length) {
@@ -195,7 +196,103 @@ export const approveTopup = onCall(async (request) => {
     }
 });
 
-// --- 🚀 DOMAIN 3: FIELD OPERATIONS ---
+// --- 🚀 DOMAIN 3: FIELD OPERATIONS & COMMISSIONS ---
+
+export const confirmArrivalSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+
+    const { tripId } = request.data;
+    const tripRef = db.collection('trips').doc(tripId);
+
+    try {
+        await db.runTransaction(async (transaction) => {
+            const tripSnap = await transaction.get(tripRef);
+            if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
+            
+            const tripData = tripSnap.data()!;
+            const carrierRef = db.collection('users').doc(tripData.carrierId);
+
+            // 1. Mark Trip as Completed
+            transaction.update(tripRef, {
+                status: 'Completed',
+                actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            // 2. Release Carrier from active locking
+            transaction.update(carrierRef, {
+                currentActiveTripId: null,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            // --- [SC-700] COMMISSION REACTOR ---
+            // Process commissions for all confirmed bookings linked to this trip
+            const bookingsSnap = await db.collection('bookings')
+                .where('tripId', '==', tripId)
+                .where('status', '==', 'Confirmed')
+                .get();
+
+            for (const bookingDoc of bookingsSnap.docs) {
+                const bookingData = bookingDoc.data();
+                const travelerId = bookingData.userId;
+                
+                // Fetch Traveler Profile to check for referral
+                const travelerSnap = await transaction.get(db.collection('users').doc(travelerId));
+                if (travelerSnap.exists) {
+                    const travelerProfile = travelerSnap.data()!;
+                    const delegateUid = travelerProfile.delegateUid;
+
+                    if (delegateUid) {
+                        const delegateProfileRef = db.collection('users').doc(delegateUid).collection('delegateProfile').doc('default');
+                        const delegateSnap = await transaction.get(delegateProfileRef);
+
+                        if (delegateSnap.exists && delegateSnap.data()?.status === 'ACTIVE') {
+                            const dData = delegateSnap.data()!;
+                            // Formula: Fixed rate or percentage? Here we assume a fixed commission per confirmed passenger for simplicity.
+                            const rate = dData.commissionRate || 0.5; // Default 0.5 JOD per seat
+                            const amount = rate * (bookingData.seats || 1);
+
+                            const commRef = db.collection('users').doc(delegateUid).collection('commissions').doc();
+                            
+                            // 3. Document the earned commission
+                            transaction.set(commRef, {
+                                amount,
+                                currency: dData.currency || 'JOD',
+                                referralId: travelerId,
+                                bookingId: bookingDoc.id,
+                                status: 'EARNED',
+                                earnedAt: admin.firestore.FieldValue.serverTimestamp()
+                            });
+
+                            // 4. Atomic update of Delegate balance and stats
+                            transaction.update(delegateProfileRef, {
+                                lifetimeEarnings: admin.firestore.FieldValue.increment(amount),
+                                currentBalance: admin.firestore.FieldValue.increment(amount),
+                                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                            });
+
+                            // 5. Update referral status to CONVERTED
+                            const referralsSnap = await db.collection('users').doc(delegateUid).collection('referrals')
+                                .where('referredUserId', '==', travelerId)
+                                .where('status', '==', 'PENDING')
+                                .get();
+                            
+                            referralsSnap.docs.forEach(refDoc => {
+                                transaction.update(refDoc.ref, { status: 'CONVERTED', convertedAt: admin.firestore.FieldValue.serverTimestamp() });
+                            });
+                        }
+                    }
+                }
+                
+                // Mark individual booking as Completed
+                transaction.update(bookingDoc.ref, { status: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+            }
+        });
+        return { success: true };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
+});
 
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -234,37 +331,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
 
             const chatRef = db.collection('chats').doc(bookingId);
             transaction.update(chatRef, { isClosed: true, lastMessage: 'تم إلغاء الحجز.' }, { merge: true });
-        });
-        return { success: true };
-    } catch (e: any) {
-        throw new HttpsError('internal', e.message);
-    }
-});
-
-export const confirmArrivalSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-
-    const { tripId } = request.data;
-    const tripRef = db.collection('trips').doc(tripId);
-
-    try {
-        await db.runTransaction(async (transaction) => {
-            const tripSnap = await transaction.get(tripRef);
-            if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
-            
-            const tripData = tripSnap.data()!;
-            const carrierRef = db.collection('users').doc(tripData.carrierId);
-
-            transaction.update(tripRef, {
-                status: 'Completed',
-                actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-
-            transaction.update(carrierRef, {
-                currentActiveTripId: null,
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
         });
         return { success: true };
     } catch (e: any) {

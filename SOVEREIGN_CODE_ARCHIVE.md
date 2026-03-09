@@ -1,35 +1,25 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**الإصدار الحالي:** [SCR-806 V6.8 - DIAMOND STERILIZATION]
+**الإصدار الحالي:** [SCR-806 V6.9 - ECONOMIC ARTERY]
 
 ---
 
 ## 💎 ميثاق النزاهة النهائية [SC-55 Enforcement]
 
+### [TAB-LOGIC] المنطق والدوال
+*   **[V6.9] Commission Reactor Pulse**: حقن نظام احتساب العمولات الآلي في النخاع السحابي لضمان ترحيل الأرباح للمندوبين فور اكتمال الرحلات (SC-700).
+*   **[V6.8] WeakSet Protocol Final**: تثبيت نظام التعرف الرقمي للمراجع المميزة (useMemoFirebase) كبديل نهائي لتعديل الكائنات (Zero Mutation).
+*   **[V5.8] Time Core Fix**: توحيد معالجة الزمن عبر `formatDate` وتأجيل نبضة "الآن" لمنع أخطاء الـ `Hydration`.
+
+### [TAB-FIREBASE] قواعد البيانات والمصادقة
+*   **[V6.9] Atomic Commission Logic**: تحصين عملية إنهاء الرحلة بضمانات ذرية تشمل تحديث الحجز، المندوب، والركاب في نبضة واحدة (Transaction-safe).
+*   **[V6.8] Null-Safe Cloud Brain**: تعقيم النخاع السحابي بضمانات القيم الافتراضية لمنع انهيار المعاملات الذرية (Null-Safe Rules).
+*   **[V6.7] Firewall Expansion**: توسيع جدار الحماية ليشمل كافة المجموعات الفرعية للمستخدم؛ وتحصين `isMaster` ضد القيم المفقودة.
+
 ### [TAB-UI] الواجهات والمكونات
 *   **[V6.8] Distress Pulse Sterilization**: تعقيم مستشعر النبض الأحمر في اللوحة الجانبية لمنع الرندرة العشوائية (Protocol 16 Optimized).
 *   **[V6.7.1] Sidebar Distress Signal**: حقن "مؤشر الإنذار الأحمر" في اللوحة الجانبية لرصد الانهيارات النشطة لحظياً.
-*   **[V6.4] Spinal UI Unfreeze**: تمَّ حقن `overflow-y-auto` في الحاوية الرئيسية لـ `AdminLayout` لفك أسر التمرير العمودي.
-*   **[V6.0] Anti-CLS**: تثبيت أبعاد العناصر وحقن الـ `Skeletons` لمنع اهتزاز الشاشات (Google Core Web Vitals).
-
-### [TAB-LOGIC] المنطق والدوال
-*   **[V6.8] WeakSet Protocol Final**: تثبيت نظام التعرف الرقمي للمراجع المميزة (useMemoFirebase) كبديل نهائي لتعديل الكائنات (Zero Mutation).
-*   **[V5.8] Time Core Fix**: توحيد معالجة الزمن عبر `formatDate` وتأجيل نبضة "الآن" لمنع أخطاء الـ `Hydration`.
-*   **[V5.6] Pulse Guard**: حقن "حارس النبض" في `useUserProfile` لمنع الثرثرة الشبكية ($0 Redundant Listeners).
-
-### [TAB-FIREBASE] قواعد البيانات والمصادقة
-*   **[V6.8] Null-Safe Cloud Brain**: تعقيم النخاع السحابي بضمانات القيم الافتراضية لمنع انهيار المعاملات الذرية (Null-Safe Rules).
-*   **[V6.7] Firewall Expansion**: توسيع جدار الحماية ليشمل كافة المجموعات الفرعية للمستخدم؛ وتحصين `isMaster` ضد القيم المفقودة.
-*   **[V6.6] Cloud Internal Patch**: تحصين النخاع السحابي ضد القيم المجهولة (Undefined) وتفعيل الرقابة الجنائية في السيرفر.
-*   **[V5.9] Token Dictatorship**: إنفاذ بروتوكول حرس الحدود [30] عبر `firestore.rules`؛ الاعتماد الحصري على `Custom Claims`.
-
-### [TAB-ROUTING] الصفحات والتوجيه
-*   **[V4.6] Border Guard Middleware**: تحصين بوابة الدخول؛ التحقق من الهوية السيادية والمنع التلقائي لأي اختراق لقطاع الإدارة.
-*   **[V4.4] Hard Weld Redirects**: إعدام الصفحات الشبحية وتوجيه كافة مسارات الإدارة إلى "رادار الميدان والعدالة" الموحد.
-
-### [TAB-PWA] ملفات الخدمة والتخزين المؤقت
-*   **[V6.0] Offline Sovereignty**: تدعيم `sw.js` و `manifest.json` لضمان العمل بوضعية "Offline First".
 
 ---
 

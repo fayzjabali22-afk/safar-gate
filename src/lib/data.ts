@@ -4,6 +4,7 @@
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V5.3)
  * [SC-806 V5.3]: Master Alignment of the Sovereign Error Dictionary (SSOT).
+ * [SC-700]: Reinforcing Delegate DNA for the Economic Artery.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -200,6 +201,9 @@ export type UserProfile = {
   trialEndsAt?: any;
   permissions?: any;
   isAdmin?: boolean;
+  isDelegate?: boolean;
+  referredByCode?: string | null;
+  delegateUid?: string | null;
 };
 
 export type Trip = {
@@ -378,4 +382,34 @@ export interface TopupRequest {
   processedAt?: any;
   processedBy?: string;
   rejectionReason?: string;
+}
+
+export interface DelegateProfile {
+  referralCode: string;
+  commissionRate: number; // Percentage or fixed amount
+  status: 'ACTIVE' | 'INACTIVE';
+  currency: string;
+  lifetimeEarnings: number;
+  withdrawnAmount: number;
+  currentBalance: number;
+}
+
+export interface Referral {
+  id: string;
+  referredUserId: string;
+  status: 'PENDING' | 'CONVERTED';
+  referredAt: any;
+  convertedAt?: any;
+  referralCodeUsed: string;
+}
+
+export interface Commission {
+  id: string;
+  amount: number;
+  currency: string;
+  referralId: string;
+  bookingId: string;
+  status: 'EARNED' | 'PAID' | 'CANCELLED';
+  earnedAt: any;
+  paidAt?: any;
 }
