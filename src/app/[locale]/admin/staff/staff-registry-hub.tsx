@@ -38,12 +38,10 @@ export default function StaffRegistryHub() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const { checkPermission } = useUserProfile();
   
   const [searchTerm, setSearchTerm] = useState('');
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-  // [PROTOCOL 88]: Sovereign Single-Pulse Listener (Memoized Artery)
   const registryQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return StaffService.getRegistryQuery(firestore);
@@ -51,7 +49,6 @@ export default function StaffRegistryHub() {
 
   const { data: staffList, isLoading } = useCollection<Staff>(registryQuery);
 
-  // [PROTOCOL 16]: Memoized Operational Filter (Zero-Waste Logic)
   const filteredStaff = useMemo(() => {
     if (!staffList) return [];
     const q = searchTerm.toLowerCase().trim();
@@ -109,15 +106,6 @@ export default function StaffRegistryHub() {
               [...Array(5)].map((_, i) => (
                 <TableRow key={i}><TableCell colSpan={6}><Skeleton className="h-14 w-full opacity-50" /></TableCell></TableRow>
               ))
-            ) : filteredStaff.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-20 opacity-30">
-                  <div className="flex flex-col items-center gap-2">
-                    <Fingerprint className="h-12 w-12 text-slate-300" />
-                    <p className="font-black text-slate-900">لا توجد سجلات مطابقة في ديوان العدالة.</p>
-                  </div>
-                </TableCell>
-              </TableRow>
             ) : (
               filteredStaff.map(staff => {
                 const isAgent = staff.role === 'agent';
