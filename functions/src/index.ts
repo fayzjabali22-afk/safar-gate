@@ -468,6 +468,47 @@ export const acceptTransferSovereign = onCall(async (request) => {
     }
 });
 
+export const repairSystemRupture = onCall(async (request) => {
+    if (!request.auth || !['owner', 'admin', 'developer'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    }
+
+    const { crashId, resolveNote } = request.data;
+    if (!crashId || !resolveNote) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+
+    const crashRef = db.collection('fatal_crashes').doc(crashId);
+    const logRef = db.collection('admin_logs').doc();
+
+    try {
+        await db.runTransaction(async (transaction) => {
+            const crashSnap = await transaction.get(crashRef);
+            if (!crashSnap.exists) throw new Error("CRASH_NOT_FOUND");
+
+            const crashData = crashSnap.data()!;
+            
+            transaction.update(crashRef, {
+                status: 'resolved',
+                resolveNote,
+                resolvedAt: admin.firestore.FieldValue.serverTimestamp(),
+                resolvedBy: request.auth?.token.email || 'SYSTEM'
+            });
+
+            transaction.set(logRef, {
+                action: 'SYSTEM_REPAIR',
+                reason: `إصلاح العطل [${crashData.context || 'Kernel'}]: ${resolveNote}`,
+                targetUserId: 'SYSTEM_KERNEL',
+                adminId: request.auth?.uid,
+                adminEmail: request.auth?.token.email,
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                snapshot: { crashId, context: crashData.context, severity: crashData.severity }
+            });
+        });
+        return { success: true };
+    } catch (error: any) {
+        throw new HttpsError('internal', error.message);
+    }
+});
+
 // --- 💰 DOMAIN 5: COMMISSION REACTOR ---
 
 export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}', async (event) => {
