@@ -37,7 +37,7 @@ export function ProxyBookingForm() {
     
     // Strict Phone Integrity Check
     if (!data.passengerPhone.startsWith('+')) {
-        toast({ variant: "destructive", title: "تنسيق الهاتف", description: "يجب إدخال الرقم الدولي مسبوقاً بـ +" });
+        toast({ variant: "destructive", title: "تنسيق الهاتف", description: "يجب إدخل الرقم الدولي مسبوقاً بـ +" });
         return;
     }
 
