@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -9,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { Shield, ArrowRight, Loader2, AlertCircle, Lock } from 'lucide-react';
+import { Shield, ArrowRight, Loader2, AlertCircle, Lock, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useCallback } from 'react';
 import { signInWithEmail } from '@/lib/simple-auth';
@@ -18,8 +19,8 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page AdminLoginPage
- * @description THE UNIFIED SOVEREIGN PORTAL (STERILIZED - SC-806 V3.4)
- * [SC-806 V3.4]: Hard Refactor for Reliability. Uses hard redirect to force cookie detection.
+ * @description THE UNIFIED SOVEREIGN PORTAL (REINFORCED - SC-807 V1.0)
+ * [SC-807]: Explicitly updated to serve Staff & Agents.
  * Protocol 16: Diamond Sterilization. Protocol 30: Identity Welding.
  */
 
@@ -57,6 +58,7 @@ export default function AdminLoginPage() {
         if (result?.user) {
             toast({ title: 'تم التحقق من الختم السيادي ✅' });
             // [SC-806] PROTOCOL 88: Use window.location.href to force Middleware to re-evaluate the session cookie
+            // Agents will be auto-redirected to /agent by Middleware
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
@@ -79,7 +81,6 @@ export default function AdminLoginPage() {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
         toast({ title: 'تم فتح بوابات القلعة المباشرة ✅' });
-        // Force immediate hard hop to refresh auth state
         window.location.href = `/${locale}/admin`;
       }
     } catch (err: any) {
@@ -100,10 +101,10 @@ export default function AdminLoginPage() {
               onClick={() => setShowSecretPortal(true)}
               className="bg-primary/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-2 border border-primary/20 cursor-pointer hover:scale-110 hover:bg-primary/20 transition-all duration-300 group"
             >
-                <Shield className="h-10 w-10 text-primary animate-pulse group-hover:scale-125 transition-transform"/>
+                <Users className="h-10 w-10 text-primary animate-pulse group-hover:scale-125 transition-transform"/>
             </div>
-            <CardTitle className="text-3xl font-black tracking-tighter text-foreground">بوابة الإدارة</CardTitle>
-            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest italic">Official Command Entry</p>
+            <CardTitle className="text-3xl font-black tracking-tighter text-foreground">بوابة الكوادر والوكلاء</CardTitle>
+            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest italic">Official Staff & Agent Entry</p>
           </CardHeader>
           
           <CardContent>
@@ -118,20 +119,20 @@ export default function AdminLoginPage() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">البريد الوظيفي</FormLabel>
-                    <FormControl><Input type="email" placeholder="name@safar.com" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">البريد السيادي (Corporate Email)</FormLabel>
+                    <FormControl><Input type="email" placeholder="name.123@safar-gate.com" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
                 <FormField control={form.control} name="password" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">كلمة المرور</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">رمز PIN المعتمد</FormLabel>
                     <FormControl><Input type="password" placeholder="••••••••" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
                 <Button type="submit" className="w-full h-14 text-xl font-black shadow-lg" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? <Loader2 className="animate-spin h-6 w-6" /> : "دخول الكوادر"}
+                  {form.formState.isSubmitting ? <Loader2 className="animate-spin h-6 w-6" /> : "دخول سيادي آمن"}
                 </Button>
               </form>
             </Form>
