@@ -35,6 +35,7 @@ export default function OpportunitiesPage() {
   const router = useRouter();
   const { profile, isEngaged, engagementType, activeEngagement, isLoading: isLoadingProfile } = useUserProfile();
   
+  // [SC-806 V5.5]: Pass profile directly to eradicate Double Echo syndrome
   const { isMarketActive, marketRule, status: subStatus } = useCarrierSubscription(profile);
   
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);

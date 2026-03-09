@@ -45,13 +45,17 @@ type PageFormValues = z.infer<typeof pageSchema>;
  * @page CarrierPermanentPage
  * @description THE REINFORCED STABILITY FORM (SC-680-ALIGNED)
  * [SC-680]: Integrated Market Kill-Switch. Prevents updates if sector is frozen.
+ * [SC-806 V5.5]: Eradicated "Double Echo" by feeding pulse directly.
  */
 export default function CarrierPermanentPage() {
   const t = useTranslations('carrierConditions');
   const tCommon = useTranslations('common');
   const tError = useTranslations('errorDictionary');
   const { profile, isLoading, userProfileRef } = useUserProfile();
+  
+  // [SC-806 V5.5]: Pass profile directly to eradicate Double Echo syndrome
   const { isMarketActive, marketRule, status: subStatus } = useCarrierSubscription(profile);
+  
   const { toast } = useToast();
   const router = useRouter();
   const isInitialized = useRef(false);
