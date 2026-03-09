@@ -9,6 +9,7 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
  * [V6.8]: Diamond Sterilization. Eradicated Undefined values. Unified Kernel Logs.
  * Protocol 16: Structural Hygiene. Protocol 30: Dictatorship of the Token.
  * [SC-700]: Affiliate Commission Reactor. Atomic reward distribution for delegates.
+ * [SC-701]: Agent HR Expansion. Support for Agent role and financial genome.
  */
 
 if (!admin.apps.length) {
@@ -116,9 +117,10 @@ export const recruitSovereignStaff = onCall(async (request) => {
             displayName: staffData.fullName,
         });
 
+        // [SC-701]: Stratified Claims - Only admins/owners get isAdmin stamp
         await admin.auth().setCustomUserClaims(userRecord.uid, {
             role: staffData.role,
-            isAdmin: true
+            isAdmin: ['admin', 'owner'].includes(staffData.role)
         });
 
         const batch = db.batch();
@@ -142,7 +144,7 @@ export const recruitSovereignStaff = onCall(async (request) => {
             lastName: staffData.fullName.split(' ').slice(1).join(' '),
             email: staffData.email,
             role: staffData.role,
-            isAdmin: true,
+            isAdmin: ['admin', 'owner'].includes(staffData.role),
             permissions: staffData.permissions,
             createdAt: admin.firestore.FieldValue.serverTimestamp()
         });

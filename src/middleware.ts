@@ -8,6 +8,7 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
  * @file src/middleware.ts
  * @description THE REINFORCED SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SC-806 V4.6)
  * [SC-806 V4.6]: Integrated Centralized Master DNA for session validation.
+ * [SC-701]: Updated Admin Zone whitelist to include 'agent' role.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -52,7 +53,7 @@ export default function middleware(request: NextRequest) {
     }
 
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
-    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
+    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer', 'agent'].includes(role || '');
 
     if (isAdminZone) {
       if (!isAdminAllowed) {

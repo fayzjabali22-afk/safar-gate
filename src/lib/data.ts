@@ -5,6 +5,7 @@
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V5.3)
  * [SC-806 V5.3]: Master Alignment of the Sovereign Error Dictionary (SSOT).
  * [SC-700]: Reinforcing Delegate DNA for the Economic Artery.
+ * [SC-701]: Agent Financial Genome Injection.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -145,6 +146,10 @@ export interface StaffGenome {
   role: string;
   baseSalary: number;
   hourlyRate: number;
+  // [SC-701] Agent Financial Genome
+  agentTarget?: number;
+  agentBonus?: number;
+  commissionRate?: number;
   advancesBalance: number;     
   pendingHours: number;        
   currentBalance: number;      
@@ -165,7 +170,7 @@ export type UserProfile = {
   email: string;
   phoneNumber?: string;
   photoURL?: string;
-  role?: 'traveler' | 'carrier' | 'admin' | 'owner' | 'operations_manager' | 'developer';
+  role?: 'traveler' | 'carrier' | 'admin' | 'owner' | 'operations_manager' | 'developer' | 'agent';
   isDeactivated?: boolean;
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;

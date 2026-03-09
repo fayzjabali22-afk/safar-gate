@@ -26,7 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ShieldCheck, Activity, UserPlus, Loader2, Briefcase, DollarSign } from 'lucide-react';
+import { ShieldCheck, Activity, UserPlus, Loader2, Briefcase, DollarSign, Target, Gift, Zap } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
 import { useFunctions } from '@/firebase';
@@ -36,6 +36,7 @@ import { httpsCallable } from 'firebase/functions';
  * @component AddStaffDialog
  * @description THE REINFORCED RECRUITER (ERP CORE - SC-806 V3.0 - SEALED)
  * Protocol 16: Sterilized conditional rendering and SSOT.
+ * [SC-701]: Integrated Agent Financial Genome inputs.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -55,6 +56,9 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       paymentSystem: 'monthly',
       baseSalary: 0,
       hourlyRate: 0,
+      agentTarget: 0,
+      agentBonus: 0,
+      commissionRate: 0,
       currency: 'JOD',
       permissions: {
         fieldControl: false, sovereignComm: false, liveMonitoring: false,
@@ -64,6 +68,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   });
 
   const fullName = form.watch('fullName');
+  const role = form.watch('role');
   const paymentSystem = form.watch('paymentSystem');
 
   useEffect(() => {
@@ -137,6 +142,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                       <SelectItem value="operations_manager">مدير عمليات</SelectItem>
                       <SelectItem value="developer">مبرمج/تقني</SelectItem>
                       <SelectItem value="support">دعم فني</SelectItem>
+                      <SelectItem value="agent" className="font-black text-blue-600">وكيل (Agent)</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -166,6 +172,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                     <SelectContent>
                       <SelectItem value="monthly">راتب شهري</SelectItem>
                       <SelectItem value="hourly">نظام المياومة</SelectItem>
+                      <SelectItem value="commission" className="font-bold">نظام العمولات</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -173,7 +180,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               )} />
 
               {/* [SC-806] HYGIENE: Conditional Rendering for Financial Inputs */}
-              {paymentSystem === 'monthly' ? (
+              {paymentSystem === 'monthly' && (
                 <FormField control={form.control} name="baseSalary" render={({ field }) => (
                   <FormItem className="col-span-3 animate-in slide-in-from-top-2">
                     <FormLabel>الراتب الأساسي (JOD)</FormLabel>
@@ -181,7 +188,9 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                     <FormMessage />
                   </FormItem>
                 )} />
-              ) : (
+              )}
+              
+              {paymentSystem === 'hourly' && (
                 <FormField control={form.control} name="hourlyRate" render={({ field }) => (
                   <FormItem className="col-span-3 animate-in slide-in-from-top-2">
                     <FormLabel>أجر الساعة الواحدة (JOD)</FormLabel>
@@ -189,6 +198,33 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                     <FormMessage />
                   </FormItem>
                 )} />
+              )}
+
+              {/* [SC-701] AGENT SPECIFIC GENOME INPUTS */}
+              {role === 'agent' && (
+                <div className="col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4 mt-2 animate-in zoom-in-95 duration-300">
+                  <FormField control={form.control} name="agentTarget" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1 text-blue-600 font-bold"><Target className="h-3 w-3"/> الهدف (عدد الرحلات)</FormLabel>
+                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-blue-200" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="agentBonus" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1 text-emerald-600 font-bold"><Gift className="h-3 w-3"/> مكافأة الهدف (JOD)</FormLabel>
+                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-emerald-200" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="commissionRate" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1 text-orange-600 font-bold"><Zap className="h-3 w-3"/> نسبة العمولة (%)</FormLabel>
+                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-orange-200" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
               )}
             </div>
 
