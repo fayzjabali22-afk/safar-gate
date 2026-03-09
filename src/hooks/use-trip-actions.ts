@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useFirestore, useFunctions } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { Trip, Booking } from '@/lib/data';
 import { type EditTripFormValues } from '@/components/carrier/edit-trip-dialog';
@@ -12,8 +12,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (REINFORCED - SC-634-SSOT)
- * Centralizes trip lifecycle management with strict SSOT dictionary mapping.
+ * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V5.2)
+ * [SC-806 V5.2]: Enforced Atomic De-sync prevention. Clears profile locks on completion.
  * Protocol 16: Sterilized error handling.
  */
 export function useTripActions() {
@@ -25,12 +25,7 @@ export function useTripActions() {
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    /**
-     * Maps raw technical error codes to localized sovereign guidance messages.
-     * Enforces SSOT Error Dictionary exclusivity.
-     */
     const getSovereignMessage = (code: string) => {
-        // [SC-634] PURE DICTIONARY MAPPING
         const normalizedCode = code?.toUpperCase() || 'DEFAULT';
         try {
             return tError(normalizedCode);
@@ -40,16 +35,28 @@ export function useTripActions() {
     };
 
     const completeTrip = async (trip: Trip) => {
-        if (!firestore || trip.status === 'Completed') return;
+        if (!firestore || trip.status === 'Completed' || !profile) return;
         setIsProcessing(`complete-${trip.id}`);
         try {
+            const batch = writeBatch(firestore);
             const tripRef = doc(firestore, 'trips', trip.id);
-            await updateDoc(tripRef, { 
+            const userRef = doc(firestore, 'users', profile.id);
+
+            // 1. Finalize Trip History
+            batch.update(tripRef, { 
                 status: 'Completed', 
                 completedBy: 'carrier',
                 actualArrivalTime: serverTimestamp(),
                 updatedAt: serverTimestamp() 
             });
+
+            // 2. Unlock Carrier Profile (Eradicating Zombie Lock)
+            batch.update(userRef, {
+                currentActiveTripId: null,
+                updatedAt: serverTimestamp()
+            });
+
+            await batch.commit();
             toast({ title: t('common.success') });
         } catch (error: any) {
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });

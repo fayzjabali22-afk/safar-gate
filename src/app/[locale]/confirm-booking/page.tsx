@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
-import { doc, getDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, getDoc, updateDoc, collection, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Loader2, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BookingDialog } from '@/components/booking-dialog';
@@ -12,7 +12,8 @@ import { useLocale, useTranslations } from 'next-intl';
 
 /**
  * @file src/app/[locale]/confirm-booking/page.tsx
- * @description THE STERILIZED BOOKING CONFIRMATION (REINFORCED - SC-630)
+ * @description THE STERILIZED BOOKING CONFIRMATION (REINFORCED - SC-806 V5.2)
+ * [SC-806 V5.2]: Enforced writeBatch for Atomic Token consumption and Booking creation.
  * Uses the Sovereign Error Dictionary for consistent feedback.
  */
 
@@ -91,7 +92,12 @@ export default function ConfirmBookingPage() {
 
     setStatus('confirming');
     try {
-      await addDocumentNonBlocking(collection(firestore, 'bookings'), {
+      const batch = writeBatch(firestore);
+      const bookingRef = doc(collection(firestore, 'bookings'));
+      const tokenRef = doc(firestore, 'booking_tokens', token);
+
+      const bookingData = {
+        id: bookingRef.id,
         tripId: trip.id,
         userId: user?.uid || 'anonymous',
         carrierId: trip.carrierId,
@@ -103,12 +109,16 @@ export default function ConfirmBookingPage() {
         verifiedEmail: tokenData.email,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      };
 
-      await updateDoc(doc(firestore, 'booking_tokens', token), {
+      // [SC-806] ATOMIC CONSUMPTION: Booking + Token Update
+      batch.set(bookingRef, bookingData);
+      batch.update(tokenRef, {
         status: 'used',
         usedAt: serverTimestamp(),
       });
+
+      await batch.commit();
 
       setIsDialogOpen(false);
       setStatus('success');

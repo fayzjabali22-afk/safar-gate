@@ -1,0 +1,314 @@
+'use client';
+
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Card, CardContent } from '@/components/ui/card';
+import { useToast } from '@/hooks/use-toast';
+import { useFirestore, useUser } from '@/firebase';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import { collection, serverTimestamp, doc, writeBatch } from 'firebase/firestore';
+import { 
+  Loader2, 
+  Send, 
+  Clock, 
+  PlaneTakeoff, 
+  PlaneLanding, 
+  Settings, 
+  MapPin, 
+  Calendar as CalendarIcon 
+} from 'lucide-react';
+import { format } from "date-fns";
+import { Label } from '@/components/ui/label';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { getCityName } from '@/lib/constants';
+import { combineDateAndTime } from '@/lib/formatters';
+import { useLocale } from 'next-intl';
+import { useActiveMarkets } from '@/hooks/use-active-markets';
+
+/**
+ * @file src/components/carrier/add-trip-dialog.tsx
+ * @description THE CENTRAL SOVEREIGN TRIP CREATOR (REINFORCED - SC-806 V5.2)
+ * [SC-806 V5.2]: Enforced Atomic WriteBatch to prevent Carrier Locking Desync.
+ * Protocol 16: Diamond Sterilization. Protocol 88: Resource Protection.
+ */
+
+const addTripSchema = z.object({
+  origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
+  destination: z.string().min(1, 'مدينة الوصول مطلوبة'),
+  departureDate: z.date({ required_error: 'تاريخ المغادرة مطلوب' }),
+  departureTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
+    message: "الرجاء إدخال وقت صالح (صيغة 24 ساعة HH:MM)",
+  }),
+  meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
+  meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
+  availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
+  estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إجبارية لضمان تحرير المسار آلياً'),
+  conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
+});
+
+type AddTripFormValues = z.infer<typeof addTripSchema>;
+
+interface AddTripDialogProps {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+}
+
+export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
+  const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const { profile } = useUserProfile();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const locale = useLocale();
+  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
+  
+  const [originCountry, setOriginCountry] = useState('');
+  const [destinationCountry, setDestinationCountry] = useState('');
+
+  const form = useForm<AddTripFormValues>({
+    resolver: zodResolver(addTripSchema),
+    defaultValues: {
+      origin: '',
+      destination: '',
+      departureTime: '',
+      meetingPoint: '',
+      meetingPointLink: '',
+      availableSeats: 4,
+      estimatedDurationHours: 3,
+      conditions: '',
+    }
+  });
+
+  useEffect(() => {
+    if (isOpen && profile) {
+      if (profile.jurisdiction?.origin) setOriginCountry(profile.jurisdiction.origin);
+      if (profile.jurisdiction?.destination) setDestinationCountry(profile.jurisdiction.destination);
+      
+      form.reset({
+        origin: '',
+        destination: '',
+        estimatedDurationHours: 3,
+        departureTime: '',
+        meetingPoint: '',
+        meetingPointLink: '',
+        availableSeats: profile.vehicleCapacity || 4,
+        conditions: profile.conditions || '',
+      });
+    }
+  }, [isOpen, profile, form]);
+
+  const originCities = useMemo(() => {
+    if (!originCountry) return [];
+    return activeMarkets.find(m => m.id === originCountry)?.cities || [];
+  }, [activeMarkets, originCountry]);
+
+  const destinationCities = useMemo(() => {
+    if (!destinationCountry) return [];
+    return activeMarkets.find(m => m.id === destinationCountry)?.cities || [];
+  }, [activeMarkets, destinationCountry]);
+
+  const handleOriginCountryChange = useCallback((val: string) => {
+    setOriginCountry(val);
+    form.setValue('origin', '');
+  }, [form]);
+
+  const handleDestCountryChange = useCallback((val: string) => {
+    setDestinationCountry(val);
+    form.setValue('destination', '');
+  }, [form]);
+
+  const onSubmit = async (data: AddTripFormValues) => {
+    if (!firestore || !user || !profile) return;
+
+    setIsSubmitting(true);
+    try {
+      const combinedDepartureDateTime = combineDateAndTime(data.departureDate, data.departureTime);
+      const batch = writeBatch(firestore);
+      const tripRef = doc(collection(firestore, 'trips'));
+      const userRef = doc(firestore, 'users', user.uid);
+
+      const tripData = {
+        ...data,
+        id: tripRef.id,
+        departureDate: combinedDepartureDateTime.toISOString(),
+        userId: user.uid,
+        carrierId: user.uid,
+        carrierName: profile.firstName,
+        vehicleType: profile.vehicleType || 'غير محدد',
+        vehiclePlateNumber: profile?.plateNumber || '',
+        vehicleCapacity: profile?.vehicleCapacity || 0,
+        vehicleCategory: profile.vehicleCapacity && profile.vehicleCapacity > 7 ? 'bus' : 'small',
+        status: 'Planned' as const,
+        price: profile.price || 0,
+        currency: profile.currency || 'د.أ',
+        depositPercentage: profile.depositPercentage ?? 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      delete (tripData as any).departureTime;
+
+      // [SC-806] ATOMIC OPERATION: Create Trip + Lock Profile
+      batch.set(tripRef, tripData);
+      batch.update(userRef, {
+        currentActiveTripId: tripRef.id,
+        updatedAt: serverTimestamp(),
+      });
+
+      await batch.commit();
+
+      toast({ title: 'تمت إضافة الرحلة وقفل المسار بنجاح! ✅' });
+      onOpenChange(false);
+      form.reset();
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'فشل التأسيس الذري' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>تأسيس رحلة جديدة</DialogTitle>
+          <DialogDescription>أدخل تفاصيل رحلتك. سيتم قفل مسارك الحالي برمجياً فور النشر.</DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Card className="bg-muted/30 border-accent/20">
+              <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className='space-y-2'>
+                  <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
+                  <Select onValueChange={handleOriginCountryChange} value={originCountry} disabled={isLoadingMarkets}>
+                    <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الانطلاق" /></SelectTrigger>
+                    <SelectContent>
+                      {activeMarkets.map((m) => (<SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                  <FormField control={form.control} name="origin" render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={!originCountry}>
+                          <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الانطلاق" /></SelectTrigger>
+                          <SelectContent>
+                            {originCities.map(cityKey => (
+                              <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}/>
+                </div>
+                <div className='space-y-2'>
+                  <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
+                  <Select onValueChange={handleDestCountryChange} value={destinationCountry} disabled={isLoadingMarkets}>
+                    <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الوصول" /></SelectTrigger>
+                    <SelectContent>
+                      {activeMarkets.filter(m => m.id !== originCountry).map((m) => (
+                        <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormField control={form.control} name="destination" render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={!destinationCountry}>
+                          <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الوصول" /></SelectTrigger>
+                          <SelectContent>
+                            {destinationCities.map(cityKey => (
+                              <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}/>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Accordion type="single" collapsible className="w-full" defaultValue='details'>
+              <AccordionItem value="details" className="border rounded-lg bg-muted/30">
+                <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
+                  <div className='flex items-center gap-2'><Settings className='h-4 w-4'/>التفاصيل والوقت</div>
+                </AccordionTrigger>
+                <AccordionContent className="p-4 pt-0 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="departureDate" render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>تاريخ المغادرة</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input type="date" className="bg-card block w-full pl-10" {...field} value={field.value ? format(field.value, "yyyy-MM-dd") : ''} onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : undefined)} min={new Date().toISOString().split('T')[0]} />
+                            <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                    <FormField control={form.control} name="departureTime" render={({ field }) => (
+                      <FormItem className="flex flex-col"><FormLabel>وقت المغادرة</FormLabel><FormControl><Input type="time" className="bg-card" {...field} /></FormControl><FormMessage /></FormItem>
+                    )}/>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="availableSeats" render={({ field }) => (
+                      <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                    )}/>
+                    <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
+                      <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold"/>مدة الرحلة التقديرية (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><p className="text-[10px] text-muted-foreground">سيراها المسافر على تذكرته كعهد بالوصول.</p><FormMessage /></FormItem>
+                    )}/>
+                  </div>
+                  <FormField control={form.control} name="meetingPoint" render={({ field }) => (
+                    <FormItem><FormLabel className='flex items-center gap-1'><MapPin className="h-4 w-4"/>نقطة التجمع</FormLabel><FormControl><Input className="bg-card" placeholder="أدخل مكان اللقاء" {...field} /></FormControl><FormMessage /></FormItem>
+                  )}/>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+
+            <DialogFooter className="gap-2 sm:gap-0 pt-4">
+              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري النشر...</> : <><Send className="ml-2 h-4 w-4" /> نشر الرحلة</>}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

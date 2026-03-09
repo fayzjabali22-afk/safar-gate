@@ -4,17 +4,19 @@ import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
 import { doc, onSnapshot, type DocumentReference, type DocumentData } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
-import type { UserProfile } from '@/lib/data';
+import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
 
 export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'ERR_RUPTURE';
 export type SecurityLevel = 'MASTER' | 'ADMIN' | 'STAFF' | 'USER';
+export type EngagementType = 'NONE' | 'ACTIVE_TRIP' | 'BOOKING' | 'INTENT';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SECURITY REACTOR (DIAMOND STERILIZED - SC-806 V4.6 - SEALED)
- * [SC-806 V4.6]: Injected Master DNA & Security Level Reactor.
+ * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V5.2)
+ * [SC-806 V5.2]: Injected Engagement Reactor to eradicate State Desync.
  * Protocol 16: Sterilized. Protocol 30: Dictatorship of the Token.
+ * Protocol 88: Zero Redundant Listeners (Atomic Switching).
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -24,7 +26,12 @@ export function useUserProfile() {
   const [pulseStatus, setPulseStatus] = useState<PulseStatus>('BOOTING');
   const [profileError, setProfileError] = useState<Error | null>(null);
   
+  // Engagement State (The Heart of Truth)
+  const [activeEngagement, setActiveEngagement] = useState<{ id: string; data: any } | null>(null);
+  const [engagementType, setEngagementType] = useState<EngagementType>('NONE');
+
   const unsubscribeProfile = useRef<(() => void) | null>(null);
+  const unsubscribeEngagement = useRef<(() => void) | null>(null);
 
   // [PROTOCOL 30]: Authority Sensor with Centralized Master DNA
   const isMaster = useMemo(() => 
@@ -44,17 +51,31 @@ export function useUserProfile() {
     return null;
   }, [user?.uid, !!firestore]);
 
-  /**
-   * @function checkPermission
-   * @description THE SOVEREIGN AUTHORITY SENSOR (SSOT)
-   * [PROTOCOL 30]: Enforced Master Veto Override via securityLevel reactor.
-   */
   const checkPermission = useCallback((permissionKey: string): boolean => {
     if (securityLevel === 'MASTER') return true;
     if (!profile) return false;
     if (profile.role === 'owner') return true;
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, securityLevel]);
+
+  // --- 🛰️ THE ENGAGEMENT REACTOR ---
+  const startEngagementPulse = useCallback((id: string, type: EngagementType) => {
+    if (unsubscribeEngagement.current) unsubscribeEngagement.current();
+    if (!firestore || !id) return;
+
+    const collectionName = type === 'ACTIVE_TRIP' || type === 'INTENT' ? 'trips' : 'bookings';
+    const docRef = doc(firestore, collectionName, id);
+
+    unsubscribeEngagement.current = onSnapshot(docRef, (snap) => {
+      if (snap.exists()) {
+        setActiveEngagement({ id: snap.id, data: snap.data() });
+        setEngagementType(type);
+      } else {
+        setActiveEngagement(null);
+        setEngagementType('NONE');
+      }
+    });
+  }, [firestore]);
 
   useEffect(() => {
     if (unsubscribeProfile.current) unsubscribeProfile.current();
@@ -67,6 +88,8 @@ export function useUserProfile() {
     if (!user) {
       setProfile(null);
       setPulseStatus('ANONYMOUS');
+      setActiveEngagement(null);
+      setEngagementType('NONE');
       return;
     }
 
@@ -87,6 +110,20 @@ export function useUserProfile() {
           }
 
           setProfile({ id: docSnapshot.id, ...data });
+          
+          // [SC-806] REACTIVE TRUTH: Trigger engagement sync based on profile pointers
+          if (data.currentActiveTripId) {
+            startEngagementPulse(data.currentActiveTripId, 'ACTIVE_TRIP');
+          } else if ((data as any).activeBookingId) {
+            startEngagementPulse((data as any).activeBookingId, 'BOOKING');
+          } else if ((data as any).activeIntentId) {
+            startEngagementPulse((data as any).activeIntentId, 'INTENT');
+          } else {
+            setActiveEngagement(null);
+            setEngagementType('NONE');
+            if (unsubscribeEngagement.current) unsubscribeEngagement.current();
+          }
+
           setPulseStatus('STABLE');
         } else {
           setProfile(null);
@@ -102,8 +139,9 @@ export function useUserProfile() {
 
     return () => {
       if (unsubscribeProfile.current) unsubscribeProfile.current();
+      if (unsubscribeEngagement.current) unsubscribeEngagement.current();
     };
-  }, [userProfileRef, isUserLoading, user, auth]);
+  }, [userProfileRef, isUserLoading, user, auth, startEngagementPulse]);
 
   return {
     user,
@@ -112,6 +150,9 @@ export function useUserProfile() {
     securityLevel,
     isMaster,
     isLoading: pulseStatus === 'BOOTING' || pulseStatus === 'IDENTIFIED',
+    isEngaged: engagementType !== 'NONE',
+    engagementType,
+    activeEngagement,
     error: userError || profileError,
     userProfileRef,
     checkPermission
