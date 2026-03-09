@@ -7,9 +7,9 @@ import { Loader2, Cloud } from 'lucide-react';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - SC-812)
- * [SC-812]: PURGE BLACK HOLES - Restoring Structural Integrity to prevent White Screen of Death.
- * Enforces stable profile pulse before rendering children.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - SCR-812)
+ * [SCR-812]: Rebuilt from ashes to prevent White Screen of Death (WSOD).
+ * Protocol 16: Zero dead code. Ensures identity pulse before rendering.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
   const { profile, user, isUserLoading, isLoading, engagementType, isEngaged } = useUserProfile();
@@ -25,7 +25,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // Protocol 16: Ensure AppLayout receives the full pulse to prevent internal component crashes
+  // [PROTOCOL 16]: Pass the stable pulse to the App Shell
   return (
     <AppLayout 
         profile={profile} 

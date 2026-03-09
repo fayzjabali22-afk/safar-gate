@@ -15,11 +15,13 @@ import { useState, useCallback } from 'react';
 import { signInWithEmail } from '@/lib/simple-auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-812 V1.1)
- * [SC-812]: OPERATION BLACK HOLE PURGE - Fixed Zod import typo.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SCR-812)
+ * [SCR-812]: Smart Role-Based Redirect. Agents go to /agent, Admins to /admin.
+ * Protocol 16: Cleaned dead code. Protocol 88: Zero-Waste navigation.
  */
 
 const adminLoginSchema = z.object({
@@ -38,7 +40,7 @@ export default function AdminLoginPage() {
   
   const [error, setError] = useState('');
   const [showSecretPortal, setShowSecretPortal] = useState(false);
-  const [secretEmail, setSecretEmail] = useState('fayz@safar.com');
+  const [secretEmail, setSecretEmail] = useState('');
   const [secretPass, setSecretPass] = useState('');
   const [isSecretLoading, setIsSecretLoading] = useState(false);
 
@@ -47,23 +49,6 @@ export default function AdminLoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
-  const handleLoginSuccess = useCallback(async (user: any) => {
-    if (!user) return;
-    
-    // [SC-812] ATOMIC SYNC: Force token refresh to capture NEW claims immediately
-    const idTokenResult = await user.getIdTokenResult(true);
-    const role = (idTokenResult.claims.role as string || '').toLowerCase();
-    
-    toast({ title: 'تم التحقق من الهوية ✅' });
-    
-    // [SC-812] NUCLEAR REDIRECT: Bypass Router to force a hard reload and Middleware sync
-    if (role === 'agent') {
-        window.location.href = `/${locale}/agent`;
-    } else {
-        window.location.href = `/${locale}/admin`;
-    }
-  }, [locale, toast]);
-
   const onSubmit = useCallback(async (data: AdminLoginFormValues) => {
     if (!auth || !firestore) return;
     setError('');
@@ -71,14 +56,27 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            await handleLoginSuccess(result.user);
+            // [SCR-812] ATOMIC SYNC: Force token refresh to capture NEW claims immediately
+            const tokenResult = await result.user.getIdTokenResult(true);
+            const role = (tokenResult.claims.role as string || '').toLowerCase();
+            
+            triggerHaptic('success');
+            toast({ title: 'تم التحقق من الهوية ✅' });
+            
+            // [SCR-812] NUCLEAR REDIRECT: Bypass Router to force a hard reload and Middleware sync
+            if (role === 'agent') {
+                window.location.href = `/${locale}/agent`;
+            } else {
+                window.location.href = `/${locale}/admin`;
+            }
         }
     } catch (err: any) {
         const errorCode = err.message === 'PASSWORD_INCORRECT' ? 'PASSWORD_INCORRECT' : 'AUTH_REQUIRED';
         setError(tError(errorCode) || 'خطأ في المصادقة.');
+        triggerHaptic('light');
         toast({ variant: 'destructive', title: 'خطأ في الختم', description: tError(errorCode) });
     }
-  }, [auth, firestore, handleLoginSuccess, toast, tError]);
+  }, [auth, firestore, locale, toast, tError]);
 
   const handleSecretLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,10 +86,13 @@ export default function AdminLoginPage() {
     try {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
-        await handleLoginSuccess(result.user);
+        await result.user.getIdTokenResult(true);
+        triggerHaptic('heavy');
+        window.location.href = `/${locale}/admin`;
       }
     } catch (err: any) {
       setError('كلمة المرور غير صحيحة.');
+      triggerHaptic('light');
       toast({ variant: 'destructive', title: 'خطأ في المفتاح الماستر' });
     } finally {
       setIsSecretLoading(false);
@@ -105,8 +106,8 @@ export default function AdminLoginPage() {
         <Card className="w-full max-w-md border-2 border-primary/30 shadow-2xl animate-in zoom-in duration-500 bg-card/80 backdrop-blur-xl">
           <CardHeader className="text-center space-y-2">
             <div 
-              onClick={() => setShowSecretPortal(true)}
-              className="bg-primary/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-2 border border-primary/20 cursor-pointer hover:scale-110 transition-all duration-300 group"
+              onClick={() => { triggerHaptic('light'); setShowSecretPortal(true); }}
+              className="bg-primary/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-2 border border-primary/20 cursor-pointer hover:scale-110 hover:bg-primary/20 transition-all duration-300 group"
             >
                 <Users className="h-10 w-10 text-primary animate-pulse group-hover:scale-125 transition-transform"/>
             </div>
@@ -116,7 +117,7 @@ export default function AdminLoginPage() {
           
           <CardContent>
             {error && (
-              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold flex items-center gap-2 animate-in shake duration-300">
+              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold mb-6 flex items-center gap-2 animate-in shake">
                 <AlertCircle className="h-4 w-4" />
                 {error}
               </div>
@@ -133,7 +134,7 @@ export default function AdminLoginPage() {
                 )}/>
                 <FormField control={form.control} name="password" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">مفتاح الدخول</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">مفتاح الدخول (PIN)</FormLabel>
                     <FormControl><Input type="password" placeholder="••••••••" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -146,12 +147,13 @@ export default function AdminLoginPage() {
           </CardContent>
           
           <CardFooter className="justify-center border-t border-primary/10 p-4">
-            <Button variant="ghost" size="sm" onClick={() => window.location.href = '/'} className="text-muted-foreground text-xs font-bold hover:text-primary transition-colors">
+            <Button variant="ghost" size="sm" onClick={() => { triggerHaptic('light'); window.location.href = '/'; }} className="text-muted-foreground text-xs font-bold hover:text-primary transition-colors">
               <ArrowRight className="ml-2 h-3 w-3" /> العودة للساحة العامة
             </Button>
           </CardFooter>
         </Card>
 
+        {/* Secret Portal Modal */}
         <Dialog open={showSecretPortal} onOpenChange={setShowSecretPortal}>
           <DialogContent className="sm:max-w-md bg-card border-2 border-primary shadow-2xl" dir="rtl">
             <form onSubmit={handleSecretLogin}>

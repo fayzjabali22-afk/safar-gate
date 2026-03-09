@@ -8,6 +8,7 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
  * @file src/middleware.ts
  * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SC-812)
  * [SC-812]: PURGE BLACK HOLES - Prioritized Agent Zone Enforcement to prevent Traveler Redirection.
+ * Protocol 30: Dictatorship of the Token.
  */
 
 const intlMiddleware = createMiddleware(routing);
