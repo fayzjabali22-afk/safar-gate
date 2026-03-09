@@ -16,8 +16,8 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page AdminDashboard
- * @description THE ARTERIAL CONTROL CENTER (DIAMOND STERILIZED - SC-714)
- * [SC-714]: Enforced SSOT for Active Markets. Persistent URL Context.
+ * @description THE ARTERIAL CONTROL CENTER (DIAMOND STERILIZED - SC-806 V5.4)
+ * [SC-806 V5.4]: Enforced Arterial Persistence across deep analytics gateways.
  * Protocol 16: Sterilized transition handlers. 
  * Protocol 88: Resource Protection via transitions.
  */
@@ -55,10 +55,13 @@ export default function AdminDashboard() {
     });
   }, [router, pathname, searchParams]);
 
-  // [PROTOCOL 16]: Memoized Arterial Navigator
+  /**
+   * @function navigateWithContext
+   * @description [SC-806 V5.4] ARTERIAL GATEWAY: Ensures deep links carry the geo-context.
+   */
   const navigateWithContext = useCallback((targetPath: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    const finalUrl = `${targetPath}${params.toString() ? `?${params.toString()}` : ''}`;
+    const finalUrl = `${targetPath}${params.toString() ? (targetPath.includes('?') ? '&' : '?') + params.toString() : ''}`;
     router.push(finalUrl);
   }, [router, searchParams]);
 
@@ -152,7 +155,7 @@ export default function AdminDashboard() {
 
               <Card 
                 className="group cursor-pointer hover:border-blue-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden text-right"
-                onClick={() => navigateWithContext('/admin/staff')}
+                onClick={() => navigateWithContext('/admin/audit-logs?tab=staff')}
               >
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">
@@ -172,7 +175,7 @@ export default function AdminDashboard() {
 
               <Card 
                 className="group cursor-pointer hover:border-slate-500/50 transition-all bg-card/50 border-primary/10 shadow-sm relative overflow-hidden text-right"
-                onClick={() => navigateWithContext('/admin/users')}
+                onClick={() => navigateWithContext('/admin/field')}
               >
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">

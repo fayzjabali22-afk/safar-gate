@@ -31,8 +31,9 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page DashboardPage
- * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-806 V2.6)
- * Enforced useMemoFirebase for queries to ensure zero redundant reads.
+ * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-806 V5.4)
+ * [SC-806 V5.4]: Enforced Reflective Artery Pattern to prevent State Loss on refresh.
+ * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -63,6 +64,7 @@ export default function DashboardPage() {
     }
   }, [isEngaged, isProfileLoading, router]);
 
+  // [SC-806 V5.4] ARTERIAL SYNC: Reflecting URL state to local search state
   const [searchOriginCountry, setSearchOriginCountry] = useState(searchParams.get('oc') || '');
   const [searchOriginCity, setSearchOriginCity] = useState(searchParams.get('o') || '');
   const [searchDestinationCountry, setSearchDestinationCountry] = useState(searchParams.get('dc') || '');
@@ -78,24 +80,27 @@ export default function DashboardPage() {
     (searchParams.get('v') as any) || 'any'
   );
 
+  // [SC-806 V5.4] REFLECTIVE ARTERY EFFECT: Sync search state back to URL for persistence
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (searchOriginCountry) params.set('oc', searchOriginCountry);
-    if (searchOriginCity) params.set('o', searchOriginCity);
-    if (searchDestinationCountry) params.set('dc', searchDestinationCountry);
-    if (searchDestinationCity) params.set('d', searchDestinationCity);
-    if (searchDate) params.set('dt', searchDate.toISOString().split('T')[0]);
-    if (searchSeats > 1) params.set('s', searchSeats.toString());
-    if (searchVehicleType !== 'any') params.set('v', searchVehicleType);
+    const params = new URLSearchParams(searchParams.toString());
+    
+    if (searchOriginCountry) params.set('oc', searchOriginCountry); else params.delete('oc');
+    if (searchOriginCity) params.set('o', searchOriginCity); else params.delete('o');
+    if (searchDestinationCountry) params.set('dc', searchDestinationCountry); else params.delete('dc');
+    if (searchDestinationCity) params.set('d', searchDestinationCity); else params.delete('d');
+    if (searchDate) params.set('dt', searchDate.toISOString().split('T')[0]); else params.delete('dt');
+    if (searchSeats > 1) params.set('s', searchSeats.toString()); else params.delete('s');
+    if (searchVehicleType !== 'any') params.set('v', searchVehicleType); else params.delete('v');
     
     const queryString = params.toString();
     const currentPath = window.location.pathname;
     const newUrl = queryString ? `${currentPath}?${queryString}` : currentPath;
     
+    // [PROTOCOL 88]: Replace state without triggering navigation ripple
     if (typeof window !== 'undefined' && window.location.search !== `?${queryString}`) {
         window.history.replaceState({ ...window.history.state }, '', newUrl);
     }
-  }, [searchOriginCountry, searchOriginCity, searchDestinationCountry, searchDestinationCity, searchDate, searchSeats, searchVehicleType]);
+  }, [searchOriginCountry, searchOriginCity, searchDestinationCountry, searchDestinationCity, searchDate, searchSeats, searchVehicleType, searchParams]);
 
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);

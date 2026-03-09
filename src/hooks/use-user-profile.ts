@@ -13,8 +13,8 @@ export type EngagementType = 'NONE' | 'ACTIVE_TRIP' | 'BOOKING' | 'INTENT';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V5.2)
- * [SC-806 V5.2]: Injected Engagement Reactor to eradicate State Desync.
+ * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V5.4)
+ * [SC-806 V5.4]: Injected Forensic Health Check to auto-recover from Stale Engagements.
  * Protocol 16: Sterilized. Protocol 30: Dictatorship of the Token.
  * Protocol 88: Zero Redundant Listeners (Atomic Switching).
  */
@@ -58,7 +58,7 @@ export function useUserProfile() {
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, securityLevel]);
 
-  // --- 🛰️ THE ENGAGEMENT REACTOR ---
+  // --- 🛰️ THE ENGAGEMENT REACTOR WITH HEALTH CHECK ---
   const startEngagementPulse = useCallback((id: string, type: EngagementType) => {
     if (unsubscribeEngagement.current) unsubscribeEngagement.current();
     if (!firestore || !id) return;
@@ -68,8 +68,19 @@ export function useUserProfile() {
 
     unsubscribeEngagement.current = onSnapshot(docRef, (snap) => {
       if (snap.exists()) {
-        setActiveEngagement({ id: snap.id, data: snap.data() });
-        setEngagementType(type);
+        const data = snap.data();
+        
+        // [SC-806 V5.4] FORENSIC HEALTH CHECK: Auto-sever engagement if status is terminal
+        const isStale = data.status === 'Completed' || data.status === 'Cancelled' || data.status === 'Rejected';
+        
+        if (isStale) {
+            console.warn(`[Engagement Reactor] Severing stale link: ${id}`);
+            setActiveEngagement(null);
+            setEngagementType('NONE');
+        } else {
+            setActiveEngagement({ id: snap.id, data: data });
+            setEngagementType(type);
+        }
       } else {
         setActiveEngagement(null);
         setEngagementType('NONE');
