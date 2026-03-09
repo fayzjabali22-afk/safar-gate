@@ -33,7 +33,7 @@ export default function DevCenterPage() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   
-  // [SCR-806 V4.6]: Extract Sovereign Security Metrics
+  // [SCR-806 V4.6] SECURITY INJECTION
   const { profile, pulseStatus, securityLevel, isMaster } = useUserProfile();
   const { toast } = useToast();
 
@@ -46,6 +46,7 @@ export default function DevCenterPage() {
 
   const activeTab = searchParams.get('tab') || 'active';
 
+  // [PROTOCOL 55]: Arterial Context Persistence
   const handleTabChange = useCallback((val: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', val);
@@ -165,7 +166,7 @@ export default function DevCenterPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className={cn("bg-black overflow-hidden relative border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)]", pulseColor !== 'emerald' && "opacity-50")}>
-          <div className={cn("absolute top-0 left-0 w-1 h-full bg-emerald-500", pulseColor !== 'emerald' && "bg-slate-500")} />
+          <div className={cn("absolute top-0 left-0 w-1 h-full bg-emerald-500", pulseColor !== 'emerald' && "bg-slate-50")} />
           <CardContent className="p-4 flex flex-col gap-1">
             <span className="text-[10px] font-black text-emerald-500/70 uppercase flex items-center gap-1"><Cpu className="h-3 w-3"/> Cloud Core Engine</span>
             <span className="text-xl font-mono text-emerald-500 font-black">{isNetworkOffline ? 'OFFLINE' : isCloudStable ? 'ONLINE' : 'BOOTING...'}</span>
