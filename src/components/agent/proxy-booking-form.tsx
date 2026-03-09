@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { Zap, Copy, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
+import { Zap, Copy, CheckCircle2, Loader2, RefreshCw, Share2 } from 'lucide-react';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
@@ -13,7 +13,8 @@ import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V7.1)
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V8.3 - SHARE EDITION)
+ * [V8.3]: Injected Native Web Share API for Mobile First efficiency.
  * Protocol 16: Structural Hygiene. Protocol 88: Resource Protection.
  */
 export function ProxyBookingForm() {
@@ -56,11 +57,34 @@ export function ProxyBookingForm() {
     }
   }, [functions, toast]);
 
-  const copyLink = useCallback(() => {
+  /**
+   * @function handleNativeShare
+   * @description [V8.3] THE SOVEREIGN SHARE ENGINE
+   * Leverages Mobile Native Share with fallback to Clipboard.
+   */
+  const handleNativeShare = useCallback(async () => {
     if (!magicLink) return;
-    navigator.clipboard.writeText(magicLink);
-    triggerHaptic('light');
-    toast({ title: "تم النسخ 📋" });
+
+    const shareData = {
+      title: 'تذكرة سفر - سفريات',
+      text: `مرحباً، لقد حجزت رحلتك عبر سفريات. قم بتأكيد بياناتك وحجز مقعدك عبر هذا الرابط السيادي: \n${magicLink}`,
+      url: magicLink,
+    };
+
+    triggerHaptic('heavy');
+
+    if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        // User likely cancelled or platform error, fallback silently to toast or clipboard
+        console.log("Share cancelled or failed");
+      }
+    } else {
+      // Fallback for Desktop/Unsupported Browsers
+      navigator.clipboard.writeText(magicLink);
+      toast({ title: "تم النسخ للحافظة 📋", description: "المشاركة الأصلية غير مدعومة في هذا المتصفح." });
+    }
   }, [magicLink, toast]);
 
   if (magicLink) {
@@ -70,10 +94,12 @@ export function ProxyBookingForm() {
             <CheckCircle2 className="h-12 w-12 text-emerald-600" />
         </div>
         <h3 className="font-black text-xl text-emerald-900 tracking-tight">الرابط السحري جاهز!</h3>
-        <p className="text-sm text-emerald-700 font-bold">قم بنسخ الرابط وإرساله للمسافر فوراً.</p>
+        <p className="text-sm text-emerald-700 font-bold">قم بمشاركة الرابط مع المسافر فوراً عبر واتساب أو الرسائل.</p>
         <div className="flex items-center gap-2 bg-white p-2 rounded-2xl border border-emerald-100 shadow-inner">
           <Input value={magicLink} readOnly className="border-0 bg-transparent text-xs font-mono font-bold" dir="ltr" />
-          <Button onClick={copyLink} size="icon" variant="secondary" className="rounded-xl h-10 w-10"><Copy className="h-4 w-4" /></Button>
+          <Button onClick={handleNativeShare} size="icon" variant="secondary" className="rounded-xl h-10 w-10 bg-primary/10 text-primary hover:bg-primary/20">
+            <Share2 className="h-4 w-4" />
+          </Button>
         </div>
         <Button onClick={() => { setMagicLink(''); form.reset(); }} variant="outline" className="w-full h-12 rounded-2xl border-emerald-200 text-emerald-700 font-black">
             <RefreshCw className="ml-2 h-4 w-4" /> حجز جديد لراكب آخر
