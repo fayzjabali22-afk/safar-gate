@@ -1,3 +1,4 @@
+
 import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -6,8 +7,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V7.2)
- * [V7.2]: Hardened Agent Prison logic. Prevents leaking from /agent to /admin.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.1)
+ * [V8.1]: Hardened Agent Prison & Citadel Isolation logic.
  * Protocol 16: Structural Hygiene. Protocol 30: Dictatorship of the Token.
  */
 
@@ -56,30 +57,30 @@ export default function middleware(request: NextRequest) {
 
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
-    const isAgentAllowed = role === 'agent' || isAdminAllowed;
+    const isAgentRole = role === 'agent';
 
     // --- 🛡️ DOMAIN 1: ADMIN CITADEL ---
     if (isAdminZone) {
       // Agents (who are not admins) are strictly forbidden from the Citadel
-      if (!isAdminAllowed || role === 'agent') {
-        const fallback = role === 'agent' ? `/${locale}/agent` : `/${locale}/dashboard`;
+      if (!isAdminAllowed || isAgentRole) {
+        const fallback = isAgentRole ? `/${locale}/agent` : `/${locale}/dashboard`;
         return NextResponse.redirect(new URL(fallback, request.url));
       }
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
     }
 
-    // --- 🛰️ DOMAIN 2: AGENT NODE ---
+    // --- 🛰️ DOMAIN 2: AGENT NODE (The Cloud) ---
     if (isAgentZone) {
-      if (!isAgentAllowed) {
+      if (!isAgentRole && !isAdminAllowed) {
         return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
       }
       return intlMiddleware(request);
     }
 
     // --- 🚗 DOMAIN 3: FIELD OPERATIONS ---
-    if (role === 'agent') {
-        // [AGENT PRISON]: Agents must stay in their node or login portal
+    if (isAgentRole) {
+        // [AGENT PRISON]: Agents must stay in their cloud node or login portal
         if (pathWithoutLocale.startsWith('/dashboard') || pathWithoutLocale.startsWith('/carrier') || isLoginRoute) {
             return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
         }
