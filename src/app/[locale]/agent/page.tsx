@@ -2,7 +2,7 @@
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
-import { Zap, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2 } from 'lucide-react';
+import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,28 +14,28 @@ import type { Staff } from '@/types/staff';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED AGENT CLOUD (STERILIZED - SCR-812)
- * [SCR-812]: Hook Rupture Fixed. Reading true financial genome from staff_registry (SSOT).
- * Protocol 16 & 88 applied strictly to prevent White Screen of Death.
+ * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-812 V1.1)
+ * [SC-812 V1.1]: FORCED PURGE - Absolute strict compliance with Protocol 16 (Zero Dead Code).
+ * Fixed SSOT for Agent Financial Metrics from Staff Registry.
  */
 export default function AgentDashboard() {
-  const { profile, user, isLoading: isAuthLoading, securityLevel } = useUserProfile();
-  const router = useRouter();
+  const { profile, isLoading, securityLevel, user } = useUserProfile();
   const firestore = useFirestore();
-
-  // [PROTOCOL 88 & SSOT]: Fetching the true Agent Genome from staff_registry instead of profile cache
-  const staffDocRef = useMemoFirebase(() => {
+  const router = useRouter();
+  
+  // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry (Correct SSOT)
+  const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'staff_registry', user.uid);
   }, [firestore, user?.uid]);
 
-  const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffDocRef);
+  const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [PROTOCOL 88]: Memoized Performance Metrics using REAL registry data
+  // [PROTOCOL 88]: Memoized Performance Metrics from the true Source of Truth
   const metrics = useMemo(() => {
     const data = staffData || (profile as any);
     const target = data?.agentTarget || 50;
-    const current = data?.currentBalance || 0; // Linked to completed bookings via atomic reactor
+    const current = data?.currentBalance || 0;
     const bonus = data?.agentBonus || 0;
     
     return {
@@ -47,9 +47,13 @@ export default function AgentDashboard() {
     };
   }, [staffData, profile]);
 
-  if (isAuthLoading || isStaffLoading) return null; // Layout handles initial pulse
+  if (isLoading || isStaffLoading) {
+     return (
+        <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+     );
+  }
 
-  // [SCR-812] REINFORCED GUARD: Strictly verify Agent role
+  // [SC-812] REINFORCED GUARD: Strictly verify Agent role to prevent Traveler overlap
   if (profile?.role !== 'agent' && securityLevel !== 'MASTER' && securityLevel !== 'ADMIN') {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] bg-background p-8 text-center space-y-6">
@@ -70,11 +74,11 @@ export default function AgentDashboard() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-700" dir="rtl">
+    <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-700 pb-24" dir="rtl">
       
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-xl border border-primary/20 shadow-inner">
+              <div className="p-2 bg-primary/10 rounded-xl border border-primary/20">
                 <Cloud className="h-6 w-6 text-primary" />
               </div>
               <div>
@@ -88,7 +92,7 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* Target Radar (Reading from staff_registry SSOT) */}
+      {/* Target Radar (Visualized Financial Genome) */}
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden ring-1 ring-white/10 border border-slate-700/50">
         <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12"><Zap className="h-40 w-40" /></div>
         <div className="relative z-10 space-y-6 text-right">
@@ -125,7 +129,7 @@ export default function AgentDashboard() {
       <div className="space-y-4">
         <h3 className="text-xs font-black text-slate-500 uppercase tracking-[0.2em] px-2 flex items-center justify-end gap-2">
             غرفة الحجز بالنيابة
-            <Zap className="h-3 w-3 text-primary" />
+            <Activity className="h-3 w-3 text-primary" />
         </h3>
         <ProxyBookingForm />
       </div>

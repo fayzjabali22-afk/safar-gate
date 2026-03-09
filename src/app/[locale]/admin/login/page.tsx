@@ -19,9 +19,9 @@ import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SCR-812)
- * [SCR-812]: Smart Role-Based Redirect. Agents go to /agent, Admins to /admin.
- * Protocol 16: Cleaned dead code. Protocol 88: Zero-Waste navigation.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-812 V1.1)
+ * [SC-812 V1.1]: FORCED PURGE - Fixed compiler-breaking syntax errors (zod import).
+ * Enforced Role-Based Nuclear Redirect for Agents.
  */
 
 const adminLoginSchema = z.object({
@@ -49,6 +49,24 @@ export default function AdminLoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
+  const handleLoginSuccess = useCallback(async (user: any) => {
+    if (!user) return;
+    
+    // [SC-812] ATOMIC SYNC: Force token refresh to capture NEW claims immediately
+    const idTokenResult = await user.getIdTokenResult(true);
+    const role = (idTokenResult.claims.role as string || '').toLowerCase();
+    
+    triggerHaptic('success');
+    toast({ title: 'تم التحقق من الهوية ✅' });
+    
+    // [SC-812] NUCLEAR REDIRECT: Bypass Router to force a hard reload and Middleware sync
+    if (role === 'agent') {
+        window.location.href = `/${locale}/agent`;
+    } else {
+        window.location.href = `/${locale}/admin`;
+    }
+  }, [locale, toast]);
+
   const onSubmit = useCallback(async (data: AdminLoginFormValues) => {
     if (!auth || !firestore) return;
     setError('');
@@ -56,19 +74,7 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            // [SCR-812] ATOMIC SYNC: Force token refresh to capture NEW claims immediately
-            const tokenResult = await result.user.getIdTokenResult(true);
-            const role = (tokenResult.claims.role as string || '').toLowerCase();
-            
-            triggerHaptic('success');
-            toast({ title: 'تم التحقق من الهوية ✅' });
-            
-            // [SCR-812] NUCLEAR REDIRECT: Bypass Router to force a hard reload and Middleware sync
-            if (role === 'agent') {
-                window.location.href = `/${locale}/agent`;
-            } else {
-                window.location.href = `/${locale}/admin`;
-            }
+            await handleLoginSuccess(result.user);
         }
     } catch (err: any) {
         const errorCode = err.message === 'PASSWORD_INCORRECT' ? 'PASSWORD_INCORRECT' : 'AUTH_REQUIRED';
@@ -76,7 +82,7 @@ export default function AdminLoginPage() {
         triggerHaptic('light');
         toast({ variant: 'destructive', title: 'خطأ في الختم', description: tError(errorCode) });
     }
-  }, [auth, firestore, locale, toast, tError]);
+  }, [auth, firestore, handleLoginSuccess, toast, tError]);
 
   const handleSecretLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,9 +92,7 @@ export default function AdminLoginPage() {
     try {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
-        await result.user.getIdTokenResult(true);
-        triggerHaptic('heavy');
-        window.location.href = `/${locale}/admin`;
+        await handleLoginSuccess(result.user);
       }
     } catch (err: any) {
       setError('كلمة المرور غير صحيحة.');
@@ -117,7 +121,7 @@ export default function AdminLoginPage() {
           
           <CardContent>
             {error && (
-              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold mb-6 flex items-center gap-2 animate-in shake">
+              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold mb-6 flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
                 {error}
               </div>
