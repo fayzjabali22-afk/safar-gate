@@ -65,7 +65,7 @@ export default function StaffProfilePage() {
     try {
       const [ledger, timesheets] = await Promise.all([
         StaffService.getStaffLedger(firestore, id as string),
-        getDocs(query(collection(firestore, 'staff_timesheets'), where('staffId', '==', id), orderBy('date', 'desc'), limit(20)))
+        getDocs(query(collection(firestore, 'staff_timesheets'), where('staffId', '==', id), orderBy('createdAt', 'desc'), limit(20)))
       ]);
       
       setLedgerEntries(ledger as StaffLedgerEntry[]);

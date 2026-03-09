@@ -191,6 +191,109 @@ export const toggleStaffStatusSovereign = onCall(async (request) => {
     }
 });
 
+export const logStaffTimesheet = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    
+    const { staffId, date, hours, task } = request.data;
+    if (!staffId || !date || !hours || !task) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+
+    try {
+        await db.collection('staff_timesheets').add({
+            staffId,
+            date,
+            hours: Number(hours),
+            task,
+            status: 'pending',
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        return { success: true };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
+});
+
+export const approveStaffAccrual = onCall(async (request) => {
+    if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    }
+
+    const { actionId, type, judicialReason } = request.data;
+    if (!actionId || !type || !judicialReason) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+
+    try {
+        await db.runTransaction(async (transaction) => {
+            if (type === 'timesheet') {
+                const tsRef = db.collection('staff_timesheets').doc(actionId);
+                const tsSnap = await transaction.get(tsRef);
+                if (!tsSnap.exists) throw new Error("TIMESHEET_NOT_FOUND");
+                if (tsSnap.data()?.status !== 'pending') throw new Error("ALREADY_PROCESSED");
+
+                const tsData = tsSnap.data()!;
+                const staffRef = db.collection('staff_registry').doc(tsData.staffId);
+                const staffSnap = await transaction.get(staffRef);
+                if (!staffSnap.exists) throw new Error("STAFF_NOT_FOUND");
+
+                const staffData = staffSnap.data()!;
+                const rate = staffData.hourlyRate || 0;
+                const amount = rate * tsData.hours;
+
+                // Update Timesheet
+                transaction.update(tsRef, { 
+                    status: 'approved', 
+                    approvedBy: request.auth?.token.email,
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Update Staff Balances
+                transaction.update(staffRef, {
+                    currentBalance: admin.firestore.FieldValue.increment(amount),
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Staff Ledger Entry
+                const staffLedgerRef = db.collection('staff_ledger').doc();
+                transaction.set(staffLedgerRef, {
+                    id: staffLedgerRef.id,
+                    staffId: tsData.staffId,
+                    staffName: staffData.fullName,
+                    amount,
+                    currency: staffData.currency || 'JOD',
+                    type: 'salary',
+                    status: 'pending',
+                    description: `ساعات عمل معتمدة: ${tsData.task}`,
+                    approvedBy: request.auth?.token.email,
+                    createdAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Central Ledger Entry (Sovereign Integration)
+                const centralLedgerRef = db.collection('central_ledger').doc();
+                transaction.set(centralLedgerRef, {
+                    type: 'EXPENSE_SALARY',
+                    category: 'EXPENSE',
+                    amount,
+                    currency: staffData.currency || 'JOD',
+                    sourceDetails: `راتب كادر: ${staffData.fullName}`,
+                    adminId: request.auth?.uid,
+                    adminEmail: request.auth?.token.email,
+                    constitutionalReason: judicialReason,
+                    createdAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+                
+                // Update Finance Summary (Aggregator)
+                const summaryRef = db.collection('finance_summary').doc(staffData.currency || 'JOD');
+                transaction.set(summaryRef, {
+                    totalExpense: admin.firestore.FieldValue.increment(amount),
+                    sovereignBalance: admin.firestore.FieldValue.increment(-amount),
+                    lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+            }
+        });
+        return { success: true };
+    } catch (error: any) {
+        throw new HttpsError('internal', error.message);
+    }
+});
+
 // --- 🏦 DOMAIN 2: TREASURY & TOPUPS ---
 
 export const approveTopup = onCall(async (request) => {

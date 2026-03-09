@@ -50,11 +50,17 @@ export const StaffService = {
     return recruitFn(data);
   },
 
+  /**
+   * [Protocol 30] Toggle status via Cloud Artery only.
+   */
   async toggleStaffStatus(functions: Functions, staffId: string, currentStatus: boolean, reason: string) {
     const toggleFn = httpsCallable(functions, 'toggleStaffStatusSovereign');
     return toggleFn({ staffId, currentStatus, reason });
   },
 
+  /**
+   * [SC-806 V4.9] Log and Approve Accruals via Atomic Cloud Functions.
+   */
   async logTimesheet(functions: Functions, data: { staffId: string, date: string, hours: number, task: string }) {
     const logFn = httpsCallable(functions, 'logStaffTimesheet');
     return logFn(data);
