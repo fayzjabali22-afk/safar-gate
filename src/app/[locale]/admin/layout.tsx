@@ -13,7 +13,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ReactNode, useEffect, useState, useMemo, useCallback } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, limit } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { useLocale } from 'next-intl';
 import { usePathname } from 'next/navigation';
@@ -23,12 +24,13 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
  * @layout AdminLayout
  * @description THE REINFORCED SOVEREIGN SHELL (SC-UI-911 - UNFREEZE)
  * [SC-UI-911]: Restored vertical scrolling by constraining root height and opening overflow valves.
- * Protocol 16: Sterilized. Protocol 14: Surgical UI Fix.
+ * [SCR-806 V6.7]: Injected Sidebar Distress Signal (Red Pulse) for active crashes.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
   const { profile, checkPermission, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
+  const firestore = useFirestore();
   const locale = useLocale();
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
@@ -36,6 +38,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // [SCR-806 V6.7]: DISTRESS SENSOR - Protocol 88 ($0 Waste)
+  const activeCrashesQuery = useMemoFirebase(() => {
+    if (!firestore || !isAdmin) return null;
+    return query(collection(firestore, 'fatal_crashes'), where('status', '==', 'active'), limit(1));
+  }, [firestore, isAdmin]);
+
+  const { data: activeCrashes } = useCollection(activeCrashesQuery);
+  const hasActiveCrashes = activeCrashes && activeCrashes.length > 0;
 
   const isSovereignCommander = useMemo(() => {
     return auth?.currentUser?.email?.toLowerCase() === 'fayz@safar.com';
@@ -125,8 +136,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
             {navLinks.map(link => (
-              <Link key={link.href} href={link.href} className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all font-bold text-sm ${pathname === link.href ? "bg-primary/10 text-primary shadow-inner" : "text-muted-foreground hover:text-primary hover:bg-muted/50"}`}>
-                <link.icon className="h-4 w-4" /> {link.label}
+              <Link 
+                key={link.href} 
+                href={link.href} 
+                className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all font-bold text-sm ${pathname === link.href ? "bg-primary/10 text-primary shadow-inner" : "text-muted-foreground hover:text-primary hover:bg-muted/50"}`}
+              >
+                <link.icon className="h-4 w-4" /> 
+                {link.label}
+                {link.href === "/admin/dev" && hasActiveCrashes && (
+                  <span className="mr-auto h-2 w-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
+                )}
               </Link>
             ))}
           </nav>
@@ -144,8 +163,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <SheetContent side="right" className="p-0 border-0">
                 <nav className="flex flex-col gap-2 p-4 h-full overflow-y-auto">
                   {navLinks.map(link => (
-                    <Link key={link.href} href={link.href} className={`flex items-center gap-4 rounded-lg px-4 py-3 text-lg font-bold transition-all ${pathname === link.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"}`}>
-                      <link.icon className="h-5 w-5" /> {link.label}
+                    <Link 
+                      key={link.href} 
+                      href={link.href} 
+                      className={`flex items-center gap-4 rounded-lg px-4 py-3 text-lg font-bold transition-all ${pathname === link.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"}`}
+                    >
+                      <link.icon className="h-5 w-5" /> 
+                      {link.label}
+                      {link.href === "/admin/dev" && hasActiveCrashes && (
+                        <span className="mr-auto h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
+                      )}
                     </Link>
                   ))}
                 </nav>

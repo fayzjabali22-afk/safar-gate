@@ -1,13 +1,14 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**الإصدار الحالي:** [SCR-806 V6.7 - FIREWALL EXPANSION]
+**الإصدار الحالي:** [SCR-806 V6.7.1 - SIDEBAR DISTRESS]
 
 ---
 
 ## 💎 ميثاق النزاهة النهائية [SC-55 Enforcement]
 
 ### [TAB-UI] الواجهات والمكونات
+*   **[V6.7.1] Sidebar Distress Signal**: حقن "مؤشر الإنذار الأحمر" في اللوحة الجانبية لرصد الانهيارات النشطة لحظياً (Protocol 88 Optimized).
 *   **[V6.4] Spinal UI Unfreeze**: تمَّ حقن `overflow-y-auto` في الحاوية الرئيسية لـ `AdminLayout` لفك أسر التمرير العمودي.
 *   **[V6.3] Veto Eradication**: تطهير واجهة الـ `Terminal` من شرط الـ `profile` لضمان استجابة زر الإصلاح الفورية.
 *   **[V6.0] Anti-CLS**: تثبيت أبعاد العناصر وحقن الـ `Skeletons` لمنع اهتزاز الشاشات (Google Core Web Vitals).
