@@ -6,8 +6,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.1)
- * [SC-811]: Injected Magnetic Agent Lock. Ensures Agents stay in their cloud zone.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SC-812)
+ * [SC-812]: PURGE BLACK HOLES - Prioritized Agent Zone Enforcement to prevent Traveler Redirection.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -52,8 +52,8 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // --- 🛡️ DOMAIN 1: AGENT CLOUD [SC-811] ---
-    // [PROTOCOL 30]: Injected high-priority magnetic lock for Agents
+    // --- 🛡️ DOMAIN 1: AGENT CLOUD [SC-812 - HIGH PRIORITY LOCK] ---
+    // [PROTOCOL 30]: Injected magnetic lock for Agents to prevent falling into Traveler trap
     if (role === 'agent') {
       const isAllowedAgentPath = pathWithoutLocale.startsWith('/agent') || 
                                pathWithoutLocale.startsWith('/chats') || 

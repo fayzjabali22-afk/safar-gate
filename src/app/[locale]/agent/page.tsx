@@ -14,15 +14,16 @@ import type { Staff } from '@/types/staff';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-811)
- * [SC-811]: Fixed Role Guard and Data Linkage to Staff Registry.
+ * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-812)
+ * [SC-812]: PURGE BLACK HOLES - Fixed SSOT for Agent Financial Metrics from Staff Registry.
+ * Protocol 16: Sterilized and Cleaned.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, securityLevel, user } = useUserProfile();
   const firestore = useFirestore();
   const router = useRouter();
   
-  // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry
+  // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry (Correct SSOT)
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -32,21 +33,24 @@ export default function AgentDashboard() {
 
   // [PROTOCOL 88]: Memoized Performance Metrics from the true Source of Truth
   const metrics = useMemo(() => {
+    // Priority: Real-time Staff Registry data > Profile cache
     const data = staffData || (profile as any);
     const target = data?.agentTarget || 50;
     const current = data?.currentBalance || 0;
+    const bonus = data?.agentBonus || 0;
+    
     return {
       target,
       current,
       progress: Math.min((current / target) * 100, 100),
-      bonus: data?.agentBonus || 0,
+      bonus,
       currency: profile?.currency || 'JOD'
     };
   }, [staffData, profile]);
 
-  if (isLoading || isStaffLoading) return null; // Handled by layout
+  if (isLoading || isStaffLoading) return null; // Handled by structural layout
 
-  // [SC-811] REINFORCED GUARD: Strictly check for 'agent' role
+  // [SC-812] REINFORCED GUARD: Strictly verify Agent role to prevent Traveler overlap
   if (profile?.role !== 'agent' && securityLevel !== 'MASTER' && securityLevel !== 'ADMIN') {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] bg-background p-8 text-center space-y-6">
@@ -76,7 +80,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter">سحاب الوكيل</h1>
-                <p className="text-[8px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.1</p>
+                <p className="text-[8px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.2</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 font-black text-[9px] gap-1 px-3 py-1">
@@ -85,7 +89,7 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* Target Radar */}
+      {/* Target Radar (Visualized Financial Genome) */}
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden ring-1 ring-white/10 border border-slate-700/50">
         <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12"><Zap className="h-40 w-40" /></div>
         <div className="relative z-10 space-y-6 text-right">

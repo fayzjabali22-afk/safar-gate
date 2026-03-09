@@ -7,11 +7,12 @@ import { Loader2, Cloud } from 'lucide-react';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (SC-811)
- * Prevents White Screen of Death (WSOD) by providing a stable Layout context.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - SC-812)
+ * [SC-812]: PURGE BLACK HOLES - Restoring Structural Integrity to prevent White Screen of Death.
+ * Enforces stable profile pulse before rendering children.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
-  const { profile, user, isUserLoading, isLoading } = useUserProfile();
+  const { profile, user, isUserLoading, isLoading, engagementType, isEngaged } = useUserProfile();
 
   if (isUserLoading || isLoading) {
     return (
@@ -24,8 +25,14 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  // Protocol 16: Ensure AppLayout receives the full pulse to prevent internal component crashes
   return (
-    <AppLayout profile={profile} user={user}>
+    <AppLayout 
+        profile={profile} 
+        user={user} 
+        isEngaged={isEngaged} 
+        engagementType={engagementType}
+    >
       {children}
     </AppLayout>
   );

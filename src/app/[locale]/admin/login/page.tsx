@@ -2,7 +2,7 @@
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { z } from 'z';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -15,12 +15,11 @@ import { useState, useCallback } from 'react';
 import { signInWithEmail } from '@/lib/simple-auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { useRouter } from 'next/navigation';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-811)
- * [SC-811]: Enforced Hard Refresh after login to prevent Token Sync Lag.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-812 V1.0)
+ * [SC-812]: OPERATION BLACK HOLE PURGE - Enforced Role-Based Nuclear Redirect for Agents.
  */
 
 const adminLoginSchema = z.object({
@@ -35,7 +34,6 @@ export default function AdminLoginPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const locale = useLocale();
-  const router = useRouter();
   const tError = useTranslations('errorDictionary');
   
   const [error, setError] = useState('');
@@ -49,6 +47,23 @@ export default function AdminLoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
+  const handleLoginSuccess = useCallback(async (user: any) => {
+    if (!user) return;
+    
+    // [SC-812] ATOMIC SYNC: Force token refresh to capture NEW claims immediately
+    const idTokenResult = await user.getIdTokenResult(true);
+    const role = (idTokenResult.claims.role as string || '').toLowerCase();
+    
+    toast({ title: 'تم التحقق من الهوية ✅' });
+    
+    // [SC-812] NUCLEAR REDIRECT: Bypass Router to force a hard reload and Middleware sync
+    if (role === 'agent') {
+        window.location.href = `/${locale}/agent`;
+    } else {
+        window.location.href = `/${locale}/admin`;
+    }
+  }, [locale, toast]);
+
   const onSubmit = useCallback(async (data: AdminLoginFormValues) => {
     if (!auth || !firestore) return;
     setError('');
@@ -56,19 +71,14 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            // [SC-811] ATOMIC SYNC: Force token refresh AND hard reload
-            await result.user.getIdToken(true);
-            toast({ title: 'تم التحقق من الهوية ✅' });
-            
-            // Hard refresh to force Middleware to see the new claims immediately
-            window.location.href = `/${locale}/admin`;
+            await handleLoginSuccess(result.user);
         }
     } catch (err: any) {
         const errorCode = err.message === 'PASSWORD_INCORRECT' ? 'PASSWORD_INCORRECT' : 'AUTH_REQUIRED';
         setError(tError(errorCode) || 'خطأ في المصادقة.');
         toast({ variant: 'destructive', title: 'خطأ في الختم', description: tError(errorCode) });
     }
-  }, [auth, firestore, locale, toast, tError]);
+  }, [auth, firestore, handleLoginSuccess, toast, tError]);
 
   const handleSecretLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,8 +88,7 @@ export default function AdminLoginPage() {
     try {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
-        await result.user.getIdToken(true);
-        window.location.href = `/${locale}/admin`;
+        await handleLoginSuccess(result.user);
       }
     } catch (err: any) {
       setError('كلمة المرور غير صحيحة.');
@@ -97,7 +106,7 @@ export default function AdminLoginPage() {
           <CardHeader className="text-center space-y-2">
             <div 
               onClick={() => setShowSecretPortal(true)}
-              className="bg-primary/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-2 border border-primary/20 cursor-pointer hover:scale-110 hover:bg-primary/20 transition-all duration-300 group"
+              className="bg-primary/10 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-2 border border-primary/20 cursor-pointer hover:scale-110 transition-all duration-300 group"
             >
                 <Users className="h-10 w-10 text-primary animate-pulse group-hover:scale-125 transition-transform"/>
             </div>
