@@ -2,7 +2,7 @@
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'z';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -18,8 +18,8 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-812 V1.0)
- * [SC-812]: OPERATION BLACK HOLE PURGE - Enforced Role-Based Nuclear Redirect for Agents.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-812 V1.1)
+ * [SC-812]: OPERATION BLACK HOLE PURGE - Fixed Zod import typo.
  */
 
 const adminLoginSchema = z.object({
@@ -116,7 +116,7 @@ export default function AdminLoginPage() {
           
           <CardContent>
             {error && (
-              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold mb-6 flex items-center gap-2">
+              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold flex items-center gap-2 animate-in shake duration-300">
                 <AlertCircle className="h-4 w-4" />
                 {error}
               </div>
