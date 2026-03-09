@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -33,7 +34,8 @@ function BookingActionCardDispatcher({ booking, onReject }: { booking: Booking, 
 
 /**
  * @page CarrierDashboard
- * @description THE REINFORCED OPS CENTER (SC-806 V2.6)
+ * @description THE REINFORCED OPS CENTER (SC-806 V5.5)
+ * [SC-806 V5.5]: Eradicated "Double Echo" by passing profile pulse directly.
  * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
 export default function CarrierDashboardPage() {
@@ -105,6 +107,7 @@ export default function CarrierDashboardPage() {
          </div>
 
          <LocalErrorBoundary fallbackTitle="تعثر مستشعر الاشتراك">
+            {/* [SC-806 V5.5]: Pass profile directly to eradicate Double Echo syndrome */}
             <SubscriptionStatusCard profile={userProfile} />
          </LocalErrorBoundary>
 

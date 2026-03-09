@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -23,6 +24,7 @@ interface SubscriptionStatusCardProps {
  * Protocol 88: Zero redundant listeners.
  */
 export function SubscriptionStatusCard({ profile }: SubscriptionStatusCardProps) {
+  // Enforcing SSOT by passing the already available profile pulse
   const { subscriptionState, daysRemaining, gracePeriodTotal, status, isMarketActive, marketRule } = useCarrierSubscription(profile);
   const [isTopupOpen, setIsTopupOpen] = useState(false);
 

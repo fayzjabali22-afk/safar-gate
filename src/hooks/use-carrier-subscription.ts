@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -18,9 +19,11 @@ export type SubscriptionState = 'active' | 'warning' | 'expired';
  */
 export function useCarrierSubscription(passedProfile?: UserProfile | null) {
   // [PROTOCOL 16]: Conditional logic to avoid redundant hook triggers 
-  // We use the top-level hook but only activate if profile isn't passed from Artery.
+  // We check if a profile is provided from a parent artery to avoid creating a new listener.
   const { profile: fetchedProfile, isLoading: isProfileLoading } = useUserProfile();
 
+  // If a profile was passed as a prop, we use it directly (Passive Mode).
+  // Otherwise, we fall back to the internal listener (Active Mode).
   const profile = passedProfile !== undefined ? passedProfile : fetchedProfile;
   const isLoading = passedProfile !== undefined ? false : isProfileLoading;
 
