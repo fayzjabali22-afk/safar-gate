@@ -253,7 +253,7 @@
     "createSpecialRequest": "Create Special Request",
     "sendOriginalRequest": "Send Request with Original Specs",
     "backToExact": "Back to Exact Search",
-    "marketWaiting": "Market is Waiting",
+    "market": "Market is Waiting",
     "noScheduledTrips": "No scheduled trips currently. Be the first to request your trip.",
     "createFirstRequest": "Create First Request",
     "securingPath": "Securing path...",

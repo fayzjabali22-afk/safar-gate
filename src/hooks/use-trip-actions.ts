@@ -12,9 +12,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V5.2)
- * [SC-806 V5.2]: Enforced Atomic De-sync prevention. Clears profile locks on completion.
- * Protocol 16: Sterilized error handling.
+ * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V5.3)
+ * [SC-806 V5.3]: Diamond Alignment with the Sovereign Error Dictionary (SSOT).
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -25,10 +24,18 @@ export function useTripActions() {
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
+    /**
+     * @function getSovereignMessage
+     * @description RESOLVES SSOT ERROR CODES (DIAMOND ALIGNMENT)
+     */
     const getSovereignMessage = (code: string) => {
         const normalizedCode = code?.toUpperCase() || 'DEFAULT';
+        // Try direct lookup
         try {
-            return tError(normalizedCode);
+            const message = tError(normalizedCode);
+            // next-intl returns the key if not found, let's check for that
+            if (message === normalizedCode) return tError('DEFAULT');
+            return message;
         } catch {
             return tError('DEFAULT');
         }

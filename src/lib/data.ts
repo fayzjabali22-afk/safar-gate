@@ -2,39 +2,48 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-707)
- * [SC-707]: Injected sovereign markers for official communications.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V5.3)
+ * [SC-806 V5.3]: Master Alignment of the Sovereign Error Dictionary (SSOT).
  */
 
 export const SOVEREIGN_ERRORS = {
+  // Identity & Auth
   AUTH_REQUIRED: 'AUTH_REQUIRED',
   TRAVELER_ONLY: 'TRAVELER_ONLY',
   CARRIER_ONLY: 'CARRIER_ONLY',
   UNAUTHORIZED_ACCESS: 'UNAUTHORIZED_ACCESS',
   ADMIN_ONLY: 'ADMIN_ONLY',
   USER_NOT_FOUND: 'USER_NOT_FOUND',
+  
+  // Trip Operations
   TRIP_NOT_FOUND: 'TRIP_NOT_FOUND',
   TRIP_ID_REQUIRED: 'TRIP_ID_REQUIRED',
   STALE_TRIP: 'STALE_TRIP',
   ALREADY_CANCELLED: 'ALREADY_CANCELLED',
   DURATION_REQUIRED: 'DURATION_REQUIRED',
-  BOOKING_NOT_FOUND: 'BOOKING_NOT_FOUND',
-  MISSING_DATA: 'MISSING_DATA',
   INSUFFICIENT_CAPACITY: 'INSUFFICIENT_CAPACITY',
   CARRIER_BUSY: 'CARRIER_BUSY',
   ACTIVE_TRIP_EXISTS: 'ACTIVE_TRIP_EXISTS',
   ACTIVE_ENGAGEMENT_EXISTS: 'ACTIVE_ENGAGEMENT_EXISTS',
   ACTIVE_BOOKING_EXISTS: 'ACTIVE_BOOKING_EXISTS',
+  
+  // Bookings & Tokens
+  BOOKING_NOT_FOUND: 'BOOKING_NOT_FOUND',
   TOKEN_INVALID: 'TOKEN_INVALID',
   TOKEN_USED: 'TOKEN_USED',
   TOKEN_EXPIRED: 'TOKEN_EXPIRED',
   VERIFICATION_FAILED: 'VERIFICATION_FAILED',
+  
+  // Transfers & Requests
   INVALID_REQUEST: 'INVALID_REQUEST',
   REQUEST_NOT_FOUND: 'REQUEST_NOT_FOUND',
   REQUEST_NOT_PENDING: 'REQUEST_NOT_PENDING',
   NOT_TARGET_CARRIER: 'NOT_TARGET_CARRIER',
+  
+  // System & Financial
   MANIFEST_FAILED: 'MANIFEST_FAILED',
   SYSTEM_OVERRIDE: 'SYSTEM_OVERRIDE',
+  MISSING_DATA: 'MISSING_DATA',
   DEFAULT: 'DEFAULT',
 };
 
@@ -188,6 +197,8 @@ export type UserProfile = {
   hasUsedEmergencyCredit?: boolean;
   nationalId?: string;
   trialEndsAt?: any;
+  permissions?: any;
+  isAdmin?: boolean;
 };
 
 export type Trip = {
@@ -234,10 +245,8 @@ export type Trip = {
   transferStatus?: 'Transferred';
   actualDepartureTime?: any;
   isStartedConfirmed?: boolean;
-  
-  // [SC-705] DEAD MEMORY FIELDS
-  chatLog?: string;           
-  isChatArchived?: boolean;   
+  actualArrivalTime?: any;
+  completedBy?: 'carrier' | 'traveler';
 };
 
 export type Booking = {
