@@ -1,8 +1,9 @@
+
 /**
  * @file src/services/staff-service.ts
- * @description SOVEREIGN STAFF SERVICE (DIAMOND STERILIZED - SC-806 V3.2)
- * [SC-806 V3.2]: Consolidating registry queries for the Golden Record.
- * Protocol 16: Sterilized and Atomic operations.
+ * @description SOVEREIGN STAFF SERVICE (DIAMOND STERILIZED - SC-806 V4.9 - SEALED)
+ * [SC-806 V4.9]: Eradicated manual updates. Fully linked to Judicial Artery.
+ * Protocol 16: Sterilized. Protocol 43: Loose Coupling.
  */
 import { 
   collection, 
@@ -10,39 +11,22 @@ import {
   query, 
   orderBy, 
   doc, 
-  updateDoc,
   where,
   type Firestore 
 } from 'firebase/firestore';
 import { httpsCallable, type Functions } from 'firebase/functions';
 import { type Staff } from '@/types/staff';
-import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
+import { type StaffLedgerEntry } from '@/lib/data';
 
 const REGISTRY_COLLECTION = 'staff_registry';
-const USERS_COLLECTION = 'users';
 const LEDGER_COLLECTION = 'staff_ledger';
 
-/**
- * Pure Service Layer: Loose Coupling Enforcement.
- */
 export const StaffService = {
   /**
    * [Protocol 88] Returns the base registry query.
    */
   getRegistryQuery(db: Firestore) {
     return query(collection(db, REGISTRY_COLLECTION), orderBy('createdAt', 'desc'));
-  },
-
-  /**
-   * [Protocol 88] Fetch full civil registry (Manual Pulse).
-   */
-  async getRegistry(db: Firestore) {
-    const q = this.getRegistryQuery(db);
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    })) as Staff[];
   },
 
   /**
@@ -59,46 +43,25 @@ export const StaffService = {
   },
 
   /**
-   * [SC-695] Log working hours via Sovereign Artery.
+   * [SC-806 V4.9] JUDICIAL HR: All state changes must flow through the Cloud Artery.
    */
+  async recruitStaff(functions: Functions, data: Partial<Staff>) {
+    const recruitFn = httpsCallable(functions, 'recruitSovereignStaff');
+    return recruitFn(data);
+  },
+
+  async toggleStaffStatus(functions: Functions, staffId: string, currentStatus: boolean, reason: string) {
+    const toggleFn = httpsCallable(functions, 'toggleStaffStatusSovereign');
+    return toggleFn({ staffId, currentStatus, reason });
+  },
+
   async logTimesheet(functions: Functions, data: { staffId: string, date: string, hours: number, task: string }) {
     const logFn = httpsCallable(functions, 'logStaffTimesheet');
     return logFn(data);
   },
 
-  /**
-   * [SC-695] Request financial advance via Sovereign Artery.
-   */
-  async requestAdvance(functions: Functions, data: { staffId: string, staffName: string, amount: number, description: string }) {
-    const reqFn = httpsCallable(functions, 'requestStaffAdvance');
-    return reqFn(data);
-  },
-
-  /**
-   * [SC-695] ATOMIC ENFORCEMENT: Approves accrual and hits the Central Ledger.
-   */
-  async approveAccrual(functions: Functions, actionId: string, type: 'timesheet' | 'advance') {
+  async approveAccrual(functions: Functions, actionId: string, type: 'timesheet' | 'advance', reason: string) {
     const approveFn = httpsCallable(functions, 'approveStaffAccrual');
-    return approveFn({ actionId, type });
-  },
-
-  /**
-   * Instant Status Toggle (Double Kill Protocol).
-   */
-  async toggleStaffStatus(db: Firestore, staff: Staff, currentStatus: boolean) {
-    const registryRef = doc(db, REGISTRY_COLLECTION, staff.id);
-    const update = {
-      isActive: !currentStatus,
-      updatedAt: new Date()
-    };
-
-    await updateDoc(registryRef, update);
-
-    if ((staff as any).authUid) {
-        await updateDoc(doc(db, USERS_COLLECTION, (staff as any).authUid), {
-            isDeactivated: !currentStatus,
-            updatedAt: new Date()
-        });
-    }
+    return approveFn({ actionId, type, judicialReason: reason });
   }
 };

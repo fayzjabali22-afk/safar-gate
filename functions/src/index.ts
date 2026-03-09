@@ -6,8 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V4.1)
- * [SC-700]: Commission Reactor for Affiliate Growth - FINAL ENFORCEMENT.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V4.9)
+ * [SC-700]: Commission Reactor for Affiliate Growth.
+ * [SC-806 V4.9]: Judicial HR Engine & Atomic Staff Registry.
  */
 
 if (!admin.apps.length) {
@@ -97,6 +98,99 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
     }
 });
 
+// --- 🏛️ DOMAIN 1.5: JUDICIAL HR ENGINE [V4.9] ---
+
+export const recruitSovereignStaff = onCall(async (request) => {
+    if (!request.auth || request.auth.token.role !== 'owner') {
+        throw new HttpsError('permission-denied', 'MASTER_ONLY');
+    }
+
+    const staffData = request.data;
+    if (!staffData.email || !staffData.fullName) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+
+    try {
+        const userRecord = await admin.auth().createUser({
+            email: staffData.email,
+            password: staffData.tempPassword || 'Safar2026!',
+            displayName: staffData.fullName,
+        });
+
+        await admin.auth().setCustomUserClaims(userRecord.uid, {
+            role: staffData.role,
+            isAdmin: true
+        });
+
+        const batch = db.batch();
+        const registryRef = db.collection('staff_registry').doc();
+        const userRef = db.collection('users').doc(userRecord.uid);
+
+        batch.set(registryRef, {
+            ...staffData,
+            id: registryRef.id,
+            authUid: userRecord.uid,
+            currentBalance: 0,
+            pendingHours: 0,
+            advancesBalance: 0,
+            isActive: true,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        batch.set(userRef, {
+            id: userRecord.uid,
+            firstName: staffData.fullName.split(' ')[0],
+            lastName: staffData.fullName.split(' ').slice(1).join(' '),
+            email: staffData.email,
+            role: staffData.role,
+            isAdmin: true,
+            permissions: staffData.permissions,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        await batch.commit();
+        return { success: true, staffId: registryRef.id };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
+});
+
+export const toggleStaffStatusSovereign = onCall(async (request) => {
+    if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED');
+    }
+
+    const { staffId, currentStatus, reason } = request.data;
+    const staffRef = db.collection('staff_registry').doc(staffId);
+
+    try {
+        await db.runTransaction(async (transaction) => {
+            const staffSnap = await transaction.get(staffRef);
+            if (!staffSnap.exists) throw new Error("STAFF_NOT_FOUND");
+            
+            const data = staffSnap.data()!;
+            const newStatus = !currentStatus;
+
+            transaction.update(staffRef, { isActive: newStatus, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+            
+            if (data.authUid) {
+                const userRef = db.collection('users').doc(data.authUid);
+                transaction.update(userRef, { isDeactivated: !newStatus });
+            }
+
+            const logRef = db.collection('admin_logs').doc();
+            transaction.set(logRef, {
+                action: newStatus ? 'STAFF_ACTIVATE' : 'STAFF_FREEZE',
+                targetUserId: staffId,
+                reason: reason || 'Sovereign Management Policy',
+                adminId: request.auth?.uid,
+                timestamp: admin.firestore.FieldValue.serverTimestamp()
+            });
+        });
+        return { success: true };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
+});
+
 // --- 🏦 DOMAIN 2: TREASURY & TOPUPS ---
 
 export const approveTopup = onCall(async (request) => {
@@ -139,41 +233,6 @@ export const approveTopup = onCall(async (request) => {
     }
 });
 
-// --- 🚀 DOMAIN 3: LOGISTICS & TRANSFERS ---
-
-export const cancelBookingSovereign = onCall(async (request) => {
-    const { bookingId, cancelledBy, reason } = request.data;
-    if (!bookingId) throw new HttpsError('invalid-argument', 'MISSING_DATA');
-
-    const bookingRef = db.collection('bookings').doc(bookingId);
-
-    try {
-        await db.runTransaction(async (transaction) => {
-            const bSnap = await transaction.get(bookingRef);
-            if (!bSnap.exists) throw new Error("BOOKING_NOT_FOUND");
-            
-            const bData = bSnap.data()!;
-            if (bData.status === 'Cancelled') return;
-
-            const tripRef = db.collection('trips').doc(bData.tripId);
-            transaction.update(tripRef, {
-                availableSeats: admin.firestore.FieldValue.increment(bData.seats),
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-
-            transaction.update(bookingRef, {
-                status: 'Cancelled',
-                cancelledBy: cancelledBy || 'system',
-                cancellationReason: reason || 'System Adjustment',
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-        });
-        return { success: true };
-    } catch (error: any) {
-        throw new HttpsError('internal', error.message);
-    }
-});
-
 // --- 💰 DOMAIN 5: COMMISSION REACTOR [SC-700] ---
 
 export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}', async (event) => {
@@ -181,34 +240,25 @@ export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}
     const after = event.data?.after.data();
     if (!before || !after) return;
 
-    // Pulse: Status transitions to 'Completed' (The trigger for rewards)
     if (after.status === 'Completed' && before.status !== 'Completed') {
-        console.log(`[Commission Reactor] Processing Finished Trip for Booking: ${event.params.bookingId}`);
-        
         const travelerId = after.userId;
         const travelerSnap = await db.collection('users').doc(travelerId).get();
         const travelerData = travelerSnap.data();
 
-        // 🛡️ Verify if user was referred by a delegate
         if (travelerData?.delegateUid) {
             const delegateId = travelerData.delegateUid;
 
             await db.runTransaction(async (transaction) => {
-                // 1. Locate the PENDING Referral record
                 const referralsRef = db.collection('users').doc(delegateId).collection('referrals');
                 const referralQuery = await transaction.get(referralsRef.where('referredUserId', '==', travelerId).where('status', '==', 'PENDING').limit(1));
 
-                if (referralQuery.empty) {
-                    console.log("[Commission Reactor] User already converted or no pending referral.");
-                    return;
-                }
+                if (referralQuery.empty) return;
 
                 const referralDoc = referralQuery.docs[0];
                 const delegateProfileRef = db.collection('users').doc(delegateId).collection('delegateProfile').doc('default');
                 const delegateProfileSnap = await transaction.get(delegateProfileRef);
                 const delegateData = delegateProfileSnap.data() || { commissionRate: 1.00, currency: 'JOD' };
 
-                // 2. Issuance of Bounty (Standard 1.00 JOD)
                 const reward = delegateData.commissionRate || 1.00;
                 const currency = delegateData.currency || 'JOD';
 
@@ -223,18 +273,16 @@ export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}
                     earnedAt: admin.firestore.FieldValue.serverTimestamp()
                 });
 
-                // 3. Mark Referral as CONVERTED
                 transaction.update(referralDoc.ref, {
                     status: 'CONVERTED',
                     convertedAt: admin.firestore.FieldValue.serverTimestamp(),
                     earnedCommissionId: commissionRef.id
                 });
 
-                // 4. Notify the Delegate (The Human Pulse)
                 const notifRef = db.collection('users').doc(delegateId).collection('notifications').doc();
                 transaction.set(notifRef, {
                     title: 'نصر تقني: عمولة جديدة! 💰',
-                    message: `مبروك أيها الشريك! لقد حصلت على عمولة بقيمة ${reward} ${currency} مقابل إتمام أول رحلة لمستخدم من طرفك.`,
+                    message: `مبروك أيها الشريك! لقد حصلت على عمولة بقيمة ${reward} ${currency}.`,
                     type: 'new_offer',
                     isRead: false,
                     isSovereign: true,

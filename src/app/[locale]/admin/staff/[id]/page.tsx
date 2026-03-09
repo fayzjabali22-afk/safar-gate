@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDoc, useFirestore, useFunctions, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
@@ -11,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   ArrowRight, User, DollarSign, ShieldCheck, Fingerprint, Mail, 
-  Phone, Calendar, Loader2, Clock, History, CheckCircle2, RefreshCw
+  Phone, Calendar, Loader2, Clock, History, CheckCircle2, RefreshCw, Power
 } from 'lucide-react';
 import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
@@ -29,8 +30,8 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page StaffProfileDetail
- * @description THE REINFORCED SOVEREIGN OPS HUB (STERILIZED - SC-806 V3.2)
- * [SC-806 V3.2]: Final Forensic Sterilization. Consolidated DNA and Ledger pulse.
+ * @description THE REINFORCED SOVEREIGN OPS HUB (STERILIZED - SC-806 V4.9 - SEALED)
+ * [SC-806 V4.9]: Judicial HR Integration. PIN-protected financial approvals.
  * Protocol 16: Diamond Sterilization. Protocol 88: Zero redundant listeners.
  */
 export default function StaffProfilePage() {
@@ -42,19 +43,15 @@ export default function StaffProfilePage() {
   const { checkPermission } = useUserProfile();
   const { toast } = useToast();
 
-  // --- 🔒 VAULT STATE ---
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [vaultAction, setVaultAction] = useState<{ id: string, type: 'timesheet' | 'advance' } | null>(null);
+  const [vaultAction, setVaultAction] = useState<{ id: string, type: 'timesheet' | 'advance' | 'status' } | null>(null);
   
-  // --- 📝 DATA STATE (Local pulse managed by SSOT) ---
   const [ledgerEntries, setLedgerEntries] = useState<StaffLedgerEntry[]>([]);
   const [timesheetEntries, setTimesheetEntries] = useState<StaffTimesheet[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(false);
   const [logHoursOpen, setLogHoursOpen] = useState(false);
-  const [logAdvanceOpen, setLogAdvanceOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // --- 🛰️ PRIMARY PULSE (Memoized Profile) ---
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !id) return null;
     return doc(firestore, 'staff_registry', id as string);
@@ -62,14 +59,12 @@ export default function StaffProfilePage() {
 
   const { data: staff, isLoading: isProfileLoading } = useDoc<Staff>(staffRef);
 
-  // --- 🧪 ARTERIAL FETCH (Manual Pulse - Protocol 88) ---
   const fetchStaffFinancialPulse = useCallback(async () => {
     if (!firestore || !id) return;
     setIsDataLoading(true);
     try {
       const [ledger, timesheets] = await Promise.all([
         StaffService.getStaffLedger(firestore, id as string),
-        // Secondary data fetch for timesheets
         getDocs(query(collection(firestore, 'staff_timesheets'), where('staffId', '==', id), orderBy('date', 'desc'), limit(20)))
       ]);
       
@@ -86,26 +81,30 @@ export default function StaffProfilePage() {
     fetchStaffFinancialPulse();
   }, [fetchStaffFinancialPulse]);
 
-  // --- ⚙️ OPS ACTIONS (Memoized - Protocol 16) ---
-  const handleInitiateApproval = useCallback((actionId: string, type: 'timesheet' | 'advance') => {
+  const handleInitiateVault = useCallback((actionId: string, type: 'timesheet' | 'advance' | 'status') => {
     setVaultAction({ id: actionId, type });
     setVaultOpen(true);
   }, []);
 
-  const executeApproval = useCallback(async () => {
-    if (!functions || !vaultAction) return;
+  const executeVaultInference = useCallback(async (reason: string) => {
+    if (!functions || !vaultAction || !staff) return;
     setIsProcessing(true);
     try {
-      await StaffService.approveAccrual(functions, vaultAction.id, vaultAction.type);
-      toast({ title: "تم الاعتماد السيادي ✅", description: "تم تحديث موازين الكادر والترحيل لدفتر الأستاذ." });
+      if (vaultAction.type === 'status') {
+          await StaffService.toggleStaffStatus(functions, id as string, staff.isActive, reason);
+          toast({ title: staff.isActive ? "تم تجميد الكادر ❄️" : "تم التفعيل ✅" });
+      } else {
+          await StaffService.approveAccrual(functions, vaultAction.id, vaultAction.type, reason);
+          toast({ title: "تم الاعتماد السيادي ✅", description: "تم تحديث موازين الكادر والترحيل لدفتر الأستاذ." });
+      }
       await fetchStaffFinancialPulse(); 
     } catch (e: any) {
-      toast({ variant: 'destructive', title: 'فشل الاعتماد', description: e.message });
+      toast({ variant: 'destructive', title: 'فشل العملية', description: e.message });
     } finally {
       setIsProcessing(false);
       setVaultAction(null);
     }
-  }, [functions, vaultAction, toast, fetchStaffFinancialPulse]);
+  }, [functions, vaultAction, staff, id, toast, fetchStaffFinancialPulse]);
 
   const handleLogTimesheet = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -150,11 +149,16 @@ export default function StaffProfilePage() {
             <Button variant="outline" size="sm" onClick={fetchStaffFinancialPulse} disabled={isDataLoading} className="font-bold">
                 <RefreshCw className={cn("h-4 w-4 ml-2", isDataLoading && "animate-spin")} /> تحديث الموازين
             </Button>
+            <Button 
+                variant={staff.isActive ? "destructive" : "default"} 
+                size="sm" 
+                onClick={() => handleInitiateVault(id as string, 'status')}
+                className="font-black gap-2"
+            >
+                <Power className="h-4 w-4" /> {staff.isActive ? "تجميد الكادر" : "تفعيل الكادر"}
+            </Button>
             <Button variant="outline" size="sm" onClick={() => setLogHoursOpen(true)} className="font-bold border-primary/20">
                 <Clock className="ml-2 h-4 w-4 text-primary" /> تسجيل دوام
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setLogAdvanceOpen(true)} className="font-bold border-red-200 text-red-700 hover:bg-red-50">
-                <DollarSign className="ml-2 h-4 w-4" /> صرف سلفة
             </Button>
         </div>
       </header>
@@ -168,7 +172,7 @@ export default function StaffProfilePage() {
                 <User className="h-10 w-10 text-primary/40" />
               </div>
               <div>
-                <Badge variant={staff.isActive ? "default" : "destructive"} className="h-6">{staff.isActive ? "نشط وصالح" : "مجمد إدارياً"}</Badge>
+                <Badge variant={staff.isActive ? "default" : "destructive"} className="h-6 font-black">{staff.isActive ? "نشط وصالح" : "مجمد إدارياً"}</Badge>
                 <p className="text-[10px] text-muted-foreground font-mono mt-1 opacity-50 uppercase">{staff.workType}</p>
               </div>
             </CardContent>
@@ -188,19 +192,19 @@ export default function StaffProfilePage() {
                 <Card className="bg-primary/5 border-primary/20 shadow-sm">
                     <CardContent className="p-4">
                         <p className="text-[10px] font-black text-muted-foreground mb-1 uppercase tracking-widest">المستحق الصافي</p>
-                        <h3 className="text-2xl font-black text-slate-900">{(staff as any).currentBalance?.toFixed(2) || '0.00'} <span className="text-xs">{staff.currency}</span></h3>
+                        <h3 className="text-2xl font-black text-slate-900">{staff.currentBalance?.toFixed(2) || '0.00'} <span className="text-xs">{staff.currency}</span></h3>
                     </CardContent>
                 </Card>
                 <Card className="bg-blue-50/50 border-blue-100 shadow-sm">
                     <CardContent className="p-4">
                         <p className="text-[10px] font-black text-blue-600 mb-1 uppercase tracking-widest">ساعات معلقة</p>
-                        <h3 className="text-2xl font-black text-blue-900">{(staff as any).pendingHours || 0} <span className="text-xs">ساعة</span></h3>
+                        <h3 className="text-2xl font-black text-blue-900">{staff.pendingHours || 0} <span className="text-xs">ساعة</span></h3>
                     </CardContent>
                 </Card>
                 <Card className="bg-red-50/50 border-red-100 shadow-sm">
                     <CardContent className="p-4">
                         <p className="text-[10px] font-black text-red-600 mb-1 uppercase tracking-widest">إجمالي السلفيات</p>
-                        <h3 className="text-2xl font-black text-red-900">{(staff as any).advancesBalance?.toFixed(2) || '0.00'} <span className="text-xs">{staff.currency}</span></h3>
+                        <h3 className="text-2xl font-black text-red-900">{staff.advancesBalance?.toFixed(2) || '0.00'} <span className="text-xs">{staff.currency}</span></h3>
                     </CardContent>
                 </Card>
               </div>
@@ -217,7 +221,7 @@ export default function StaffProfilePage() {
                                             <TableRow key={ts.id}>
                                                 <TableCell className="py-2"><p className="text-[10px] font-bold">{ts.date}</p><p className="text-[9px] text-muted-foreground truncate max-w-[100px]">{ts.task}</p></TableCell>
                                                 <TableCell className="font-mono font-bold text-xs">{ts.hours} س</TableCell>
-                                                <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateApproval(ts.id, 'timesheet')} className="text-green-600 h-7 text-[10px] font-black">اعتماد ✓</Button></TableCell>
+                                                <TableCell className="text-left"><Button size="sm" variant="ghost" onClick={() => handleInitiateVault(ts.id, 'timesheet')} className="text-green-600 h-7 text-[10px] font-black">اعتماد ✓</Button></TableCell>
                                             </TableRow>
                                         ))}
                                         {timesheetEntries.filter(t => t.status === 'pending').length === 0 && <TableRow><TableCell className="text-center py-8 text-[10px] text-muted-foreground opacity-50">لا يوجد دوام معلق.</TableCell></TableRow>}
@@ -257,7 +261,7 @@ export default function StaffProfilePage() {
                     <CardHeader><CardTitle className="text-lg flex items-center gap-2"><User className="h-5 w-5 text-primary" /> البيانات الشخصية</CardTitle></CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-4">
-                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm">الرقم الوطني</span><span className="font-bold">{canManageSensitive ? staff.nationalId : `******${staff.nationalId.slice(-4)}`}</span></div>
+                            <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm">الرقم الوطني</span><span className="font-bold">{canManageSensitive ? staff.nationalId : `******${staff.nationalId?.slice(-4)}`}</span></div>
                             <div className="flex justify-between border-b pb-2"><span className="text-muted-foreground text-sm">البريد السيادي</span><span className="font-mono text-xs">{staff.email}</span></div>
                         </div>
                         <div className="space-y-4">
@@ -294,9 +298,15 @@ export default function StaffProfilePage() {
       <SovereignVaultDialog 
         isOpen={vaultOpen} 
         onOpenChange={setVaultOpen} 
-        title="بصمة الوصول المالي" 
-        description={vaultAction?.type === 'timesheet' ? "أنت على وشك اعتماد ساعات دوام وتحويلها لمستحقات نقدية." : "أنت على وشك الموافقة على صرف سلفة مالية فورية من الخزينة."}
-        onVerified={executeApproval} 
+        title="بصمة الوصول المالي والوظيفي" 
+        description={
+            vaultAction?.type === 'status' 
+            ? `أنت على وشك ${staff.isActive ? 'تجميد' : 'تفعيل'} الكادر ${staff.fullName} في كافة مفاصل النظام.`
+            : vaultAction?.type === 'timesheet' 
+            ? "أنت على وشك اعتماد ساعات دوام وتحويلها لمستحقات نقدية وترحيلها للخزينة." 
+            : "أنت على وشك الموافقة على صرف سلفة مالية فورية من الخزينة."
+        }
+        onVerified={executeVaultInference} 
       />
 
       <Dialog open={logHoursOpen} onOpenChange={setLogHoursOpen}>
