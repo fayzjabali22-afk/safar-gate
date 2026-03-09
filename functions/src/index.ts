@@ -6,9 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V6.5)
- * [SC-806 V6.5]: Forensic Patch for "Internal" Transaction crashes. 
- * Eradicated undefined field injections into Firestore.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V6.6)
+ * [SC-806 V6.6]: Cloud Internal Patch. Eradicated Undefined values in Transactions.
+ * Enforced Kernel Logging for forensic accountability.
  */
 
 if (!admin.apps.length) {
@@ -87,7 +87,7 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
                 reason: reason || 'Sovereign Field Adjustment',
                 targetUserId,
                 adminId: request.auth?.uid,
-                adminEmail: request.auth?.token.email || null, // [SC-806] SHIELD: Prevent undefined
+                adminEmail: request.auth?.token.email || null,
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
                 snapshot: { before: userData, after: { ...userData, ...update } }
             });
@@ -495,13 +495,18 @@ export const repairSystemRupture = onCall(async (request) => {
                 reason: `إصلاح العطل [${crashData.context || 'Kernel'}]: ${resolveNote}`,
                 targetUserId: 'SYSTEM_KERNEL',
                 adminId: request.auth?.uid,
-                adminEmail: request.auth?.token.email || null, // [SC-806] SHIELD: Prevent undefined
+                adminEmail: request.auth?.token.email || null,
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
-                snapshot: { crashId, context: crashData.context, severity: crashData.severity }
+                snapshot: { 
+                    crashId, 
+                    context: crashData.context || 'UNKNOWN_CONTEXT', 
+                    severity: crashData.severity || 'UNKNOWN_SEVERITY' 
+                }
             });
         });
         return { success: true };
     } catch (error: any) {
+        console.error("[repairSystemRupture] Kernel Error: ", error);
         throw new HttpsError('internal', error.message);
     }
 });
