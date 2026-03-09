@@ -6,8 +6,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.0)
- * [SC-806 V8.0]: Reverted to stable routing logic.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.1)
+ * [SC-811]: Injected Magnetic Agent Lock. Ensures Agents stay in their cloud zone.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -64,7 +64,19 @@ export default function middleware(request: NextRequest) {
       return intlMiddleware(request);
     }
 
-    // --- 🚗 DOMAIN 2: OPERATIONS ---
+    // --- ☁️ DOMAIN 2: AGENT CLOUD [SC-811] ---
+    if (role === 'agent') {
+      const isAllowedAgentPath = pathWithoutLocale.startsWith('/agent') || 
+                               pathWithoutLocale.startsWith('/chats') || 
+                               pathWithoutLocale.startsWith('/profile');
+      
+      if (!isAllowedAgentPath) {
+        return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
+      }
+      return intlMiddleware(request);
+    }
+
+    // --- 🚗 DOMAIN 3: OPERATIONS ---
     if (role === 'carrier' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/dashboard'))) {
       return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
     } 

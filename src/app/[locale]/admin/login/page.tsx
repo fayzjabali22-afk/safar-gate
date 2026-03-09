@@ -9,7 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowRight, Loader2, AlertCircle, Lock, Users } from 'lucide-react';
+import { ArrowRight, Loader2, AlertCircle, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useCallback } from 'react';
 import { signInWithEmail } from '@/lib/simple-auth';
@@ -19,8 +19,8 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-806 V8.0)
- * [SC-806 V8.0]: Reverted to stable state. Pure entry gateway.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-811)
+ * [SC-811]: Enforced Hard Refresh after login to prevent Token Sync Lag.
  */
 
 const adminLoginSchema = z.object({
@@ -56,15 +56,19 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
+            // [SC-811] ATOMIC SYNC: Force token refresh AND hard reload
+            await result.user.getIdToken(true);
             toast({ title: 'تم التحقق من الهوية ✅' });
-            router.push(`/${locale}/admin`);
+            
+            // Hard refresh to force Middleware to see the new claims immediately
+            window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {
         const errorCode = err.message === 'PASSWORD_INCORRECT' ? 'PASSWORD_INCORRECT' : 'AUTH_REQUIRED';
         setError(tError(errorCode) || 'خطأ في المصادقة.');
         toast({ variant: 'destructive', title: 'خطأ في الختم', description: tError(errorCode) });
     }
-  }, [auth, firestore, locale, router, toast, tError]);
+  }, [auth, firestore, locale, toast, tError]);
 
   const handleSecretLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,7 +78,8 @@ export default function AdminLoginPage() {
     try {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
-        router.push(`/${locale}/admin`);
+        await result.user.getIdToken(true);
+        window.location.href = `/${locale}/admin`;
       }
     } catch (err: any) {
       setError('كلمة المرور غير صحيحة.');
@@ -96,8 +101,8 @@ export default function AdminLoginPage() {
             >
                 <Users className="h-10 w-10 text-primary animate-pulse group-hover:scale-125 transition-transform"/>
             </div>
-            <CardTitle className="text-3xl font-black tracking-tighter text-foreground">بوابة الكوادر</CardTitle>
-            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest italic">Safar Gate Staff Entry</p>
+            <CardTitle className="text-3xl font-black tracking-tighter text-foreground">بوابة الكوادر والوكلاء</CardTitle>
+            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest italic">Safar Gate Staff & Agent Entry</p>
           </CardHeader>
           
           <CardContent>
