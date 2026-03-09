@@ -6,13 +6,12 @@ import { collection, query, where, getCountFromServer } from 'firebase/firestore
 
 /**
  * @file src/hooks/analytics/use-pulse-reactor.ts
- * @description ATOMIC REACTOR 2: Weekly Flow Aggregator (REINFORCED - SC-801)
- * [SC-801]: Injected Local Session Cache & Memoized Days.
- * Protocol 88: Zero redundant reads. Protocol 16: Sterilized.
+ * @description ATOMIC REACTOR 2: Weekly Flow Aggregator (REINFORCED - SC-806 V5.8)
+ * [SC-806 V5.8]: Sterilized Time Nucleus with memoized windows.
  */
 
 const PULSE_CACHE: Record<string, { data: any[]; timestamp: number }> = {};
-const CACHE_TTL = 5 * 60 * 1000; // 5 Minutes Persistence
+const CACHE_TTL = 5 * 60 * 1000;
 
 export function usePulseReactor(country: string) {
   const firestore = useFirestore();
@@ -20,7 +19,7 @@ export function usePulseReactor(country: string) {
   const [dailyVolume, setDailyVolume] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // [PROTOCOL 88]: Stable Day Windows
+  // [SC-806 V5.8] Nuclear Time Sync: Stabilize day windows
   const dayWindows = useMemo(() => {
     const anchor = new Date();
     anchor.setHours(0, 0, 0, 0);

@@ -31,9 +31,8 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 
 /**
  * @page DashboardPage
- * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-806 V5.4)
- * [SC-806 V5.4]: Enforced Reflective Artery Pattern to prevent State Loss on refresh.
- * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
+ * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-806 V5.8)
+ * [SC-806 V5.8]: Sterilized Time Core to prevent Hydration errors.
  */
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -44,6 +43,7 @@ export default function DashboardPage() {
   const t = useTranslations('dashboard');
   const locale = useLocale();
   
+  // [SC-806 V5.8] Time Core Sterilization: Defer 'now' to effect
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
@@ -64,7 +64,6 @@ export default function DashboardPage() {
     }
   }, [isEngaged, isProfileLoading, router]);
 
-  // [SC-806 V5.4] ARTERIAL SYNC: Reflecting URL state to local search state
   const [searchOriginCountry, setSearchOriginCountry] = useState(searchParams.get('oc') || '');
   const [searchOriginCity, setSearchOriginCity] = useState(searchParams.get('o') || '');
   const [searchDestinationCountry, setSearchDestinationCountry] = useState(searchParams.get('dc') || '');
@@ -80,7 +79,6 @@ export default function DashboardPage() {
     (searchParams.get('v') as any) || 'any'
   );
 
-  // [SC-806 V5.4] REFLECTIVE ARTERY EFFECT: Sync search state back to URL for persistence
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
     
@@ -96,7 +94,6 @@ export default function DashboardPage() {
     const currentPath = window.location.pathname;
     const newUrl = queryString ? `${currentPath}?${queryString}` : currentPath;
     
-    // [PROTOCOL 88]: Replace state without triggering navigation ripple
     if (typeof window !== 'undefined' && window.location.search !== `?${queryString}`) {
         window.history.replaceState({ ...window.history.state }, '', newUrl);
     }

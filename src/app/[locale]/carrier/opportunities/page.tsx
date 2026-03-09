@@ -24,8 +24,8 @@ import { useCarrierSubscription } from '@/hooks/use-carrier-subscription';
 
 /**
  * @file src/app/[locale]/carrier/opportunities/page.tsx
- * @description THE REINFORCED MARKET (SC-806 V2.6)
- * Enforced useMemoFirebase for queries to ensure zero redundant reads.
+ * @description THE REINFORCED MARKET (DIAMOND STERILIZED - SC-806 V5.8)
+ * [SC-806 V5.8]: Sterilized Time Core to prevent Hydration errors and drift.
  */
 export default function OpportunitiesPage() {
   const t = useTranslations('opportunities');
@@ -35,9 +35,9 @@ export default function OpportunitiesPage() {
   const router = useRouter();
   const { profile, isEngaged, engagementType, activeEngagement, isLoading: isLoadingProfile } = useUserProfile();
   
-  // [SC-806 V5.5]: Pass profile directly to eradicate Double Echo syndrome
   const { isMarketActive, marketRule, status: subStatus } = useCarrierSubscription(profile);
   
+  // [SC-806 V5.8] Time Core Sterilization: Defer 'now' to effect
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
 
   useEffect(() => {
