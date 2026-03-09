@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, ShieldCheck, History } from 'lucide-react';
+import { Shield, MessageSquare, Activity, Share2, Banknote, ShieldCheck, History, Target, Gift, Zap } from 'lucide-react';
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V3.3 - FUSED]
- * [SC-806 V3.3]: Unified Labels. Security Admin fused into Judicial Artery.
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V7.0 - STERILIZED]
+ * [SC-806 V7.0]: Diamond Sterilization. Unified financial icons and schemas.
  * [SC-701]: Agent Financial Genome Injection.
  */
 
@@ -44,13 +44,13 @@ export const StaffSchema = z.object({
   // [SC-806] Operational & Financial Genome
   workType: z.enum(['office', 'remote', 'hybrid']).default('office'),
   paymentSystem: z.enum(['monthly', 'hourly', 'commission']).default('monthly'),
-  baseSalary: z.coerce.number().min(0).optional(),
-  hourlyRate: z.coerce.number().min(0).optional(),
+  baseSalary: z.coerce.number().min(0).optional().default(0),
+  hourlyRate: z.coerce.number().min(0).optional().default(0),
   
   // [SC-701] Agent Financial Genome
-  agentTarget: z.coerce.number().min(0).optional(),
-  agentBonus: z.coerce.number().min(0).optional(),
-  commissionRate: z.coerce.number().min(0).optional(),
+  agentTarget: z.coerce.number().min(0).optional().default(0),
+  agentBonus: z.coerce.number().min(0).optional().default(0),
+  commissionRate: z.coerce.number().min(0).optional().default(0),
 
   currency: z.string().default('JOD'),
   startDate: z.any().optional(),

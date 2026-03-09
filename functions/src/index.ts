@@ -1,14 +1,11 @@
-
 import * as admin from "firebase-admin";
-import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V6.8)
- * [V6.8]: Diamond Sterilization. Eradicated Undefined values. Unified Kernel Logs.
- * Protocol 16: Structural Hygiene. Protocol 30: Dictatorship of the Token.
- * [SC-700]: Affiliate Commission Reactor. Atomic reward distribution for delegates.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.0)
+ * [V7.0]: Diamond Sterilization. Enforced Null-Safe fallbacks for Agent Genome.
  * [SC-701]: Agent HR Expansion. Support for Agent role and financial genome.
  */
 
@@ -117,19 +114,30 @@ export const recruitSovereignStaff = onCall(async (request) => {
             displayName: staffData.fullName,
         });
 
-        // [SC-701]: Stratified Claims - Only admins/owners get isAdmin stamp
+        // [SC-701]: Stratified Claims - Agents are staff but not admin-level by default
         await admin.auth().setCustomUserClaims(userRecord.uid, {
             role: staffData.role,
             isAdmin: ['admin', 'owner'].includes(staffData.role)
         });
 
         const batch = db.batch();
-        const registryRef = db.collection('staff_registry').doc();
+        const registryRef = db.collection('staff_registry').doc(userRecord.uid);
         const userRef = db.collection('users').doc(userRecord.uid);
+
+        // [SC-806 V7.0] Sterilization: Null-Safe Agent Genome Mapping
+        const financialGenome = {
+            baseSalary: Number(staffData.baseSalary || 0),
+            hourlyRate: Number(staffData.hourlyRate || 0),
+            agentTarget: Number(staffData.agentTarget || 0),
+            agentBonus: Number(staffData.agentBonus || 0),
+            commissionRate: Number(staffData.commissionRate || 0),
+            currency: staffData.currency || 'JOD',
+        };
 
         batch.set(registryRef, {
             ...staffData,
-            id: registryRef.id,
+            ...financialGenome,
+            id: userRecord.uid,
             authUid: userRecord.uid,
             currentBalance: 0,
             pendingHours: 0,
@@ -150,7 +158,7 @@ export const recruitSovereignStaff = onCall(async (request) => {
         });
 
         await batch.commit();
-        return { success: true, staffId: registryRef.id };
+        return { success: true, staffId: userRecord.uid };
     } catch (e: any) {
         throw new HttpsError('internal', e.message);
     }
@@ -238,7 +246,6 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                 const bookingData = bookingDoc.data();
                 const travelerId = bookingData.userId;
                 
-                // Fetch Traveler Profile to check for referral
                 const travelerSnap = await transaction.get(db.collection('users').doc(travelerId));
                 if (travelerSnap.exists) {
                     const travelerProfile = travelerSnap.data()!;
@@ -250,13 +257,11 @@ export const confirmArrivalSovereign = onCall(async (request) => {
 
                         if (delegateSnap.exists && delegateSnap.data()?.status === 'ACTIVE') {
                             const dData = delegateSnap.data()!;
-                            // Formula: Fixed rate or percentage? Here we assume a fixed commission per confirmed passenger for simplicity.
-                            const rate = dData.commissionRate || 0.5; // Default 0.5 JOD per seat
+                            const rate = dData.commissionRate || 0.5; 
                             const amount = rate * (bookingData.seats || 1);
 
                             const commRef = db.collection('users').doc(delegateUid).collection('commissions').doc();
                             
-                            // 3. Document the earned commission
                             transaction.set(commRef, {
                                 amount,
                                 currency: dData.currency || 'JOD',
@@ -266,14 +271,12 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                                 earnedAt: admin.firestore.FieldValue.serverTimestamp()
                             });
 
-                            // 4. Atomic update of Delegate balance and stats
                             transaction.update(delegateProfileRef, {
                                 lifetimeEarnings: admin.firestore.FieldValue.increment(amount),
                                 currentBalance: admin.firestore.FieldValue.increment(amount),
                                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
                             });
 
-                            // 5. Update referral status to CONVERTED
                             const referralsSnap = await db.collection('users').doc(delegateUid).collection('referrals')
                                 .where('referredUserId', '==', travelerId)
                                 .where('status', '==', 'PENDING')
@@ -286,7 +289,6 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                     }
                 }
                 
-                // Mark individual booking as Completed
                 transaction.update(bookingDoc.ref, { status: 'Completed', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
             }
         });
@@ -332,7 +334,7 @@ export const cancelBookingSovereign = onCall(async (request) => {
             }
 
             const chatRef = db.collection('chats').doc(bookingId);
-            transaction.update(chatRef, { isClosed: true, lastMessage: 'تم إلغاء الحجز.' }, { merge: true });
+            transaction.update(chatRef, { isClosed: true, lastMessage: 'تم إلغاء الحجز.' });
         });
         return { success: true };
     } catch (e: any) {
@@ -385,8 +387,6 @@ export const repairSystemRupture = onCall(async (request) => {
         throw new HttpsError('internal', error.message);
     }
 });
-
-// --- VAULT & STAFF UTILITIES ---
 
 export const verifySovereignPin = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');

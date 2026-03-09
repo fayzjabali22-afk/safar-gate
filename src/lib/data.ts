@@ -2,10 +2,9 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V5.3)
- * [SC-806 V5.3]: Master Alignment of the Sovereign Error Dictionary (SSOT).
- * [SC-700]: Reinforcing Delegate DNA for the Economic Artery.
- * [SC-701]: Agent Financial Genome Injection.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V7.0)
+ * [SC-806 V7.0]: Diamond Sterilization. Unified Financial Genome for Agents and Staff.
+ * [SC-701]: Agent Financial Genome Integration (Target, Bonus, Commission).
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -139,13 +138,17 @@ export interface FinanceSummary {
   lastUpdatedAt: any;
 }
 
+/**
+ * @interface StaffGenome
+ * @description THE REINFORCED FINANCIAL BLUEPRINT [SC-701 Unified]
+ */
 export interface StaffGenome {
   id?: string;
   userId: string;
   fullName: string;
   role: string;
-  baseSalary: number;
-  hourlyRate: number;
+  baseSalary?: number;
+  hourlyRate?: number;
   // [SC-701] Agent Financial Genome
   agentTarget?: number;
   agentBonus?: number;

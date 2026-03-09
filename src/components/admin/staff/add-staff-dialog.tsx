@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { StaffSchema, type Staff, PERMISSION_MATRIX } from '@/types/staff';
@@ -34,15 +34,14 @@ import { httpsCallable } from 'firebase/functions';
 
 /**
  * @component AddStaffDialog
- * @description THE REINFORCED RECRUITER (ERP CORE - SC-806 V3.0 - SEALED)
- * Protocol 16: Sterilized conditional rendering and SSOT.
- * [SC-701]: Integrated Agent Financial Genome inputs.
+ * @description THE REINFORCED RECRUITER (ERP CORE - SC-806 V7.0 - STERILIZED)
+ * [SC-806 V7.0]: Diamond Sterilization. Cleaned effects and conditional logic.
+ * [SC-701]: Agent Financial Genome Integration.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const functions = useFunctions();
-  const [tempPin, setTempPin] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const form = useForm<Partial<Staff>>({
@@ -51,6 +50,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       fullName: '',
       nationalId: '',
       email: '',
+      tempPassword: '',
       role: 'support',
       workType: 'office',
       paymentSystem: 'monthly',
@@ -63,6 +63,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       permissions: {
         fieldControl: false, sovereignComm: false, liveMonitoring: false,
         socialMedia: false, treasury: false, securityAdmin: false, financeVault: false,
+        financeAnalytics: false,
       }
     }
   });
@@ -71,20 +72,20 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const role = form.watch('role');
   const paymentSystem = form.watch('paymentSystem');
 
+  // [PROTOCOL 88]: Sterilized Identity Generation Pulse
   useEffect(() => {
-    // [SSOT] Centralized Identity Generation Pulse
     if (fullName && fullName.trim().split(' ').length >= 2) {
-      if (!form.getValues('email')) form.setValue('email', generateSovereignEmail(fullName));
-      if (!tempPin) {
-        const pin = generateTemporaryPIN();
-        setTempPin(pin);
-        form.setValue('tempPassword', pin);
-      }
+      const generatedEmail = generateSovereignEmail(fullName);
+      const generatedPin = generateTemporaryPIN();
+      
+      // Update values only if they are not already manually set
+      if (!form.getValues('email')) form.setValue('email', generatedEmail);
+      if (!form.getValues('tempPassword')) form.setValue('tempPassword', generatedPin);
     } else if (!fullName) {
       form.setValue('email', '');
-      setTempPin('');
+      form.setValue('tempPassword', '');
     }
-  }, [fullName, form, tempPin]);
+  }, [fullName, form]);
 
   const onSubmit = useCallback(async (data: Partial<Staff>) => {
     if (!functions) return;
@@ -96,7 +97,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       toast({ title: "تم التجنيد بنجاح ✅", description: `تم إنشاء الهوية السحابية والملف المهني لـ ${data.fullName}.` });
       setOpen(false);
       form.reset();
-      setTempPin('');
       if (onSuccess) onSuccess();
     } catch (error: any) {
       toast({ variant: "destructive", title: "فشل التجنيد", description: error.message || "حدث خلل في النواة السحابية." });
@@ -104,6 +104,28 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       setIsSubmitting(false);
     }
   }, [functions, form, onSuccess, toast]);
+
+  // [PROTOCOL 16]: Memoized permission rendering
+  const renderedPermissions = useMemo(() => {
+    return PERMISSION_MATRIX.map((perm) => (
+      <FormField
+        key={perm.id}
+        control={form.control}
+        name={`permissions.${perm.id}` as any}
+        render={({ field }) => (
+          <FormItem className="flex flex-row items-start space-x-3 space-x-reverse space-y-0 rounded-xl border p-3 shadow-sm hover:bg-muted/50 transition-all cursor-pointer">
+            <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={isSubmitting} /></FormControl>
+            <div className="space-y-1 leading-none mr-2">
+              <FormLabel className="font-bold flex items-center gap-2 text-xs">
+                <perm.icon className="h-3.5 w-3.5 text-primary" /> {perm.label}
+              </FormLabel>
+              <FormDescription className="text-[10px]">{perm.desc}</FormDescription>
+            </div>
+          </FormItem>
+        )}
+      />
+    ));
+  }, [form.control, isSubmitting]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -179,7 +201,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 </FormItem>
               )} />
 
-              {/* [SC-806] HYGIENE: Conditional Rendering for Financial Inputs */}
               {paymentSystem === 'monthly' && (
                 <FormField control={form.control} name="baseSalary" render={({ field }) => (
                   <FormItem className="col-span-3 animate-in slide-in-from-top-2">
@@ -200,7 +221,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 )} />
               )}
 
-              {/* [SC-701] AGENT SPECIFIC GENOME INPUTS */}
               {role === 'agent' && (
                 <div className="col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4 mt-2 animate-in zoom-in-95 duration-300">
                   <FormField control={form.control} name="agentTarget" render={({ field }) => (
@@ -234,9 +254,9 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                   <Input value={form.watch('email')} readOnly className="bg-background font-mono text-xs" dir="ltr" />
                 </div>
                 <div className="space-y-2">
-                  <FormLabel className="text-destructive font-bold">🔑 رمزPIN المؤقت</FormLabel>
+                  <FormLabel className="text-destructive font-bold">🔑 رمز PIN المؤقت</FormLabel>
                   <div className="bg-background border rounded-lg px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive shadow-inner">
-                    {tempPin || '----'}
+                    {form.watch('tempPassword') || '----'}
                   </div>
                 </div>
             </div>
@@ -246,24 +266,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 <Activity className="h-4 w-4" /> مصفوفة الصلاحيات
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {PERMISSION_MATRIX.map((perm) => (
-                  <FormField
-                    key={perm.id}
-                    control={form.control}
-                    name={`permissions.${perm.id}` as any}
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-3 space-x-reverse space-y-0 rounded-xl border p-3 shadow-sm hover:bg-muted/50 transition-all cursor-pointer">
-                        <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={isSubmitting} /></FormControl>
-                        <div className="space-y-1 leading-none mr-2">
-                          <FormLabel className="font-bold flex items-center gap-2 text-xs">
-                            <perm.icon className="h-3.5 w-3.5 text-primary" /> {perm.label}
-                          </FormLabel>
-                          <FormDescription className="text-[10px]">{perm.desc}</FormDescription>
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-                ))}
+                {renderedPermissions}
               </div>
             </div>
 
