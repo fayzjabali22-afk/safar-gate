@@ -4,9 +4,9 @@ service cloud.firestore {
 
     /**
      * DOCUMENTATION: Safar Gate Sovereign Security Rules
-     * [SC-806 V5.9 - PROTOCOL 30 ENFORCED]
+     * [SC-806 V6.7 - FIREWALL EXPANSION]
      * Backend-First Security: Dictatorship of the Token.
-     * $0 Reads Policy: Permissions are read from Custom Claims ONLY.
+     * [V6.7]: Fixed isMaster null-pointer and expanded user subcollection rules.
      */
 
     // --- 🛡️ GLOBAL HELPER FUNCTIONS (STRICT TOKEN LOGIC) ---
@@ -20,8 +20,11 @@ service cloud.firestore {
     }
 
     // [PROTOCOL 30]: Injected DNA Override for Master Email via Token
+    // [V6.7 FIX]: Added null check to prevent collapse when email is missing.
     function isMaster() {
-      return isSignedIn() && request.auth.token.email.lower() == 'fayz@safar.com';
+      return isSignedIn() && 
+             request.auth.token.get('email', '') != null &&
+             request.auth.token.get('email', '').lower() == 'fayz@safar.com';
     }
 
     // [PROTOCOL 30]: Dictatorship of the Token - No Firestore Reads allowed for auth checks ($0 Reads)
@@ -51,6 +54,24 @@ service cloud.firestore {
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       // Updates allowed by owner or admin
       allow update: if (isOwner(userId) && request.resource.data.id == resource.data.id) || isAdmin();
+
+      // [V6.7]: Expanding Firewall to Sub-collections
+      match /notifications/{id} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow update: if isOwner(userId);
+      }
+      match /delegateProfile/{id} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
+      }
+      match /referrals/{id} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
+      }
+      match /commissions/{id} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
+      }
     }
 
     match /staff_registry/{id} {
