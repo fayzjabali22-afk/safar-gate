@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,9 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (SC-702 V1.0)
- * Allows agents to create ghost traveler profiles and generate magic booking links.
- * Protocol 16: Diamond Sterilization. Protocol 88: Zero Network Waste.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V7.1)
+ * Protocol 16: Structural Hygiene. Protocol 88: Resource Protection.
  */
 export function ProxyBookingForm() {
   const functions = useFunctions();
@@ -32,10 +31,10 @@ export function ProxyBookingForm() {
     }
   });
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = useCallback(async (data: any) => {
     if (!functions) return;
     
-    // Quick Validation
+    // Strict Phone Integrity Check
     if (!data.passengerPhone.startsWith('+')) {
         toast({ variant: "destructive", title: "تنسيق الهاتف", description: "يجب إدخال الرقم الدولي مسبوقاً بـ +" });
         return;
@@ -47,18 +46,19 @@ export function ProxyBookingForm() {
       const result = await createProxy(data);
       const link = (result.data as any).magicLink;
       setMagicLink(link);
-      toast({ title: "تم الحجز بالنيابة ✅", description: "تم توليد الرابط السحري بنجاح." });
+      toast({ title: "تم الحجز بالنيابة ✅" });
     } catch (error: any) {
       toast({ variant: "destructive", title: "فشل الحجز", description: error.message });
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [functions, toast]);
 
-  const copyLink = () => {
+  const copyLink = useCallback(() => {
+    if (!magicLink) return;
     navigator.clipboard.writeText(magicLink);
-    toast({ title: "تم النسخ 📋", description: "الرابط جاهز للإرسال للمسافر عبر واتساب أو SMS." });
-  };
+    toast({ title: "تم النسخ 📋" });
+  }, [magicLink, toast]);
 
   if (magicLink) {
     return (
@@ -67,18 +67,14 @@ export function ProxyBookingForm() {
             <CheckCircle2 className="h-12 w-12 text-emerald-600" />
         </div>
         <h3 className="font-black text-xl text-emerald-900 tracking-tight">الرابط السحري جاهز!</h3>
-        <p className="text-sm text-emerald-700 font-bold leading-relaxed">
-            قم بنسخ الرابط وإرساله للمسافر. بمجرد دخوله، سيوثق السحاب عمولتك آلياً.
-        </p>
+        <p className="text-sm text-emerald-700 font-bold">قم بنسخ الرابط وإرساله للمسافر فوراً.</p>
         <div className="flex items-center gap-2 bg-white p-2 rounded-2xl border border-emerald-100 shadow-inner">
           <Input value={magicLink} readOnly className="border-0 bg-transparent text-xs font-mono font-bold" dir="ltr" />
           <Button onClick={copyLink} size="icon" variant="secondary" className="rounded-xl h-10 w-10"><Copy className="h-4 w-4" /></Button>
         </div>
-        <div className="pt-2">
-            <Button onClick={() => { setMagicLink(''); form.reset(); }} variant="outline" className="w-full h-12 rounded-2xl border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-black">
-                <RefreshCw className="ml-2 h-4 w-4" /> حجز جديد لراكب آخر
-            </Button>
-        </div>
+        <Button onClick={() => { setMagicLink(''); form.reset(); }} variant="outline" className="w-full h-12 rounded-2xl border-emerald-200 text-emerald-700 font-black">
+            <RefreshCw className="ml-2 h-4 w-4" /> حجز جديد لراكب آخر
+        </Button>
       </div>
     );
   }
@@ -91,7 +87,7 @@ export function ProxyBookingForm() {
                 <Zap className="h-6 w-6 text-primary animate-pulse" /> 
                 الحجز السريع (Proxy)
             </h3>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground bg-muted px-2 py-1 rounded-full">Secure Agent Node</span>
+            <span className="text-[10px] font-black uppercase text-muted-foreground bg-muted px-2 py-1 rounded-full">Secure Node</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

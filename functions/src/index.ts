@@ -221,6 +221,7 @@ export const createProxyBooking = onCall(async (request) => {
     let travelerUid = '';
 
     try {
+        // 1. Ghost Profile Strategy
         try {
             const userRecord = await admin.auth().getUserByPhoneNumber(passengerPhone);
             travelerUid = userRecord.uid;
@@ -246,6 +247,7 @@ export const createProxyBooking = onCall(async (request) => {
             }
         }
 
+        // 2. Atomic Trip Creation
         const tripRef = db.collection('trips').doc();
         await tripRef.set({
             id: tripRef.id,
@@ -263,6 +265,7 @@ export const createProxyBooking = onCall(async (request) => {
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
+        // 3. Return the Smart Link
         const magicLink = `https://safar-gate.web.app/ar/confirm-booking?tripId=${tripRef.id}`;
         return { success: true, tripId: tripRef.id, magicLink };
 
