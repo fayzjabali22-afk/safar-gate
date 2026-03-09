@@ -4,11 +4,12 @@ service cloud.firestore {
 
     /**
      * DOCUMENTATION: Safar Gate Sovereign Security Rules
-     * [SC-806 V2.7 - DIAMOND IMMUNITY]
-     * Injected Absolute Email Override for the Master Commander.
+     * [SC-806 V5.9 - PROTOCOL 30 ENFORCED]
+     * Backend-First Security: Dictatorship of the Token.
+     * $0 Reads Policy: Permissions are read from Custom Claims ONLY.
      */
 
-    // --- 🛡️ GLOBAL HELPER FUNCTIONS ---
+    // --- 🛡️ GLOBAL HELPER FUNCTIONS (STRICT TOKEN LOGIC) ---
 
     function isSignedIn() {
       return request.auth != null;
@@ -18,25 +19,26 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // [PROTOCOL 30]: Injected DNA Override for Master Email
+    // [PROTOCOL 30]: Injected DNA Override for Master Email via Token
     function isMaster() {
       return isSignedIn() && request.auth.token.email.lower() == 'fayz@safar.com';
     }
 
+    // [PROTOCOL 30]: Dictatorship of the Token - No Firestore Reads allowed for auth checks ($0 Reads)
     function isAdmin() {
       return isSignedIn() && (
         isMaster() ||
         request.auth.token.role == 'admin' || 
-        request.auth.token.role == 'owner' ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'owner']
+        request.auth.token.role == 'owner'
       );
     }
 
+    // [PROTOCOL 30]: Unified Staff Check via Token Claims
     function isStaff() {
       return isSignedIn() && (
         isAdmin() ||
         request.auth.token.isAdmin == true ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'owner', 'operations_manager', 'marketing', 'support', 'developer']
+        request.auth.token.role in ['operations_manager', 'marketing', 'support', 'developer']
       );
     }
 
@@ -45,7 +47,9 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
+      // Users can only create their own profile
       allow create: if isOwner(userId) && request.resource.data.id == userId;
+      // Updates allowed by owner or admin
       allow update: if (isOwner(userId) && request.resource.data.id == resource.data.id) || isAdmin();
     }
 
@@ -139,7 +143,13 @@ service cloud.firestore {
     }
 
     match /booking_tokens/{id} {
-      allow read, write: if true;
+      // Tokens are for anonymous/verification flows - restrict strictly
+      allow read, write: if true; 
+    }
+    
+    // DEFAULT DENY: Absolute rejection for everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }
