@@ -2,8 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V7.0)
- * [SC-806 V7.0]: Diamond Sterilization. Unified Financial Genome for Agents and Staff.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V7.2)
+ * [SC-806 V7.2]: Diamond Sterilization. Added Ledger Commission types and Staff financial persistence.
  * [SC-701]: Agent Financial Genome Integration (Target, Bonus, Commission).
  */
 
@@ -114,6 +114,7 @@ export type LedgerEntryType =
   | 'EXPENSE_SALARY'      
   | 'EXPENSE_SERVER'      
   | 'EXPENSE_MARKETING'   
+  | 'EXPENSE_COMMISSION'  
   | 'EXPENSE_OTHER';      
 
 export interface LedgerEntry {
@@ -153,6 +154,7 @@ export interface StaffGenome {
   agentTarget?: number;
   agentBonus?: number;
   commissionRate?: number;
+  lifetimeEarnings: number;    
   advancesBalance: number;     
   pendingHours: number;        
   currentBalance: number;      
@@ -212,6 +214,9 @@ export type UserProfile = {
   isDelegate?: boolean;
   referredByCode?: string | null;
   delegateUid?: string | null;
+  agentTarget?: number;
+  agentBonus?: number;
+  lifetimeEarnings?: number;
 };
 
 export type Trip = {
@@ -260,6 +265,8 @@ export type Trip = {
   isStartedConfirmed?: boolean;
   actualArrivalTime?: any;
   completedBy?: 'carrier' | 'traveler';
+  agentId?: string;
+  agentFee?: number;
 };
 
 export type Booking = {

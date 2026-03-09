@@ -6,6 +6,7 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
  * @file functions/src/index.ts
  * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.2)
  * [V7.2]: Unified Proxy Booking Engine. Magic Link Generation optimized.
+ * [V7.2.1]: Atomic Commission Reactor - Automated Agent payout and Ledger integration.
  */
 
 if (!admin.apps.length) {
@@ -142,6 +143,7 @@ export const recruitSovereignStaff = onCall(async (request) => {
             currentBalance: 0,
             pendingHours: 0,
             advancesBalance: 0,
+            lifetimeEarnings: 0,
             isActive: true,
             createdAt: admin.firestore.FieldValue.serverTimestamp()
         });
@@ -154,6 +156,8 @@ export const recruitSovereignStaff = onCall(async (request) => {
             role: staffData.role,
             isAdmin: ['admin', 'owner'].includes(staffData.role),
             permissions: staffData.permissions,
+            agentTarget: Number(staffData.agentTarget || 0),
+            agentBonus: Number(staffData.agentBonus || 0),
             createdAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
@@ -287,7 +291,10 @@ export const confirmArrivalSovereign = onCall(async (request) => {
             
             const tripData = tripSnap.data()!;
             const carrierRef = db.collection('users').doc(tripData.carrierId);
+            const agentId = tripData.agentId;
+            const agentFee = Number(tripData.agentFee || 0);
 
+            // 1. Update Trip and Carrier
             transaction.update(tripRef, {
                 status: 'Completed',
                 actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
@@ -299,6 +306,32 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
+            // 2. Atomic Agent Commission Reactor
+            if (agentId) {
+                const agentRef = db.collection('staff_registry').doc(agentId);
+                const agentSnap = await transaction.get(agentRef);
+                if (agentSnap.exists) {
+                    transaction.update(agentRef, {
+                        currentBalance: admin.firestore.FieldValue.increment(1), // Trip count for target
+                        lifetimeEarnings: admin.firestore.FieldValue.increment(agentFee),
+                        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                    });
+                    
+                    const ledgerRef = db.collection('central_ledger').doc();
+                    transaction.set(ledgerRef, {
+                        type: 'EXPENSE_COMMISSION',
+                        category: 'EXPENSE',
+                        amount: agentFee,
+                        currency: tripData.currency || 'JOD',
+                        sourceDetails: `عمولة وكيل: رحلة ${tripId}`,
+                        adminId: 'SYSTEM_KERNEL',
+                        constitutionalReason: 'Automated Agent Payout on Sovereign Arrival.',
+                        createdAt: admin.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+            }
+
+            // 3. Process Bookings and Delegate Commissions
             const bookingsSnap = await db.collection('bookings')
                 .where('tripId', '==', tripId)
                 .where('status', '==', 'Confirmed')
