@@ -63,6 +63,12 @@ export const StaffSchema = z.object({
   tempPassword: z.string().optional(),
   authUid: z.string().optional(), 
   isFirstLogin: z.boolean().default(true),
+  
+  // Stats
+  currentBalance: z.number().default(0),
+  lifetimeEarnings: z.number().default(0),
+  advancesBalance: z.number().default(0),
+  pendingHours: z.number().default(0),
 });
 
 export type Staff = z.infer<typeof StaffSchema> & { id: string };

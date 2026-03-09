@@ -6,8 +6,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V7.1)
- * [V7.1]: Sterilized role checking logic. Unified Agent & Admin access pathways.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V7.2)
+ * [V7.2]: Hardened Agent Prison logic. Prevents leaking from /agent to /admin.
  * Protocol 16: Structural Hygiene. Protocol 30: Dictatorship of the Token.
  */
 
@@ -60,8 +60,10 @@ export default function middleware(request: NextRequest) {
 
     // --- 🛡️ DOMAIN 1: ADMIN CITADEL ---
     if (isAdminZone) {
-      if (!isAdminAllowed) {
-        return NextResponse.redirect(new URL(role === 'carrier' ? `/${locale}/carrier` : `/${locale}/dashboard`, request.url));
+      // Agents (who are not admins) are strictly forbidden from the Citadel
+      if (!isAdminAllowed || role === 'agent') {
+        const fallback = role === 'agent' ? `/${locale}/agent` : `/${locale}/dashboard`;
+        return NextResponse.redirect(new URL(fallback, request.url));
       }
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
@@ -76,16 +78,19 @@ export default function middleware(request: NextRequest) {
     }
 
     // --- 🚗 DOMAIN 3: FIELD OPERATIONS ---
+    if (role === 'agent') {
+        // [AGENT PRISON]: Agents must stay in their node or login portal
+        if (pathWithoutLocale.startsWith('/dashboard') || pathWithoutLocale.startsWith('/carrier') || isLoginRoute) {
+            return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
+        }
+    }
+
     if (role === 'carrier' && (pathWithoutLocale.startsWith('/dashboard') || isAgentZone || isLoginRoute)) {
       return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
     } 
     
     if (role === 'traveler' && (pathWithoutLocale.startsWith('/carrier') || isAgentZone || isLoginRoute)) {
       return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
-    }
-
-    if (role === 'agent' && (pathWithoutLocale.startsWith('/dashboard') || pathWithoutLocale.startsWith('/carrier') || isLoginRoute)) {
-      return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
     }
 
   } catch (error) {

@@ -6,6 +6,7 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
  * @file functions/src/index.ts
  * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.2.2)
  * [V7.2.2]: Atomic Commission Reactor - Target Bonus logic and Double-Entry Ledger integration.
+ * [SC-701]: Agent Genome Recruitment Engine.
  */
 
 if (!admin.apps.length) {
@@ -43,6 +44,74 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
         subscriptionStatus: 'trial',
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+});
+
+/**
+ * @function recruitSovereignStaff
+ * @description THE ATOMIC RECRUITER (SC-701)
+ * Creates Auth user and Firestore record in a single atomic flow.
+ */
+export const recruitSovereignStaff = onCall(async (request) => {
+    if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    }
+
+    const data = request.data;
+    const { email, tempPassword, fullName, role } = data;
+
+    if (!email || !tempPassword || !fullName) {
+        throw new HttpsError('invalid-argument', 'MISSING_DATA');
+    }
+
+    try {
+        // 1. Auth Creation
+        const userRecord = await admin.auth().createUser({
+            email,
+            password: tempPassword,
+            displayName: fullName,
+        });
+
+        // 2. Setting Custom Claims (The Passport Stamp)
+        await admin.auth().setCustomUserClaims(userRecord.uid, { 
+            role: role,
+            isAdmin: role === 'admin' || role === 'owner' 
+        });
+
+        // 3. Firestore Registry
+        const staffRef = db.collection('staff_registry').doc(userRecord.uid);
+        const userRef = db.collection('users').doc(userRecord.uid);
+
+        await db.runTransaction(async (transaction) => {
+            transaction.set(staffRef, {
+                ...data,
+                id: userRecord.uid,
+                authUid: userRecord.uid,
+                isActive: true,
+                isFirstLogin: true,
+                currentBalance: 0,
+                lifetimeEarnings: 0,
+                createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            transaction.set(userRef, {
+                id: userRecord.uid,
+                uid: userRecord.uid,
+                email,
+                firstName: fullName.split(' ')[0],
+                lastName: fullName.split(' ').slice(1).join(' '),
+                role,
+                isAdmin: role === 'admin' || role === 'owner',
+                createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+        });
+
+        return { success: true, uid: userRecord.uid };
+    } catch (error: any) {
+        console.error("[recruitSovereignStaff] Rupture:", error);
+        throw new HttpsError('internal', error.message);
+    }
 });
 
 // --- ⚖️ DOMAIN 1: JUDICIAL & FIELD CONTROL ---
@@ -195,6 +264,40 @@ export const confirmArrivalSovereign = onCall(async (request) => {
         return { success: true };
     } catch (e: any) {
         console.error("[confirmArrivalSovereign] Reactor Rupture:", e);
+        throw new HttpsError('internal', e.message);
+    }
+});
+
+export const createProxyBooking = onCall(async (request) => {
+    if (!request.auth || !['agent', 'owner', 'admin'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    }
+
+    const { passengerName, passengerPhone, origin, destination, agentFee } = request.data;
+    if (!passengerPhone || !origin || !destination) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+
+    const agentId = request.auth.uid;
+    const tripRef = db.collection('trips').doc();
+
+    try {
+        await tripRef.set({
+            id: tripRef.id,
+            passengerName,
+            passengerPhone,
+            origin,
+            destination,
+            agentId,
+            agentFee: Number(agentFee),
+            status: 'Awaiting-Offers',
+            requestType: 'General',
+            passengers: 1,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        const magicLink = `https://safar-gate.com/ar/ticket/${tripRef.id}`;
+        return { success: true, magicLink };
+    } catch (e: any) {
         throw new HttpsError('internal', e.message);
     }
 });

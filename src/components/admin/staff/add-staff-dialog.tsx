@@ -56,8 +56,8 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       paymentSystem: 'monthly',
       baseSalary: 0,
       hourlyRate: 0,
-      agentTarget: 0,
-      agentBonus: 0,
+      agentTarget: 50,
+      agentBonus: 100,
       commissionRate: 0,
       currency: 'JOD',
       permissions: {
@@ -78,7 +78,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       const generatedEmail = generateSovereignEmail(fullName);
       const generatedPin = generateTemporaryPIN();
       
-      // Update values only if they are not already manually set
       if (!form.getValues('email')) form.setValue('email', generatedEmail);
       if (!form.getValues('tempPassword')) form.setValue('tempPassword', generatedPin);
     } else if (!fullName) {
@@ -91,6 +90,15 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     if (!functions) return;
     setIsSubmitting(true);
     try {
+      // Logic: If agent, ensure permissions are minimal for security
+      if (data.role === 'agent') {
+          data.permissions = {
+              fieldControl: false, sovereignComm: false, liveMonitoring: false,
+              socialMedia: false, treasury: false, securityAdmin: false, financeVault: false,
+              financeAnalytics: false,
+          };
+      }
+
       const recruitFn = httpsCallable(functions, 'recruitSovereignStaff');
       await recruitFn(data);
       
@@ -105,8 +113,9 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     }
   }, [functions, form, onSuccess, toast]);
 
-  // [PROTOCOL 16]: Memoized permission rendering
   const renderedPermissions = useMemo(() => {
+    if (role === 'agent') return <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl text-blue-700 text-xs font-bold">الوكلاء يملكون صلاحيات ميدانية محددة (بوابة الوكيل) ولا يحتاجون لتعديل مصفوفة صلاحيات الإدارة.</div>;
+
     return PERMISSION_MATRIX.map((perm) => (
       <FormField
         key={perm.id}
@@ -125,7 +134,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
         )}
       />
     ));
-  }, [form.control, isSubmitting]);
+  }, [form.control, isSubmitting, role]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -164,7 +173,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                       <SelectItem value="operations_manager">مدير عمليات</SelectItem>
                       <SelectItem value="developer">مبرمج/تقني</SelectItem>
                       <SelectItem value="support">دعم فني</SelectItem>
-                      <SelectItem value="agent" className="font-black text-blue-600">وكيل (Agent)</SelectItem>
+                      <SelectItem value="agent" className="font-black text-blue-600">وكيل سيادي (Agent)</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -201,7 +210,33 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 </FormItem>
               )} />
 
-              {paymentSystem === 'monthly' && (
+              {role === 'agent' && (
+                <div className="col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4 mt-2 animate-in zoom-in-95 duration-300">
+                  <FormField control={form.control} name="agentTarget" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1 text-blue-600 font-bold"><Target className="h-3 w-3"/> هدف الرحلات (Target)</FormLabel>
+                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-blue-200" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="agentBonus" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1 text-emerald-600 font-bold"><Gift className="h-3 w-3"/> مكافأة الهدف (Bonus)</FormLabel>
+                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-emerald-200" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="commissionRate" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1 text-orange-600 font-bold"><Zap className="h-3 w-3"/> عمولة الرحلة (اختياري)</FormLabel>
+                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-orange-200" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+              )}
+
+              {paymentSystem === 'monthly' && role !== 'agent' && (
                 <FormField control={form.control} name="baseSalary" render={({ field }) => (
                   <FormItem className="col-span-3 animate-in slide-in-from-top-2">
                     <FormLabel>الراتب الأساسي (JOD)</FormLabel>
@@ -210,51 +245,15 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                   </FormItem>
                 )} />
               )}
-              
-              {paymentSystem === 'hourly' && (
-                <FormField control={form.control} name="hourlyRate" render={({ field }) => (
-                  <FormItem className="col-span-3 animate-in slide-in-from-top-2">
-                    <FormLabel>أجر الساعة الواحدة (JOD)</FormLabel>
-                    <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-mono font-bold text-lg" /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-              )}
-
-              {role === 'agent' && (
-                <div className="col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4 mt-2 animate-in zoom-in-95 duration-300">
-                  <FormField control={form.control} name="agentTarget" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="flex items-center gap-1 text-blue-600 font-bold"><Target className="h-3 w-3"/> الهدف (عدد الرحلات)</FormLabel>
-                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-blue-200" /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="agentBonus" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="flex items-center gap-1 text-emerald-600 font-bold"><Gift className="h-3 w-3"/> مكافأة الهدف (JOD)</FormLabel>
-                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-emerald-200" /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="commissionRate" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="flex items-center gap-1 text-orange-600 font-bold"><Zap className="h-3 w-3"/> نسبة العمولة (%)</FormLabel>
-                      <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-orange-200" /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
-              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-primary/5 p-4 rounded-xl border border-primary/20">
                 <div className="space-y-2">
-                  <FormLabel className="text-primary font-bold">📧 البريد المولد</FormLabel>
+                  <FormLabel className="text-primary font-bold">📧 البريد المولد للوكيل</FormLabel>
                   <Input value={form.watch('email')} readOnly className="bg-background font-mono text-xs" dir="ltr" />
                 </div>
                 <div className="space-y-2">
-                  <FormLabel className="text-destructive font-bold">🔑 رمز PIN المؤقت</FormLabel>
+                  <FormLabel className="text-destructive font-bold">🔑 رمز PIN المبدئي</FormLabel>
                   <div className="bg-background border rounded-lg px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive shadow-inner">
                     {form.watch('tempPassword') || '----'}
                   </div>
@@ -273,7 +272,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <DialogFooter className="pt-4">
               <Button type="submit" className="w-full font-black text-lg h-14 shadow-2xl" disabled={!form.watch('email') || isSubmitting}>
                 {isSubmitting ? <Loader2 className="ml-2 h-5 w-5 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
-                اعتماد القيد السيادي
+                اعتماد وتفعيل الوكيل السيادي
               </Button>
             </DialogFooter>
           </form>
