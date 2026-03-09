@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-703: Security Risk. Notification writing is strictly handled by the Cloud Brain [SC-722].
+// 💀 ERADICATED BY SCR-806 V5.1: Security Violation. Notifications are strictly server-side.

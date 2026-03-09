@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-703: Ghost Route. Obsolete and insecure endpoint removed to harden the fortress.
+// 💀 ERADICATED BY SCR-806 V5.1: Security Risk. Obsolete endpoint removed to harden the fortress.

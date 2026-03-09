@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-703: Dead Proxy. Using Firebase Storage SDK directly in identity modules for atomic integrity.
+// 💀 ERADICATED BY SCR-806 V5.1: Dead Proxy. Using Firebase SDK directly for atomic integrity.
