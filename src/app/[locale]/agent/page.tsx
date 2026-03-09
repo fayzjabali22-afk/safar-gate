@@ -16,6 +16,7 @@ import type { Staff } from '@/types/staff';
  * @page AgentDashboard
  * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-812 V1.2)
  * [SC-812 V1.2]: FIXED SSOT. Reading true financial genome from staff_registry.
+ * [SCR-814]: Injected Dev Override for MASTER role to show mock data if record is missing.
  * Protocol 16 & 88 applied strictly.
  */
 export default function AgentDashboard() {
@@ -33,6 +34,17 @@ export default function AgentDashboard() {
 
   // [PROTOCOL 88]: Memoized Performance Metrics from the true Source of Truth
   const metrics = useMemo(() => {
+    // [SCR-814] DEV OVERRIDE: If Master is viewing and no staff record exists, show Ghost Data for testing
+    if (securityLevel === 'MASTER' && !staffData && !isStaffLoading) {
+      return {
+        target: 100,
+        current: 85,
+        progress: 85,
+        bonus: 500,
+        currency: 'USD'
+      };
+    }
+
     const data = staffData || (profile as any);
     const target = data?.agentTarget || 50;
     const current = data?.currentBalance || 0;
@@ -45,7 +57,7 @@ export default function AgentDashboard() {
       bonus,
       currency: profile?.currency || 'JOD'
     };
-  }, [staffData, profile]);
+  }, [staffData, profile, securityLevel, isStaffLoading]);
 
   if (isLoading || isStaffLoading) {
      return (
@@ -88,7 +100,7 @@ export default function AgentDashboard() {
           </div>
           <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm">
               <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-              نبض متصل
+              {securityLevel === 'MASTER' ? 'وضع المعاينة السيادية' : 'نبض متصل'}
           </Badge>
       </header>
 

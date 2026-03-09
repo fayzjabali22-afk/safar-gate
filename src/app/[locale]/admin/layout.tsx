@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
@@ -26,6 +25,7 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
  * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V6.8)
  * [SC-UI-911]: Vertical scrolling restored via overflow-y-auto.
  * [V6.8]: Sterilized Sidebar Distress Pulse. Protocol 88: Zero redundant renders.
+ * [SCR-814]: Injected Dev-only quick access button for Master role to preview Agent dashboard.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -165,6 +165,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </DropdownMenu>
         </header>
         <main className="flex-1 p-4 md:p-6 bg-background/30 overflow-y-auto overflow-x-hidden h-full">{children}</main>
+        
+        {/* TODO: HAMZA - REMOVE THIS BUTTON AFTER DEV [SCR-814] */}
+        {isSovereignCommander && (
+          <Link 
+            href="/agent" 
+            className="fixed bottom-6 left-6 z-[60] bg-orange-600 hover:bg-orange-700 text-white p-4 rounded-full shadow-2xl flex items-center gap-2 animate-bounce transition-all hover:scale-110 active:scale-95"
+          >
+            <ShieldCheck className="h-5 w-5" />
+            <span className="font-black text-[10px] uppercase tracking-tighter">🕵️ الدخول كوكيل (للتطوير)</span>
+          </Link>
+        )}
       </div>
     </div>
   );
