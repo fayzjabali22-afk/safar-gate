@@ -26,8 +26,8 @@ import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V4.6)
- * [SC-806 V4.6]: Integrated Centralized Master DNA SSOT.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-810 V8.5)
+ * [SC-810 V8.5]: Master credentials updated to ali.1203 and password 20262026.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -126,7 +126,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   const MASTER_EMAIL = SOVEREIGN_MASTER_EMAIL.toLowerCase();
-  const MASTER_PASS = '2026';
+  const MASTER_PASS = '20262026'; // New Secure Master PIN
   const inputEmail = email.toLowerCase().trim();
 
   try {
@@ -150,11 +150,10 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
                 uid: user.uid,
                 id: user.uid,
                 firstName: 'Safar',
-                lastName: 'Owner',
+                lastName: 'Agent',
                 email: inputEmail,
-                role: 'owner',
-                isAdmin: true,
-                permissions: { financeVault: true, securityAdmin: true },
+                role: 'agent', // Genesis now creates an AGENT for testing
+                isAdmin: false,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             });

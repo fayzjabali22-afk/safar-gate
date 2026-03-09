@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -20,8 +19,8 @@ import { decodeJwt } from 'jose';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (REINFORCED - SC-809 V8.4 - NUCLEAR REDIRECT)
- * [SC-809 V8.4]: Eradicated Redirection Loop using window.location.href and Forced Token Sync.
+ * @description THE REINFORCED SOVEREIGN PORTAL (REINFORCED - SC-810 V8.5)
+ * [SC-810 V8.5]: Credentials ali.1203@safar-gate.com set as system defaults.
  */
 
 const adminLoginSchema = z.object({
@@ -40,24 +39,22 @@ export default function AdminLoginPage() {
   
   const [error, setError] = useState('');
   const [showSecretPortal, setShowSecretPortal] = useState(false);
-  const [secretEmail, setSecretEmail] = useState('FAYZ@safar.com');
-  const [secretPass, setSecretPass] = useState('');
+  const [secretEmail, setSecretEmail] = useState('ali.1203@safar-gate.com');
+  const [secretPass, setSecretPass] = useState('20262026');
   const [isSecretLoading, setIsSecretLoading] = useState(false);
 
   const form = useForm<AdminLoginFormValues>({
     resolver: zodResolver(adminLoginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: 'ali.1203@safar-gate.com', password: '20262026' },
   });
 
   const handleSmartRedirect = async (user: any) => {
-    // [PROTOCOL 30] FORCE HARD SYNC: إجبار التوكن على جلب أحدث الصلاحيات وتجديد الكوكيز
     const token = await user.getIdToken(true);
     const payload = decodeJwt(token);
     const role = (payload.role as string || '').toLowerCase();
 
     console.log(`[Sovereign Auth] Nuclear Detection: ${role}`);
 
-    // [V8.4] NUCLEAR REDIRECT: استخدام window.location لإجبار المتصفح على قراءة الحالة الجديدة
     let targetPath = `/${locale}/dashboard`;
     
     if (role === 'agent') {
@@ -70,7 +67,6 @@ export default function AdminLoginPage() {
 
     toast({ title: 'تم التحقق.. جاري الانتقال للميدان 🚀' });
     
-    // الانتظار قليلاً لضمان حفظ الكوكيز في المتصفح
     setTimeout(() => {
       window.location.href = targetPath;
     }, 500);
@@ -128,7 +124,7 @@ export default function AdminLoginPage() {
           
           <CardContent>
             {error && (
-              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-xs text-center font-bold mb-6 flex items-center gap-2">
+              <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold mb-6 flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
                 {error}
               </div>
@@ -139,7 +135,7 @@ export default function AdminLoginPage() {
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">البريد السيادي المعتمد</FormLabel>
-                    <FormControl><Input type="email" placeholder="ali.123@safar-gate.com" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
+                    <FormControl><Input type="email" placeholder="ali.1203@safar-gate.com" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
