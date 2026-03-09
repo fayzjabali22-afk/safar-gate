@@ -2,7 +2,7 @@
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
-import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap, TrendingUp } from 'lucide-react';
+import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,8 @@ import type { Staff } from '@/types/staff';
  * @page AgentDashboard
  * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-816 V1.0)
  * [SCR-816]: Visual Alignment - Purged Sci-Fi Dark Mode for clean Sovereign identity.
- * Protocol 16 & 88 applied strictly.
+ * Injected Safar-Gate official CSS tokens (bg-card, text-foreground, primary).
+ * Protocols: 16 (Hygiene), 88 (Zero Waste), 13 (Visual PWA Perfection).
  */
 export default function AgentDashboard() {
   const { profile, isLoading, securityLevel, user } = useUserProfile();
@@ -65,7 +66,7 @@ export default function AgentDashboard() {
      );
   }
 
-  // [SC-812] REINFORCED GUARD: Strictly verify Agent role to prevent Traveler overlap
+  // [PROTOCOL 30]: Zero-Trust UI. Double checking role at the component level to prevent overlap.
   if (profile?.role !== 'agent' && securityLevel !== 'MASTER' && securityLevel !== 'ADMIN') {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] p-8 text-center space-y-6">
@@ -78,7 +79,7 @@ export default function AgentDashboard() {
             أنت تحاول الدخول إلى "سحاب الوكيل" بهوية غير مصرح لها.
           </p>
         </div>
-        <Button variant="outline" className="gap-2" onClick={() => router.push('/')}>
+        <Button variant="outline" className="gap-2 rounded-2xl" onClick={() => router.push('/')}>
           <ArrowRight className="h-4 w-4" /> العودة للساحة العامة
         </Button>
       </div>
@@ -86,7 +87,7 @@ export default function AgentDashboard() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
+    <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
       
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
@@ -95,29 +96,31 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[8px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.2</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.6</p>
               </div>
           </div>
-          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm">
+          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
               <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
               {securityLevel === 'MASTER' ? 'وضع المعاينة السيادية' : 'نبض متصل'}
           </Badge>
       </header>
 
-      {/* Target Radar (Visualized Sovereign Financial Identity) */}
+      {/* [SCR-816] Target Radar: Visual Sovereignty Restored (Safar-Gate Light Theme) */}
       <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card/50 backdrop-blur-xl relative">
         <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
+        <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12 -z-10"><Zap className="h-40 w-40 text-primary" /></div>
+        
         <CardHeader className="pb-2">
             <div className="flex justify-between items-start">
                 <div className="space-y-1">
                     <CardTitle className="text-2xl font-black tracking-tight text-foreground">مرحباً، {profile?.firstName}</CardTitle>
                     <div className="flex items-center gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-widest">
-                        Sovereign Identity Verified
+                        هوية سيادية موثقة
                         <ShieldCheck className="h-3 w-3 text-primary" />
                     </div>
                 </div>
                 <div className="p-3 bg-primary/10 rounded-2xl text-primary">
-                    <TrendingUp className="h-6 w-6" />
+                    <Activity className="h-6 w-6" />
                 </div>
             </div>
         </CardHeader>
@@ -127,7 +130,7 @@ export default function AgentDashboard() {
                 <div className="p-4 bg-muted/30 rounded-3xl border border-dashed space-y-1">
                     <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">المكافأة المستهدفة</span>
                     <p className="text-2xl font-black text-primary font-mono">
-                        {metrics.bonus} <span className="text-xs">{metrics.currency}</span>
+                        {metrics.bonus} <span className="text-xs text-primary/70">{metrics.currency}</span>
                     </p>
                 </div>
                 <div className="p-4 bg-muted/30 rounded-3xl border border-dashed space-y-1 text-left" dir="ltr">
@@ -144,7 +147,7 @@ export default function AgentDashboard() {
                     <span className="text-primary">{metrics.progress.toFixed(0)}%</span>
                 </div>
                 <div className="relative pt-1">
-                    <Progress value={metrics.progress} className="h-4 bg-muted rounded-full overflow-hidden" />
+                    <Progress value={metrics.progress} className="h-4 bg-muted rounded-full overflow-hidden border border-border/50 shadow-inner" />
                 </div>
             </div>
         </CardContent>
@@ -152,7 +155,7 @@ export default function AgentDashboard() {
 
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
-            <Activity className="h-3 w-3 text-primary" />
+            <Zap className="h-3 w-3 text-primary" />
             غرفة الحجز بالنيابة
         </h3>
         <ProxyBookingForm />
@@ -166,7 +169,7 @@ export default function AgentDashboard() {
               <div className="space-y-1 text-right">
                   <h4 className="font-black text-xs text-primary uppercase tracking-widest">ميثاق العبور الميداني</h4>
                   <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-                      أيها الوكيل، الرابط السحري الذي تولده هو "ختم عبور" سيادي. تأكد من إبلاغ المسافر بضرورة تأكيد بياناته فور استلام الرابط لضمان حجز المقاعد واحتسابها في رادار أهدافك.
+                      أيها الوكيل، الرابط السحري الذي تولده هو "ختم عبور" سيادي. تأكد من إبلاغ المسافر بضرورة تأكيد بياناته فور استلام الرابط لضمان احتساب الرحلة في رصيد أهدافك.
                   </p>
               </div>
           </CardContent>
