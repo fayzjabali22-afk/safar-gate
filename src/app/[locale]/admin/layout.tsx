@@ -21,9 +21,9 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (SC-806 V4.5 - PURIFIED)
- * [SC-806 V4.5]: Eradicated Ghost Twin links. Unified Judicial Access.
- * Protocol 16: Sterilized. Unified access logic.
+ * @description THE REINFORCED SOVEREIGN SHELL (SC-UI-911 - UNFREEZE)
+ * [SC-UI-911]: Restored vertical scrolling by constraining root height and opening overflow valves.
+ * Protocol 16: Sterilized. Protocol 14: Surgical UI Fix.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -70,7 +70,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
     }
     
-    // [SC-806 V4.5] JUDICIAL FUSION: Staff Registry is now part of the Judicial Center (Audit Logs)
     if (isOwner || checkPermission('securityAdmin')) {
       links.push({ href: "/admin/audit-logs?tab=staff", label: "سجل الكوادر", icon: Briefcase });
     }
@@ -118,8 +117,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]" dir="rtl">
-      <aside className="hidden border-l bg-card md:block shadow-2xl z-20 overflow-y-auto border-primary/10">
+    <div className="grid h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] overflow-hidden" dir="rtl">
+      <aside className="hidden border-l bg-card md:block shadow-2xl z-20 overflow-y-auto border-primary/10 h-full">
         <div className="flex h-full flex-col gap-2">
           <div className="flex h-16 items-center border-b px-6 shrink-0">
             <h1 className="text-lg font-black tracking-widest text-primary uppercase">قيادة سفريات</h1>
@@ -133,8 +132,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </aside>
-      <div className="flex flex-col">
-        <header className="flex h-16 items-center justify-between gap-4 border-b bg-card/50 backdrop-blur-md px-6 sticky top-0 z-10">
+      <div className="flex flex-col h-full overflow-hidden">
+        <header className="flex h-16 items-center justify-between gap-4 border-b bg-card/50 backdrop-blur-md px-6 sticky top-0 z-10 shrink-0">
           <div className="flex items-center gap-4">
             <Sheet>
               <SheetTrigger asChild>
@@ -170,7 +169,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main className="flex-1 p-4 md:p-6 bg-background/30 overflow-y-auto">{children}</main>
+        <main className="flex-1 p-4 md:p-6 bg-background/30 overflow-y-auto overflow-x-hidden h-full">{children}</main>
       </div>
     </div>
   );
