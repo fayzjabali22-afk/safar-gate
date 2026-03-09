@@ -1,7 +1,7 @@
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase, useFunctions } from '@/firebase';
-import { collection, query, orderBy, limit, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,9 +24,9 @@ import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.8 - ATOMIC ARCHIVE)
- * [SC-806 V4.8]: Injected Atomic Resolution (writeBatch) & Archive Detail View.
- * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads (In-memory Count).
+ * @description THE REINFORCED BLACK BOX TERMINAL (PATCHED - SC-279 V6.3 - VETO ERADICATED)
+ * [SC-279 PATCH]: Eradicated Silent Veto by removing profile dependency from resolution logic.
+ * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
@@ -81,10 +81,20 @@ export default function DevCenterPage() {
   const resolvedCrashes = useMemo(() => crashes?.filter((c: any) => c.status === 'resolved') || [], [crashes]);
   const totalCount = crashes?.length || 0;
 
-  // [SC-279]: ATOMIC REPAIR EXECUTION (Sovereign Cloud Artery)
+  // [SC-279 PATCH]: ATOMIC REPAIR EXECUTION (Silent Veto Eradicated)
   const handleResolveSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!functions || !selectedCrash || !profile || isProcessing) return;
+    
+    // 1. إعدام الإرجاع الصامت وتفعيل الشفافية الجنائية
+    if (!selectedCrash) {
+        toast({ variant: 'destructive', title: 'خطأ', description: 'لم يتم تحديد العطل من الصندوق الأسود.' });
+        return;
+    }
+    if (!functions) {
+        toast({ variant: 'destructive', title: 'فقدان الاتصال', description: 'النخاع السحابي غير متصل حالياً.' });
+        return;
+    }
+    if (isProcessing) return;
     
     setIsProcessing(true);
     try {
@@ -99,22 +109,23 @@ export default function DevCenterPage() {
       setResolveDialogOpen(false);
       setResolveNote('');
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'فشل الإنفاذ الماسي', description: error.message });
+      console.error("[Atomic Repair] Cloud Rupture:", error);
+      toast({ variant: 'destructive', title: 'فشل الإنفاذ السحابي', description: error.message || 'تم رفض العملية من السيرفر.' });
     } finally {
       setIsProcessing(false);
     }
-  }, [functions, selectedCrash, profile, resolveNote, isProcessing, toast]);
+  }, [functions, selectedCrash, resolveNote, isProcessing, toast]);
 
   // [SCR-806 V4.8]: RE-OPEN LOGIC
   const handleReopen = async (crashId: string) => {
-    if (!firestore || !profile || isProcessing) return;
+    if (!firestore || isProcessing) return;
     setIsProcessing(true);
     try {
       const crashRef = doc(firestore, 'fatal_crashes', crashId);
       await updateDoc(crashRef, {
         status: 'active',
         reopenedAt: serverTimestamp(),
-        reopenedBy: profile.email || 'SYSTEM'
+        reopenedBy: 'DEVELOPER_OVERRIDE'
       });
       toast({ title: 'تم إعادة فتح العطل للمراقبة 🔓' });
     } catch (error: any) {
@@ -147,7 +158,7 @@ export default function DevCenterPage() {
             <Terminal className="h-8 w-8 text-primary animate-pulse" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.8].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SC-279 PATCHED].</p>
         </div>
         
         <div className="flex items-center gap-2">
