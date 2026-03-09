@@ -1,11 +1,12 @@
+
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
 import { 
   Home, Users, CircleUser, Menu, ShieldCheck, LogOut, 
-  Coins, FileCheck, Loader2, Briefcase, Banknote, 
-  Shield, Zap, MessageSquare, Globe, Fingerprint, Code,
+  Coins, Loader2, Briefcase, Banknote, 
+  Shield, Zap, MessageSquare, Globe, Code,
   History
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,9 +23,9 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (SC-UI-911 - UNFREEZE)
- * [SC-UI-911]: Restored vertical scrolling by constraining root height and opening overflow valves.
- * [SCR-806 V6.7]: Injected Sidebar Distress Signal (Red Pulse) for active crashes.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V6.8)
+ * [SC-UI-911]: Vertical scrolling restored via overflow-y-auto.
+ * [V6.8]: Sterilized Sidebar Distress Pulse. Protocol 88: Zero redundant renders.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -39,14 +40,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     setMounted(true);
   }, []);
 
-  // [SCR-806 V6.7]: DISTRESS SENSOR - Protocol 88 ($0 Waste)
+  // [PROTOCOL 88]: Sovereign Distress Sensor - Sterilized Query
   const activeCrashesQuery = useMemoFirebase(() => {
     if (!firestore || !isAdmin) return null;
     return query(collection(firestore, 'fatal_crashes'), where('status', '==', 'active'), limit(1));
   }, [firestore, isAdmin]);
 
   const { data: activeCrashes } = useCollection(activeCrashesQuery);
-  const hasActiveCrashes = activeCrashes && activeCrashes.length > 0;
+  const hasActiveCrashes = useMemo(() => activeCrashes && activeCrashes.length > 0, [activeCrashes]);
 
   const isSovereignCommander = useMemo(() => {
     return auth?.currentUser?.email?.toLowerCase() === 'fayz@safar.com';
@@ -61,41 +62,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       { href: "/admin", label: "لوحة التحكم", icon: Home },
     ];
     
-    if (isOwner || checkPermission('fieldControl')) {
-      links.push({ href: "/admin/field", label: "رادار الميدان والعدالة", icon: Shield });
-    }
-
-    if (isOwner || checkPermission('liveMonitoring')) {
-      links.push({ href: "/admin/monitoring", label: "محرك النبض", icon: Zap });
-    }
-
-    if (isOwner || checkPermission('sovereignComm')) {
-      links.push({ href: "/admin/communication", label: "التواصل السيادي", icon: MessageSquare });
-    }
-
-    if (isOwner || checkPermission('socialMedia')) {
-      links.push({ href: "/admin/media", label: "الإعلام الرقمي", icon: Globe });
-    }
-
-    if (isOwner || checkPermission('financeAnalytics') || checkPermission('financeVault')) {
-      links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
-    }
-    
-    if (isOwner || checkPermission('securityAdmin')) {
-      links.push({ href: "/admin/audit-logs?tab=staff", label: "سجل الكوادر", icon: Briefcase });
-    }
-
-    if (isOwner || checkPermission('financeVault')) {
-      links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });
-    }
-
-    if (isOwner || profile?.role === 'developer') {
-      links.push({ href: "/admin/dev", label: "شاشة البرمجة", icon: Code });
-    }
-
-    if (isOwner || isAdmin) {
-      links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: History });
-    }
+    if (isOwner || checkPermission('fieldControl')) links.push({ href: "/admin/field", label: "رادار الميدان", icon: Shield });
+    if (isOwner || checkPermission('liveMonitoring')) links.push({ href: "/admin/monitoring", label: "محرك النبض", icon: Zap });
+    if (isOwner || checkPermission('sovereignComm')) links.push({ href: "/admin/communication", label: "التواصل السيادي", icon: MessageSquare });
+    if (isOwner || checkPermission('socialMedia')) links.push({ href: "/admin/media", label: "الإعلام الرقمي", icon: Globe });
+    if (isOwner || checkPermission('financeAnalytics') || checkPermission('financeVault')) links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
+    if (isOwner || checkPermission('securityAdmin')) links.push({ href: "/admin/audit-logs?tab=staff", label: "سجل الكوادر", icon: Briefcase });
+    if (isOwner || checkPermission('financeVault')) links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });
+    if (isOwner || profile?.role === 'developer') links.push({ href: "/admin/dev", label: "شاشة البرمجة", icon: Code });
+    if (isOwner || isAdmin) links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: History });
 
     return links;
   }, [isOwner, checkPermission, profile?.role, isAdmin]);
@@ -107,17 +82,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     window.location.href = `/${locale}/admin/login`; 
   }, [auth, locale]);
 
-  const isLoginPage = pathname.includes('/admin/login');
-
-  if (!mounted) return null; 
-  if (isLoginPage) return <>{children}</>;
+  if (!mounted) return null;
+  if (pathname.includes('/admin/login')) return <>{children}</>;
 
   if (!isSovereignCommander && (isAdminLoading || isProfileLoading)) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   }
 
-  const isAnyAdminRole = isOwner || isAdmin;
-  if (!isAnyAdminRole) {
+  if (!(isOwner || isAdmin)) {
      return (
        <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
           <ShieldCheck className="h-12 w-12 text-destructive" />
@@ -130,7 +102,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] overflow-hidden" dir="rtl">
       <aside className="hidden border-l bg-card md:block shadow-2xl z-20 overflow-y-auto border-primary/10 h-full">
-        <div className="flex h-full flex-col gap-2">
+        <div className="flex h-full flex-col">
           <div className="flex h-16 items-center border-b px-6 shrink-0">
             <h1 className="text-lg font-black tracking-widest text-primary uppercase">قيادة سفريات</h1>
           </div>
@@ -156,12 +128,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-4">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden">
-                  <Menu className="h-5 w-5" />
-                </Button>
+                <Button variant="ghost" size="icon" className="md:hidden"><Menu className="h-5 w-5" /></Button>
               </SheetTrigger>
               <SheetContent side="right" className="p-0 border-0">
-                <nav className="flex flex-col gap-2 p-4 h-full overflow-y-auto">
+                <nav className="flex flex-col gap-2 p-4 h-full overflow-y-auto mt-10">
                   {navLinks.map(link => (
                     <Link 
                       key={link.href} 
@@ -183,9 +153,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <AdminSearchBar />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="icon" className="rounded-full">
-                <CircleUser className="h-5 w-5" />
-              </Button>
+              <Button variant="secondary" size="icon" className="rounded-full"><CircleUser className="h-5 w-5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56" dir="rtl">
               <DropdownMenuLabel className="text-right">مرحباً، {profile?.firstName || 'أيها القائد'}</DropdownMenuLabel>
