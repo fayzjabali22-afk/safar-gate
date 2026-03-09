@@ -8,32 +8,43 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import type { Staff } from '@/types/staff';
 
 /**
  * @page AgentDashboard
  * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-811)
- * [SC-811]: Fixed Role Guard and Data Linkage.
+ * [SC-811]: Fixed Role Guard and Data Linkage to Staff Registry.
  */
 export default function AgentDashboard() {
-  const { profile, isLoading, securityLevel } = useUserProfile();
+  const { profile, isLoading, securityLevel, user } = useUserProfile();
+  const firestore = useFirestore();
   const router = useRouter();
   
-  // [PROTOCOL 88]: Memoized Performance Metrics
+  // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry
+  const staffRef = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return doc(firestore, 'staff_registry', user.uid);
+  }, [firestore, user?.uid]);
+
+  const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
+
+  // [PROTOCOL 88]: Memoized Performance Metrics from the true Source of Truth
   const metrics = useMemo(() => {
-    if (!profile) return { target: 50, current: 0, progress: 0, bonus: 0 };
-    // Linking to data actually present in the profile (Staff Registry Sync)
-    const target = (profile as any).agentTarget || 50;
-    const current = (profile as any).currentBalance || 0;
+    const data = staffData || (profile as any);
+    const target = data?.agentTarget || 50;
+    const current = data?.currentBalance || 0;
     return {
       target,
       current,
       progress: Math.min((current / target) * 100, 100),
-      bonus: (profile as any).agentBonus || 0,
-      currency: profile.currency || 'JOD'
+      bonus: data?.agentBonus || 0,
+      currency: profile?.currency || 'JOD'
     };
-  }, [profile]);
+  }, [staffData, profile]);
 
-  if (isLoading) return null; // Handled by layout
+  if (isLoading || isStaffLoading) return null; // Handled by layout
 
   // [SC-811] REINFORCED GUARD: Strictly check for 'agent' role
   if (profile?.role !== 'agent' && securityLevel !== 'MASTER' && securityLevel !== 'ADMIN') {

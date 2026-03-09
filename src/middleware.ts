@@ -13,7 +13,7 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 const intlMiddleware = createMiddleware(routing);
 
 export default function middleware(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname, search } = request.url ? new URL(request.url) : { pathname: '/', search: '' };
   const session = request.cookies.get('__session')?.value;
 
   if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
@@ -52,19 +52,8 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
-    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
-
-    // --- 🛡️ DOMAIN 1: ADMIN CITADEL ---
-    if (isAdminZone) {
-      if (!isAdminAllowed) {
-        return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
-      }
-      if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
-      return intlMiddleware(request);
-    }
-
-    // --- ☁️ DOMAIN 2: AGENT CLOUD [SC-811] ---
+    // --- 🛡️ DOMAIN 1: AGENT CLOUD [SC-811] ---
+    // [PROTOCOL 30]: Injected high-priority magnetic lock for Agents
     if (role === 'agent') {
       const isAllowedAgentPath = pathWithoutLocale.startsWith('/agent') || 
                                pathWithoutLocale.startsWith('/chats') || 
@@ -73,6 +62,18 @@ export default function middleware(request: NextRequest) {
       if (!isAllowedAgentPath) {
         return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
       }
+      return intlMiddleware(request);
+    }
+
+    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
+    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
+
+    // --- 🛡️ DOMAIN 2: ADMIN CITADEL ---
+    if (isAdminZone) {
+      if (!isAdminAllowed) {
+        return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+      }
+      if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
     }
 
