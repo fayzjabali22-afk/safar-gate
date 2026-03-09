@@ -37,6 +37,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { LanguageSwitcher } from "./language-switcher";
 import { NotificationBell } from "./notification-bell";
+import { NotificationSetup } from "./notification-setup"; // [SCR-817]: Injected Apple Bridge Sensor
 import type { UserProfile } from "@/lib/data";
 
 /**
@@ -84,7 +85,7 @@ interface AppLayoutProps {
 /**
  * @component AppLayout
  * @description THE REINFORCED PASSIVE SHELL (SC-700-ALIGNED)
- * [SC-700]: Injected Delegate Portal link into the main artery.
+ * [SCR-817 V1.0]: Injected NotificationSetup to activate the Apple Bridge.
  */
 export function AppLayout({ children, profile, user, isEngaged = false, engagementType = 'NONE' }: AppLayoutProps) {
   const auth = useAuth();
@@ -104,7 +105,6 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
       { href: "/history", label: t("history"), icon: Archive },
     ];
 
-    // [SC-700] DELEGATE ARTERY INJECTION
     if (profile?.isDelegate) {
       items.push({ href: "/delegate", label: "بوابة المندوب", icon: Award });
     }
@@ -139,6 +139,9 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {/* [SCR-817]: The Apple Bridge Trigger. Silent execution. */}
+      <NotificationSetup />
+
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between px-4">
           <Sheet>

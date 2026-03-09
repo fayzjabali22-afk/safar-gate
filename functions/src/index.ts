@@ -4,9 +4,8 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.2.2)
- * [V7.2.2]: Atomic Commission Reactor - Target Bonus logic and Double-Entry Ledger integration.
- * [SC-701]: Agent Genome Recruitment Engine.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.3.0)
+ * [V7.3.0]: Injected Apple Bridge Notification Engine for Agents.
  */
 
 if (!admin.apps.length) {
@@ -49,7 +48,6 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
 /**
  * @function recruitSovereignStaff
  * @description THE ATOMIC RECRUITER (SC-701)
- * Creates Auth user and Firestore record in a single atomic flow.
  */
 export const recruitSovereignStaff = onCall(async (request) => {
     if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
@@ -64,20 +62,17 @@ export const recruitSovereignStaff = onCall(async (request) => {
     }
 
     try {
-        // 1. Auth Creation
         const userRecord = await admin.auth().createUser({
             email,
             password: tempPassword,
             displayName: fullName,
         });
 
-        // 2. Setting Custom Claims (The Passport Stamp)
         await admin.auth().setCustomUserClaims(userRecord.uid, { 
             role: role,
             isAdmin: role === 'admin' || role === 'owner' 
         });
 
-        // 3. Firestore Registry
         const staffRef = db.collection('staff_registry').doc(userRecord.uid);
         const userRef = db.collection('users').doc(userRecord.uid);
 
@@ -114,61 +109,81 @@ export const recruitSovereignStaff = onCall(async (request) => {
     }
 });
 
-// --- ⚖️ DOMAIN 1: JUDICIAL & FIELD CONTROL ---
+// --- 🚀 DOMAIN 2: FIELD OPERATIONS & NOTIFICATIONS ---
 
-export const toggleUserFreezeStatus = onCall(async (request) => {
-    if (!request.auth || !['owner', 'admin', 'operations_manager', 'developer'].includes(request.auth.token.role)) {
-        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
-    }
+/**
+ * @function onBookingCreatedNotifyAgent
+ * @description [SCR-817 V1.0] THE APPLE BRIDGE ENGINE
+ * Listens for new bookings. If associated with an Agent, sends a Push Notification.
+ * Enforces Token Hygiene (auto-purges rotten tokens).
+ */
+export const onBookingCreatedNotifyAgent = onDocumentCreated('bookings/{bookingId}', async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const booking = snap.data();
+    
+    // 1. Linkage: Find the associated Agent via the Trip
+    const tripId = booking.tripId;
+    if (!tripId) return;
+    
+    const tripSnap = await db.collection('trips').doc(tripId).get();
+    if (!tripSnap.exists) return;
+    
+    const tripData = tripSnap.data();
+    const agentId = tripData?.agentId;
 
-    const { targetUserId, freezeType, reason } = request.data;
-    if (!targetUserId || !freezeType) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+    if (!agentId) return;
 
-    const userRef = db.collection('users').doc(targetUserId);
-    const logRef = db.collection('admin_logs').doc();
+    // 2. Intelligence: Fetch Agent's Digital Seals (FCM Tokens)
+    const agentUserSnap = await db.collection('users').doc(agentId).get();
+    if (!agentUserSnap.exists) return;
+    
+    const tokens: string[] = agentUserSnap.data()?.fcmTokens || [];
+    if (tokens.length === 0) return;
 
+    // 3. Payload: Construct the Sovereign Call
+    const payload = {
+        notification: {
+            title: 'حجز سيادي جديد مكتمل! 💎',
+            body: `تم تأكيد حجز المسافر (${booking.passengersDetails?.[0]?.name || 'عميلك'}). تم تحديث رادار أهدافك.`,
+        },
+        data: {
+            isSovereign: 'true',
+            type: 'SOVEREIGN',
+            link: '/agent'
+        }
+    };
+
+    // 4. Execution: Send Push and Purge Rotten Tokens (Protocol 88)
     try {
-        await db.runTransaction(async (transaction) => {
-            const userSnap = await transaction.get(userRef);
-            if (!userSnap.exists) throw new Error("USER_NOT_FOUND");
+        const messaging = admin.messaging();
+        const response = await messaging.sendEachForMulticast({
+            tokens: tokens,
+            notification: payload.notification,
+            data: payload.data,
+        });
 
-            const userData = userSnap.data()!;
-            let update: any = { updatedAt: admin.firestore.FieldValue.serverTimestamp() };
-            let action = '';
-
-            if (freezeType === 'behavioral') {
-                const current = !!userData.isDeactivated;
-                update.isDeactivated = !current;
-                action = current ? 'UNFREEZE' : 'FREEZE';
-            } else {
-                const current = !!userData.isFinancialFrozen;
-                update.isFinancialFrozen = !current;
-                action = current ? 'UNFREEZE' : 'FREEZE';
-            }
-
-            transaction.update(userRef, update);
-            transaction.set(logRef, {
-                action,
-                freezeType,
-                reason: reason || 'Sovereign Field Adjustment',
-                targetUserId,
-                adminId: request.auth?.uid,
-                adminEmail: request.auth?.token.email || 'system_master',
-                timestamp: admin.firestore.FieldValue.serverTimestamp(),
-                snapshot: { 
-                    before: userData, 
-                    after: { ...userData, ...update } 
+        if (response.failureCount > 0) {
+            const failedTokens: string[] = [];
+            response.responses.forEach((resp, idx) => {
+                if (!resp.success && resp.error) {
+                    const code = resp.error.code;
+                    if (code === 'messaging/invalid-registration-token' || code === 'messaging/registration-token-not-registered') {
+                        failedTokens.push(tokens[idx]);
+                    }
                 }
             });
-        });
-        return { success: true };
-    } catch (error: any) {
-        console.error("[toggleUserFreezeStatus] Transaction Rupture:", error);
-        throw new HttpsError('internal', error.message);
+
+            if (failedTokens.length > 0) {
+                await agentUserSnap.ref.update({
+                    fcmTokens: admin.firestore.FieldValue.arrayRemove(...failedTokens)
+                });
+            }
+        }
+    } catch (error) {
+        console.error('[SCR-817] Apple Bridge Rupture:', error);
     }
 });
-
-// --- 🚀 DOMAIN 2: FIELD OPERATIONS & COMMISSIONS ---
 
 export const confirmArrivalSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -186,7 +201,6 @@ export const confirmArrivalSovereign = onCall(async (request) => {
             const agentId = tripData.agentId;
             const agentFee = Number(tripData.agentFee || 0);
 
-            // 1. Update Trip and Carrier
             transaction.update(tripRef, {
                 status: 'Completed',
                 actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
@@ -198,7 +212,6 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
-            // 2. Atomic Agent Commission Reactor [REINFORCED - SCR-704]
             if (agentId) {
                 const agentRef = db.collection('staff_registry').doc(agentId);
                 const agentSnap = await transaction.get(agentRef);
@@ -214,7 +227,6 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                         updatedAt: admin.firestore.FieldValue.serverTimestamp()
                     };
 
-                    // Bonus Logic: Trigger payout if target is reached
                     if (currentTrips > 0 && currentTrips % target === 0 && bonusAmount > 0) {
                         const ledgerRef = db.collection('central_ledger').doc();
                         transaction.set(ledgerRef, {
@@ -227,13 +239,11 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                             constitutionalReason: 'Automated Agent Target Bonus Payout [SCR-704]',
                             createdAt: admin.firestore.FieldValue.serverTimestamp()
                         });
-                        // Add bonus to agent's earned amount
                         agentUpdate.lifetimeEarnings = admin.firestore.FieldValue.increment(agentFee + bonusAmount);
                     }
 
                     transaction.update(agentRef, agentUpdate);
                     
-                    // Log the per-trip commission
                     const tripLedgerRef = db.collection('central_ledger').doc();
                     transaction.set(tripLedgerRef, {
                         type: 'EXPENSE_COMMISSION',
@@ -248,7 +258,6 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                 }
             }
 
-            // 3. Process Bookings
             const bookingsSnap = await db.collection('bookings')
                 .where('tripId', '==', tripId)
                 .where('status', '==', 'Confirmed')
