@@ -2,10 +2,11 @@
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
-import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap } from 'lucide-react';
+import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap, TrendingUp } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -14,9 +15,8 @@ import type { Staff } from '@/types/staff';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-812 V1.2)
- * [SC-812 V1.2]: FIXED SSOT. Reading true financial genome from staff_registry.
- * [SCR-814]: Injected Dev Override for MASTER role to show mock data if record is missing.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-816 V1.0)
+ * [SCR-816]: Visual Alignment - Purged Sci-Fi Dark Mode for clean Sovereign identity.
  * Protocol 16 & 88 applied strictly.
  */
 export default function AgentDashboard() {
@@ -61,20 +61,20 @@ export default function AgentDashboard() {
 
   if (isLoading || isStaffLoading) {
      return (
-        <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
      );
   }
 
   // [SC-812] REINFORCED GUARD: Strictly verify Agent role to prevent Traveler overlap
   if (profile?.role !== 'agent' && securityLevel !== 'MASTER' && securityLevel !== 'ADMIN') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] bg-background p-8 text-center space-y-6">
+      <div className="flex flex-col items-center justify-center min-h-[70vh] p-8 text-center space-y-6">
         <div className="p-6 bg-destructive/10 rounded-full border border-destructive/20">
           <ShieldAlert className="h-20 w-20 text-destructive animate-pulse" />
         </div>
         <div className="max-w-md space-y-3">
-          <h2 className="text-3xl font-black">منطقة محظورة سيادياً</h2>
-          <p className="text-slate-400 font-bold">
+          <h2 className="text-3xl font-black text-foreground">منطقة محظورة سيادياً</h2>
+          <p className="text-muted-foreground font-bold">
             أنت تحاول الدخول إلى "سحاب الوكيل" بهوية غير مصرح لها.
           </p>
         </div>
@@ -86,7 +86,7 @@ export default function AgentDashboard() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-700 pb-24" dir="rtl">
+    <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
       
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
@@ -94,67 +94,83 @@ export default function AgentDashboard() {
                 <Cloud className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h1 className="font-black text-xl tracking-tighter">سحاب الوكيل</h1>
+                <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
                 <p className="text-[8px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.2</p>
               </div>
           </div>
-          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm">
-              <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
+          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm">
+              <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
               {securityLevel === 'MASTER' ? 'وضع المعاينة السيادية' : 'نبض متصل'}
           </Badge>
       </header>
 
-      {/* Target Radar (Visualized Financial Genome) */}
-      <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden ring-1 ring-white/10 border border-slate-700/50">
-        <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12"><Zap className="h-40 w-40" /></div>
-        <div className="relative z-10 space-y-6 text-right">
-            <div className="space-y-1">
-                <h2 className="text-2xl font-black tracking-tight">مرحباً، {profile?.firstName}</h2>
-                <div className="flex items-center justify-end gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-widest">
-                    Sovereign Identity Verified
-                    <ShieldCheck className="h-3 w-3 text-primary" />
+      {/* Target Radar (Visualized Sovereign Financial Identity) */}
+      <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card/50 backdrop-blur-xl relative">
+        <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
+        <CardHeader className="pb-2">
+            <div className="flex justify-between items-start">
+                <div className="space-y-1">
+                    <CardTitle className="text-2xl font-black tracking-tight text-foreground">مرحباً، {profile?.firstName}</CardTitle>
+                    <div className="flex items-center gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-widest">
+                        Sovereign Identity Verified
+                        <ShieldCheck className="h-3 w-3 text-primary" />
+                    </div>
+                </div>
+                <div className="p-3 bg-primary/10 rounded-2xl text-primary">
+                    <TrendingUp className="h-6 w-6" />
                 </div>
             </div>
-            
-            <div className="space-y-4">
-              <div className="flex justify-between items-end">
-                <div className="text-right">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">المكافأة الموعودة</span>
-                    <p className="text-xl font-black text-emerald-400 font-mono">
+        </CardHeader>
+        
+        <CardContent className="space-y-8 pt-4">
+            <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 bg-muted/30 rounded-3xl border border-dashed space-y-1">
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">المكافأة المستهدفة</span>
+                    <p className="text-2xl font-black text-primary font-mono">
                         {metrics.bonus} <span className="text-xs">{metrics.currency}</span>
                     </p>
                 </div>
-                <div className="flex flex-col items-end">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">التقدم الميداني</span>
-                    <span className="text-3xl font-black font-mono">{metrics.current} <span className="text-xs text-primary">/ {metrics.target}</span></span>
+                <div className="p-4 bg-muted/30 rounded-3xl border border-dashed space-y-1 text-left" dir="ltr">
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest block text-right">التقدم الميداني</span>
+                    <p className="text-2xl font-black font-mono text-right text-foreground">
+                        {metrics.current} <span className="text-xs text-primary">/ {metrics.target}</span>
+                    </p>
                 </div>
-              </div>
-              
-              <div className="relative pt-2">
-                <Progress value={metrics.progress} className="h-3 bg-slate-950 rounded-full overflow-hidden border border-white/5 shadow-inner" />
-                <div className="absolute inset-0 bg-primary/20 blur-xl -z-10 opacity-30" />
-              </div>
             </div>
-        </div>
-      </div>
+            
+            <div className="space-y-3">
+                <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                    <span>مؤشر الإنجاز السيادي</span>
+                    <span className="text-primary">{metrics.progress.toFixed(0)}%</span>
+                </div>
+                <div className="relative pt-1">
+                    <Progress value={metrics.progress} className="h-4 bg-muted rounded-full overflow-hidden" />
+                </div>
+            </div>
+        </CardContent>
+      </Card>
 
       <div className="space-y-4">
-        <h3 className="text-xs font-black text-slate-500 uppercase tracking-[0.2em] px-2 flex items-center justify-end gap-2">
-            غرفة الحجز بالنيابة
+        <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
             <Activity className="h-3 w-3 text-primary" />
+            غرفة الحجز بالنيابة
         </h3>
         <ProxyBookingForm />
       </div>
 
-      <div className="p-6 bg-primary/5 rounded-3xl border border-dashed border-primary/20 space-y-3">
-          <div className="flex items-center justify-end gap-2">
-              <h4 className="font-black text-xs text-primary uppercase">ميثاق العبور</h4>
-              <Coins className="h-4 w-4 text-primary" />
-          </div>
-          <p className="text-[10px] text-slate-400 leading-relaxed font-medium text-right">
-              أيها الوكيل، الرابط السحري الذي تولده هو "ختم عبور" سيادي. تأكد من إبلاغ المسافر بضرورة تأكيد بياناته فور استلام الرابط لضمان حجز المقاعد.
-          </p>
-      </div>
+      <Card className="bg-primary/5 border-dashed border-primary/20 rounded-3xl overflow-hidden">
+          <CardContent className="p-6 flex items-start gap-4">
+              <div className="bg-primary/10 p-3 rounded-2xl text-primary shrink-0">
+                  <Coins className="h-6 w-6" />
+              </div>
+              <div className="space-y-1 text-right">
+                  <h4 className="font-black text-xs text-primary uppercase tracking-widest">ميثاق العبور الميداني</h4>
+                  <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+                      أيها الوكيل، الرابط السحري الذي تولده هو "ختم عبور" سيادي. تأكد من إبلاغ المسافر بضرورة تأكيد بياناته فور استلام الرابط لضمان حجز المقاعد واحتسابها في رادار أهدافك.
+                  </p>
+              </div>
+          </CardContent>
+      </Card>
 
     </div>
   );
