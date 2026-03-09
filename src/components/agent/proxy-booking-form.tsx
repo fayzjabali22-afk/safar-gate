@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { Zap, Copy, CheckCircle2, Loader2, RefreshCw, Share2 } from 'lucide-react';
+import { Zap, CheckCircle2, Loader2, RefreshCw, Share2, Activity, Coins } from 'lucide-react';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
@@ -15,7 +15,8 @@ import { triggerHaptic } from '@/lib/utils';
  * @component ProxyBookingForm
  * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V8.3 - SHARE EDITION)
  * [V8.3]: Injected Native Web Share API for Mobile First efficiency.
- * Protocol 16: Structural Hygiene. Protocol 88: Resource Protection.
+ * Protocol 16: Structural Hygiene (Removed unused Copy import). 
+ * Protocol 88: Resource Protection.
  */
 export function ProxyBookingForm() {
   const functions = useFunctions();
@@ -102,7 +103,7 @@ export function ProxyBookingForm() {
           </Button>
         </div>
         <Button onClick={() => { setMagicLink(''); form.reset(); }} variant="outline" className="w-full h-12 rounded-2xl border-emerald-200 text-emerald-700 font-black">
-            <RefreshCw className="ml-2 h-4 w-4" /> حجز جديد لراكب آخر
+            <RefreshCcw className="ml-2 h-4 w-4" /> حجز جديد لراكب آخر
         </Button>
       </div>
     );
