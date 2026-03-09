@@ -15,12 +15,12 @@ import { useState, useCallback } from 'react';
 import { signInWithEmail } from '@/lib/simple-auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { decodeJwt } from 'jose';
+import { useRouter } from 'next/navigation';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (REINFORCED - SC-810 V8.5)
- * [SC-810 V8.5]: Credentials ali.1203@safar-gate.com set as system defaults.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-806 V8.0)
+ * [SC-806 V8.0]: Reverted to stable state. Pure entry gateway.
  */
 
 const adminLoginSchema = z.object({
@@ -35,42 +35,19 @@ export default function AdminLoginPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const locale = useLocale();
+  const router = useRouter();
   const tError = useTranslations('errorDictionary');
   
   const [error, setError] = useState('');
   const [showSecretPortal, setShowSecretPortal] = useState(false);
-  const [secretEmail, setSecretEmail] = useState('ali.1203@safar-gate.com');
-  const [secretPass, setSecretPass] = useState('20262026');
+  const [secretEmail, setSecretEmail] = useState('fayz@safar.com');
+  const [secretPass, setSecretPass] = useState('');
   const [isSecretLoading, setIsSecretLoading] = useState(false);
 
   const form = useForm<AdminLoginFormValues>({
     resolver: zodResolver(adminLoginSchema),
-    defaultValues: { email: 'ali.1203@safar-gate.com', password: '20262026' },
+    defaultValues: { email: '', password: '' },
   });
-
-  const handleSmartRedirect = async (user: any) => {
-    const token = await user.getIdToken(true);
-    const payload = decodeJwt(token);
-    const role = (payload.role as string || '').toLowerCase();
-
-    console.log(`[Sovereign Auth] Nuclear Detection: ${role}`);
-
-    let targetPath = `/${locale}/dashboard`;
-    
-    if (role === 'agent') {
-      targetPath = `/${locale}/agent`;
-    } else if (['admin', 'owner', 'operations_manager', 'developer'].includes(role)) {
-      targetPath = `/${locale}/admin`;
-    } else if (role === 'carrier') {
-      targetPath = `/${locale}/carrier`;
-    }
-
-    toast({ title: 'تم التحقق.. جاري الانتقال للميدان 🚀' });
-    
-    setTimeout(() => {
-      window.location.href = targetPath;
-    }, 500);
-  };
 
   const onSubmit = useCallback(async (data: AdminLoginFormValues) => {
     if (!auth || !firestore) return;
@@ -79,14 +56,15 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            await handleSmartRedirect(result.user);
+            toast({ title: 'تم التحقق من الهوية ✅' });
+            router.push(`/${locale}/admin`);
         }
     } catch (err: any) {
         const errorCode = err.message === 'PASSWORD_INCORRECT' ? 'PASSWORD_INCORRECT' : 'AUTH_REQUIRED';
         setError(tError(errorCode) || 'خطأ في المصادقة.');
         toast({ variant: 'destructive', title: 'خطأ في الختم', description: tError(errorCode) });
     }
-  }, [auth, firestore, locale, toast, tError]);
+  }, [auth, firestore, locale, router, toast, tError]);
 
   const handleSecretLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,7 +74,7 @@ export default function AdminLoginPage() {
     try {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
-        await handleSmartRedirect(result.user);
+        router.push(`/${locale}/admin`);
       }
     } catch (err: any) {
       setError('كلمة المرور غير صحيحة.');
@@ -118,8 +96,8 @@ export default function AdminLoginPage() {
             >
                 <Users className="h-10 w-10 text-primary animate-pulse group-hover:scale-125 transition-transform"/>
             </div>
-            <CardTitle className="text-3xl font-black tracking-tighter text-foreground">بوابة الكوادر والوكلاء</CardTitle>
-            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest italic">Staff & Sovereign Agent Entry</p>
+            <CardTitle className="text-3xl font-black tracking-tighter text-foreground">بوابة الكوادر</CardTitle>
+            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest italic">Safar Gate Staff Entry</p>
           </CardHeader>
           
           <CardContent>
@@ -135,13 +113,13 @@ export default function AdminLoginPage() {
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">البريد السيادي المعتمد</FormLabel>
-                    <FormControl><Input type="email" placeholder="ali.1203@safar-gate.com" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
+                    <FormControl><Input type="email" placeholder="name@safar-gate.com" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
                 <FormField control={form.control} name="password" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">رمز الـ PIN السيادي</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">مفتاح الدخول</FormLabel>
                     <FormControl><Input type="password" placeholder="••••••••" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
                     <FormMessage />
                   </FormItem>

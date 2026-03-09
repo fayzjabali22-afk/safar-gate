@@ -1,4 +1,3 @@
-
 import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -7,8 +6,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.4 - NUCLEAR)
- * [V8.4]: Nuclear Enforcement for Agent isolation.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.0)
+ * [SC-806 V8.0]: Reverted to stable routing logic.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -26,11 +25,10 @@ export default function middleware(request: NextRequest) {
   const pathWithoutLocale = routing.locales.includes(segments[0] as any) ? '/' + segments.slice(1).join('/') : pathname;
 
   const isAdminZone = pathWithoutLocale.startsWith('/admin');
-  const isAgentZone = pathWithoutLocale.startsWith('/agent');
   const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
   
   // Arterial Path Whitelist
-  const isProtectedRoute = isAdminZone || isAgentZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
+  const isProtectedRoute = isAdminZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile', '/agent'].some(p => pathWithoutLocale.startsWith(p));
 
   if (!session) {
     if (isProtectedRoute && !isLoginRoute) {
@@ -56,16 +54,6 @@ export default function middleware(request: NextRequest) {
 
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
-    const isAgentRole = role === 'agent';
-
-    // [V8.4] NUCLEAR AGENT ENFORCEMENT
-    if (isAgentRole) {
-        // الوكيل يُمنع من الإدارة، المسافر، والناقل ويُوجه حصراً للسحاب
-        if (!isAgentZone) {
-            return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
-        }
-        return intlMiddleware(request);
-    }
 
     // --- 🛡️ DOMAIN 1: ADMIN CITADEL ---
     if (isAdminZone) {
@@ -76,20 +64,12 @@ export default function middleware(request: NextRequest) {
       return intlMiddleware(request);
     }
 
-    // --- 🛰️ DOMAIN 2: AGENT NODE (The Cloud) ---
-    if (isAgentZone) {
-      if (!isAgentRole && !isAdminAllowed) {
-        return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
-      }
-      return intlMiddleware(request);
-    }
-
-    // --- 🚗 DOMAIN 4: CARRIER/TRAVELER OPERATIONS ---
-    if (role === 'carrier' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/dashboard') || isAgentZone || isLoginRoute)) {
+    // --- 🚗 DOMAIN 2: OPERATIONS ---
+    if (role === 'carrier' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/dashboard'))) {
       return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
     } 
     
-    if (role === 'traveler' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/carrier') || isAgentZone || isLoginRoute)) {
+    if (role === 'traveler' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/carrier'))) {
       return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
     }
 

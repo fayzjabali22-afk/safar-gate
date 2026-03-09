@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -12,10 +11,9 @@ import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
 /**
- * @page AgentSovereignCloud
- * @description THE REINFORCED AGENT CLOUD (STERILIZED - V8.2 - DIAMOND SEAL)
- * [V8.2]: Eradicated legacy delegate guards. Enforced Staff Agent Identity.
- * Protocol 16: Structural Hygiene. Protocol 88: Zero-Waste Rendering.
+ * @page AgentDashboard
+ * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-806 V8.0)
+ * [SC-806 V8.0]: Reverted to stable delegate pulse logic.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, securityLevel } = useUserProfile();
@@ -46,11 +44,8 @@ export default function AgentDashboard() {
     );
   }
 
-  // [V8.2] REINFORCED GUARD: Strictly for Registered Staff Agents
-  const isAgent = profile?.role === 'agent';
-  const isAdmin = securityLevel === 'MASTER' || securityLevel === 'ADMIN';
-
-  if (!isAgent && !isAdmin) {
+  // REVERT: Using isDelegate check as it was at the beginning of the session
+  if (!profile?.isDelegate && securityLevel === 'USER') {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-slate-950 p-8 text-center space-y-6">
         <div className="p-6 bg-destructive/10 rounded-full border border-destructive/20">
@@ -59,7 +54,7 @@ export default function AgentDashboard() {
         <div className="max-w-md space-y-3">
           <h2 className="text-3xl font-black text-white">منطقة محظورة سيادياً</h2>
           <p className="text-slate-400 font-bold">
-            أنت تحاول الدخول إلى "سحاب الوكيل" بهوية غير مصرح لها. هذا المسار مخصص حصراً للوكلاء المعتمدين لدى القلعة.
+            أنت تحاول الدخول إلى "سحاب الوكيل" بهوية غير مصرح لها. هذا المسار مخصص حصراً للشركاء المعتمدين لدى القلعة.
           </p>
         </div>
         <Button variant="outline" className="gap-2 border-white/10 text-white hover:bg-white/5" onClick={() => router.push('/')}>
@@ -79,7 +74,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-white">سحاب الوكيل</h1>
-                <p className="text-[8px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.2</p>
+                <p className="text-[8px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.0</p>
               </div>
           </div>
           <div className="flex flex-col items-end">
@@ -90,15 +85,15 @@ export default function AgentDashboard() {
           </div>
       </header>
 
-      {/* Target Radar - The Heart of the Cloud */}
+      {/* Target Radar */}
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden ring-1 ring-white/10 border border-slate-700/50">
         <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12"><Zap className="h-40 w-40" /></div>
         <div className="relative z-10 space-y-6">
             <div className="space-y-1">
-                <h2 className="text-2xl font-black tracking-tight">مرحباً كابتن، {profile?.firstName}</h2>
+                <h2 className="text-2xl font-black tracking-tight">مرحباً، {profile?.firstName}</h2>
                 <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-widest">
                     <ShieldCheck className="h-3 w-3 text-primary" />
-                    Sovereign Agent Genome Verified
+                    Sovereign Identity Verified
                 </div>
             </div>
             
@@ -120,10 +115,6 @@ export default function AgentDashboard() {
                 <Progress value={metrics.progress} className="h-3 bg-slate-950 rounded-full overflow-hidden border border-white/5 shadow-inner" />
                 <div className="absolute inset-0 bg-primary/20 blur-xl -z-10 opacity-30" />
               </div>
-              
-              <p className="text-[9px] text-slate-500 font-bold text-center italic">
-                * عند الوصول إلى الهدف، سيتم صرف المكافأة آلياً لدفترك المالي.
-              </p>
             </div>
         </div>
       </div>
@@ -141,7 +132,7 @@ export default function AgentDashboard() {
               <h4 className="font-black text-xs text-primary uppercase">ميثاق العبور</h4>
           </div>
           <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
-              أيها الوكيل، الرابط السحري الذي تولده هو <strong>"ختم عبور"</strong> سيادي. تأكد من إبلاغ المسافر بضرورة تأكيد بياناته فور استلام الرابط لضمان حجز المقاعد.
+              أيها الوكيل، الرابط السحري الذي تولده هو "ختم عبور" سيادي. تأكد من إبلاغ المسافر بضرورة تأكيد بياناته فور استلام الرابط لضمان حجز المقاعد.
           </p>
       </div>
 

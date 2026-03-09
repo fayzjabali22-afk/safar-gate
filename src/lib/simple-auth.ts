@@ -26,8 +26,8 @@ import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-810 V8.5)
- * [SC-810 V8.5]: Master credentials updated to ali.1203 and password 20262026.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V8.0)
+ * [SC-806 V8.0]: Reverted to stable Fayz Genesis.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -126,7 +126,6 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   const MASTER_EMAIL = SOVEREIGN_MASTER_EMAIL.toLowerCase();
-  const MASTER_PASS = '20262026'; // New Secure Master PIN
   const inputEmail = email.toLowerCase().trim();
 
   try {
@@ -137,10 +136,9 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
     console.warn("[Sovereign Auth] Primary Login failed, checking recovery eligibility...");
     
     const isMasterEmail = inputEmail === MASTER_EMAIL;
-    const isMasterAuthMatch = isMasterEmail && password === MASTER_PASS;
     const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
 
-    if (isMasterAuthMatch && isUserNotFound) {
+    if (isMasterEmail && isUserNotFound) {
         try {
             console.log("[Sovereign Auth] Executing Master Genesis...");
             const userCredential = await createUserWithEmailAndPassword(auth, inputEmail, password);
@@ -149,11 +147,11 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
             await setDoc(doc(firestore, 'users', user.uid), {
                 uid: user.uid,
                 id: user.uid,
-                firstName: 'Safar',
-                lastName: 'Agent',
+                firstName: 'Fayz',
+                lastName: 'Master',
                 email: inputEmail,
-                role: 'agent', // Genesis now creates an AGENT for testing
-                isAdmin: false,
+                role: 'owner',
+                isAdmin: true,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             });
