@@ -7,9 +7,9 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.1)
- * [V8.1]: Hardened Agent Prison & Citadel Isolation logic.
- * Protocol 16: Structural Hygiene. Protocol 30: Dictatorship of the Token.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.2)
+ * [V8.2]: Hardened Agent Prison & Citadel Isolation. 
+ * Enforced root-level redirection for Agents to prevent landing on Traveler/Carrier pages.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -78,19 +78,23 @@ export default function middleware(request: NextRequest) {
       return intlMiddleware(request);
     }
 
-    // --- 🚗 DOMAIN 3: FIELD OPERATIONS ---
+    // --- 🚗 DOMAIN 3: AGENT PRISON (Universal Enforcement) ---
     if (isAgentRole) {
-        // [AGENT PRISON]: Agents must stay in their cloud node or login portal
-        if (pathWithoutLocale.startsWith('/dashboard') || pathWithoutLocale.startsWith('/carrier') || isLoginRoute) {
+        // [V8.2]: Agents are strictly locked into /agent. Any attempt to access / or /dashboard or /carrier is denied.
+        const restrictedPaths = ['/', '/dashboard', '/carrier', '/history', '/chats'];
+        const isTryingToEscape = restrictedPaths.includes(pathWithoutLocale) || isLoginRoute;
+        
+        if (isTryingToEscape && !isAgentZone) {
             return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
         }
     }
 
-    if (role === 'carrier' && (pathWithoutLocale.startsWith('/dashboard') || isAgentZone || isLoginRoute)) {
+    // --- 🚗 DOMAIN 4: CARRIER/TRAVELER OPERATIONS ---
+    if (role === 'carrier' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/dashboard') || isAgentZone || isLoginRoute)) {
       return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
     } 
     
-    if (role === 'traveler' && (pathWithoutLocale.startsWith('/carrier') || isAgentZone || isLoginRoute)) {
+    if (role === 'traveler' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/carrier') || isAgentZone || isLoginRoute)) {
       return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
     }
 

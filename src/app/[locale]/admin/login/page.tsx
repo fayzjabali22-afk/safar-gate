@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { Shield, ArrowRight, Loader2, AlertCircle, Lock, Users } from 'lucide-react';
+import { ArrowRight, Loader2, AlertCircle, Lock, Users, ShieldCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useCallback } from 'react';
 import { signInWithEmail } from '@/lib/simple-auth';
@@ -19,8 +19,8 @@ import { Label } from '@/components/ui/label';
 
 /**
  * @page AdminLoginPage
- * @description THE UNIFIED SOVEREIGN PORTAL (REINFORCED - SC-807 V1.0)
- * [SC-807]: Explicitly updated to serve Staff & Agents.
+ * @description THE UNIFIED SOVEREIGN PORTAL (REINFORCED - SC-809 V1.1)
+ * [SC-809]: Explicitly updated to direct agents to their cloud.
  * Protocol 16: Diamond Sterilization. Protocol 30: Identity Welding.
  */
 
@@ -56,9 +56,11 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            toast({ title: 'تم التحقق من الختم السيادي ✅' });
-            // [SC-806] PROTOCOL 88: Use window.location.href to force Middleware to re-evaluate the session cookie
-            // Agents will be auto-redirected to /agent by Middleware
+            toast({ 
+              title: 'تم التحقق من الختم السيادي ✅',
+              description: 'جاري نقلك إلى منطقة العمل المخصصة...'
+            });
+            // Hard redirect to trigger middleware role check
             window.location.href = `/${locale}/admin`;
         }
     } catch (err: any) {

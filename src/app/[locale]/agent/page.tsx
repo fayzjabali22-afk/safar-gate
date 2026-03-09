@@ -3,20 +3,23 @@
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
-import { Target, Activity, ShieldCheck, Award, Coins, Cloud, Zap } from 'lucide-react';
+import { Target, Activity, ShieldCheck, Award, Coins, Cloud, Zap, ShieldAlert, ArrowRight } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 
 /**
  * @page AgentSovereignCloud
- * @description THE REINFORCED AGENT CLOUD (STERILIZED - V8.1 - DIAMOND SEAL)
- * [V8.1]: Injected Sovereign Cloud Visuals. Protocol 88: Zero-Waste Rendering.
- * This is the primary workspace for Agents referred to as "Agent Cloud".
+ * @description THE REINFORCED AGENT CLOUD (STERILIZED - V8.2 - DIAMOND SEAL)
+ * [V8.2]: Eradicated legacy delegate guards. Enforced Staff Agent Identity.
+ * Protocol 16: Structural Hygiene. Protocol 88: Zero-Waste Rendering.
  */
 export default function AgentDashboard() {
-  const { profile, pulseStatus, isLoading } = useUserProfile();
+  const { profile, isLoading, securityLevel } = useUserProfile();
+  const router = useRouter();
   
   // [PROTOCOL 88]: Memoized Performance Metrics
   const metrics = useMemo(() => {
@@ -35,16 +38,39 @@ export default function AgentDashboard() {
   if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-slate-950">
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-4 text-center">
             <Cloud className="h-12 w-12 text-primary animate-pulse" />
-            <p className="text-primary font-mono text-[10px] uppercase tracking-[0.3em]">Connecting to Agent Cloud...</p>
+            <p className="text-primary font-mono text-[10px] uppercase tracking-[0.3em] animate-pulse">Authenticating Agent Node...</p>
         </div>
       </div>
     );
   }
 
+  // [V8.2] REINFORCED GUARD: Strictly for Registered Staff Agents
+  const isAgent = profile?.role === 'agent';
+  const isAdmin = securityLevel === 'MASTER' || securityLevel === 'ADMIN';
+
+  if (!isAgent && !isAdmin) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-slate-950 p-8 text-center space-y-6">
+        <div className="p-6 bg-destructive/10 rounded-full border border-destructive/20">
+          <ShieldAlert className="h-20 w-20 text-destructive animate-pulse" />
+        </div>
+        <div className="max-w-md space-y-3">
+          <h2 className="text-3xl font-black text-white">منطقة محظورة سيادياً</h2>
+          <p className="text-slate-400 font-bold">
+            أنت تحاول الدخول إلى "سحاب الوكيل" بهوية غير مصرح لها. هذا المسار مخصص حصراً للوكلاء المعتمدين لدى القلعة.
+          </p>
+        </div>
+        <Button variant="outline" className="gap-2 border-white/10 text-white hover:bg-white/5" onClick={() => router.push('/')}>
+          <ArrowRight className="h-4 w-4" /> العودة للساحة العامة
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-md mx-auto min-h-screen bg-slate-950 p-4 pb-24 space-y-6 text-slate-200" dir="rtl">
+    <div className="max-w-md mx-auto min-h-screen bg-slate-950 p-4 pb-24 space-y-6 text-slate-200 animate-in fade-in duration-700" dir="rtl">
       
       <header className="flex justify-between items-center px-2 py-4">
           <div className="flex items-center gap-3">
@@ -53,7 +79,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-white">سحاب الوكيل</h1>
-                <p className="text-[8px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.1</p>
+                <p className="text-[8px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.2</p>
               </div>
           </div>
           <div className="flex flex-col items-end">
@@ -72,7 +98,7 @@ export default function AgentDashboard() {
                 <h2 className="text-2xl font-black tracking-tight">مرحباً كابتن، {profile?.firstName}</h2>
                 <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-widest">
                     <ShieldCheck className="h-3 w-3 text-primary" />
-                    Agent Genome Verified
+                    Sovereign Agent Genome Verified
                 </div>
             </div>
             
