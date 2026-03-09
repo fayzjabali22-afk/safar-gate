@@ -7,8 +7,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.3 - FIX)
- * [V8.3]: Hardened Agent Prison. Strict isolation for staff and agents.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.4 - NUCLEAR)
+ * [V8.4]: Nuclear Enforcement for Agent isolation.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -58,11 +58,19 @@ export default function middleware(request: NextRequest) {
     const isAdminAllowed = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
     const isAgentRole = role === 'agent';
 
+    // [V8.4] NUCLEAR AGENT ENFORCEMENT
+    if (isAgentRole) {
+        // الوكيل يُمنع من الإدارة، المسافر، والناقل ويُوجه حصراً للسحاب
+        if (!isAgentZone) {
+            return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
+        }
+        return intlMiddleware(request);
+    }
+
     // --- 🛡️ DOMAIN 1: ADMIN CITADEL ---
     if (isAdminZone) {
-      if (!isAdminAllowed || isAgentRole) {
-        const fallback = isAgentRole ? `/${locale}/agent` : `/${locale}/dashboard`;
-        return NextResponse.redirect(new URL(fallback, request.url));
+      if (!isAdminAllowed) {
+        return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
       }
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
@@ -74,14 +82,6 @@ export default function middleware(request: NextRequest) {
         return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
       }
       return intlMiddleware(request);
-    }
-
-    // --- 🚗 DOMAIN 3: STAFF & AGENT PRISON (Universal Enforcement) ---
-    if (isAgentRole) {
-        const restrictedPaths = ['/', '/dashboard', '/carrier', '/history', '/chats'];
-        if (restrictedPaths.includes(pathWithoutLocale) || isLoginRoute) {
-            return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
-        }
     }
 
     // --- 🚗 DOMAIN 4: CARRIER/TRAVELER OPERATIONS ---

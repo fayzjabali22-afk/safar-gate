@@ -20,9 +20,8 @@ import { decodeJwt } from 'jose';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (REINFORCED - SC-809 V8.3 - FIX)
- * [SC-809 V8.3]: Fixed Redirection Loop by forcing token refresh and smart routing.
- * Protocol 16: Diamond Sterilization. Protocol 30: Identity Welding.
+ * @description THE REINFORCED SOVEREIGN PORTAL (REINFORCED - SC-809 V8.4 - NUCLEAR REDIRECT)
+ * [SC-809 V8.4]: Eradicated Redirection Loop using window.location.href and Forced Token Sync.
  */
 
 const adminLoginSchema = z.object({
@@ -51,21 +50,30 @@ export default function AdminLoginPage() {
   });
 
   const handleSmartRedirect = async (user: any) => {
-    // [SC-809 V8.3] FORCE SYNC: إجبار التوكن على جلب أحدث الصلاحيات من السحاب
+    // [PROTOCOL 30] FORCE HARD SYNC: إجبار التوكن على جلب أحدث الصلاحيات وتجديد الكوكيز
     const token = await user.getIdToken(true);
     const payload = decodeJwt(token);
     const role = (payload.role as string || '').toLowerCase();
 
-    console.log(`[Sovereign Auth] Detected Role: ${role}`);
+    console.log(`[Sovereign Auth] Nuclear Detection: ${role}`);
 
-    // توجيه ذكي فوري لكسر حلقة الميدل وير
+    // [V8.4] NUCLEAR REDIRECT: استخدام window.location لإجبار المتصفح على قراءة الحالة الجديدة
+    let targetPath = `/${locale}/dashboard`;
+    
     if (role === 'agent') {
-      window.location.href = `/${locale}/agent`;
+      targetPath = `/${locale}/agent`;
     } else if (['admin', 'owner', 'operations_manager', 'developer'].includes(role)) {
-      window.location.href = `/${locale}/admin`;
-    } else {
-      window.location.href = `/${locale}/dashboard`;
+      targetPath = `/${locale}/admin`;
+    } else if (role === 'carrier') {
+      targetPath = `/${locale}/carrier`;
     }
+
+    toast({ title: 'تم التحقق.. جاري الانتقال للميدان 🚀' });
+    
+    // الانتظار قليلاً لضمان حفظ الكوكيز في المتصفح
+    setTimeout(() => {
+      window.location.href = targetPath;
+    }, 500);
   };
 
   const onSubmit = useCallback(async (data: AdminLoginFormValues) => {
@@ -75,10 +83,6 @@ export default function AdminLoginPage() {
     try {
         const result = await signInWithEmail(auth, firestore, data.email, data.password);
         if (result?.user) {
-            toast({ 
-              title: 'تم التحقق من الختم السيادي ✅',
-              description: 'جاري معالجة الرتبة والتحويل المباشر...'
-            });
             await handleSmartRedirect(result.user);
         }
     } catch (err: any) {
@@ -96,7 +100,6 @@ export default function AdminLoginPage() {
     try {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
-        toast({ title: 'تم فتح بوابات القلعة المباشرة ✅' });
         await handleSmartRedirect(result.user);
       }
     } catch (err: any) {
