@@ -1,1 +1,1 @@
-// 💀 ERADICATED BY SC-703: Shadow Duplicate. Use pwa-install-prompt.tsx for unified PWA bridge.
+// 💀 ERADICATED BY SCR-806 V5.1: Shadow Duplicate. Replaced by pwa-install-prompt.tsx.
