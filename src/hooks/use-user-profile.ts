@@ -13,10 +13,11 @@ export type EngagementType = 'NONE' | 'ACTIVE_TRIP' | 'BOOKING' | 'INTENT';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V5.4)
- * [SC-806 V5.4]: Injected Forensic Health Check to auto-recover from Stale Engagements.
+ * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V5.6)
+ * [SC-806 V5.6]: Injected "Pulse Guard" to eradicate Network Chattiness.
+ * Prevents redundant listener restarts when metadata changes but ID remains constant.
  * Protocol 16: Sterilized. Protocol 30: Dictatorship of the Token.
- * Protocol 88: Zero Redundant Listeners (Atomic Switching).
+ * Protocol 88: Zero-Waste (Chattiness Eradication).
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -32,6 +33,10 @@ export function useUserProfile() {
 
   const unsubscribeProfile = useRef<(() => void) | null>(null);
   const unsubscribeEngagement = useRef<(() => void) | null>(null);
+
+  // [PROTOCOL 88]: Pulse Guard Refs to prevent redundant listener restarts
+  const lastEngagementId = useRef<string | null>(null);
+  const lastEngagementType = useRef<EngagementType>('NONE');
 
   // [PROTOCOL 30]: Authority Sensor with Centralized Master DNA
   const isMaster = useMemo(() => 
@@ -58,10 +63,22 @@ export function useUserProfile() {
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, securityLevel]);
 
-  // --- 🛰️ THE ENGAGEMENT REACTOR WITH HEALTH CHECK ---
+  // --- 🛰️ THE ENGAGEMENT REACTOR WITH PULSE GUARD ---
   const startEngagementPulse = useCallback((id: string, type: EngagementType) => {
+    // [SC-806 V5.6] PULSE GUARD: If ID and Type haven't changed, silence the network call.
+    if (id === lastEngagementId.current && type === lastEngagementType.current) return;
+
     if (unsubscribeEngagement.current) unsubscribeEngagement.current();
-    if (!firestore || !id) return;
+    
+    // Update tracking markers
+    lastEngagementId.current = id;
+    lastEngagementType.current = type;
+
+    if (!firestore || !id) {
+        setActiveEngagement(null);
+        setEngagementType('NONE');
+        return;
+    }
 
     const collectionName = type === 'ACTIVE_TRIP' || type === 'INTENT' ? 'trips' : 'bookings';
     const docRef = doc(firestore, collectionName, id);
@@ -74,9 +91,11 @@ export function useUserProfile() {
         const isStale = data.status === 'Completed' || data.status === 'Cancelled' || data.status === 'Rejected';
         
         if (isStale) {
-            console.warn(`[Engagement Reactor] Severing stale link: ${id}`);
             setActiveEngagement(null);
             setEngagementType('NONE');
+            // Reset markers to allow re-engagement later
+            lastEngagementId.current = null;
+            lastEngagementType.current = 'NONE';
         } else {
             setActiveEngagement({ id: snap.id, data: data });
             setEngagementType(type);
@@ -84,7 +103,11 @@ export function useUserProfile() {
       } else {
         setActiveEngagement(null);
         setEngagementType('NONE');
+        lastEngagementId.current = null;
+        lastEngagementType.current = 'NONE';
       }
+    }, (err) => {
+        console.warn(`[Engagement Pulse] Rupture for ${id}:`, err.message);
     });
   }, [firestore]);
 
@@ -101,6 +124,8 @@ export function useUserProfile() {
       setPulseStatus('ANONYMOUS');
       setActiveEngagement(null);
       setEngagementType('NONE');
+      lastEngagementId.current = null;
+      lastEngagementType.current = 'NONE';
       return;
     }
 
@@ -130,9 +155,14 @@ export function useUserProfile() {
           } else if ((data as any).activeIntentId) {
             startEngagementPulse((data as any).activeIntentId, 'INTENT');
           } else {
-            setActiveEngagement(null);
-            setEngagementType('NONE');
-            if (unsubscribeEngagement.current) unsubscribeEngagement.current();
+            // No engagement pointers found, clean up if needed
+            if (lastEngagementId.current) {
+                setActiveEngagement(null);
+                setEngagementType('NONE');
+                lastEngagementId.current = null;
+                lastEngagementType.current = 'NONE';
+                if (unsubscribeEngagement.current) unsubscribeEngagement.current();
+            }
           }
 
           setPulseStatus('STABLE');
