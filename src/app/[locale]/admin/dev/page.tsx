@@ -1,7 +1,7 @@
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit, getCountFromServer, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Terminal, Database, ShieldAlert, Cpu, Wrench, CheckCircle2, Loader2, WifiOff, ShieldCheck, Lock } from 'lucide-react';
@@ -19,12 +19,13 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.6 - SEALED)
- * [SC-806 V4.6]: Injected Immunity Radar & Sovereign Security Level display.
- * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
+ * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.7 - RE-COUNT)
+ * [SC-806 V4.7]: Reactive In-Memory Counters & Tactical Navigation.
+ * Protocol 16: Sterilized. Protocol 88: Eradicated getCountFromServer for $0 Reads.
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
@@ -33,11 +34,9 @@ export default function DevCenterPage() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   
-  // [SCR-806 V4.6] SECURITY INJECTION
-  const { profile, pulseStatus, securityLevel, isMaster } = useUserProfile();
+  const { profile, pulseStatus, securityLevel } = useUserProfile();
   const { toast } = useToast();
 
-  const [totalCrashes, setTotalCrashes] = useState<number>(0);
   const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
   const [selectedCrash, setSelectedCrash] = useState<any>(null);
   const [resolveNote, setResolveNote] = useState('');
@@ -66,19 +65,7 @@ export default function DevCenterPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!firestore || isNetworkOffline) return;
-    const fetchStats = async () => {
-      try {
-        const snapshot = await getCountFromServer(collection(firestore, 'fatal_crashes'));
-        setTotalCrashes(snapshot.data().count);
-      } catch (e) {
-        console.error("Pulse Sensor Rupture", e);
-      }
-    };
-    fetchStats();
-  }, [firestore, isNetworkOffline]);
-
+  // [PROTOCOL 88]: Single Artery Query
   const crashQuery = useMemoFirebase(() => {
     if (!firestore || isNetworkOffline) return null;
     return query(collection(firestore, 'fatal_crashes'), orderBy('timestamp', 'desc'), limit(100));
@@ -86,8 +73,10 @@ export default function DevCenterPage() {
 
   const { data: crashes, isLoading } = useCollection(crashQuery);
 
+  // [SSOT]: Reactive Logic Aggregation (Replaces separate fetchStats)
   const activeCrashes = useMemo(() => crashes?.filter((c: any) => c.status !== 'resolved') || [], [crashes]);
   const resolvedCrashes = useMemo(() => crashes?.filter((c: any) => c.status === 'resolved') || [], [crashes]);
+  const totalCount = crashes?.length || 0;
 
   const handleResolveSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,10 +130,9 @@ export default function DevCenterPage() {
             <Terminal className="h-8 w-8 text-primary animate-pulse" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.6].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.7].</p>
         </div>
         
-        {/* [SCR-806 V4.6] IMMUNITY RADAR */}
         <div className="flex items-center gap-2">
             <Badge variant="outline" className={cn(
                 "font-mono bg-black px-4 py-1 uppercase tracking-widest text-[10px] gap-2",
@@ -181,11 +169,36 @@ export default function DevCenterPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-black border-red-500/30 overflow-hidden relative">
-          <div className="absolute top-0 left-0 w-1 h-full bg-red-500" />
+        {/* [SC-806 V4.7]: REACTIVE RUPTURE CARD WITH TACTICAL JUMP */}
+        <Card 
+          className={cn(
+            "bg-black border-red-500/30 overflow-hidden relative transition-all duration-300 group",
+            activeCrashes.length > 0 ? "cursor-pointer hover:border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.1)] hover:shadow-[0_0_25px_rgba(239,68,68,0.3)]" : ""
+          )}
+          onClick={() => {
+            if (activeCrashes.length > 0) {
+              triggerHaptic('heavy');
+              handleTabChange('active');
+            }
+          }}
+        >
+          <div className={cn("absolute top-0 left-0 w-1 h-full bg-red-500", activeCrashes.length > 0 && "animate-pulse")} />
           <CardContent className="p-4 flex flex-col gap-1">
-            <span className="text-[10px] font-black text-red-500/70 uppercase flex items-center gap-1"><ShieldAlert className="h-3 w-3"/> Recorded Ruptures</span>
-            <span className="text-xl font-mono text-red-500 font-black">{totalCrashes}</span>
+            <span className="text-[10px] font-black text-red-500/70 uppercase flex items-center gap-1">
+              <ShieldAlert className={cn("h-3 w-3", activeCrashes.length > 0 && "animate-bounce")} /> 
+              Recorded Ruptures
+            </span>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-mono text-red-500 font-black">
+                {isNetworkOffline ? '--' : activeCrashes.length}
+              </span>
+              <span className="text-[10px] font-mono text-slate-500 uppercase">
+                / {isNetworkOffline ? '--' : totalCount} Total
+              </span>
+            </div>
+            {activeCrashes.length > 0 && !isNetworkOffline && (
+              <span className="text-[8px] font-black text-red-400 uppercase tracking-tighter animate-pulse">Critical Intervention Required</span>
+            )}
           </CardContent>
         </Card>
       </div>
