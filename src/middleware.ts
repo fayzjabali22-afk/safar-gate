@@ -6,8 +6,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SC-806 V4.6)
- * [SC-806 V4.6]: Integrated Centralized Master DNA for session validation.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SCR-702 V1.0)
+ * [SCR-702]: Integrated Agent Zone protection and Proxy Pulse redirection.
  * [SC-701]: Updated Admin Zone whitelist to include 'agent' role.
  */
 
@@ -26,8 +26,9 @@ export default function middleware(request: NextRequest) {
   const pathWithoutLocale = routing.locales.includes(segments[0] as any) ? '/' + segments.slice(1).join('/') : pathname;
 
   const isAdminZone = pathWithoutLocale.startsWith('/admin');
+  const isAgentZone = pathWithoutLocale.startsWith('/agent');
   const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
-  const isProtectedRoute = isAdminZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
+  const isProtectedRoute = isAdminZone || isAgentZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
 
   if (!session) {
     if (isProtectedRoute && !isLoginRoute) {
@@ -53,7 +54,8 @@ export default function middleware(request: NextRequest) {
     }
 
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
-    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer', 'agent'].includes(role || '');
+    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
+    const isAgentAllowed = role === 'agent' || isAdminAllowed;
 
     if (isAdminZone) {
       if (!isAdminAllowed) {
@@ -64,14 +66,27 @@ export default function middleware(request: NextRequest) {
       return intlMiddleware(request);
     }
 
+    if (isAgentZone) {
+      if (!isAgentAllowed) {
+        const fallback = role === 'carrier' ? `/${locale}/carrier` : `/${locale}/dashboard`;
+        return NextResponse.redirect(new URL(fallback, request.url));
+      }
+      return intlMiddleware(request);
+    }
+
     if (role === 'carrier') {
-      if (pathWithoutLocale.startsWith('/dashboard') || isLoginRoute) {
+      if (pathWithoutLocale.startsWith('/dashboard') || isAgentZone || isLoginRoute) {
         return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
       }
     } 
     else if (role === 'traveler') {
-      if (pathWithoutLocale.startsWith('/carrier') || isLoginRoute) {
+      if (pathWithoutLocale.startsWith('/carrier') || isAgentZone || isLoginRoute) {
         return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+      }
+    }
+    else if (role === 'agent') {
+      if (pathWithoutLocale.startsWith('/dashboard') || pathWithoutLocale.startsWith('/carrier') || isLoginRoute) {
+        return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
       }
     }
 

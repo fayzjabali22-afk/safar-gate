@@ -4,9 +4,9 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.0)
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.1)
+ * [V7.1]: Integrated Proxy Booking Engine for Agents. Magic Link Generation.
  * [V7.0]: Diamond Sterilization. Enforced Null-Safe fallbacks for Agent Genome.
- * [SC-701]: Agent HR Expansion. Support for Agent role and financial genome.
  */
 
 if (!admin.apps.length) {
@@ -49,7 +49,6 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
 // --- ⚖️ DOMAIN 1: JUDICIAL & FIELD CONTROL ---
 
 export const toggleUserFreezeStatus = onCall(async (request) => {
-    // [PROTOCOL 30]: Authority Sensor
     if (!request.auth || !['owner', 'admin', 'operations_manager', 'developer'].includes(request.auth.token.role)) {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
     }
@@ -88,11 +87,15 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
                 adminId: request.auth?.uid,
                 adminEmail: request.auth?.token.email || 'system_master',
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
-                snapshot: { before: userData, after: { ...userData, ...update } }
+                snapshot: { 
+                    before: userData, 
+                    after: { ...userData, ...update } 
+                }
             });
         });
         return { success: true };
     } catch (error: any) {
+        console.error("[toggleUserFreezeStatus] Transaction Rupture:", error);
         throw new HttpsError('internal', error.message);
     }
 });
@@ -114,7 +117,6 @@ export const recruitSovereignStaff = onCall(async (request) => {
             displayName: staffData.fullName,
         });
 
-        // [SC-701]: Stratified Claims - Agents are staff but not admin-level by default
         await admin.auth().setCustomUserClaims(userRecord.uid, {
             role: staffData.role,
             isAdmin: ['admin', 'owner'].includes(staffData.role)
@@ -124,7 +126,6 @@ export const recruitSovereignStaff = onCall(async (request) => {
         const registryRef = db.collection('staff_registry').doc(userRecord.uid);
         const userRef = db.collection('users').doc(userRecord.uid);
 
-        // [SC-806 V7.0] Sterilization: Null-Safe Agent Genome Mapping
         const financialGenome = {
             baseSalary: Number(staffData.baseSalary || 0),
             hourlyRate: Number(staffData.hourlyRate || 0),
@@ -208,6 +209,69 @@ export const approveTopup = onCall(async (request) => {
 
 // --- 🚀 DOMAIN 3: FIELD OPERATIONS & COMMISSIONS ---
 
+export const createProxyBooking = onCall(async (request) => {
+    if (!request.auth || !['agent', 'owner', 'admin'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_PROXY_ACCESS');
+    }
+
+    const { passengerName, passengerPhone, origin, destination, agentFee, notes } = request.data;
+    if (!passengerPhone || !origin || !destination) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+
+    const agentId = request.auth.uid;
+    let travelerUid = '';
+
+    try {
+        try {
+            const userRecord = await admin.auth().getUserByPhoneNumber(passengerPhone);
+            travelerUid = userRecord.uid;
+        } catch (error: any) {
+            if (error.code === 'auth/user-not-found' || error.code === 'auth/phone-number-already-exists') {
+                const newUser = await admin.auth().createUser({
+                    phoneNumber: passengerPhone,
+                    displayName: passengerName,
+                });
+                travelerUid = newUser.uid;
+                await db.collection('users').doc(travelerUid).set({
+                    id: travelerUid,
+                    role: 'traveler',
+                    phoneNumber: passengerPhone,
+                    firstName: passengerName.split(' ')[0],
+                    lastName: passengerName.split(' ').slice(1).join(' '),
+                    fullName: passengerName,
+                    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                    isGhost: true,
+                });
+            } else {
+                throw error;
+            }
+        }
+
+        const tripRef = db.collection('trips').doc();
+        await tripRef.set({
+            id: tripRef.id,
+            userId: travelerUid,
+            origin,
+            destination,
+            status: 'Awaiting-Offers',
+            requestType: 'General',
+            passengers: 1,
+            passengersDetails: [{ name: passengerName, type: 'adult', documentNumber: 'PROXY_PENDING', nationality: 'N/A' }],
+            agentId: agentId,
+            agentFee: Number(agentFee || 0),
+            notes: notes || 'تم الحجز عبر الوكيل المعتمد',
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        const magicLink = `https://safar-gate.web.app/ar/confirm-booking?tripId=${tripRef.id}`;
+        return { success: true, tripId: tripRef.id, magicLink };
+
+    } catch (e: any) {
+        console.error("[createProxyBooking] Rupture:", e);
+        throw new HttpsError('internal', e.message);
+    }
+});
+
 export const confirmArrivalSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
 
@@ -222,21 +286,17 @@ export const confirmArrivalSovereign = onCall(async (request) => {
             const tripData = tripSnap.data()!;
             const carrierRef = db.collection('users').doc(tripData.carrierId);
 
-            // 1. Mark Trip as Completed
             transaction.update(tripRef, {
                 status: 'Completed',
                 actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
-            // 2. Release Carrier from active locking
             transaction.update(carrierRef, {
                 currentActiveTripId: null,
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
-            // --- [SC-700] COMMISSION REACTOR ---
-            // Process commissions for all confirmed bookings linked to this trip
             const bookingsSnap = await db.collection('bookings')
                 .where('tripId', '==', tripId)
                 .where('status', '==', 'Confirmed')
