@@ -6,9 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V4.9)
- * [SC-700]: Commission Reactor for Affiliate Growth.
- * [SC-806 V4.9]: Judicial HR Engine & Atomic Staff Registry.
+ * @description THE REINFORCED SOVEREIGN BRAIN (DIAMOND SEALED - SC-806 V5.7)
+ * [SC-806 V5.7]: Ghost Command Exorcism. Implementing missing operational handlers.
+ * Protocol 30: Absolute Backend Sovereignty.
  */
 
 if (!admin.apps.length) {
@@ -98,7 +98,7 @@ export const toggleUserFreezeStatus = onCall(async (request) => {
     }
 });
 
-// --- 🏛️ DOMAIN 1.5: JUDICIAL HR ENGINE [V4.9] ---
+// --- 🏛️ DOMAIN 1.5: JUDICIAL HR ENGINE ---
 
 export const recruitSovereignStaff = onCall(async (request) => {
     if (!request.auth || request.auth.token.role !== 'owner') {
@@ -336,7 +336,139 @@ export const approveTopup = onCall(async (request) => {
     }
 });
 
-// --- 💰 DOMAIN 5: COMMISSION REACTOR [SC-700] ---
+export const rejectTopup = onCall(async (request) => {
+    if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    }
+
+    const { requestId, reason } = request.data;
+    const reqRef = db.collection('topup_requests').doc(requestId);
+
+    await reqRef.update({
+        status: 'REJECTED',
+        rejectionReason: reason,
+        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedBy: request.auth?.token.email
+    });
+
+    return { success: true };
+});
+
+// --- 🚀 DOMAIN 3: FIELD OPERATIONS [V5.7 EXORCISM] ---
+
+export const cancelBookingSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+
+    const { bookingId, reason, cancelledBy } = request.data;
+    if (!bookingId) throw new HttpsError('invalid-argument', 'BOOKING_NOT_FOUND');
+
+    const bookingRef = db.collection('bookings').doc(bookingId);
+    
+    try {
+        await db.runTransaction(async (transaction) => {
+            const bookingSnap = await transaction.get(bookingRef);
+            if (!bookingSnap.exists) throw new Error("BOOKING_NOT_FOUND");
+            
+            const bookingData = bookingSnap.data()!;
+            if (bookingData.status === 'Cancelled') throw new Error("ALREADY_CANCELLED");
+
+            const tripRef = db.collection('trips').doc(bookingData.tripId);
+            const tripSnap = await transaction.get(tripRef);
+
+            // Update Booking
+            transaction.update(bookingRef, {
+                status: 'Cancelled',
+                cancelledBy,
+                cancellationReason: reason || 'Sovereign Field Adjustment',
+                cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            // Revert Seats in Trip
+            if (tripSnap.exists) {
+                transaction.update(tripRef, {
+                    availableSeats: admin.firestore.FieldValue.increment(bookingData.seats),
+                    bookingIds: admin.firestore.FieldValue.arrayRemove(bookingId),
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+            }
+
+            // Close Chat if exists
+            const chatRef = db.collection('chats').doc(bookingId);
+            transaction.update(chatRef, { isClosed: true, lastMessage: 'تم إلغاء الحجز وبتر الارتباط.' }, { merge: true });
+        });
+        return { success: true };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
+});
+
+export const confirmArrivalSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+
+    const { tripId } = request.data;
+    const tripRef = db.collection('trips').doc(tripId);
+
+    try {
+        await db.runTransaction(async (transaction) => {
+            const tripSnap = await transaction.get(tripRef);
+            if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
+            
+            const tripData = tripSnap.data()!;
+            const carrierRef = db.collection('users').doc(tripData.carrierId);
+
+            transaction.update(tripRef, {
+                status: 'Completed',
+                actualArrivalTime: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            transaction.update(carrierRef, {
+                currentActiveTripId: null,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+        });
+        return { success: true };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
+});
+
+export const acceptTransferSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+
+    const { transferRequestId } = request.data;
+    const reqRef = db.collection('transferRequests').doc(transferRequestId);
+
+    try {
+        await db.runTransaction(async (transaction) => {
+            const reqSnap = await transaction.get(reqRef);
+            if (!reqSnap.exists) throw new Error("REQUEST_NOT_FOUND");
+            
+            const reqData = reqSnap.data()!;
+            if (reqData.status !== 'pending') throw new Error("REQUEST_NOT_PENDING");
+
+            const tripRef = db.collection('trips').doc(reqData.originalTripId);
+            const newCarrierId = request.auth?.uid;
+
+            transaction.update(reqRef, { status: 'accepted', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+            transaction.update(tripRef, { 
+                carrierId: newCarrierId, 
+                transferStatus: 'Transferred',
+                originalCarrierId: reqData.fromCarrierId,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+            });
+
+            // Note: In a production environment, we'd loop through associated bookings here.
+            // For MVP, we maintain the arterial integrity of the trip object.
+        });
+        return { success: true };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
+});
+
+// --- 💰 DOMAIN 5: COMMISSION REACTOR ---
 
 export const onBookingCompletedReactor = onDocumentUpdated('bookings/{bookingId}', async (event) => {
     const before = event.data?.before.data();
