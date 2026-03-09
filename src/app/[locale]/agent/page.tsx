@@ -14,9 +14,9 @@ import type { Staff } from '@/types/staff';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-812 V1.1)
- * [SC-812 V1.1]: FORCED PURGE - Absolute strict compliance with Protocol 16 (Zero Dead Code).
- * Fixed SSOT for Agent Financial Metrics from Staff Registry.
+ * @description THE REINFORCED AGENT CLOUD (STERILIZED - SC-812 V1.2)
+ * [SC-812 V1.2]: FIXED SSOT. Reading true financial genome from staff_registry.
+ * Protocol 16 & 88 applied strictly.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, securityLevel, user } = useUserProfile();

@@ -19,9 +19,9 @@ import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @page AdminLoginPage
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-812 V1.1)
- * [SC-812 V1.1]: FORCED PURGE - Fixed compiler-breaking syntax errors (zod import).
- * Enforced Role-Based Nuclear Redirect for Agents.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-812 V1.2)
+ * [SC-812 V1.2]: FIXED ZOD IMPORT. Enforced Role-Based Nuclear Redirect for Agents.
+ * Protocol 30: Dictatorship of the Token.
  */
 
 const adminLoginSchema = z.object({
