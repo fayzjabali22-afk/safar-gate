@@ -289,7 +289,7 @@
     "active": {
       "title": "فترة سماح نشطة",
       "message": "تتمتع بفترة الإطلاق التجريبي المجانية. انطلق بأمان!",
-      "badge": "مجاني / Free"
+      "badge": "مجاني / Trial"
     },
     "warning": {
       "title": "تنبيه: اقترب التجديد",
@@ -301,7 +301,7 @@
       "message": "حسابك لا يزال نشطاً للأرشيف، لكن لقبول رحلات جديدة وزيادة دخلك، يرجى تجديد الاشتراك.",
       "badge": "التجديد مطلوب"
     },
-    "trialValidity": "صلاحية الفترة التجريبية",
+    "trialValidity": "صلاحية فترة السماح",
     "daysRemaining": "{days} يوم متبقي",
     "totalDays": "من أصل {total} يوم",
     "renewNow": "تجديد الاشتراك الآن"
@@ -385,7 +385,7 @@
     "activeTripModeDescription": "بما أنك في رحلة نشطة إلى <city/>، يقوم النظام الآن بالبحث حصراً عن الطلبات التي تعيدك من هناك.",
     "noReturnRequests": "لا توجد طلبات عودة متاحة حالياً من <city/>.",
     "generalMarketTitle": "سوق الطلبات",
-    "generalMarketDescription": "تصفح جميع طلبات الركاب المتاحة وقدم عروضك.",
+    "generalMarketDescription": "تصفح جميع طلبات الركابة المتاحة وقدم عروضك.",
     "opportunitiesMarketTitle": "سوق الفرص",
     "opportunitiesMarketSubtitle": "طلبات الركاب المتاحة ضمن نطاقك ({origin} - {destination})",
     "noOpportunitiesTitle": "لا توجد فرص متاحة حالياً",

@@ -1,26 +1,33 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 08/03/2026 - [SCR-806 V5.1 - THE ABSOLUTE PURGE]
+**آخر تحديث:** 08/03/2026 - [SCR-806 V5.4 - ARTERIAL FUSION]
 
 ---
 
-### [SCR-806] Sovereign Intelligence Recovery & Sterilization (V5.1)
+### [SCR-806 V5.2-5.4] Arterial Integrity & Forensic Fusion
+**التصنيف:** استئصال تزييف الحقيقة / الربط الشرياني | **الحالة:** ✅ **DIAMOND SEALED**
+*   **[V5.2 - De-Sync Purge]**: إنفاذ "الذرية السيادية" عبر `writeBatch` في تأسيس الرحلات وتأكيد الحجوزات وإنهائها. القضاء نهائياً على "الأقفال الزومبية" (Zombie Locks).
+*   **[V5.3 - SSOT Dictionary]**: محاذاة القاموس السيادي للأخطاء بين النخاع البرمجي والقواميس اللغوية (AR/EN). توحيد لغة التواصل بين السحابة والواجهة.
+*   **[V5.4 - Arterial Persistence]**: تفعيل "المرآة العاكسة" (Reflective Artery) في لوحة المسافر؛ حفظ سياق البحث في الـ URL لمنع فقدان الذاكرة. توريث السياق الجغرافي في غرف الاستخبارات الإدارية.
+*   **[Forensic Health Check]**: حقن مجس صحة داخل مفاعل الارتباط في `useUserProfile` لبتر الروابط مع الوثائق الميتة (Completed/Cancelled) آلياً وتجنب الحجز الوهمي.
+
+---
+
+### [SCR-806 V5.1] Sovereign Intelligence Recovery & Sterilization
 **التصنيف:** تطهير هيكلي / استئصال أورام | **الحالة:** ✅ **DIAMOND SEALED**
 *   **[THE-ABSOLUTE-PURGE]**: إعدام فيزيائي وتطهير شامل لـ 9 ملفات شبحية ومكررة كانت تشكل "ثقلاً تقنياً" وتلوثاً هيكلياً.
 *   **[ERADICATED-FILES]**:
-    1.  `src/components/install-prompt.tsx` (تكرار شبحي - تم التوحيد في pwa-install-prompt.tsx).
-    2.  `src/components/admin/recent-trips.tsx` (مكون ميت - تم الصهر في Strategic Visualizer).
-    3.  `src/components/admin/recent-users.tsx` (مكون ميت - تم الصهر في Strategic Visualizer).
-    4.  `src/app/api/sovereign-purge/route.ts` (ثغرة أمنية - تم البتر النهائي).
-    5.  `src/app/[locale]/signup/page.tsx` (مسار مهجور - تم التوحيد في بوابة الدخول).
-    6.  `src/app/[locale]/carrier/conditions/page.tsx` (أطراف ميتة - تم الصهر في Permanent Settings).
-    7.  `src/lib/notification-writer.ts` (خطر أمني - محظور كلياً).
-    8.  `src/lib/storage-service.ts` (وكيل ميت - استخدام مباشر للـ SDK السحابي).
-    9.  `scripts/fix-admin.js` (سكربت مهجور - تم الاستبدال بـ promote-user.js).
-*   **[HYGIENE-LEVEL]**: بلوغ نسبة نقاء كودي 100% في قطاع المراقبة والإدارة.
-*   **[ATOMIC-INTEGRITY]**: مراجعة كافة الـ Imports والتأكد من عدم وجود انهيارات تابعة (No Regressions).
+    1.  `src/components/install-prompt.tsx` (تكرار شبحي).
+    2.  `src/components/admin/recent-trips.tsx` (مكون ميت).
+    3.  `src/components/admin/recent-users.tsx` (مكون ميت).
+    4.  `src/app/api/sovereign-purge/route.ts` (ثغرة أمنية).
+    5.  `src/app/[locale]/signup/page.tsx` (مسار مهجور).
+    6.  `src/app/[locale]/carrier/conditions/page.tsx` (أطراف ميتة).
+    7.  `src/lib/notification-writer.ts` (خطر أمني).
+    8.  `src/lib/storage-service.ts` (وكيل ميت).
+    9.  `scripts/fix-admin.js` (سكربت مهجور).
 
 ---
 
-**تمَّ الختم والتشميع الماسي النهائي لعملية التطهير. القلعة الآن أخف وزناً، أسرع استجابة، وخالية تماماً من الأشباح البرمجية. النظام مُطهر جينياً وجاهز للانطلاق نحو الميدان المالي (SC-700).** 💎🛡️🚀🫡⚖️🔐🦾🔚
+**تمَّ الختم والتشميع الماسي النهائي لعمليات الربط الشرياني وتطهير الحقيقة. القلعة الآن تملك ذاكرة حديدية، لغة موحدة، ونبضاً صادقاً لا يقبل التزييف. النظام جاهز تماماً للانطلاق نحو الميدان المالي (SC-700).** 💎🛡️🚀🫡⚖️🔐🦾🔚

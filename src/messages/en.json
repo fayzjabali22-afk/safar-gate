@@ -322,8 +322,8 @@
     "completeTrip": "Arrive & Complete Trip",
     "manifest": "Passenger List",
     "cancelTrip": "Cancel Trip",
-    "confirmCancelTitle": "Confirm Cancellation",
-    "confirmCancelDesc": "The system will check for passengers and guide you accordingly.",
+    "confirmCancellationTitle": "Confirm Cancellation",
+    "confirmCancellationDesc": "The system will check for passengers and guide you accordingly.",
     "cancel": "Back",
     "continue": "Continue"
   },

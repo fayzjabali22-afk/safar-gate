@@ -119,13 +119,11 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <LocalErrorBoundary fallbackTitle="تعثر عدادات القيادة">
-        <AdminDashboardStats 
-            countryFilter={selectedCountry} 
-            data={metrics} 
-            isLoading={isIntelLoading} 
-        />
-      </LocalErrorBoundary>
+      <AdminDashboardStats 
+          countryFilter={selectedCountry} 
+          data={metrics} 
+          isLoading={isIntelLoading} 
+      />
 
       <section className="space-y-4">
           <h2 className="text-sm font-black text-muted-foreground uppercase tracking-widest flex items-center justify-end gap-2 px-1">
@@ -197,15 +195,13 @@ export default function AdminDashboard() {
 
       <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-purple-600/20 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200" />
-          <LocalErrorBoundary fallbackTitle="تعثر مركز الاستخبارات البصري">
-            <AdminStrategicVisualizer 
-                country={selectedCountry} 
-                growth={growth}
-                dailyVolume={dailyVolume}
-                routes={routes}
-                isLoading={isIntelLoading}
-            />
-          </LocalErrorBoundary>
+          <AdminStrategicVisualizer 
+              country={selectedCountry} 
+              growth={growth}
+              dailyVolume={dailyVolume}
+              routes={routes}
+              isLoading={isIntelLoading}
+          />
       </div>
 
       <div className="flex flex-col items-center justify-center gap-2 py-10 opacity-30">
