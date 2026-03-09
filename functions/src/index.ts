@@ -4,9 +4,8 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.2)
- * [V7.2]: Unified Proxy Booking Engine. Magic Link Generation optimized.
- * [V7.2.1]: Atomic Commission Reactor - Automated Agent payout and Ledger integration.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.2.2)
+ * [V7.2.2]: Atomic Commission Reactor - Target Bonus logic and Double-Entry Ledger integration.
  */
 
 if (!admin.apps.length) {
@@ -306,19 +305,44 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
 
-            // 2. Atomic Agent Commission Reactor
+            // 2. Atomic Agent Commission Reactor [REINFORCED - SCR-704]
             if (agentId) {
                 const agentRef = db.collection('staff_registry').doc(agentId);
                 const agentSnap = await transaction.get(agentRef);
                 if (agentSnap.exists) {
-                    transaction.update(agentRef, {
-                        currentBalance: admin.firestore.FieldValue.increment(1), // Trip count for target
+                    const agentData = agentSnap.data()!;
+                    const currentTrips = (agentData.currentBalance || 0) + 1;
+                    const target = agentData.agentTarget || 50;
+                    const bonusAmount = agentData.agentBonus || 0;
+
+                    let agentUpdate: any = {
+                        currentBalance: currentTrips,
                         lifetimeEarnings: admin.firestore.FieldValue.increment(agentFee),
                         updatedAt: admin.firestore.FieldValue.serverTimestamp()
-                    });
+                    };
+
+                    // Bonus Logic: Trigger payout if target is reached
+                    if (currentTrips > 0 && currentTrips % target === 0 && bonusAmount > 0) {
+                        const ledgerRef = db.collection('central_ledger').doc();
+                        transaction.set(ledgerRef, {
+                            type: 'EXPENSE_COMMISSION',
+                            category: 'EXPENSE',
+                            amount: bonusAmount,
+                            currency: tripData.currency || 'JOD',
+                            sourceDetails: `مكافأة تحقيق الهدف للوكيل: ${agentData.fullName} (${currentTrips} رحلة)`,
+                            adminId: 'SYSTEM_KERNEL',
+                            constitutionalReason: 'Automated Agent Target Bonus Payout [SCR-704]',
+                            createdAt: admin.firestore.FieldValue.serverTimestamp()
+                        });
+                        // Add bonus to agent's earned amount
+                        agentUpdate.lifetimeEarnings = admin.firestore.FieldValue.increment(agentFee + bonusAmount);
+                    }
+
+                    transaction.update(agentRef, agentUpdate);
                     
-                    const ledgerRef = db.collection('central_ledger').doc();
-                    transaction.set(ledgerRef, {
+                    // Log the per-trip commission
+                    const tripLedgerRef = db.collection('central_ledger').doc();
+                    transaction.set(tripLedgerRef, {
                         type: 'EXPENSE_COMMISSION',
                         category: 'EXPENSE',
                         amount: agentFee,
