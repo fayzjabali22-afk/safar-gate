@@ -1,3 +1,4 @@
+
 'use client';
 
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -8,8 +9,8 @@ const REPORTED_CACHE = new Set<string>();
 
 /**
  * @file src/lib/sovereign-monitor.ts
- * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V4.6)
- * [SC-806 V4.6]: Injected Intelligence Classification for Security breaches.
+ * @description THE REINFORCED SOVEREIGN BLACK BOX (PROTOCOL 20/88 ENFORCED - SC-806 V6.0)
+ * [SC-806 V6.0]: Optimized reporting to respect Google triangle quality standards.
  * Captures lethal collapses and security violations for judicial review.
  */
 export const SovereignBlackBox = {
@@ -34,6 +35,7 @@ export const SovereignBlackBox = {
       (error as any).code?.includes(pattern)
     );
 
+    // [SC-806] TRIANGLE CHECK: Zero noise reporting to preserve client resources
     if (isTrivial && !context.includes('SECURITY')) {
       console.warn(`[Immune System] Ignored expected noise: ${context}`);
       return;
@@ -45,7 +47,6 @@ export const SovereignBlackBox = {
     REPORTED_CACHE.add(signature);
     setTimeout(() => REPORTED_CACHE.delete(signature), 15000);
 
-    // [SCR-806 V4.6] Intelligence Classification Reactor
     const getCategory = () => {
         if (context.includes('SECURITY') || error.message?.includes('permission-denied')) return 'SECURITY';
         if (error.message?.includes('memoized')) return 'LOGIC';
@@ -62,7 +63,8 @@ export const SovereignBlackBox = {
         const userId = auth?.currentUser?.uid || 'ANONYMOUS';
         const userEmail = auth?.currentUser?.email || 'N/A';
 
-        await addDoc(collection(firestore, 'fatal_crashes'), {
+        // Write once, async, no blocking (Protocol 88)
+        addDoc(collection(firestore, 'fatal_crashes'), {
           message: error.message || 'Unknown Lethal Error',
           stack: error.stack?.slice(0, 1500),
           context: context,

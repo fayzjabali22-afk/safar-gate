@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -6,14 +7,14 @@ import { collection, query, where, getCountFromServer, Timestamp } from 'firebas
 
 /**
  * @file src/hooks/analytics/use-growth-reactor.ts
- * @description ATOMIC REACTOR 1: Growth Engine (REINFORCED - SC-801)
- * [SC-801]: Injected Local Session Cache & Memoized Anchors.
- * Protocol 88: Zero redundant reads. Protocol 16: Sterilized.
+ * @description ATOMIC REACTOR 1: Growth Engine (REINFORCED - SC-806 V6.0)
+ * [SC-806 V6.0]: Quality Trinity: Enforced Session Cache for $0 Redundant Reads.
+ * Protocol 88: Zero-Waste. Protocol 16: Sterilized.
  */
 
-// Sovereign Session Cache (Global to hook file to persist during session)
+// Sovereign Session Cache (Persists during the user's browser session)
 const GROWTH_CACHE: Record<string, { data: any[]; timestamp: number }> = {};
-const CACHE_TTL = 10 * 60 * 1000; // 10 Minutes Persistence
+const CACHE_TTL = 15 * 60 * 1000; // 15 Minutes persistence for heavy analytics
 
 export function useGrowthReactor(country: string) {
   const firestore = useFirestore();
@@ -21,7 +22,7 @@ export function useGrowthReactor(country: string) {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // [PROTOCOL 88]: Memoize time windows to prevent effect jitter
+  // [PROTOCOL 88]: Memoize time windows to prevent effect jitter and CLS
   const monthWindows = useMemo(() => {
     const anchorDate = new Date();
     return Array.from({ length: 6 }, (_, i) => {
@@ -40,7 +41,7 @@ export function useGrowthReactor(country: string) {
   useEffect(() => {
     if (!firestore || isUserLoading) return;
 
-    // [SC-801] SOVEREIGN CACHE CHECK: Protect resources from rapid switching
+    // [SC-806 V6.0] TRIANGLE CHECK: Zero Redundant Reads from Cache
     const cacheKey = `growth_${country}`;
     if (GROWTH_CACHE[cacheKey] && (Date.now() - GROWTH_CACHE[cacheKey].timestamp < CACHE_TTL)) {
       setData(GROWTH_CACHE[cacheKey].data);
@@ -80,7 +81,7 @@ export function useGrowthReactor(country: string) {
 
         const results = await Promise.all(promises);
         
-        // Update Cache & State
+        // Update Session Cache
         GROWTH_CACHE[cacheKey] = { data: results, timestamp: Date.now() };
         setData(results);
 

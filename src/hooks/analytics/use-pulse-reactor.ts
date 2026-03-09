@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -6,12 +7,12 @@ import { collection, query, where, getCountFromServer } from 'firebase/firestore
 
 /**
  * @file src/hooks/analytics/use-pulse-reactor.ts
- * @description ATOMIC REACTOR 2: Weekly Flow Aggregator (REINFORCED - SC-806 V5.8)
- * [SC-806 V5.8]: Sterilized Time Nucleus with memoized windows.
+ * @description ATOMIC REACTOR 2: Weekly Flow Aggregator (REINFORCED - SC-806 V6.0)
+ * [SC-806 V6.0]: Triangle Check: Enforced Session Cache and Nuclear Time Sync.
  */
 
 const PULSE_CACHE: Record<string, { data: any[]; timestamp: number }> = {};
-const CACHE_TTL = 5 * 60 * 1000;
+const CACHE_TTL = 10 * 60 * 1000; 
 
 export function usePulseReactor(country: string) {
   const firestore = useFirestore();
@@ -39,6 +40,7 @@ export function usePulseReactor(country: string) {
   useEffect(() => {
     if (!firestore || isUserLoading) return;
 
+    // [SC-806 V6.0] TRIANGLE CHECK: Session Persistence
     const cacheKey = `pulse_${country}`;
     if (PULSE_CACHE[cacheKey] && (Date.now() - PULSE_CACHE[cacheKey].timestamp < CACHE_TTL)) {
       setDailyVolume(PULSE_CACHE[cacheKey].data);
@@ -66,6 +68,7 @@ export function usePulseReactor(country: string) {
         });
 
         const results = await Promise.all(promises);
+        
         PULSE_CACHE[cacheKey] = { data: results, timestamp: Date.now() };
         setDailyVolume(results);
       } catch (error) {

@@ -1,3 +1,4 @@
+
 import {NextIntlClientProvider} from 'next-intl';
 import {notFound} from 'next/navigation';
 import {routing} from '@/i18n/routing';
@@ -11,6 +12,11 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({locale}));
 }
 
+/**
+ * @layout LocaleLayout
+ * @description THE REINFORCED SOVEREIGN SHELL (SC-806 V6.0 - TRIANGLE CHECK)
+ * [SC-806 V6.0]: Optimized for Core Web Vitals (Anti-CLS) and PWA persistence.
+ */
 export default async function LocaleLayout({
   children,
   params
@@ -69,7 +75,7 @@ export default async function LocaleLayout({
           }}
         />
       </head>
-      <body className="font-body antialiased min-h-screen bg-background">
+      <body className="font-body antialiased min-h-screen bg-background overscroll-none">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <AppProviders>
             <NetworkIndicator />
