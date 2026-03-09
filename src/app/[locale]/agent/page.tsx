@@ -9,8 +9,8 @@ import { useMemo } from 'react';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED AGENT NODE (STERILIZED - V7.1)
- * [V7.1]: Sterilized metrics calculation. Protocol 88: Zero-Waste Rendering.
+ * @description THE REINFORCED AGENT NODE (STERILIZED - V7.2)
+ * [V7.2]: Sterilized metrics calculation. Protocol 88: Zero-Waste Rendering via useMemo.
  */
 export default function AgentDashboard() {
   const { profile, isLoading } = useUserProfile();
@@ -50,7 +50,7 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* Target Radar (Visual Sovereignity) */}
+      {/* Target Radar */}
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden ring-4 ring-white border border-slate-700">
         <div className="absolute top-0 right-0 p-4 opacity-10 rotate-12"><Target className="h-32 w-32" /></div>
         <div className="relative z-10 space-y-6">

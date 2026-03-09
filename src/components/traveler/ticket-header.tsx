@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Bell, MessageSquare, CarFront, ShieldCheck, Loader2 } from 'lucide-react';
+import { ChevronRight, Bell, MessageSquare, CarFront, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, onSnapshot, collection, query, where } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { triggerHaptic } from '@/lib/utils';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -13,9 +13,9 @@ import { useLocale } from 'next-intl';
 
 /**
  * @component TicketHeader
- * @description THE UNIVERSAL SMART TICKET HEADER (SC-703 V1.0)
+ * @description THE UNIVERSAL SMART TICKET HEADER (STERILIZED - V7.2)
  * PWA Optimized: Haptic feedback, Sticky App Shell, Anti-CLS, Strictly scoped listener.
- * Protocol 88: Zero redundant reads. Protocol 16: Sterilized UI.
+ * Protocol 88: Optimized to single document listener instead of collection query.
  */
 
 interface TicketHeaderProps {
@@ -51,16 +51,17 @@ export function TicketHeader({ tripId, carrierId }: TicketHeaderProps) {
     return () => unsubscribe();
   }, [carrierRef]);
 
-  // [PROTOCOL 88 & 3/3]: Strictly Scoped Active Room Listener
+  // [PROTOCOL 88]: Strictly Scoped Active Room Listener (V7.2 Optimized)
+  // Listening to the specific chat document directly saves massive collection reads.
   useEffect(() => {
     if (!firestore || !tripId) return;
     
-    // We listen to the specific chat document associated with the trip or booking
-    const chatRef = doc(firestore, 'chats', tripId);
+    const chatDocRef = doc(firestore, 'chats', tripId);
     
-    const unsubscribe = onSnapshot(chatRef, (snap) => {
+    const unsubscribe = onSnapshot(chatDocRef, (snap) => {
       if (snap.exists()) {
         const data = snap.data();
+        // Read unread count from the SSOT field in the chat document
         const unreadCount = data.unreadCounts?.[profile?.id || ''] || 0;
         setUnreadChats(unreadCount);
       }

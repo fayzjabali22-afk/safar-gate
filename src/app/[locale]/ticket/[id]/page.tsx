@@ -1,23 +1,23 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, collection, query, where, limit } from 'firebase/firestore';
 import { TicketHeader } from '@/components/traveler/ticket-header';
 import { HeroTicket } from '@/components/history/hero-ticket';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Booking } from '@/lib/data';
-import { useEffect, useState } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useMemo } from 'react';
 
 /**
  * @page SmartTicketPage
- * @description THE UNIVERSAL SMART TICKET (SC-703 V1.0)
- * Handles both direct and proxy-booked trips via unified SSOT logic.
- * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
+ * @description THE UNIVERSAL SMART TICKET (STERILIZED - V7.2)
+ * [V7.2]: Unified SSOT using hooks. Protocol 88: Zero Redundant Reads via limit(1).
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -26,9 +26,6 @@ export default function SmartTicketPage() {
   const router = useRouter();
   const { profile } = useUserProfile();
   
-  const [booking, setBooking] = useState<Booking | null>(null);
-  const [isLoadingBooking, setIsLoadingBooking] = useState(true);
-
   // [PROTOCOL 88]: Sovereign Trip Pulse
   const tripRef = useMemoFirebase(() => {
     if (!firestore || !tripId) return null;
@@ -37,28 +34,18 @@ export default function SmartTicketPage() {
 
   const { data: trip, isLoading: isTripLoading } = useDoc<Trip>(tripRef);
 
-  // [SSOT]: Fetch Associated Booking
-  useEffect(() => {
-    const fetchBooking = async () => {
-      if (!firestore || !tripId) return;
-      try {
-        const bookingsQ = query(
-          collection(firestore, 'bookings'),
-          where('tripId', '==', tripId),
-          limit(1)
-        );
-        const snap = await getDocs(bookingsQ);
-        if (!snap.empty) {
-          setBooking({ id: snap.docs[0].id, ...snap.docs[0].data() } as Booking);
-        }
-      } catch (e) {
-        console.warn("[Ticket Artery] Booking fetch rupture:", e);
-      } finally {
-        setIsLoadingBooking(false);
-      }
-    };
-    fetchBooking();
+  // [PROTOCOL 88]: Atomic Booking Linkage (limit 1)
+  const bookingQuery = useMemoFirebase(() => {
+    if (!firestore || !tripId) return null;
+    return query(
+      collection(firestore, 'bookings'),
+      where('tripId', '==', tripId),
+      limit(1)
+    );
   }, [firestore, tripId]);
+
+  const { data: bookingList, isLoading: isLoadingBooking } = useCollection<Booking>(bookingQuery);
+  const booking = useMemo(() => bookingList?.[0] || null, [bookingList]);
 
   const isLoading = isTripLoading || isLoadingBooking;
 

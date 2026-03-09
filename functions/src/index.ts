@@ -4,9 +4,8 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.1)
- * [V7.1]: Integrated Proxy Booking Engine for Agents. Magic Link Generation.
- * [V7.0]: Diamond Sterilization. Enforced Null-Safe fallbacks for Agent Genome.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.2)
+ * [V7.2]: Unified Proxy Booking Engine. Magic Link Generation optimized.
  */
 
 if (!admin.apps.length) {
