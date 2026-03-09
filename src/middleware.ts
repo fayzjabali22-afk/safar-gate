@@ -7,9 +7,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.2)
- * [V8.2]: Hardened Agent Prison & Citadel Isolation. 
- * Enforced root-level redirection for Agents to prevent landing on Traveler/Carrier pages.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V8.3 - FIX)
+ * [V8.3]: Hardened Agent Prison. Strict isolation for staff and agents.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -61,7 +60,6 @@ export default function middleware(request: NextRequest) {
 
     // --- 🛡️ DOMAIN 1: ADMIN CITADEL ---
     if (isAdminZone) {
-      // Agents (who are not admins) are strictly forbidden from the Citadel
       if (!isAdminAllowed || isAgentRole) {
         const fallback = isAgentRole ? `/${locale}/agent` : `/${locale}/dashboard`;
         return NextResponse.redirect(new URL(fallback, request.url));
@@ -78,13 +76,10 @@ export default function middleware(request: NextRequest) {
       return intlMiddleware(request);
     }
 
-    // --- 🚗 DOMAIN 3: AGENT PRISON (Universal Enforcement) ---
+    // --- 🚗 DOMAIN 3: STAFF & AGENT PRISON (Universal Enforcement) ---
     if (isAgentRole) {
-        // [V8.2]: Agents are strictly locked into /agent. Any attempt to access / or /dashboard or /carrier is denied.
         const restrictedPaths = ['/', '/dashboard', '/carrier', '/history', '/chats'];
-        const isTryingToEscape = restrictedPaths.includes(pathWithoutLocale) || isLoginRoute;
-        
-        if (isTryingToEscape && !isAgentZone) {
+        if (restrictedPaths.includes(pathWithoutLocale) || isLoginRoute) {
             return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
         }
     }
@@ -99,7 +94,6 @@ export default function middleware(request: NextRequest) {
     }
 
   } catch (error) {
-    console.error("[Sovereign Middleware] JWT Rupture:", error);
     const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
     response.cookies.delete('__session');
     return response;

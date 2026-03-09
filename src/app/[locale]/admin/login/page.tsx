@@ -10,17 +10,18 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowRight, Loader2, AlertCircle, Lock, Users, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Loader2, AlertCircle, Lock, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useCallback } from 'react';
 import { signInWithEmail } from '@/lib/simple-auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { decodeJwt } from 'jose';
 
 /**
  * @page AdminLoginPage
- * @description THE UNIFIED SOVEREIGN PORTAL (REINFORCED - SC-809 V1.1)
- * [SC-809]: Explicitly updated to direct agents to their cloud.
+ * @description THE REINFORCED SOVEREIGN PORTAL (REINFORCED - SC-809 V8.3 - FIX)
+ * [SC-809 V8.3]: Fixed Redirection Loop by forcing token refresh and smart routing.
  * Protocol 16: Diamond Sterilization. Protocol 30: Identity Welding.
  */
 
@@ -49,6 +50,24 @@ export default function AdminLoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
+  const handleSmartRedirect = async (user: any) => {
+    // [SC-809 V8.3] FORCE SYNC: إجبار التوكن على جلب أحدث الصلاحيات من السحاب
+    const token = await user.getIdToken(true);
+    const payload = decodeJwt(token);
+    const role = (payload.role as string || '').toLowerCase();
+
+    console.log(`[Sovereign Auth] Detected Role: ${role}`);
+
+    // توجيه ذكي فوري لكسر حلقة الميدل وير
+    if (role === 'agent') {
+      window.location.href = `/${locale}/agent`;
+    } else if (['admin', 'owner', 'operations_manager', 'developer'].includes(role)) {
+      window.location.href = `/${locale}/admin`;
+    } else {
+      window.location.href = `/${locale}/dashboard`;
+    }
+  };
+
   const onSubmit = useCallback(async (data: AdminLoginFormValues) => {
     if (!auth || !firestore) return;
     setError('');
@@ -58,19 +77,14 @@ export default function AdminLoginPage() {
         if (result?.user) {
             toast({ 
               title: 'تم التحقق من الختم السيادي ✅',
-              description: 'جاري نقلك إلى منطقة العمل المخصصة...'
+              description: 'جاري معالجة الرتبة والتحويل المباشر...'
             });
-            // Hard redirect to trigger middleware role check
-            window.location.href = `/${locale}/admin`;
+            await handleSmartRedirect(result.user);
         }
     } catch (err: any) {
         const errorCode = err.message === 'PASSWORD_INCORRECT' ? 'PASSWORD_INCORRECT' : 'AUTH_REQUIRED';
         setError(tError(errorCode) || 'خطأ في المصادقة.');
-        toast({ 
-            variant: 'destructive', 
-            title: 'خطأ في الختم', 
-            description: tError(errorCode) 
-        });
+        toast({ variant: 'destructive', title: 'خطأ في الختم', description: tError(errorCode) });
     }
   }, [auth, firestore, locale, toast, tError]);
 
@@ -83,7 +97,7 @@ export default function AdminLoginPage() {
       const result = await signInWithEmail(auth, firestore, secretEmail, secretPass);
       if (result?.user) {
         toast({ title: 'تم فتح بوابات القلعة المباشرة ✅' });
-        window.location.href = `/${locale}/admin`;
+        await handleSmartRedirect(result.user);
       }
     } catch (err: any) {
       setError('كلمة المرور غير صحيحة.');
@@ -106,7 +120,7 @@ export default function AdminLoginPage() {
                 <Users className="h-10 w-10 text-primary animate-pulse group-hover:scale-125 transition-transform"/>
             </div>
             <CardTitle className="text-3xl font-black tracking-tighter text-foreground">بوابة الكوادر والوكلاء</CardTitle>
-            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest italic">Official Staff & Agent Entry</p>
+            <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest italic">Staff & Sovereign Agent Entry</p>
           </CardHeader>
           
           <CardContent>
@@ -121,14 +135,14 @@ export default function AdminLoginPage() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">البريد السيادي (Corporate Email)</FormLabel>
-                    <FormControl><Input type="email" placeholder="name.123@safar-gate.com" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">البريد السيادي المعتمد</FormLabel>
+                    <FormControl><Input type="email" placeholder="ali.123@safar-gate.com" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
                 <FormField control={form.control} name="password" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">رمز PIN المعتمد</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">رمز الـ PIN السيادي</FormLabel>
                     <FormControl><Input type="password" placeholder="••••••••" {...field} dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground" /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -151,44 +165,21 @@ export default function AdminLoginPage() {
           <DialogContent className="sm:max-w-md bg-card border-2 border-primary shadow-2xl" dir="rtl">
             <form onSubmit={handleSecretLogin}>
                 <DialogHeader className="text-center">
-                    <div className="mx-auto bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mb-2 border border-primary/20">
-                      <Lock className="h-8 w-8 text-primary animate-bounce"/> 
-                    </div>
                     <DialogTitle className="text-2xl font-black tracking-tight text-foreground">بوابة القلعة السيادية</DialogTitle>
-                    <DialogDescription className="text-xs font-bold text-muted-foreground">
-                        الممر السريع للمالك المرجع الأعلى [Fast Track].
-                    </DialogDescription>
+                    <DialogDescription className="text-xs font-bold text-muted-foreground">الوصول المباشر للمالك المرجع الأعلى.</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">البريد السيادي الماستر</Label>
-                        <Input
-                            type="email"
-                            value={secretEmail}
-                            onChange={(e) => setSecretEmail(e.target.value)}
-                            required
-                            dir="ltr"
-                            disabled={isSecretLoading}
-                            className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground"
-                        />
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground">البريد الماستر</Label>
+                        <Input type="email" value={secretEmail} onChange={(e) => setSecretEmail(e.target.value)} required dir="ltr" disabled={isSecretLoading} className="font-mono h-12" />
                     </div>
                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">المفتاح الماستر (PIN)</Label>
-                        <Input
-                            type="password"
-                            value={secretPass}
-                            onChange={(e) => setSecretPass(e.target.value)}
-                            required
-                            dir="ltr"
-                            disabled={isSecretLoading}
-                            className="font-mono h-12 bg-muted/20 border-primary/10 text-foreground text-center text-2xl tracking-[0.5em]"
-                        />
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground">المفتاح الماستر</Label>
+                        <Input type="password" value={secretPass} onChange={(e) => setSecretPass(e.target.value)} required dir="ltr" disabled={isSecretLoading} className="font-mono h-12 text-center text-2xl tracking-widest" />
                     </div>
                 </div>
                 <DialogFooter>
-                    <Button type="submit" disabled={isSecretLoading} className="w-full h-14 text-xl font-black shadow-2xl">
-                      {isSecretLoading ? <Loader2 className="animate-spin h-6 w-6" /> : "إلغاء القفل والعبور"}
-                    </Button>
+                    <Button type="submit" disabled={isSecretLoading} className="w-full h-14 text-xl font-black shadow-2xl">إلغاء القفل والعبور</Button>
                 </DialogFooter>
             </form>
           </DialogContent>
