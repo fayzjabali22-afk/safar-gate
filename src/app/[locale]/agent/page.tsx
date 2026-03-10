@@ -1,35 +1,31 @@
 'use client';
 
+import { useState, useMemo } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
+import { RecentOpsList } from '@/components/agent/recent-ops-list';
 import { 
-  Activity, Cloud, Loader2, Target, TrendingUp, Terminal, Zap
+  Activity, Cloud, Loader2, TrendingUp, Terminal, Zap
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { useState, useMemo } from 'react';
-import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import type { Staff } from '@/types/staff';
-import type { Trip } from '@/lib/data';
-import { useLocale } from 'next-intl';
-import { getCityName } from '@/lib/constants';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
-import { cn } from '@/lib/utils';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V10.0 - NEURAL HUB)
- * [PROTOCOL 43]: Loose Coupling. Page acts as a state container (Neural Hub).
- * [SCR-829]: Lifted state to enable automatic synchronization between Radar and Reactor.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V11.0 - STRUCTURAL HYGIENE)
+ * [SCR-829 V1.1]: Extracted RecentOpsList to achieve pure component isolation.
+ * [PROTOCOL 16]: Page is now a strictly defined Neural Hub (State Container).
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
   const firestore = useFirestore();
-  const locale = useLocale();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
   // --- 🧠 UNIFIED NEURAL HUB (LIFTED STATE) ---
@@ -45,6 +41,7 @@ export default function AgentDashboard() {
 
   const isMaster = securityLevel === 'MASTER';
   
+  // [PROTOCOL 88]: Sovereign Staff Artery
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isMaster) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -52,18 +49,7 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  const recentProxiesQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid || isMaster) return null;
-    return query(
-      collection(firestore, 'trips'),
-      where('agentId', '==', user.uid),
-      orderBy('createdAt', 'desc'),
-      limit(5)
-    );
-  }, [firestore, user?.uid, isMaster]);
-
-  const { data: recentProxies } = useCollection<Trip>(recentProxiesQuery);
-
+  // [PROTOCOL 16]: Memoized Operational Metrics
   const metrics = useMemo(() => {
     if (isMaster) return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'USD' };
     const data = staffData || (profile as any);
@@ -97,7 +83,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v4.0 [SC-829]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v4.5 [SC-829]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -108,9 +94,9 @@ export default function AgentDashboard() {
       {/* --- 📊 METRICS PULSE --- */}
       <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card relative">
         <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
-        <CardContent className="space-y-6 pt-6">
+        <CardContent className="space-y-6 pt-6 text-right">
             <div className="flex justify-between items-center">
-                <div className="text-right">
+                <div>
                     <h2 className="text-2xl font-black tracking-tight text-foreground">{isMaster ? 'القائد فايز' : `كابتن ${profile?.firstName}`}</h2>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">إنجازات الوكيل السيادي</p>
                 </div>
@@ -143,7 +129,7 @@ export default function AgentDashboard() {
         searchParams={searchParams} 
         setSearchParams={setSearchParams} 
         activeMarkets={activeMarkets} 
-        locale={locale} 
+        locale={profile?.operatingCountry || 'ar'} 
       />
 
       {/* --- 🚀 RECENT OPERATIONS RADAR --- */}
@@ -153,43 +139,8 @@ export default function AgentDashboard() {
                 <Activity className="h-3.5 w-3.5 text-primary" />
                 آخر العمليات الميدانية
             </h3>
-            <div className="space-y-2">
-            {isMaster ? (
-                [
-                    { id: 'm1', passengerName: 'أحمد علي', origin: 'amman', destination: 'riyadh', status: 'Confirmed' },
-                    { id: 'm2', passengerName: 'سارة محمد', origin: 'zarqa', destination: 'jeddah', status: 'Pending-Carrier-Confirmation' }
-                ].map((trip) => (
-                    <div key={trip.id} className="bg-card border border-border/50 p-4 rounded-[1.5rem] flex justify-between items-center opacity-80 border-dashed">
-                        <div className="flex items-center gap-3">
-                            <div className={cn("h-2 w-2 rounded-full", trip.status === 'Confirmed' ? "bg-emerald-500" : "bg-amber-500")} />
-                            <div>
-                                <p className="text-xs font-black">{trip.passengerName} (Mock)</p>
-                                <p className="text-[10px] text-muted-foreground font-mono">{getCityName(trip.origin, locale)} ← {getCityName(trip.destination, locale)}</p>
-                            </div>
-                        </div>
-                        <Badge variant="outline" className="text-[8px] font-black uppercase rounded-full">Preview Mode</Badge>
-                    </div>
-                ))
-            ) : (
-                recentProxies?.map((trip: Trip) => (
-                    <div key={trip.id} className="bg-card border border-border/50 p-4 rounded-[1.5rem] flex justify-between items-center animate-in slide-in-from-right-2 shadow-sm">
-                    <div className="flex items-center gap-3">
-                        <div className={cn("h-2 w-2 rounded-full", trip.status === 'Pending-Carrier-Confirmation' ? "bg-amber-500 animate-pulse" : "bg-emerald-500")} />
-                        <div>
-                        <p className="text-xs font-black">{trip.passengerName || 'عميل سيادي'}</p>
-                        <p className="text-[10px] text-muted-foreground font-mono">{getCityName(trip.origin, locale)} ← {getCityName(trip.destination, locale)}</p>
-                        </div>
-                    </div>
-                    <Badge variant="secondary" className="text-[9px] font-black bg-muted/50 rounded-full px-3">
-                        {trip.status === 'Pending-Carrier-Confirmation' ? 'بانتظار الناقل ⏳' : 'منشور للسوق 🌍'}
-                    </Badge>
-                    </div>
-                ))
-            )}
-            {(!isMaster && (!recentProxies || recentProxies.length === 0)) && (
-                <p className="text-center text-[10px] text-muted-foreground py-4 italic">لا يوجد عمليات رصد نشطة حالياً</p>
-            )}
-            </div>
+            {/* [SCR-829 V1.1] حقن جزيرة السجل التاريخي المعقمة */}
+            <RecentOpsList userId={user?.uid} isMaster={isMaster} />
         </div>
       </LocalErrorBoundary>
 
