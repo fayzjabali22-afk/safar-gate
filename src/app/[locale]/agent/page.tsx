@@ -18,10 +18,9 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V13.5 - PROTOCOL 16 ENFORCED)
- * [V13.5]: Applied Diamond Sterilization. Neural Hub logic strictly memoized.
- * Protocol 16: Structural Hygiene. Single Responsibility for data orchestration.
- * Protocol 88: Resource Protection via useMemo and Halt Gates.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V14.0 - DESYNC ERADICATED)
+ * [V14.0]: Eradicated State Desync by enforcing Staff Registry as the Absolute SSOT for internal agents.
+ * Protocol 16: Structural Hygiene. Protocol 88: Zero-Chatter.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
@@ -41,6 +40,7 @@ export default function AgentDashboard() {
 
   const isMaster = securityLevel === 'MASTER';
   
+  // [SSOT]: Targeting the Professional Registry for the absolute truth
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isMaster) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -48,17 +48,21 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [PROTOCOL 88]: Consolidated Achievement DNA - Passes RAW pulse only
+  // [PROTOCOL 88]: Consolidated Achievement DNA - ERADICATING DESYNC
+  // Priority: 1. Master DNA (Bypass) -> 2. Staff Registry (Professional) -> 3. User Profile (Civil)
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD' };
     }
-    const data = staffData || (profile as any);
+
+    // [SC-833] SSOT ENFORCEMENT: Staff record takes absolute precedence over civil profile
+    const sourceOfTruth = staffData || (profile as any);
+    
     return {
-      target: data?.agentTarget || 50,
-      current: data?.currentBalance || 0,
-      bonus: data?.agentBonus || 0,
-      currency: data?.currency || profile?.currency || 'JOD'
+      target: sourceOfTruth?.agentTarget || 50,
+      current: sourceOfTruth?.currentBalance || 0,
+      bonus: sourceOfTruth?.agentBonus || 0,
+      currency: sourceOfTruth?.currency || profile?.currency || 'JOD'
     };
   }, [staffData, profile, isMaster]);
 
@@ -86,7 +90,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v6.0 [P16]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v6.5 [DESYNC_FIXED]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">

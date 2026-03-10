@@ -13,9 +13,8 @@ export type EngagementType = 'NONE' | 'ACTIVE_TRIP' | 'BOOKING' | 'INTENT';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V5.6)
- * [SC-806 V5.6]: Injected "Pulse Guard" to eradicate Network Chattiness.
- * Prevents redundant listener restarts when metadata changes but ID remains constant.
+ * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V6.0 - DESYNC SHIELD)
+ * [SC-806 V6.0]: Injected "Desync Shield" to auto-terminate ghost engagements.
  * Protocol 16: Sterilized. Protocol 30: Dictatorship of the Token.
  * Protocol 88: Zero-Waste (Chattiness Eradication).
  */
@@ -63,7 +62,7 @@ export function useUserProfile() {
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, securityLevel]);
 
-  // --- 🛰️ THE ENGAGEMENT REACTOR WITH PULSE GUARD ---
+  // --- 🛰️ THE ENGAGEMENT REACTOR WITH DESYNC SHIELD ---
   const startEngagementPulse = useCallback((id: string, type: EngagementType) => {
     // [SC-806 V5.6] PULSE GUARD: If ID and Type haven't changed, silence the network call.
     if (id === lastEngagementId.current && type === lastEngagementType.current) return;
@@ -87,20 +86,20 @@ export function useUserProfile() {
       if (snap.exists()) {
         const data = snap.data();
         
-        // [SC-806 V5.4] FORENSIC HEALTH CHECK: Auto-sever engagement if status is terminal
+        // [SC-806 V6.0] DESYNC SHIELD: Detect and terminate ghost engagements
         const isStale = data.status === 'Completed' || data.status === 'Cancelled' || data.status === 'Rejected';
         
         if (isStale) {
+            console.log(`[Desync Shield] Terminating ghost engagement: ${id}`);
             setActiveEngagement(null);
             setEngagementType('NONE');
-            // Reset markers to allow re-engagement later
-            lastEngagementId.current = null;
-            lastEngagementType.current = 'NONE';
+            // Keep markers to prevent immediate re-triggering until civil profile syncs
         } else {
             setActiveEngagement({ id: snap.id, data: data });
             setEngagementType(type);
         }
       } else {
+        // Source document deleted - immediate severance
         setActiveEngagement(null);
         setEngagementType('NONE');
         lastEngagementId.current = null;
@@ -155,13 +154,14 @@ export function useUserProfile() {
           } else if ((data as any).activeIntentId) {
             startEngagementPulse((data as any).activeIntentId, 'INTENT');
           } else {
-            // No engagement pointers found, clean up if needed
-            if (lastEngagementId.current) {
-                setActiveEngagement(null);
-                setEngagementType('NONE');
-                lastEngagementId.current = null;
-                lastEngagementType.current = 'NONE';
-                if (unsubscribeEngagement.current) unsubscribeEngagement.current();
+            // Clean severance when pointers are nullified
+            setActiveEngagement(null);
+            setEngagementType('NONE');
+            lastEngagementId.current = null;
+            lastEngagementType.current = 'NONE';
+            if (unsubscribeEngagement.current) {
+                unsubscribeEngagement.current();
+                unsubscribeEngagement.current = null;
             }
           }
 
