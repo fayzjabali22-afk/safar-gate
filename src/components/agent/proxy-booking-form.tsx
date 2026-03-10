@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,11 +16,22 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - SCR-828 - LOOSE COUPLING)
- * [PROTOCOL 43]: Independent Component Island.
- * [SCR-824]: Direct Dispatch support via Carrier Search.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V10.0 - SCR-829)
+ * [SCR-829]: Added "Neural Synapse" via prefilledData prop.
+ * Automatically updates form values when the Discovery Radar detects a new intent.
  */
-export function ProxyBookingForm() {
+
+interface ProxyBookingFormProps {
+  prefilledData?: {
+    originCity?: string;
+    destCity?: string;
+    travelDate?: Date;
+    seats?: number;
+    vehicleCategory?: 'any' | 'small' | 'bus';
+  };
+}
+
+export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) {
   const functions = useFunctions();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -42,6 +52,13 @@ export function ProxyBookingForm() {
       agentFee: 0 
     }
   });
+
+  // [SCR-829] THE NEURAL SYNAPSE (الوصلة العصبية)
+  // Automatically sync form values with the lifted search state from Radar
+  useEffect(() => {
+    if (prefilledData?.originCity) form.setValue('origin', prefilledData.originCity);
+    if (prefilledData?.destCity) form.setValue('destination', prefilledData.destCity);
+  }, [prefilledData, form]);
 
   // [PROTOCOL 88]: Sovereign Dispatch Query (Memoized)
   const carriersQuery = useMemoFirebase(() => {
@@ -124,7 +141,7 @@ export function ProxyBookingForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 bg-card border border-primary/10 p-6 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-50" />
         
-        {/* --- 👤 DISPATCH SECTION [SCR-824] --- */}
+        {/* --- 👤 DISPATCH SECTION --- */}
         <div className="space-y-3 bg-muted/30 p-4 rounded-3xl border border-dashed border-primary/20">
             <div className="flex items-center justify-between">
                 <h4 className="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
@@ -183,14 +200,13 @@ export function ProxyBookingForm() {
                         </Avatar>
                         <span className="text-xs font-black text-primary">{selectedCarrierName}</span>
                     </div>
-                    <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="text-[10px] font-black text-muted-foreground hover:text-destructive h-8 px-3 rounded-xl"
+                    <button 
+                        type="button"
+                        className="text-[10px] font-black text-muted-foreground hover:text-destructive h-8 px-3 rounded-xl transition-colors"
                         onClick={() => setSelectedCarrierId(null)}
                     >
                         تغيير
-                    </Button>
+                    </button>
                 </div>
             )}
             <p className="text-[8px] text-muted-foreground font-bold italic">* اتركه فارغاً لنشر الرحلة في "سوق الفرص" العام.</p>

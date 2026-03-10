@@ -1,0 +1,280 @@
+'use client';
+
+import { useState, useCallback } from 'react';
+import { 
+  Loader2, Clock, Bus, Car, Calendar as CalendarIcon, Filter, 
+  UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Calendar as CalendarPicker } from "@/components/ui/calendar";
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
+import { format } from 'date-fns';
+import { cn, triggerHaptic } from '@/lib/utils';
+import { getCityName } from '@/lib/constants';
+import { useSovereignSearch } from '@/hooks/use-sovereign-search';
+import { formatDate } from '@/lib/formatters';
+
+/**
+ * @component SmartRadar
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V4.5 - SCR-829)
+ * [PROTOCOL 43]: Independent UI Island. Consumes search state and feeds the Sovereign Engine.
+ * [SCR-829]: Lifted state to parent ensures neural connection with ProxyBookingForm.
+ */
+
+interface SmartRadarProps {
+  searchParams: {
+    originCountry: string;
+    originCity: string;
+    destCountry: string;
+    destCity: string;
+    travelDate: Date | undefined;
+    seats: number;
+    vehicleCategory: 'any' | 'small' | 'bus';
+  };
+  setSearchParams: React.Dispatch<React.SetStateAction<any>>;
+  activeMarkets: any[];
+  locale: string;
+}
+
+export function SmartRadar({ searchParams, setSearchParams, activeMarkets, locale }: SmartRadarProps) {
+  const [openOrigin, setOpenOrigin] = useState(false);
+  const [openDest, setOpenDest] = useState(false);
+
+  // 1. Core Engine Invocation (The Brain)
+  const { matchedTrips, matchedCarriers, isLoading: isRadarLoading, isActive: isRadarActive } = useSovereignSearch({
+    originCity: searchParams.originCity,
+    destCity: searchParams.destCity,
+    travelDate: searchParams.travelDate,
+    seats: searchParams.seats,
+    vehicleCategory: searchParams.vehicleCategory
+  });
+
+  const handleOriginSelect = useCallback((id: string) => {
+    triggerHaptic('light');
+    setSearchParams((prev: any) => ({ ...prev, originCountry: id, originCity: '' }));
+    setOpenOrigin(false);
+  }, [setSearchParams]);
+
+  const handleDestSelect = useCallback((id: string) => {
+    triggerHaptic('light');
+    setSearchParams((prev: any) => ({ ...prev, destCountry: id, destCity: '' }));
+    setOpenDest(false);
+  }, [setSearchParams]);
+
+  return (
+    <div className="space-y-4">
+        <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
+            <Filter className="h-3 w-3 text-primary" />
+            رادار الاستكشاف الاستراتيجي
+        </h3>
+        
+        <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2.5rem] overflow-hidden shadow-2xl border-2">
+            <CardContent className="p-6 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Origin Artery */}
+                    <div className="space-y-2">
+                        <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
+                            <PlaneTakeoff className="h-3 w-3" /> نقطة الانطلاق
+                        </Label>
+                        <div className="flex flex-col gap-2">
+                            <Popover open={openOrigin} onOpenChange={setOpenOrigin}>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className="w-full justify-between h-11 bg-background text-xs font-bold border-primary/10 rounded-xl">
+                                        {searchParams.originCountry ? activeMarkets.find(m => m.id === searchParams.originCountry)?.name : "اختر دولة"}
+                                        <ChevronsUpDown className="h-3 w-3 opacity-50" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[200px] p-0 rounded-2xl" align="start">
+                                    <Command>
+                                        <CommandInput placeholder="بحث..." className="h-9 text-xs" />
+                                        <CommandList>
+                                            <CommandEmpty>لا توجد نتائج.</CommandEmpty>
+                                            <CommandGroup>
+                                                {activeMarkets.map(m => (
+                                                    <CommandItem key={m.id} onSelect={() => handleOriginSelect(m.id)} className="text-xs font-bold">
+                                                        <Check className={cn("mr-2 h-3 w-3", searchParams.originCountry === m.id ? "opacity-100" : "opacity-0")} />
+                                                        {m.name}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                            <Select value={searchParams.originCity} onValueChange={(v) => setSearchParams((p: any) => ({ ...p, originCity: v }))} disabled={!searchParams.originCountry}>
+                                <SelectTrigger className="h-11 text-xs font-bold rounded-xl"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
+                                <SelectContent className="rounded-xl">
+                                    {searchParams.originCountry && activeMarkets.find(m => m.id === searchParams.originCountry)?.cities.map((c: string) => (
+                                        <SelectItem key={c} value={c} className="text-xs font-bold">{getCityName(c, locale)}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+
+                    {/* Destination Artery */}
+                    <div className="space-y-2">
+                        <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
+                            <PlaneLanding className="h-3 w-3" /> وجهة الوصول
+                        </Label>
+                        <div className="flex flex-col gap-2">
+                            <Popover open={openDest} onOpenChange={setOpenDest}>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className="w-full justify-between h-11 bg-background text-xs font-bold border-primary/10 rounded-xl">
+                                        {searchParams.destCountry ? activeMarkets.find(m => m.id === searchParams.destCountry)?.name : "اختر دولة"}
+                                        <ChevronsUpDown className="h-3 w-3 opacity-50" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[200px] p-0 rounded-2xl" align="start">
+                                    <Command>
+                                        <CommandInput placeholder="بحث..." className="h-9 text-xs" />
+                                        <CommandList>
+                                            <CommandEmpty>لا توجد نتائج.</CommandEmpty>
+                                            <CommandGroup>
+                                                {activeMarkets.map(m => (
+                                                    <CommandItem key={m.id} onSelect={() => handleDestSelect(m.id)} className="text-xs font-bold">
+                                                        <Check className={cn("mr-2 h-3 w-3", searchParams.destCountry === m.id ? "opacity-100" : "opacity-0")} />
+                                                        {m.name}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                            <Select value={searchParams.destCity} onValueChange={(v) => setSearchParams((p: any) => ({ ...p, destCity: v }))} disabled={!searchParams.destCountry}>
+                                <SelectTrigger className="h-11 text-xs font-bold rounded-xl"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
+                                <SelectContent className="rounded-xl">
+                                    {searchParams.destCountry && activeMarkets.find(m => m.id === searchParams.destCountry)?.cities.map((c: string) => (
+                                        <SelectItem key={c} value={c} className="text-xs font-bold">{getCityName(c, locale)}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Refinement Artery */}
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 border-t border-dashed pt-4">
+                    <div className="space-y-1">
+                        <Label className="text-[9px] font-black text-muted-foreground uppercase">التاريخ</Label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline" className={cn("w-full h-10 text-[10px] font-bold bg-muted/20 rounded-xl", !searchParams.travelDate && "text-muted-foreground")}>
+                                    <CalendarIcon className="ml-2 h-3 w-3" />
+                                    {searchParams.travelDate ? format(searchParams.travelDate, "dd/MM/yyyy") : "اختياري"}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0 rounded-2xl"><CalendarPicker mode="single" selected={searchParams.travelDate} onSelect={(d) => setSearchParams((p: any) => ({ ...p, travelDate: d }))} /></PopoverContent>
+                        </Popover>
+                    </div>
+                    <div className="space-y-1">
+                        <Label className="text-[9px] font-black text-muted-foreground uppercase">الركاب</Label>
+                        <Input type="number" value={searchParams.seats} onChange={e => setSearchParams((p: any) => ({ ...p, seats: Number(e.target.value) }))} className="h-10 text-xs font-black text-center rounded-xl" min={1} />
+                    </div>
+                    <div className="space-y-1 col-span-2 md:col-span-1">
+                        <Label className="text-[9px] font-black text-muted-foreground uppercase">صنف المركبة</Label>
+                        <div className="flex gap-1">
+                            <Button variant={searchParams.vehicleCategory === 'any' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams((p: any) => ({ ...p, vehicleCategory: 'any' }))}>الكل</Button>
+                            <Button variant={searchParams.vehicleCategory === 'small' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams((p: any) => ({ ...p, vehicleCategory: 'small' }))}><Car className="h-3 w-3" /></Button>
+                            <Button variant={searchParams.vehicleCategory === 'bus' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams((p: any) => ({ ...p, vehicleCategory: 'bus' }))}><Bus className="h-3 w-3" /></Button>
+                        </div>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+
+        {/* --- 🌐 DISCOVERY RADAR RESULTS --- */}
+        <LocalErrorBoundary fallbackTitle="تعثر محرك الاستكشاف الميداني">
+            <Tabs defaultValue="trips" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
+                    <TabsTrigger value="trips" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
+                        <Clock className="h-4 w-4" /> رحلات مجدولة
+                    </TabsTrigger>
+                    <TabsTrigger value="carriers" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
+                        <UserCheck className="h-4 w-4" /> أسطول الناقلين
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="trips" className="animate-in slide-in-from-bottom-2 duration-500">
+                    {isRadarLoading ? (
+                        <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
+                    ) : !isRadarActive ? (
+                        <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
+                            <Search className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                            حدد مسار الرحلة لتفعيل الرادار الاستكشافي.
+                        </div>
+                    ) : matchedTrips.length === 0 ? (
+                        <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
+                            لا توجد رحلات مجدولة حالياً لهذا المسار.
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {matchedTrips.map((trip: any) => (
+                                <Card key={trip.id} className="border-primary/10 bg-card hover:border-primary/30 transition-all cursor-pointer rounded-3xl overflow-hidden group shadow-md">
+                                    <div className="p-4 flex justify-between items-center">
+                                        <div className="space-y-1 text-right">
+                                            <div className="flex items-center gap-2">
+                                                <Bus className="h-4 w-4 text-primary" />
+                                                <span className="text-sm font-black">{trip.carrierName}</span>
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground font-bold">{formatDate(trip.departureDate, 'EEEE, d MMMM - HH:mm', locale)}</p>
+                                        </div>
+                                        <div className="text-left space-y-1">
+                                            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 font-mono text-xs">{trip.price} {trip.currency}</Badge>
+                                            <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{trip.availableSeats} مقعد متاح</p>
+                                        </div>
+                                    </div>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </TabsContent>
+
+                <TabsContent value="carriers" className="animate-in slide-in-from-bottom-2 duration-500">
+                    {isRadarLoading ? (
+                        <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
+                    ) : !isRadarActive ? (
+                        <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
+                            حدد مسار الرحلة لرؤية الكباتن المعتمدين لهذا الخط.
+                        </div>
+                    ) : matchedCarriers.length === 0 ? (
+                        <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
+                            لم يتم رصد كباتن مسجلين على هذا الخط حالياً.
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-3">
+                            {matchedCarriers.map((carrier: any) => (
+                                <Card key={carrier.id} className="border-primary/5 bg-card/30 group hover:bg-primary/5 transition-all rounded-3xl overflow-hidden shadow-sm">
+                                    <div className="p-4 flex justify-between items-center">
+                                        <div className="flex items-center gap-3">
+                                            <div className="h-10 w-10 bg-primary/10 rounded-2xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform shadow-inner">
+                                                {(carrier.vehicleCapacity || 0) > 7 ? <Bus className="h-5 w-5" /> : <Car className="h-5 w-5" />}
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-black">{carrier.officeName || carrier.firstName}</p>
+                                                <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">{carrier.vehicleType} • {carrier.vehicleCapacity} مقعد</p>
+                                            </div>
+                                        </div>
+                                        <Button size="sm" variant="ghost" className="h-9 px-4 text-[10px] font-black gap-2 border-primary/10 border hover:bg-primary hover:text-black rounded-xl transition-all">
+                                            <Smartphone className="h-3.5 w-3.5" /> تواصل
+                                        </Button>
+                                    </div>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </TabsContent>
+            </Tabs>
+        </LocalErrorBoundary>
+    </div>
+  );
+}
