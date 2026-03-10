@@ -8,9 +8,9 @@ import { useMemo } from 'react';
 
 /**
  * @hook useSovereignSearch
- * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - V9.8 - DIAMOND SEAL)
- * [SCR-828]: Enforced pure memoization for Firestore query objects to eradicate infinite pulse loops.
- * Protocol 88: Zero-Waste via memoized multi-path queries.
+ * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - V9.9 - DIAMOND SEAL)
+ * [PROTOCOL 43]: Loose Coupling. Pure logic island, independent of UI.
+ * [PROTOCOL 88]: Zero-Waste via memoized multi-path queries and strict Halt Gate.
  */
 
 export interface SovereignSearchFilters {
@@ -26,8 +26,8 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
   const { originCity, destCity, travelDate, seats, vehicleCategory } = filters;
 
   // 1. [PATH A]: Discovery of Scheduled Trips
+  // [HALT GATE]: Execute only when geographical truth is established
   const tripsQuery = useMemoFirebase(() => {
-    // HALT GATE: If cities are not selected, return null to prevent broad "list" permission errors
     if (!firestore || !originCity || !destCity) return null;
 
     const constraints: any[] = [
@@ -36,13 +36,13 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
       where('status', '==', 'Planned'),
       where('availableSeats', '>=', seats),
       orderBy('departureDate', 'asc'),
-      limit(20)
+      limit(30)
     ];
 
     return query(collection(firestore, 'trips'), ...constraints);
   }, [firestore, originCity, destCity, seats]);
 
-  // 2. [PATH B]: Discovery of Professional Fleet
+  // 2. [PATH B]: Discovery of Professional Fleet (Carriers matched by jurisdiction)
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || !originCity || !destCity) return null;
 
@@ -58,9 +58,11 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
   const { data: rawTrips, isLoading: loadingTrips } = useCollection<Trip>(tripsQuery);
   const { data: rawCarriers, isLoading: loadingCarriers } = useCollection<UserProfile>(carriersQuery);
 
-  // 3. [REACTOR]: Intelligent In-Memory Refinement (Protocol 16)
+  // 3. [REACTOR]: Intelligent In-Memory Refinement (Protocol 16 Sterilization)
   const results = useMemo(() => {
-    // Filter Trips by vehicle category and date if needed
+    if (!originCity || !destCity) return { matchedTrips: [], matchedCarriers: [] };
+
+    // Filter Trips by vehicle category and date (Temporal Precision)
     const matchedTrips = rawTrips?.filter(t => {
       const matchCat = vehicleCategory === 'any' || t.vehicleCategory === vehicleCategory;
       if (!matchCat) return false;
@@ -72,20 +74,22 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
       return true;
     }) || [];
 
-    // Filter Carriers by capacity
+    // Filter Fleet by capacity and category matching
     const matchedCarriers = rawCarriers?.filter(c => {
       const capacity = c.vehicleCapacity || 0;
       const matchSeats = capacity >= seats;
-      const matchCat = vehicleCategory === 'any' || (vehicleCategory === 'small' ? capacity <= 7 : capacity > 7);
+      const matchCat = vehicleCategory === 'any' || 
+                      (vehicleCategory === 'small' ? capacity <= 7 : capacity > 7);
       return matchSeats && matchCat;
     }) || [];
 
     return { matchedTrips, matchedCarriers };
-  }, [rawTrips, rawCarriers, travelDate, vehicleCategory, seats]);
+  }, [rawTrips, rawCarriers, travelDate, vehicleCategory, seats, originCity, destCity]);
 
   return {
     matchedTrips: results.matchedTrips,
     matchedCarriers: results.matchedCarriers,
-    isLoading: loadingTrips || loadingCarriers
+    isLoading: loadingTrips || loadingCarriers,
+    isActive: !!(originCity && destCity)
   };
 }
