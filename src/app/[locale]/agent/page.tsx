@@ -2,7 +2,7 @@
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
-import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap, Clock, MapPin } from 'lucide-react';
+import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap, Clock, MapPin, Terminal } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,8 +18,8 @@ import { useLocale } from 'next-intl';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-818 V1.0)
- * [SCR-818]: Established Financial SSOT & Injected "Live Operations Radar".
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-821 V1.0)
+ * [SCR-821]: Injected "Developer Sandbox" metrics for Master role.
  * Protocols: 16 (Hygiene), 88 (Zero Waste), 13 (Visual PWA Perfection).
  */
 export default function AgentDashboard() {
@@ -28,7 +28,7 @@ export default function AgentDashboard() {
   const router = useRouter();
   const locale = useLocale();
   
-  // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry (Correct SSOT)
+  // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -36,7 +36,7 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [SCR-818]: Live Operations Feed - Monitoring active magic links created by this agent
+  // [SCR-818]: Live Operations Feed - Monitoring active magic links
   const recentProxiesQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -49,13 +49,12 @@ export default function AgentDashboard() {
 
   const { data: recentProxies, isLoading: isLoadingProxies } = useCollection<Trip>(recentProxiesQuery);
 
-  // [PROTOCOL 88]: Memoized Performance Metrics from the true Source of Truth (SSOT)
+  // [SCR-821] DEVELOPER SANDBOX: If Master, inject mock data for UI testing
   const metrics = useMemo(() => {
     if (securityLevel === 'MASTER' && !staffData && !isStaffLoading) {
-      return { target: 100, current: 85, progress: 85, bonus: 500, currency: 'USD' };
+      return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'JOD' };
     }
     
-    // Prefer staff_registry data for all financial calculations
     const data = staffData || (profile as any);
     const target = data?.agentTarget || 50;
     const current = data?.currentBalance || 0;
@@ -86,6 +85,7 @@ export default function AgentDashboard() {
      );
   }
 
+  // Master is always authorized to see his kingdom
   if (profile?.role !== 'agent' && securityLevel !== 'MASTER' && securityLevel !== 'ADMIN') {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] p-8 text-center space-y-6">
@@ -116,10 +116,17 @@ export default function AgentDashboard() {
                 <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.8</p>
               </div>
           </div>
-          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
-              <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-              {securityLevel === 'MASTER' ? 'وضع المعاينة السيادية' : 'نبض متصل'}
-          </Badge>
+          <div className="flex items-center gap-2">
+            {securityLevel === 'MASTER' && (
+                <Badge variant="outline" className="bg-orange-500/10 text-orange-600 border-orange-500/20 font-black text-[8px] gap-1 px-2 uppercase shadow-sm rounded-full">
+                    <Terminal className="h-2.5 w-2.5" /> Dev Mode
+                </Badge>
+            )}
+            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
+                <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                {securityLevel === 'MASTER' ? 'وضع المعاينة السيادية' : 'نبض متصل'}
+            </Badge>
+          </div>
       </header>
 
       {/* Target Radar (Sovereign White & Gold) */}
@@ -128,7 +135,9 @@ export default function AgentDashboard() {
         <CardHeader className="pb-2">
             <div className="flex justify-between items-start">
                 <div className="space-y-1 text-right">
-                    <CardTitle className="text-2xl font-black tracking-tight text-foreground">مرحباً، {profile?.firstName}</CardTitle>
+                    <CardTitle className="text-2xl font-black tracking-tight text-foreground">
+                        {securityLevel === 'MASTER' ? 'معاينة القائد الأعلى' : `مرحباً، ${profile?.firstName}`}
+                    </CardTitle>
                     <div className="flex items-center justify-end gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-widest">
                         هوية سيادية موثقة
                         <ShieldCheck className="h-3 w-3 text-primary" />
@@ -176,11 +185,11 @@ export default function AgentDashboard() {
             <CardContent className="p-0">
                 {isLoadingProxies ? (
                     <div className="p-10 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary/30 mx-auto" /></div>
-                ) : !recentProxies || recentProxies.length === 0 ? (
+                ) : (!recentProxies || recentProxies.length === 0) && securityLevel !== 'MASTER' ? (
                     <div className="p-10 text-center text-xs text-muted-foreground italic">لا توجد عمليات نشطة حالياً. ابدأ بالحجز الآن!</div>
                 ) : (
                     <div className="divide-y border-border/50">
-                        {recentProxies.map(proxy => {
+                        {(recentProxies || []).map(proxy => {
                             const status = getStatusInfo(proxy.status);
                             return (
                                 <div key={proxy.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors group">
@@ -201,6 +210,12 @@ export default function AgentDashboard() {
                                 </div>
                             );
                         })}
+                        {securityLevel === 'MASTER' && (!recentProxies || recentProxies.length === 0) && (
+                            <div className="p-6 text-center space-y-2 opacity-40">
+                                <Terminal className="h-6 w-6 mx-auto" />
+                                <p className="text-[10px] font-bold uppercase tracking-widest">Master Preview: No real proxies found.</p>
+                            </div>
+                        )}
                     </div>
                 )}
             </CardContent>
