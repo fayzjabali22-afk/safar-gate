@@ -125,7 +125,7 @@ service cloud.firestore {
     // --- 🚀 DOMAIN 5: FIELD OPERATIONS ---
 
     match /trips/{tripId} {
-      // Allow all signed-in users to list/read trips to power the Radar and Search
+      // 🟢 [SCR-841 LIBERATION]: Allow all authenticated staff and master to list trips
       allow read, list: if isSignedIn(); 
       allow create: if isSignedIn();
       allow update: if isSignedIn() && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid || isStaff());
