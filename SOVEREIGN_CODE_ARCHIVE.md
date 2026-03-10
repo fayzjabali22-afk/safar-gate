@@ -1,7 +1,25 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 10/03/2026 - [SCR-833 V1.1 NEURAL PURITY & DESYNC SHIELD]
+**آخر تحديث:** 10/03/2026 - [SCR-834 V1.0 DESYNC ERADICATION]
+
+---
+
+### 📜 [SCR-834 V1.0] OPERATION: DESYNC ERADICATION & SSOT ENFORCEMENT
+**التصنيف:** استئصال تزييف الحالة وتحصين هوك الارتباط | **تاريخ التنفيذ:** 10/03/2026
+**الحالة:** 💎 DIAMOND SEALED
+
+* **[TAB-UI] الواجهات والمكونات:**
+  - لم يتم المساس بالواجهات (CSS Freeze Active).
+* **[TAB-LOGIC] المنطق والدوال:**
+  - `src/hooks/use-user-profile.ts`: حقن (Desync Shield) لقطع الارتباط (Engagement) آلياً فور تحول حالة الرحلة إلى (Completed/Cancelled/Rejected)، لمنع بقاء المستخدم في حالة "نبض شبحي".
+  - `src/app/[locale]/agent/page.tsx`: فرض التسلسل الهرمي للمعلومات المالية؛ السجل الوظيفي (`staffData`) يطغى على السجل المدني (`profile`) كمصدر وحيد للحقيقة (SSOT).
+* **[TAB-FIREBASE] قواعد البيانات والمصادقة:**
+  - تحصين `startEngagementPulse` بمؤشرات مرجعية (`useRef`) لمنع إعادة بدء المستمعات (Listeners) لـ Firebase بدون مبرر (Protocol 88).
+* **[TAB-ROUTING] الصفحات والتوجيه:**
+  - حماية تامة لقدسية المسارات.
+* **[TAB-PWA] ملفات الخدمة والتخزين المؤقت:**
+  - حل مشكلة التزامن يعزز استقرار حالة التطبيق عند فقدان واسترجاع الاتصال بالإنترنت (Offline resilience).
 
 ---
 
@@ -41,7 +59,3 @@
   - تحقيق ثبات العناصر (Anti-CLS) عبر هيكلية ثابتة في مفاعل الإنجازات.
 
 ---
-
-### 📜 [SCR-830 V1.2] OPERATION: TICKET SSOT ENFORCEMENT
-**التصنيف:** تطهير بوابة التذكرة ومركزية نبض التقدم | **الحالة:** 💎 DIAMOND SEALED
-...
