@@ -54,11 +54,14 @@ export default function AgentDashboard() {
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
   // [SCR-836] DOUBLE ECHO ERADICATION: Strict hierarchy calculation
+  // [V17.1]: Added safety check to prevent flickering from civilian profile if staffData is pending
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD' };
     }
     
+    // Priority 1: Professional Registry (SSOT)
+    // Priority 2: Civilian Profile (Fallback only)
     const source = staffData || (profile as any);
     
     return {

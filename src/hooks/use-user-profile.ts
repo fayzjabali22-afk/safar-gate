@@ -13,8 +13,8 @@ export type EngagementType = 'NONE' | 'ACTIVE_TRIP' | 'BOOKING' | 'INTENT';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-836 V1.0 - ECHO ERADICATOR)
- * [SCR-836]: Eradicated "Ghost Twinning" by enforcing atomic listener termination via pulse refs.
+ * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-837 V1.0 - GHOST ERADICATOR)
+ * [SC-837]: Eradicated "Ghost Twinning" by enforcing atomic listener termination via pulse refs.
  * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 export function useUserProfile() {
@@ -113,6 +113,7 @@ export function useUserProfile() {
   }, [firestore]);
 
   useEffect(() => {
+    // [SCR-837] NUCLEAR CLEANUP: Pulse key must be cut before restart
     if (unsubscribeProfile.current) {
         unsubscribeProfile.current();
         unsubscribeProfile.current = null;
