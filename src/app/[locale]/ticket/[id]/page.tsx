@@ -26,7 +26,6 @@ export default function SmartTicketPage() {
   const tripId = params.id as string;
   const firestore = useFirestore();
   const router = useRouter();
-  const { profile } = useUserProfile();
   
   // [PROTOCOL 88]: Sovereign Trip Pulse
   const tripRef = useMemoFirebase(() => {
