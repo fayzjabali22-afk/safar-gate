@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from 'react';
@@ -30,7 +29,7 @@ interface AgentAchievementPulseProps {
 
 export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAchievementPulseProps) {
   
-  // [PROTOCOL 16]: Localized SSOT for progress calculation
+  // [PROTOCOL 16]: Localized SSOT for progress calculation - prevents parent chatter
   const progress = useMemo(() => {
     const { current, target } = metrics;
     if (!target || target <= 0) return 0;

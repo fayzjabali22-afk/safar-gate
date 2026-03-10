@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -19,8 +18,8 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V13.0 - PROTOCOL 16 ENFORCED)
- * [V13.0]: Applied Diamond Sterilization. Neural Hub logic strictly memoized.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V13.5 - PROTOCOL 16 ENFORCED)
+ * [V13.5]: Applied Diamond Sterilization. Neural Hub logic strictly memoized.
  * Protocol 16: Structural Hygiene. Single Responsibility for data orchestration.
  * Protocol 88: Resource Protection via useMemo and Halt Gates.
  */
@@ -49,7 +48,7 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [PROTOCOL 16]: Consolidated Achievement DNA (SSOT)
+  // [PROTOCOL 88]: Consolidated Achievement DNA - Passes RAW pulse only
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD' };
