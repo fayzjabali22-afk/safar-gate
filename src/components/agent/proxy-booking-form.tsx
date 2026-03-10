@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, RefreshCw, Share2, Activity, Coins, PlusCircle } from 'lucide-react';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle } from 'lucide-react';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';

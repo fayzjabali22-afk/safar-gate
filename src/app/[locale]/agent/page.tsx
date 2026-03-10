@@ -2,7 +2,7 @@
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
-import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap, Clock, MapPin, ExternalLink } from 'lucide-react';
+import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap, Clock, MapPin } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import { useLocale } from 'next-intl';
 /**
  * @page AgentDashboard
  * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-818 V1.0)
- * [SCR-818]: Injected "Live Operations Radar" to monitor proxy links.
+ * [SCR-818]: Established Financial SSOT & Injected "Live Operations Radar".
  * Protocols: 16 (Hygiene), 88 (Zero Waste), 13 (Visual PWA Perfection).
  */
 export default function AgentDashboard() {
@@ -28,7 +28,7 @@ export default function AgentDashboard() {
   const router = useRouter();
   const locale = useLocale();
   
-  // [PROTOCOL 88]: Sovereign Artery - Staff Registry
+  // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry (Correct SSOT)
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -49,22 +49,36 @@ export default function AgentDashboard() {
 
   const { data: recentProxies, isLoading: isLoadingProxies } = useCollection<Trip>(recentProxiesQuery);
 
+  // [PROTOCOL 88]: Memoized Performance Metrics from the true Source of Truth (SSOT)
   const metrics = useMemo(() => {
     if (securityLevel === 'MASTER' && !staffData && !isStaffLoading) {
       return { target: 100, current: 85, progress: 85, bonus: 500, currency: 'USD' };
     }
+    
+    // Prefer staff_registry data for all financial calculations
     const data = staffData || (profile as any);
     const target = data?.agentTarget || 50;
     const current = data?.currentBalance || 0;
     const bonus = data?.agentBonus || 0;
+    
     return {
       target,
       current,
       progress: Math.min((current / target) * 100, 100),
       bonus,
-      currency: profile?.currency || 'JOD'
+      currency: data?.currency || profile?.currency || 'JOD'
     };
   }, [staffData, profile, securityLevel, isStaffLoading]);
+
+  const getStatusInfo = (status: string) => {
+    switch(status) {
+      case 'Planned': return { label: 'تم الحجز ✅', color: 'bg-emerald-500' };
+      case 'Awaiting-Offers': return { label: 'الرابط نشط ⏳', color: 'bg-amber-500 animate-pulse' };
+      case 'Pending-Carrier-Confirmation': return { label: 'بانتظار الكابتن 🚌', color: 'bg-blue-500' };
+      case 'Cancelled': return { label: 'ملغاة ❌', color: 'bg-destructive' };
+      default: return { label: status, color: 'bg-slate-400' };
+    }
+  };
 
   if (isLoading || isStaffLoading) {
      return (
@@ -108,7 +122,7 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* Target Radar */}
+      {/* Target Radar (Sovereign White & Gold) */}
       <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card/50 backdrop-blur-xl relative">
         <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
         <CardHeader className="pb-2">
@@ -158,31 +172,35 @@ export default function AgentDashboard() {
             <Clock className="h-3 w-3 text-primary" />
             رادار الروابط النشطة
         </h3>
-        <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-3xl overflow-hidden">
+        <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-3xl overflow-hidden shadow-sm">
             <CardContent className="p-0">
                 {isLoadingProxies ? (
                     <div className="p-10 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary/30 mx-auto" /></div>
-                ) : recentProxies?.length === 0 ? (
-                    <div className="p-10 text-center text-xs text-muted-foreground italic">لا توجد عمليات نشطة حالياً.</div>
+                ) : !recentProxies || recentProxies.length === 0 ? (
+                    <div className="p-10 text-center text-xs text-muted-foreground italic">لا توجد عمليات نشطة حالياً. ابدأ بالحجز الآن!</div>
                 ) : (
                     <div className="divide-y border-border/50">
-                        {recentProxies?.map(proxy => (
-                            <div key={proxy.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
-                                <div className="flex flex-col gap-1 text-right">
-                                    <span className="text-sm font-black text-foreground">{proxy.passengerName || 'مسافر مجهول'}</span>
-                                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold">
-                                        <MapPin className="h-3 w-3" />
-                                        {proxy.origin} ◄ {proxy.destination}
+                        {recentProxies.map(proxy => {
+                            const status = getStatusInfo(proxy.status);
+                            return (
+                                <div key={proxy.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors group">
+                                    <div className="flex flex-col gap-1 text-right">
+                                        <span className="text-sm font-black text-foreground">{proxy.passengerName || 'مسافر مجهول'}</span>
+                                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold">
+                                            <MapPin className="h-3 w-3 text-primary/60" />
+                                            {proxy.origin} ◄ {proxy.destination}
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col items-end gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <div className={`h-1.5 w-1.5 rounded-full ${status.color}`} />
+                                            <span className="text-[10px] font-black uppercase text-foreground">{status.label}</span>
+                                        </div>
+                                        <span className="text-[8px] font-mono opacity-50">{formatDate(proxy.createdAt, 'HH:mm', locale)}</span>
                                     </div>
                                 </div>
-                                <div className="flex flex-col items-end gap-2">
-                                    <Badge variant="outline" className="text-[9px] font-black uppercase bg-background border-primary/20">
-                                        {proxy.status}
-                                    </Badge>
-                                    <span className="text-[8px] font-mono opacity-50">{formatDate(proxy.createdAt, 'HH:mm', locale)}</span>
-                                </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
             </CardContent>
@@ -197,7 +215,7 @@ export default function AgentDashboard() {
         <ProxyBookingForm />
       </div>
 
-      <Card className="bg-primary/5 border-dashed border-primary/20 rounded-3xl overflow-hidden">
+      <Card className="bg-primary/5 border-dashed border-primary/20 rounded-3xl overflow-hidden shadow-inner">
           <CardContent className="p-6 flex items-start gap-4">
               <div className="bg-primary/10 p-3 rounded-2xl text-primary shrink-0">
                   <Coins className="h-6 w-6" />
