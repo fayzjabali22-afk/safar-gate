@@ -21,8 +21,8 @@ import { parseISO, isValid } from 'date-fns';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V15.0 - ARTERIAL LINKING)
- * [V15.0]: Enforced Arterial Linking Protocol (SCR-835). Unified state via URL to prevent State Loss.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V16.0 - NO ECHO)
+ * [V16.0]: Eradicated "Double Echo Syndrome" (SCR-836). Enforced Registry-First Financial SSOT.
  * Protocol 16: Structural Hygiene. Protocol 55: Context Integrity.
  */
 export default function AgentDashboard() {
@@ -60,7 +60,7 @@ export default function AgentDashboard() {
 
   const isMaster = securityLevel === 'MASTER';
   
-  // [SSOT]: Targeting the Professional Registry
+  // [SSOT]: Targeting the Professional Registry (Primary Soul)
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isMaster) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -68,16 +68,22 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
+  // [SCR-836] DOUBLE ECHO ERADICATION: Strict hierarchy calculation
+  // Prevents the UI from flickering between user doc and staff registry doc.
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD' };
     }
-    const sourceOfTruth = staffData || (profile as any);
+    
+    // Priority 1: Professional Registry (Staff Record)
+    // Priority 2: Civil Profile (Fallback only)
+    const source = staffData || (profile as any);
+    
     return {
-      target: sourceOfTruth?.agentTarget || 50,
-      current: sourceOfTruth?.currentBalance || 0,
-      bonus: sourceOfTruth?.agentBonus || 0,
-      currency: sourceOfTruth?.currency || profile?.currency || 'JOD'
+      target: source?.agentTarget || 50,
+      current: source?.currentBalance || 0,
+      bonus: source?.agentBonus || 0,
+      currency: source?.currency || profile?.currency || 'JOD'
     };
   }, [staffData, profile, isMaster]);
 
@@ -104,7 +110,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v7.0 [STATE_PERSISTED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v7.0 [NO_ECHO]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">

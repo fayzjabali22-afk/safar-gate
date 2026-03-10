@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
@@ -13,10 +14,10 @@ export type EngagementType = 'NONE' | 'ACTIVE_TRIP' | 'BOOKING' | 'INTENT';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V6.0 - DESYNC SHIELD)
- * [SC-806 V6.0]: Injected "Desync Shield" to auto-terminate ghost engagements.
- * Protocol 16: Sterilized. Protocol 30: Dictatorship of the Token.
- * Protocol 88: Zero-Waste (Chattiness Eradication).
+ * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V6.2 - ECHO ERADICATOR)
+ * [SC-806 V6.2]: Eradicated "Ghost Twinning" by enforcing atomic listener termination.
+ * [SCR-836]: Fixed "Double Echo" by hardening the engagement pulse guard.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 export function useUserProfile() {
   const { user, isUserLoading, userError } = useUser();
@@ -33,7 +34,7 @@ export function useUserProfile() {
   const unsubscribeProfile = useRef<(() => void) | null>(null);
   const unsubscribeEngagement = useRef<(() => void) | null>(null);
 
-  // [PROTOCOL 88]: Pulse Guard Refs to prevent redundant listener restarts
+  // [PROTOCOL 88]: Pulse Guard Refs to prevent redundant listener restarts and "Shadow Twins"
   const lastEngagementId = useRef<string | null>(null);
   const lastEngagementType = useRef<EngagementType>('NONE');
 
@@ -62,18 +63,21 @@ export function useUserProfile() {
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, securityLevel]);
 
-  // --- 🛰️ THE ENGAGEMENT REACTOR WITH DESYNC SHIELD ---
+  // --- 🛰️ THE ENGAGEMENT REACTOR (STAINLESS EDITION) ---
   const startEngagementPulse = useCallback((id: string, type: EngagementType) => {
-    // [SC-806 V5.6] PULSE GUARD: If ID and Type haven't changed, silence the network call.
+    // [SCR-836] SHADOW TWIN ERADICATION: If already listening to this ID, HALT.
     if (id === lastEngagementId.current && type === lastEngagementType.current) return;
 
-    if (unsubscribeEngagement.current) unsubscribeEngagement.current();
+    // [PROTOCOL 14] ATOMIC CLEANUP: Sever any old ghost twin before creating a new one
+    if (unsubscribeEngagement.current) {
+        unsubscribeEngagement.current();
+        unsubscribeEngagement.current = null;
+    }
     
-    // Update tracking markers
     lastEngagementId.current = id;
     lastEngagementType.current = type;
 
-    if (!firestore || !id) {
+    if (!firestore || !id || type === 'NONE') {
         setActiveEngagement(null);
         setEngagementType('NONE');
         return;
@@ -82,6 +86,7 @@ export function useUserProfile() {
     const collectionName = type === 'ACTIVE_TRIP' || type === 'INTENT' ? 'trips' : 'bookings';
     const docRef = doc(firestore, collectionName, id);
 
+    // Initial identified state while loading the engagement
     unsubscribeEngagement.current = onSnapshot(docRef, (snap) => {
       if (snap.exists()) {
         const data = snap.data();
@@ -90,10 +95,13 @@ export function useUserProfile() {
         const isStale = data.status === 'Completed' || data.status === 'Cancelled' || data.status === 'Rejected';
         
         if (isStale) {
-            console.log(`[Desync Shield] Terminating ghost engagement: ${id}`);
             setActiveEngagement(null);
             setEngagementType('NONE');
-            // Keep markers to prevent immediate re-triggering until civil profile syncs
+            // Permanently sever the connection to avoid ghost pulse
+            if (unsubscribeEngagement.current) {
+                unsubscribeEngagement.current();
+                unsubscribeEngagement.current = null;
+            }
         } else {
             setActiveEngagement({ id: snap.id, data: data });
             setEngagementType(type);
@@ -111,7 +119,10 @@ export function useUserProfile() {
   }, [firestore]);
 
   useEffect(() => {
-    if (unsubscribeProfile.current) unsubscribeProfile.current();
+    if (unsubscribeProfile.current) {
+        unsubscribeProfile.current();
+        unsubscribeProfile.current = null;
+    }
 
     if (isUserLoading) {
       setPulseStatus('BOOTING');
@@ -146,7 +157,7 @@ export function useUserProfile() {
 
           setProfile({ id: docSnapshot.id, ...data });
           
-          // [SC-806] REACTIVE TRUTH: Trigger engagement sync based on profile pointers
+          // [SSOT]: Logical precedence for engagement triggering
           if (data.currentActiveTripId) {
             startEngagementPulse(data.currentActiveTripId, 'ACTIVE_TRIP');
           } else if ((data as any).activeBookingId) {
@@ -154,7 +165,7 @@ export function useUserProfile() {
           } else if ((data as any).activeIntentId) {
             startEngagementPulse((data as any).activeIntentId, 'INTENT');
           } else {
-            // Clean severance when pointers are nullified
+            // Clean severance when no pointers exist
             setActiveEngagement(null);
             setEngagementType('NONE');
             lastEngagementId.current = null;
@@ -179,8 +190,14 @@ export function useUserProfile() {
     );
 
     return () => {
-      if (unsubscribeProfile.current) unsubscribeProfile.current();
-      if (unsubscribeEngagement.current) unsubscribeEngagement.current();
+      if (unsubscribeProfile.current) {
+          unsubscribeProfile.current();
+          unsubscribeProfile.current = null;
+      }
+      if (unsubscribeEngagement.current) {
+          unsubscribeEngagement.current();
+          unsubscribeEngagement.current = null;
+      }
     };
   }, [userProfileRef, isUserLoading, user, auth, startEngagementPulse]);
 
