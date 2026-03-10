@@ -10,14 +10,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Booking } from '@/lib/data';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 
 /**
  * @page SmartTicketPage
- * @description THE REINFORCED NEURAL HUB (STERILIZED - V9.0 - SC-806)
- * [V9.0]: Eradicated Stacking. Page is now a pure hub managing "The Truth".
+ * @description THE REINFORCED NEURAL HUB (STERILIZED - V12.0 - SCR-830 V1.2)
+ * [V12.0]: Eradicated Stacking. Page is now a pure hub managing "The Truth".
  * SSOT Enforcement: Progress pulse moved to Header. UI extracted to Islands.
  */
 export default function SmartTicketPage() {
@@ -85,7 +85,7 @@ export default function SmartTicketPage() {
       <main className="flex-1 w-full max-w-md mx-auto p-4">
           <LocalErrorBoundary fallbackTitle="تعثرت البوابة الذكية">
             {booking ? (
-                <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
                     <HeroTicket 
                         trip={trip} 
                         booking={booking} 
@@ -93,6 +93,10 @@ export default function SmartTicketPage() {
                         onCancelBooking={() => {}} 
                         onMessageCarrier={() => {}} 
                     />
+                    <div className="bg-primary/5 p-4 rounded-3xl border border-primary/10 flex items-center gap-3">
+                        <ShieldCheck className="h-5 w-5 text-primary" />
+                        <p className="text-[10px] font-bold text-muted-foreground">هذه التذكرة موثقة رقمياً ومحمية بختم سفريات السيادي.</p>
+                    </div>
                 </div>
             ) : (
                 <ProxyWaitingState trip={trip} />
