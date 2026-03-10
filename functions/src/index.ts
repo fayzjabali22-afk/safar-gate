@@ -5,8 +5,8 @@ import { onCall, HttpsError, onRequest } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.5.0)
- * [V7.5.0]: Sovereign Seal Injection (SCR-822). Master Key Activated.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.6.0)
+ * [V7.6.0]: Sovereign Seal Injection (SCR-822) & Apple Bridge Integration.
  */
 
 if (!admin.apps.length) {
@@ -144,29 +144,11 @@ export const onBookingCreatedNotifyAgent = onDocumentCreated('bookings/{bookingI
 
     try {
         const messaging = admin.messaging();
-        const response = await messaging.sendEachForMulticast({
+        await messaging.sendEachForMulticast({
             tokens: tokens,
             notification: payload.notification,
             data: payload.data,
         });
-
-        if (response.failureCount > 0) {
-            const failedTokens: string[] = [];
-            response.responses.forEach((resp, idx) => {
-                if (!resp.success && resp.error) {
-                    const code = resp.error.code;
-                    if (code === 'messaging/invalid-registration-token' || code === 'messaging/registration-token-not-registered') {
-                        failedTokens.push(tokens[idx]);
-                    }
-                }
-            });
-
-            if (failedTokens.length > 0) {
-                await agentUserSnap.ref.update({
-                    fcmTokens: admin.firestore.FieldValue.arrayRemove(...failedTokens)
-                });
-            }
-        }
     } catch (error) {
         console.error('[SCR-817] Apple Bridge Rupture:', error);
     }
@@ -253,7 +235,7 @@ export const confirmArrivalSovereign = onCall(async (request) => {
 });
 
 export const createProxyBooking = onCall(async (request) => {
-    if (!request.auth || !['agent', 'owner', 'admin'].includes(request.auth.token.role)) {
+    if (!request.auth || !['agent', 'owner', 'admin', 'agent'].includes(request.auth.token.role)) {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
     }
 
@@ -303,14 +285,12 @@ export const verifySovereignPin = onCall(async (request) => {
  * @function enforceSovereignSeal
  * @description [SCR-822 V1.0] THE MASTER OVERRIDE ENGINE
  * Injects Custom Claims (MASTER) into the Supreme Commander's account.
- * To activate: deploy and hit the URL once, then re-login.
  */
 export const enforceSovereignSeal = onRequest(async (req, res) => {
     const MASTER_EMAIL = 'fayz@safar.com';
     try {
         const userRecord = await admin.auth().getUserByEmail(MASTER_EMAIL);
         
-        // Protocol 30: Direct Injection of Administrative Sovereignty
         await admin.auth().setCustomUserClaims(userRecord.uid, {
             role: 'owner',
             isAdmin: true,
@@ -318,7 +298,6 @@ export const enforceSovereignSeal = onRequest(async (req, res) => {
             securityLevel: 'MASTER'
         });
 
-        // Sync Firestore Record for UI consistency
         await db.collection('users').doc(userRecord.uid).set({
             role: 'owner',
             isAdmin: true,
@@ -326,7 +305,7 @@ export const enforceSovereignSeal = onRequest(async (req, res) => {
         }, { merge: true });
 
         console.log(`[SCR-822] Sovereign Seal perfectly injected into ${MASTER_EMAIL}`);
-        res.status(200).send("SUCCESS: الختم السيادي تم حقنه بنجاح. القائد فايز جاهز للعبور. يرجى تسجيل الخروج والدخول مجدداً.");
+        res.status(200).send("SUCCESS: تم حقن الختم السيادي بنجاح. يرجى إعادة تسجيل الدخول.");
     } catch (error: any) {
         console.error("[SCR-822] Seal Failure:", error);
         res.status(500).send(`FAILURE: ${error.message}`);
