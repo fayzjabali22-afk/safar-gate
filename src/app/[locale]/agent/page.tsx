@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
@@ -18,9 +18,9 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V17.2 - GHOST ERADICATED)
- * [V17.2]: SCR-837: Eradicated import "Ghost Space" and enforced strict SSOT hierarchy.
- * Eradicated "Double Echo Syndrome" by ignoring civilian profile if professional registry is active.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V18.0 - PULSE RESTORED)
+ * [V18.0]: SCR-839: Restored functional update pulse to prevent state paralysis.
+ * Enforced strict SSOT hierarchy and building integrity.
  * Protocol 16: Structural Hygiene. Protocol 88: Resource Protection.
  */
 export default function AgentDashboard() {
@@ -28,7 +28,7 @@ export default function AgentDashboard() {
   const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
-  // --- 🧠 IN-MEMORY DISCOVERY STATE ---
+  // --- 🧠 IN-MEMORY DISCOVERY STATE (REINFORCED) ---
   const [searchState, setSearchState] = useState({
     originCountry: '',
     originCity: '',
@@ -39,10 +39,18 @@ export default function AgentDashboard() {
     vehicleCategory: 'any' as 'any' | 'small' | 'bus'
   });
 
-  const updateSearch = (updates: Record<string, string | null>) => {
-    // This is a dummy to satisfy the interface, actual logic handled via smart setters
-    console.log("Arterial Update Received:", updates);
-  };
+  /**
+   * @function updateSearch
+   * @description [SCR-839] THE ARTERIAL SYNAPSE: Supports functional updates to prevent memory loss.
+   */
+  const updateSearch = useCallback((updates: any) => {
+    setSearchState(prev => {
+      if (typeof updates === 'function') {
+        return updates(prev);
+      }
+      return { ...prev, ...updates };
+    });
+  }, []);
 
   const isMaster = securityLevel === 'MASTER';
   
@@ -55,13 +63,11 @@ export default function AgentDashboard() {
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
   // [SCR-837] DOUBLE ECHO ERADICATION: Strict hierarchy calculation
-  // Prevents the "Flickering" between civilian profile and professional registry
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD' };
     }
     
-    // STRICT SSOT: If professional registry data exists, it wipes the civilian echo
     const source = staffData || (profile as any);
     
     return {
@@ -95,7 +101,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v17.2 [SSOT_ENFORCED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v18.0 [PULSE_RESTORED]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -109,16 +115,7 @@ export default function AgentDashboard() {
 
       <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
         <SmartRadar 
-            searchParams={{
-                ...searchState,
-                originCountry: searchState.originCountry,
-                originCity: searchState.originCity,
-                destCountry: searchState.destCountry,
-                destCity: searchState.destCity,
-                travelDate: searchState.travelDate,
-                seats: searchState.seats,
-                vehicleCategory: searchState.vehicleCategory
-            }} 
+            searchParams={searchState} 
             setSearchParams={updateSearch} 
             activeMarkets={activeMarkets} 
             locale={profile?.operatingCountry || 'ar'} 
@@ -139,7 +136,9 @@ export default function AgentDashboard() {
             غرفة الحجز بالإنابة (تأسيس رحلة)
         </h3>
         <ProxyBookingForm prefilledData={{
+            originCountry: searchState.originCountry,
             originCity: searchState.originCity,
+            destCountry: searchState.destCountry,
             destCity: searchState.destCity,
             travelDate: searchState.travelDate,
             seats: searchState.seats,

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
@@ -21,8 +20,8 @@ import { useLocale } from 'next-intl';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V11.0 - SCR-838)
- * [V11.0]: SCR-838: Enforced Select-based geographic registry for SSOT.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V12.0 - PULSE RESTORED)
+ * [V12.0]: SCR-839: Enforced Sovereign City Reset logic to prevent UI paralysis.
  */
 
 interface ProxyBookingFormProps {
@@ -160,7 +159,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 bg-card border border-primary/10 p-6 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-50" />
         
-        {/* --- 👤 DISPATCH SECTION --- */}
         <div className="space-y-3 bg-muted/30 p-4 rounded-3xl border border-dashed border-primary/20">
             <div className="flex items-center justify-between">
                 <h4 className="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
@@ -230,7 +228,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
             )}
         </div>
 
-        {/* --- 📝 PASSENGER CORE --- */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField control={form.control} name="passengerName" render={({ field }) => (
             <FormItem>
@@ -269,7 +266,15 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                         <FormLabel className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneTakeoff className="h-3 w-3" /> دولة الانطلاق
                         </FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingMarkets}>
+                        <Select 
+                            onValueChange={(val) => {
+                                field.onChange(val);
+                                // [SCR-839] SOVEREIGN RESET: Clear city when country changes
+                                form.setValue('origin', '');
+                            }} 
+                            value={field.value || undefined} 
+                            disabled={isLoadingMarkets}
+                        >
                             <FormControl>
                                 <SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر دولة" /></SelectTrigger>
                             </FormControl>
@@ -284,7 +289,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                   <FormField control={form.control} name="origin" render={({ field }) => (
                     <FormItem>
                         <FormLabel className="text-[10px] font-black text-muted-foreground uppercase">المدينة</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={!watchOriginCountry}>
+                        <Select onValueChange={field.onChange} value={field.value || undefined} disabled={!watchOriginCountry}>
                             <FormControl>
                                 <SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
                             </FormControl>
@@ -305,7 +310,15 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                         <FormLabel className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneLanding className="h-3 w-3" /> دولة الوصول
                         </FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingMarkets}>
+                        <Select 
+                            onValueChange={(val) => {
+                                field.onChange(val);
+                                // [SCR-839] SOVEREIGN RESET: Clear city when country changes
+                                form.setValue('destination', '');
+                            }} 
+                            value={field.value || undefined} 
+                            disabled={isLoadingMarkets}
+                        >
                             <FormControl>
                                 <SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر دولة" /></SelectTrigger>
                             </FormControl>
@@ -320,7 +333,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                   <FormField control={form.control} name="destination" render={({ field }) => (
                     <FormItem>
                         <FormLabel className="text-[10px] font-black text-muted-foreground uppercase">المدينة</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={!watchDestCountry}>
+                        <Select onValueChange={field.onChange} value={field.value || undefined} disabled={!watchDestCountry}>
                             <FormControl>
                                 <SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
                             </FormControl>
