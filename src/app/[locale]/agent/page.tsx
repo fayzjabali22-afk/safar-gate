@@ -5,12 +5,11 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
 import { RecentOpsList } from '@/components/agent/recent-ops-list';
+import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
 import { 
-  Activity, Cloud, Loader2, TrendingUp, Terminal, Zap
+  Activity, Cloud, Loader2, Zap
 } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { Staff } from '@/types/staff';
@@ -19,9 +18,9 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V11.1 - SCR-827)
- * [SCR-827]: Injected LocalErrorBoundary around the Radar island for total isolation.
- * [PROTOCOL 16]: Page is a strictly defined Neural Hub (State Container).
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V12.0 - SCR-831)
+ * [SCR-831]: Extracted Achievement Pulse into an independent island (Protocol 43).
+ * [PROTOCOL 16]: Page is now a pure Neural Hub managing elevated state.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
@@ -48,6 +47,7 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
+  // [PROTOCOL 88]: Consolidating Metrics Artery
   const metrics = useMemo(() => {
     if (isMaster) return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'USD' };
     const data = staffData || (profile as any);
@@ -81,7 +81,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v4.5 [SC-827]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v5.0 [SC-831]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -89,39 +89,12 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card relative">
-        <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
-        <CardContent className="space-y-6 pt-6 text-right">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h2 className="text-2xl font-black tracking-tight text-foreground">{isMaster ? 'القائد فايز' : `كابتن ${profile?.firstName}`}</h2>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">إنجازات الوكيل السيادي</p>
-                </div>
-                <div className="p-3 bg-primary/10 rounded-2xl text-primary shadow-inner">
-                    {isMaster ? <Terminal className="h-6 w-6" /> : <TrendingUp className="h-6 w-6" />}
-                </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-muted/30 rounded-3xl border border-dashed text-right shadow-inner">
-                    <span className="text-[9px] text-muted-foreground font-black uppercase">المكافأة المستهدفة</span>
-                    <p className="text-xl font-black text-primary font-mono">{metrics.bonus} <span className="text-xs">{metrics.currency}</span></p>
-                </div>
-                <div className="p-4 bg-muted/30 rounded-3xl border border-dashed text-right shadow-inner">
-                    <span className="text-[9px] text-muted-foreground font-black uppercase">التقدم الميداني</span>
-                    <p className="text-xl font-black text-foreground font-mono">{metrics.current} / {metrics.target}</p>
-                </div>
-            </div>
-            <div className="space-y-2">
-                <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground">
-                    <span>مؤشر الإنجاز</span>
-                    <span className="text-primary">{metrics.progress.toFixed(0)}%</span>
-                </div>
-                <Progress value={metrics.progress} className="h-2 bg-muted rounded-full" />
-            </div>
-        </CardContent>
-      </Card>
+      {/* --- 🏆 ACHIEVEMENT REACTOR (EXTRACTED) --- */}
+      <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
+        <AgentAchievementPulse metrics={metrics} isMaster={isMaster} firstName={profile?.firstName} />
+      </LocalErrorBoundary>
 
-      {/* [SCR-827] 🎯 Isolated Radar with Local Error Boundary */}
+      {/* --- 🎯 DISCOVERY RADAR --- */}
       <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
         <SmartRadar 
             searchParams={searchParams} 
