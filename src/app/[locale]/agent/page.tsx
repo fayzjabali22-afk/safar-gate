@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -14,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Staff } from '@/types/staff';
@@ -37,9 +36,10 @@ import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V9.9 - DIAMOND SEAL)
- * [PROTOCOL 43]: Loose Coupling. UI is a consumer of independent search arteries.
- * [PROTOCOL 88]: Zero-Waste logic with Pulse Guard.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V10.0 - DIAMOND SEAL)
+ * [PROTOCOL 43]: Loose Coupling. UI is a pure consumer of the Sovereign Search Artery.
+ * [PROTOCOL 13]: PWA Optimized layout with vertical scroll lockdown.
+ * [V10.0]: Integrated full Discovery Radar with Fleet and Scheduled Trip synchronization.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
@@ -59,7 +59,7 @@ export default function AgentDashboard() {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // 1. [PROTOCOL 88]: Metrics Pulse (Memoized for Stability)
+  // 1. [PROTOCOL 88]: Metrics Pulse (Shielded for Master Role)
   const isMaster = securityLevel === 'MASTER';
   
   const staffRef = useMemoFirebase(() => {
@@ -69,7 +69,7 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // 2. [CORE ENGINE]: Sovereign Discovery Radar (Independent Island)
+  // 2. [CORE ENGINE]: Sovereign Discovery Radar (Loose Coupling - SCR-827)
   const { matchedTrips, matchedCarriers, isLoading: isRadarLoading, isActive: isRadarActive } = useSovereignSearch({
     originCity,
     destCity,
@@ -78,7 +78,7 @@ export default function AgentDashboard() {
     vehicleCategory
   });
 
-  // 3. [LIVE FEED]: Recent Operations
+  // 3. [LIVE FEED]: Recent Operations (Shielded for Master)
   const recentProxiesQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isMaster) return null;
     return query(
@@ -146,7 +146,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Radar v4.0 [Sterilized]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Radar v4.5 [Discovery Active]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -190,7 +190,7 @@ export default function AgentDashboard() {
         </CardContent>
       </Card>
 
-      {/* --- 📡 SMART SEARCH CAPSULE --- */}
+      {/* --- 📡 SMART SEARCH CAPSULE [SCR-827] --- */}
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
             <Filter className="h-3 w-3 text-primary" />
@@ -200,6 +200,7 @@ export default function AgentDashboard() {
         <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2.5rem] overflow-hidden shadow-2xl border-2">
             <CardContent className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Origin Artery */}
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneTakeoff className="h-3 w-3" /> نقطة الانطلاق
@@ -240,6 +241,7 @@ export default function AgentDashboard() {
                         </div>
                     </div>
 
+                    {/* Destination Artery */}
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneLanding className="h-3 w-3" /> وجهة الوصول
@@ -281,6 +283,7 @@ export default function AgentDashboard() {
                     </div>
                 </div>
 
+                {/* Refinement Artery */}
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 border-t border-dashed pt-4">
                     <div className="space-y-1">
                         <Label className="text-[9px] font-black text-muted-foreground uppercase">التاريخ</Label>
@@ -310,7 +313,7 @@ export default function AgentDashboard() {
             </CardContent>
         </Card>
 
-        {/* --- 🌐 DISCOVERY RADAR RESULTS (THE INDEPENDENT ISLAND) --- */}
+        {/* --- 🌐 DISCOVERY RADAR RESULTS (The Independent Island) --- */}
         <LocalErrorBoundary fallbackTitle="تعثر محرك الاستكشاف الميداني">
             <Tabs defaultValue="trips" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
@@ -405,6 +408,7 @@ export default function AgentDashboard() {
             
             <div className="space-y-2">
             {isMaster ? (
+                // MASTER VIEW: High-level overview
                 [
                     { id: 'm1', passengerName: 'أحمد علي', origin: 'amman', destination: 'riyadh', status: 'Confirmed' },
                     { id: 'm2', passengerName: 'سارة محمد', origin: 'zarqa', destination: 'jeddah', status: 'Pending-Carrier-Confirmation' }

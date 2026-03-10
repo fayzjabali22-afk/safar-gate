@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemoFirebase, useCollection, useFirestore } from '@/firebase';
@@ -11,6 +10,7 @@ import { useMemo } from 'react';
  * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - V9.9 - DIAMOND SEAL)
  * [PROTOCOL 43]: Loose Coupling. Pure logic island, independent of UI.
  * [PROTOCOL 88]: Zero-Waste via memoized multi-path queries and strict Halt Gate.
+ * [V9.9]: Injected Fleet Discovery logic matched against professional jurisdiction.
  */
 
 export interface SovereignSearchFilters {
@@ -43,6 +43,7 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
   }, [firestore, originCity, destCity, seats]);
 
   // 2. [PATH B]: Discovery of Professional Fleet (Carriers matched by jurisdiction)
+  // Logic: Filters carriers who have registered this specific route in their profile
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || !originCity || !destCity) return null;
 
