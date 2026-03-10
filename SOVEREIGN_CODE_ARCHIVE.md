@@ -1,7 +1,7 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 10/03/2026 - [SCR-817 V1.0 FINAL]
+**آخر تحديث:** 10/03/2026 - [SCR-818 V1.0 FINAL]
 
 ---
 
@@ -40,10 +40,17 @@
 ---
 
 ### 📜 [SCR-817 V1.0] OPERATION: THE APPLE BRIDGE (LIVE)
-**التصنيف:** إحياء شريان الإشعارات للوكيل | **الحالة:** 💎 DIAMOND SEALED
+**التصنيف:** إحياء شريان الإشعارات للوكيل | **الحالة:** ✅ SEALED
 *   **[TAB-UI]**: حقن مستشعر `<NotificationSetup />` في `app-layout.tsx` لتفعيل رادار الـ Tokens.
 *   **[TAB-FIREBASE]**: زراعة وظيفة `onBookingCreatedNotifyAgent` في النخاع السحابي.
-*   **[TAB-LOGIC]**: تفعيل بروتوكول تنظيف التوكنات التالفة (Token Cleanup) لضمان $0 هدر.
+
+---
+
+### 📜 [SCR-818 V1.0] OPERATION: OPERATIONAL RADAR (FEEDBACK LOOP)
+**التصنيف:** تعزيز غرفة عمليات الوكيل بالرصد الميداني | **الحالة:** 💎 DIAMOND SEALED
+*   **[TAB-UI]**: حقن "رادار الروابط النشطة" في `agent/page.tsx` لمتابعة حالة تذاكر الوكيل.
+*   **[TAB-LOGIC]**: حقن مفاعل "تصفير المفاعل" (Reset Reactor) في `proxy-booking-form.tsx` لضمان الحجز المتتالي.
+*   **[TAB-FIREBASE]**: تفعيل استعلامات `agentId` المفلترة لمراقبة الميدان بصفر هدر ($0).
 
 ---
 

@@ -2,30 +2,33 @@
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
-import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap } from 'lucide-react';
+import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Coins, Loader2, Zap, Clock, MapPin, ExternalLink } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Staff } from '@/types/staff';
+import type { Trip } from '@/lib/data';
+import { formatDate } from '@/lib/formatters';
+import { useLocale } from 'next-intl';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-816 V1.0)
- * [SCR-816]: Visual Alignment - Purged Sci-Fi Dark Mode for clean Sovereign identity.
- * Injected Safar-Gate official CSS tokens (bg-card, text-foreground, primary).
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-818 V1.0)
+ * [SCR-818]: Injected "Live Operations Radar" to monitor proxy links.
  * Protocols: 16 (Hygiene), 88 (Zero Waste), 13 (Visual PWA Perfection).
  */
 export default function AgentDashboard() {
   const { profile, isLoading, securityLevel, user } = useUserProfile();
   const firestore = useFirestore();
   const router = useRouter();
+  const locale = useLocale();
   
-  // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry (Correct SSOT)
+  // [PROTOCOL 88]: Sovereign Artery - Staff Registry
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -33,24 +36,27 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [PROTOCOL 88]: Memoized Performance Metrics from the true Source of Truth
-  const metrics = useMemo(() => {
-    // [SCR-814] DEV OVERRIDE: If Master is viewing and no staff record exists, show Ghost Data for testing
-    if (securityLevel === 'MASTER' && !staffData && !isStaffLoading) {
-      return {
-        target: 100,
-        current: 85,
-        progress: 85,
-        bonus: 500,
-        currency: 'USD'
-      };
-    }
+  // [SCR-818]: Live Operations Feed - Monitoring active magic links created by this agent
+  const recentProxiesQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'trips'),
+      where('agentId', '==', user.uid),
+      orderBy('createdAt', 'desc'),
+      limit(5)
+    );
+  }, [firestore, user?.uid]);
 
+  const { data: recentProxies, isLoading: isLoadingProxies } = useCollection<Trip>(recentProxiesQuery);
+
+  const metrics = useMemo(() => {
+    if (securityLevel === 'MASTER' && !staffData && !isStaffLoading) {
+      return { target: 100, current: 85, progress: 85, bonus: 500, currency: 'USD' };
+    }
     const data = staffData || (profile as any);
     const target = data?.agentTarget || 50;
     const current = data?.currentBalance || 0;
     const bonus = data?.agentBonus || 0;
-    
     return {
       target,
       current,
@@ -66,7 +72,6 @@ export default function AgentDashboard() {
      );
   }
 
-  // [PROTOCOL 30]: Zero-Trust UI. Double checking role at the component level to prevent overlap.
   if (profile?.role !== 'agent' && securityLevel !== 'MASTER' && securityLevel !== 'ADMIN') {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] p-8 text-center space-y-6">
@@ -75,9 +80,7 @@ export default function AgentDashboard() {
         </div>
         <div className="max-w-md space-y-3">
           <h2 className="text-3xl font-black text-foreground">منطقة محظورة سيادياً</h2>
-          <p className="text-muted-foreground font-bold">
-            أنت تحاول الدخول إلى "سحاب الوكيل" بهوية غير مصرح لها.
-          </p>
+          <p className="text-muted-foreground font-bold">أنت تحاول الدخول إلى "سحاب الوكيل" بهوية غير مصرح لها.</p>
         </div>
         <Button variant="outline" className="gap-2 rounded-2xl" onClick={() => router.push('/')}>
           <ArrowRight className="h-4 w-4" /> العودة للساحة العامة
@@ -96,7 +99,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.6</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.8</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -105,16 +108,14 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* [SCR-816] Target Radar: Visual Sovereignty Restored (Safar-Gate Light Theme) */}
+      {/* Target Radar */}
       <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card/50 backdrop-blur-xl relative">
         <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
-        <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12 -z-10"><Zap className="h-40 w-40 text-primary" /></div>
-        
         <CardHeader className="pb-2">
             <div className="flex justify-between items-start">
-                <div className="space-y-1">
+                <div className="space-y-1 text-right">
                     <CardTitle className="text-2xl font-black tracking-tight text-foreground">مرحباً، {profile?.firstName}</CardTitle>
-                    <div className="flex items-center gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-widest">
+                    <div className="flex items-center justify-end gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-widest">
                         هوية سيادية موثقة
                         <ShieldCheck className="h-3 w-3 text-primary" />
                     </div>
@@ -124,10 +125,9 @@ export default function AgentDashboard() {
                 </div>
             </div>
         </CardHeader>
-        
         <CardContent className="space-y-8 pt-4">
             <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-muted/30 rounded-3xl border border-dashed space-y-1">
+                <div className="p-4 bg-muted/30 rounded-3xl border border-dashed space-y-1 text-right">
                     <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">المكافأة المستهدفة</span>
                     <p className="text-2xl font-black text-primary font-mono">
                         {metrics.bonus} <span className="text-xs text-primary/70">{metrics.currency}</span>
@@ -140,8 +140,7 @@ export default function AgentDashboard() {
                     </p>
                 </div>
             </div>
-            
-            <div className="space-y-3">
+            <div className="space-y-3 text-right">
                 <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-wider text-muted-foreground">
                     <span>مؤشر الإنجاز السيادي</span>
                     <span className="text-primary">{metrics.progress.toFixed(0)}%</span>
@@ -152,6 +151,43 @@ export default function AgentDashboard() {
             </div>
         </CardContent>
       </Card>
+
+      {/* [SCR-818] LIVE OPERATIONS RADAR */}
+      <div className="space-y-4">
+        <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
+            <Clock className="h-3 w-3 text-primary" />
+            رادار الروابط النشطة
+        </h3>
+        <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-3xl overflow-hidden">
+            <CardContent className="p-0">
+                {isLoadingProxies ? (
+                    <div className="p-10 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary/30 mx-auto" /></div>
+                ) : recentProxies?.length === 0 ? (
+                    <div className="p-10 text-center text-xs text-muted-foreground italic">لا توجد عمليات نشطة حالياً.</div>
+                ) : (
+                    <div className="divide-y border-border/50">
+                        {recentProxies?.map(proxy => (
+                            <div key={proxy.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
+                                <div className="flex flex-col gap-1 text-right">
+                                    <span className="text-sm font-black text-foreground">{proxy.passengerName || 'مسافر مجهول'}</span>
+                                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold">
+                                        <MapPin className="h-3 w-3" />
+                                        {proxy.origin} ◄ {proxy.destination}
+                                    </div>
+                                </div>
+                                <div className="flex flex-col items-end gap-2">
+                                    <Badge variant="outline" className="text-[9px] font-black uppercase bg-background border-primary/20">
+                                        {proxy.status}
+                                    </Badge>
+                                    <span className="text-[8px] font-mono opacity-50">{formatDate(proxy.createdAt, 'HH:mm', locale)}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+      </div>
 
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
