@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -14,9 +13,10 @@ import { useLocale } from 'next-intl';
 
 /**
  * @component TicketHeader
- * @description THE REINFORCED SOVEREIGN TICKET HEADER (STERILIZED - V8.5 - SSOT)
- * [V8.5]: Injected Sovereign Progress Tracker & Trip Status Pulse.
+ * @description THE REINFORCED SOVEREIGN TICKET HEADER (STERILIZED - V12.5 - SSOT)
+ * [V12.5]: Injected Sovereign Progress Tracker (SCR-830 V1.2 Enforcement).
  * Centralizes the "Truth" of the trip's journey for the traveler.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 
 interface TicketHeaderProps {
@@ -77,15 +77,16 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
     router.push(`/${locale}/chats`);
   };
 
-  // [SSOT]: Universal Progress Steps - THE CORE OF TRUTH
+  // [SSOT]: Universal Progress Steps - THE CORE OF TRUTH [SCR-830 V1.2]
   const progressSteps = useMemo(() => {
     const status = tripStatus || 'Awaiting-Offers';
     const isPending = status === 'Pending-Carrier-Confirmation' || status === 'Awaiting-Offers';
+    const isConfirmed = status === 'Confirmed' || status === 'In-Transit' || status === 'Completed';
     
     return [
       { id: 1, label: 'طلب', active: true, done: true },
       { id: 2, label: 'تأكيد', active: status === 'Pending-Carrier-Confirmation', done: !isPending },
-      { id: 3, label: 'تذكرة', active: false, done: status === 'Confirmed' || status === 'In-Transit' || status === 'Completed' }
+      { id: 3, label: 'تذكرة', active: false, done: isConfirmed }
     ];
   }, [tripStatus]);
 
@@ -123,7 +124,7 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
           </div>
         </div>
 
-        {/* [SCR-830] SOVEREIGN PROGRESS PULSE (SSOT) - FIXED IN HEADER */}
+        {/* [SCR-830] SOVEREIGN PROGRESS PULSE (SSOT) - CONSTITUTIONAL PLACEMENT */}
         <div className="px-6 pb-3 pt-1 flex justify-between items-center relative">
             <div className="absolute top-[1.15rem] left-8 right-8 h-0.5 bg-muted z-0" />
             {progressSteps.map((step) => (

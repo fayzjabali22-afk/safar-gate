@@ -1,4 +1,3 @@
-
 'use client';
 
 import { MapPin, Loader2, ShieldCheck } from 'lucide-react';
@@ -6,9 +5,10 @@ import type { Trip } from '@/lib/data';
 
 /**
  * @component ProxyWaitingState
- * @description THE REINFORCED WAITING ISLAND (STERILIZED - V1.0)
+ * @description THE REINFORCED WAITING ISLAND (STERILIZED - V1.0 - SCR-830)
  * [PROTOCOL 43]: Independent presentational component.
  * Provides clear feedback to the passenger while the captain decides.
+ * Protocol 16: Sterilized. Protocol 13: PWA Friendly.
  */
 export function ProxyWaitingState({ trip }: { trip: Trip }) {
   return (

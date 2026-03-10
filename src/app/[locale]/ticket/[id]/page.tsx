@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -9,7 +8,6 @@ import { HeroTicket } from '@/components/history/hero-ticket';
 import { ProxyWaitingState } from '@/components/traveler/proxy-waiting-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Booking } from '@/lib/data';
-import { useUserProfile } from '@/hooks/use-user-profile';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,8 +16,9 @@ import { useMemo } from 'react';
 /**
  * @page SmartTicketPage
  * @description THE REINFORCED NEURAL HUB (STERILIZED - V12.0 - SCR-830 V1.2)
- * [V12.0]: Eradicated Stacking. Page is now a pure hub managing "The Truth".
- * SSOT Enforcement: Progress pulse moved to Header. UI extracted to Islands.
+ * [V12.0]: Eradicated Spaghetti Code. Page is now a pure router managing the state.
+ * UI components extracted to ProxyWaitingState and TicketHeader for SSOT enforcement.
+ * Protocol 16: Sterilized. Protocol 43: Isolation.
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -35,7 +34,7 @@ export default function SmartTicketPage() {
 
   const { data: trip, isLoading: isTripLoading } = useDoc<Trip>(tripRef);
 
-  // [PROTOCOL 88]: Atomic Booking Linkage
+  // [PROTOCOL 88]: Atomic Booking Linkage (limit 1 for zero waste)
   const bookingQuery = useMemoFirebase(() => {
     if (!firestore || !tripId) return null;
     return query(
@@ -77,7 +76,7 @@ export default function SmartTicketPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center w-full pb-32 overscroll-none" dir="rtl">
       
-      {/* [SSOT]: Header holds the progress pulse and carrier identity */}
+      {/* [SSOT ENFORCED]: Header handles the progress tracker centrally */}
       <div className="w-full max-w-md mx-auto sticky top-0 z-50">
          <TicketHeader tripId={tripId} carrierId={trip.carrierId} tripStatus={trip.status} />
       </div>
@@ -99,6 +98,7 @@ export default function SmartTicketPage() {
                     </div>
                 </div>
             ) : (
+                /* [PROTOCOL 43]: Extracted Independent Waiting State */
                 <ProxyWaitingState trip={trip} />
             )}
           </LocalErrorBoundary>
