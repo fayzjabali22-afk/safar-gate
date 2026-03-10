@@ -6,18 +6,18 @@ import {
   Activity, ShieldCheck, Cloud, Loader2, Zap, Clock, MapPin, 
   Search, Bus, Car, Users, Calendar as CalendarIcon, Filter, 
   UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Target, 
-  TrendingUp, Award, Smartphone
+  TrendingUp, Award, Smartphone, Terminal
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useState, useMemo, useCallback } from 'react';
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Staff } from '@/types/staff';
-import type { Trip, Booking, UserProfile } from '@/lib/data';
+import type { Trip } from '@/lib/data';
 import { formatDate } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 import { getCityName } from '@/lib/constants';
@@ -30,15 +30,17 @@ import { Calendar as CalendarPicker } from "@/components/ui/calendar";
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSovereignSearch } from '@/hooks/use-sovereign-search';
+import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
+import { format } from 'date-fns';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-827 V1.0 - INTELLIGENCE EDITION)
- * [SCR-827]: Logic Extraction implementation. Uses useSovereignSearch for dual-mode radar.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-828 - SHIELDED EDITION)
+ * [SCR-828]: Hardened against unauthorized queries. Injected Local Error Boundaries.
  * Protocols: 16 (Hygiene), 88 (Zero Waste), 30 (Backend-First Guard).
  */
 export default function AgentDashboard() {
-  const { profile, isLoading, user } = useUserProfile();
+  const { profile, isLoading, user, securityLevel } = useUserProfile();
   const firestore = useFirestore();
   const locale = useLocale();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
@@ -55,11 +57,11 @@ export default function AgentDashboard() {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // 1. [PROTOCOL 88]: Metrics Pulse from Staff Registry (SSOT)
+  // 1. [PROTOCOL 88]: Metrics Pulse (Shielded for Master)
   const staffRef = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
+    if (!firestore || !user?.uid || securityLevel === 'MASTER') return null;
     return doc(firestore, 'staff_registry', user.uid);
-  }, [firestore, user?.uid]);
+  }, [firestore, user?.uid, securityLevel]);
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
@@ -72,20 +74,26 @@ export default function AgentDashboard() {
     vehicleCategory
   });
 
-  // 3. [LIVE FEED]: Last 5 Operations for the Agent
+  // 3. [LIVE FEED]: Last 5 Operations (Shielded for Master)
   const recentProxiesQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
+    if (!firestore || !user?.uid || securityLevel === 'MASTER') return null;
     return query(
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
       orderBy('createdAt', 'desc'),
       limit(5)
     );
-  }, [firestore, user?.uid]);
+  }, [firestore, user?.uid, securityLevel]);
 
   const { data: recentProxies } = useCollection<Trip>(recentProxiesQuery);
 
+  const isMaster = securityLevel === 'MASTER';
+
   const metrics = useMemo(() => {
+    // If Master, inject Mock Genome for UI Testing (Protocol 16)
+    if (isMaster) {
+        return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'USD' };
+    }
     const data = staffData || (profile as any);
     const target = data?.agentTarget || 50;
     const current = data?.currentBalance || 0;
@@ -98,7 +106,7 @@ export default function AgentDashboard() {
       bonus,
       currency: data?.currency || profile?.currency || 'JOD'
     };
-  }, [staffData, profile]);
+  }, [staffData, profile, isMaster]);
 
   const handleOriginSelect = useCallback((id: string) => {
     setOriginCountry(id);
@@ -112,7 +120,7 @@ export default function AgentDashboard() {
     setOpenDest(false);
   }, []);
 
-  if (isLoading || isStaffLoading) {
+  if (isLoading || (isStaffLoading && !isMaster)) {
      return (
         <div className="flex justify-center items-center h-screen bg-slate-950">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -130,7 +138,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Intelligence Radar v3.0</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Intelligence Radar v3.1</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -145,10 +153,16 @@ export default function AgentDashboard() {
         <CardContent className="space-y-6 pt-6">
             <div className="flex justify-between items-center">
                 <div className="text-right">
-                    <h2 className="text-2xl font-black tracking-tight text-foreground">كابتن {profile?.firstName}</h2>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">إنجازات الوكيل السيادي</p>
+                    <h2 className="text-2xl font-black tracking-tight text-foreground">
+                        {isMaster ? 'القائد فايز' : `كابتن ${profile?.firstName}`}
+                    </h2>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                        {isMaster ? 'بيانات معاينة سيادية (Dev Mode)' : 'إنجازات الوكيل السيادي'}
+                    </p>
                 </div>
-                <div className="p-3 bg-primary/10 rounded-2xl text-primary"><TrendingUp className="h-6 w-6" /></div>
+                <div className="p-3 bg-primary/10 rounded-2xl text-primary">
+                    {isMaster ? <Terminal className="h-6 w-6" /> : <TrendingUp className="h-6 w-6" />}
+                </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 bg-muted/30 rounded-3xl border border-dashed text-right">
@@ -180,7 +194,6 @@ export default function AgentDashboard() {
         <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2.5rem] overflow-hidden shadow-xl border-2">
             <CardContent className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Origin Section */}
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneTakeoff className="h-3 w-3" /> انطلاق
@@ -221,7 +234,6 @@ export default function AgentDashboard() {
                         </div>
                     </div>
 
-                    {/* Destination Section */}
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneLanding className="h-3 w-3" /> وصول
@@ -293,117 +305,140 @@ export default function AgentDashboard() {
         </Card>
 
         {/* --- 🌐 DUAL-MODE RADAR RESULTS --- */}
-        <Tabs defaultValue="trips" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
-                <TabsTrigger value="trips" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl">
-                    <Clock className="h-4 w-4" /> الرحلات المجدولة
-                </TabsTrigger>
-                <TabsTrigger value="carriers" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl">
-                    <UserCheck className="h-4 w-4" /> أسطول الناقلين
-                </TabsTrigger>
-            </TabsList>
+        <LocalErrorBoundary fallbackTitle="تعثر محرك الرصد الميداني">
+            <Tabs defaultValue="trips" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
+                    <TabsTrigger value="trips" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl">
+                        <Clock className="h-4 w-4" /> الرحلات المجدولة
+                    </TabsTrigger>
+                    <TabsTrigger value="carriers" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl">
+                        <UserCheck className="h-4 w-4" /> أسطول الناقلين
+                    </TabsTrigger>
+                </TabsList>
 
-            <TabsContent value="trips" className="animate-in slide-in-from-bottom-2">
-                {isRadarLoading ? (
-                    <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
-                ) : !originCity || !destCity ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
-                        حدد مسار الرحلة لتفعيل الرادار الاستكشافي.
-                    </div>
-                ) : matchedTrips.length === 0 ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
-                        لا توجد رحلات مجدولة حالياً لهذا المسار. تفحص تبويب الأسطول للتعيين المباشر.
-                    </div>
-                ) : (
-                    <div className="space-y-3">
-                        {matchedTrips.map(trip => (
-                            <Card key={trip.id} className="border-primary/10 bg-card hover:border-primary/30 transition-all cursor-pointer rounded-2xl overflow-hidden group">
-                                <CardContent className="p-4 flex justify-between items-center">
-                                    <div className="space-y-1 text-right">
-                                        <div className="flex items-center gap-2">
-                                            <Bus className="h-4 w-4 text-primary" />
-                                            <span className="text-sm font-black">{trip.carrierName}</span>
+                <TabsContent value="trips" className="animate-in slide-in-from-bottom-2">
+                    {isRadarLoading ? (
+                        <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
+                    ) : !originCity || !destCity ? (
+                        <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
+                            حدد مسار الرحلة لتفعيل الرادار الاستكشافي.
+                        </div>
+                    ) : matchedTrips.length === 0 ? (
+                        <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
+                            لا توجد رحلات مجدولة حالياً لهذا المسار. تفحص تبويب الأسطول للتعيين المباشر.
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {matchedTrips.map(trip => (
+                                <Card key={trip.id} className="border-primary/10 bg-card hover:border-primary/30 transition-all cursor-pointer rounded-2xl overflow-hidden group">
+                                    <div className="p-4 flex justify-between items-center">
+                                        <div className="space-y-1 text-right">
+                                            <div className="flex items-center gap-2">
+                                                <Bus className="h-4 w-4 text-primary" />
+                                                <span className="text-sm font-black">{trip.carrierName}</span>
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground font-bold">{formatDate(trip.departureDate, 'EEEE, d MMMM - HH:mm', locale)}</p>
                                         </div>
-                                        <p className="text-[10px] text-muted-foreground font-bold">{formatDate(trip.departureDate, 'EEEE, d MMMM - HH:mm', locale)}</p>
+                                        <div className="text-left space-y-1">
+                                            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 font-mono text-xs">{trip.price} {trip.currency}</Badge>
+                                            <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{trip.availableSeats} مقاعد متاحة</p>
+                                        </div>
                                     </div>
-                                    <div className="text-left space-y-1">
-                                        <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 font-mono text-xs">{trip.price} {trip.currency}</Badge>
-                                        <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{trip.availableSeats} مقاعد متاحة</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
-                )}
-            </TabsContent>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </TabsContent>
 
-            <TabsContent value="carriers" className="animate-in slide-in-from-bottom-2">
-                {isRadarLoading ? (
-                    <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
-                ) : !originCity || !destCity ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
-                        حدد مسار الرحلة لرؤية الكباتن المعتمدين لهذا الخط.
-                    </div>
-                ) : matchedCarriers.length === 0 ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
-                        لم يتم رصد كباتن مسجلين على هذا الخط الملاحي حالياً.
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 gap-3">
-                        {matchedCarriers.map(carrier => (
-                            <Card key={carrier.id} className="border-primary/5 bg-card/30 group hover:bg-primary/5 transition-all rounded-2xl overflow-hidden">
-                                <CardContent className="p-4 flex justify-between items-center">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-10 w-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform shadow-inner">
-                                            {(carrier.vehicleCapacity || 0) > 7 ? <Bus className="h-5 w-5" /> : <Car className="h-5 w-5" />}
+                <TabsContent value="carriers" className="animate-in slide-in-from-bottom-2">
+                    {isRadarLoading ? (
+                        <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
+                    ) : !originCity || !destCity ? (
+                        <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
+                            حدد مسار الرحلة لرؤية الكباتن المعتمدين لهذا الخط.
+                        </div>
+                    ) : matchedCarriers.length === 0 ? (
+                        <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
+                            لم يتم رصد كباتن مسجلين على هذا الخط الملاحي حالياً.
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-3">
+                            {matchedCarriers.map(carrier => (
+                                <Card key={carrier.id} className="border-primary/5 bg-card/30 group hover:bg-primary/5 transition-all rounded-2xl overflow-hidden">
+                                    <div className="p-4 flex justify-between items-center">
+                                        <div className="flex items-center gap-3">
+                                            <div className="h-10 w-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform shadow-inner">
+                                                {(carrier.vehicleCapacity || 0) > 7 ? <Bus className="h-5 w-5" /> : <Car className="h-5 w-5" />}
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-black">{carrier.officeName || carrier.firstName}</p>
+                                                <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">{carrier.vehicleType} • {carrier.vehicleCapacity} مقاعد</p>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <p className="text-sm font-black">{carrier.officeName || carrier.firstName}</p>
-                                            <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">{carrier.vehicleType} • {carrier.vehicleCapacity} مقاعد</p>
-                                        </div>
+                                        <Button size="sm" variant="ghost" className="h-9 px-4 text-[10px] font-black gap-2 border-primary/10 border hover:bg-primary hover:text-black rounded-xl">
+                                            <Smartphone className="h-3.5 w-3.5" /> تواصل وتعيين
+                                        </Button>
                                     </div>
-                                    <Button size="sm" variant="ghost" className="h-9 px-4 text-[10px] font-black gap-2 border-primary/10 border hover:bg-primary hover:text-black rounded-xl">
-                                        <Smartphone className="h-3.5 w-3.5" /> تواصل وتعيين
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
-                )}
-            </TabsContent>
-        </Tabs>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </TabsContent>
+            </Tabs>
+        </LocalErrorBoundary>
       </div>
 
       {/* --- 🛰️ RECENT OPERATIONS RADAR --- */}
-      <div className="space-y-3">
-        <h3 className="text-[11px] font-black text-muted-foreground uppercase tracking-widest px-2 flex items-center justify-start gap-2">
-            <Activity className="h-3.5 w-3.5 text-primary" />
-            آخر العمليات الميدانية
-        </h3>
-        
-        <div className="space-y-2">
-          {recentProxies?.map((trip: Trip) => (
-            <div key={trip.id} className="bg-card border border-border/50 p-4 rounded-[1.5rem] flex justify-between items-center animate-in slide-in-from-right-2 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className={cn(
-                    "h-2 w-2 rounded-full",
-                    trip.status === 'Pending-Carrier-Confirmation' ? "bg-amber-500 animate-pulse" : "bg-emerald-500"
-                )} />
-                <div>
-                  <p className="text-xs font-black">{trip.passengerName || 'عميل سيادي'}</p>
-                  <p className="text-[10px] text-muted-foreground font-mono">{getCityName(trip.origin, locale)} ← {getCityName(trip.destination, locale)}</p>
-                </div>
-              </div>
-              <Badge variant="secondary" className="text-[9px] font-black bg-muted/50 rounded-full px-3">
-                {trip.status === 'Pending-Carrier-Confirmation' ? 'بانتظار الناقل ⏳' : 'منشور للسوق 🌍'}
-              </Badge>
+      <LocalErrorBoundary fallbackTitle="تعثر رادار العمليات">
+        <div className="space-y-3">
+            <h3 className="text-[11px] font-black text-muted-foreground uppercase tracking-widest px-2 flex items-center justify-start gap-2">
+                <Activity className="h-3.5 w-3.5 text-primary" />
+                آخر العمليات الميدانية
+            </h3>
+            
+            <div className="space-y-2">
+            {isMaster ? (
+                // MASTER VIEW: Pure Mock Data to avoid unauthorized collection queries (SCR-828)
+                [
+                    { id: 'm1', passengerName: 'أحمد علي', origin: 'amman', destination: 'riyadh', status: 'Confirmed' },
+                    { id: 'm2', passengerName: 'سارة محمد', origin: 'zarqa', destination: 'jeddah', status: 'Pending-Carrier-Confirmation' }
+                ].map((trip) => (
+                    <div key={trip.id} className="bg-card border border-border/50 p-4 rounded-[1.5rem] flex justify-between items-center opacity-80 border-dashed">
+                        <div className="flex items-center gap-3">
+                            <div className={cn("h-2 w-2 rounded-full", trip.status === 'Confirmed' ? "bg-emerald-500" : "bg-amber-500")} />
+                            <div>
+                                <p className="text-xs font-black">{trip.passengerName} (Mock)</p>
+                                <p className="text-[10px] text-muted-foreground font-mono">{getCityName(trip.origin, locale)} ← {getCityName(trip.destination, locale)}</p>
+                            </div>
+                        </div>
+                        <Badge variant="outline" className="text-[8px] font-black uppercase">Preview Only</Badge>
+                    </div>
+                ))
+            ) : (
+                recentProxies?.map((trip: Trip) => (
+                    <div key={trip.id} className="bg-card border border-border/50 p-4 rounded-[1.5rem] flex justify-between items-center animate-in slide-in-from-right-2 shadow-sm">
+                    <div className="flex items-center gap-3">
+                        <div className={cn(
+                            "h-2 w-2 rounded-full",
+                            trip.status === 'Pending-Carrier-Confirmation' ? "bg-amber-500 animate-pulse" : "bg-emerald-500"
+                        )} />
+                        <div>
+                        <p className="text-xs font-black">{trip.passengerName || 'عميل سيادي'}</p>
+                        <p className="text-[10px] text-muted-foreground font-mono">{getCityName(trip.origin, locale)} ← {getCityName(trip.destination, locale)}</p>
+                        </div>
+                    </div>
+                    <Badge variant="secondary" className="text-[9px] font-black bg-muted/50 rounded-full px-3">
+                        {trip.status === 'Pending-Carrier-Confirmation' ? 'بانتظار الناقل ⏳' : 'منشور للسوق 🌍'}
+                    </Badge>
+                    </div>
+                ))
+            )}
+            {(!isMaster && (!recentProxies || recentProxies.length === 0)) && (
+                <p className="text-center text-[10px] text-muted-foreground py-4 italic">لا يوجد عمليات رصد نشطة حالياً</p>
+            )}
             </div>
-          ))}
-          {(!recentProxies || recentProxies.length === 0) && (
-            <p className="text-center text-[10px] text-muted-foreground py-4 italic">لا يوجد عمليات رصد نشطة حالياً</p>
-          )}
         </div>
-      </div>
+      </LocalErrorBoundary>
 
       {/* --- ⚡ PROXY BOOKING REACTOR --- */}
       <div className="space-y-4">

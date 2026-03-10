@@ -1,14 +1,14 @@
 'use client';
 
 import { useMemoFirebase, useCollection, useFirestore } from '@/firebase';
-import { collection, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Trip, UserProfile } from '@/lib/data';
 import { useMemo } from 'react';
 
 /**
  * @hook useSovereignSearch
- * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - SC-827 V1.0)
- * [SC-827]: Extracted core logic to handle dual-mode discovery (Trips & Carriers).
+ * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - SC-828 V1.1)
+ * [SC-828]: Injected "Halt Gate" to prevent unauthorized collection lists if cities are empty.
  * Protocol 88: Zero-Waste via memoized multi-path queries.
  */
 
@@ -26,9 +26,10 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
 
   // 1. [PATH A]: Discovery of Scheduled Trips
   const tripsQuery = useMemoFirebase(() => {
+    // HALT GATE: If cities are not selected, return null to prevent broad "list" permission errors
     if (!firestore || !originCity || !destCity) return null;
 
-    let constraints: any[] = [
+    const constraints: any[] = [
       where('origin', '==', originCity),
       where('destination', '==', destCity),
       where('status', '==', 'Planned'),
@@ -58,7 +59,7 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
 
   // 3. [REACTOR]: Intelligent In-Memory Refinement (Protocol 16)
   const results = useMemo(() => {
-    // Filter Trips by vehicle category and date if needed (Frontend layer to save Firestore composite indexes)
+    // Filter Trips by vehicle category and date if needed
     const matchedTrips = rawTrips?.filter(t => {
       const matchCat = vehicleCategory === 'any' || t.vehicleCategory === vehicleCategory;
       if (!matchCat) return false;
