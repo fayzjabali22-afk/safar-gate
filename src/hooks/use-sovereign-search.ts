@@ -7,9 +7,9 @@ import { useMemo } from 'react';
 
 /**
  * @hook useSovereignSearch
- * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - V10.0 - SCR-827)
- * [V10.0]: Injected Halt Gates to Path B to prevent redundant cloud reads.
- * Protocol 88: Zero-Waste via strict conditional queries.
+ * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - V11.0 - SCR-833)
+ * [SCR-833]: Extracted all UI filtering logic into this hook (SSOT).
+ * [PROTOCOL 88]: Zero-Waste via strict conditional queries (Halt Gates).
  */
 
 export interface SovereignSearchFilters {
@@ -24,26 +24,25 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
   const firestore = useFirestore();
   const { originCity, destCity, travelDate, seats, vehicleCategory } = filters;
 
-  // 1. [PATH A]: Discovery of Scheduled Trips
-  const tripsQuery = useMemoFirebase(() => {
-    if (!firestore || !originCity || !destCity) return null;
+  const isRadarActive = Boolean(originCity && destCity);
 
-    const constraints: any[] = [
+  // 1. [PATH A]: Discovery of Scheduled Trips (Halt Gate Applied)
+  const tripsQuery = useMemoFirebase(() => {
+    if (!firestore || !isRadarActive) return null;
+
+    return query(
+      collection(firestore, 'trips'),
       where('origin', '==', originCity),
       where('destination', '==', destCity),
       where('status', '==', 'Planned'),
-      where('availableSeats', '>=', seats),
       orderBy('departureDate', 'asc'),
       limit(30)
-    ];
+    );
+  }, [firestore, originCity, destCity, isRadarActive]);
 
-    return query(collection(firestore, 'trips'), ...constraints);
-  }, [firestore, originCity, destCity, seats]);
-
-  // 2. [PATH B]: Discovery of Professional Fleet (Carriers matched by jurisdiction)
-  // [HALT GATE]: Execute ONLY when geographical truth is fully established
+  // 2. [PATH B]: Discovery of Professional Fleet (Halt Gate Applied)
   const carriersQuery = useMemoFirebase(() => {
-    if (!firestore || !originCity || !destCity) return null;
+    if (!firestore || !isRadarActive) return null;
 
     return query(
       collection(firestore, 'users'),
@@ -52,41 +51,44 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
       where('jurisdiction.destination', '==', destCity),
       limit(20)
     );
-  }, [firestore, originCity, destCity]);
+  }, [firestore, originCity, destCity, isRadarActive]);
 
   const { data: rawTrips, isLoading: loadingTrips } = useCollection<Trip>(tripsQuery);
   const { data: rawCarriers, isLoading: loadingCarriers } = useCollection<UserProfile>(carriersQuery);
 
-  // 3. [REACTOR]: Intelligent In-Memory Refinement (Protocol 16 Sterilization)
-  const results = useMemo(() => {
-    if (!originCity || !destCity) return { matchedTrips: [], matchedCarriers: [] };
+  // 3. [THE NEURAL REACTOR]: Pure In-Memory Filtering (Protocol 16 & 43)
+  // This completely frees the UI from doing any computational work.
+  const processedData = useMemo(() => {
+    if (!isRadarActive) return { trips: [], carriers: [] };
 
-    const matchedTrips = rawTrips?.filter(t => {
+    // Filter Trips strictly in-memory
+    const filteredTrips = (rawTrips || []).filter(t => {
+      const matchSeats = (t.availableSeats || 0) >= seats;
       const matchCat = vehicleCategory === 'any' || t.vehicleCategory === vehicleCategory;
-      if (!matchCat) return false;
-      
-      if (travelDate) {
-        const tDate = new Date(t.departureDate);
-        return tDate.toDateString() === travelDate.toDateString();
-      }
-      return true;
-    }) || [];
+      const matchDate = travelDate ? new Date(t.departureDate).toDateString() === travelDate.toDateString() : true;
+      return matchSeats && matchCat && matchDate;
+    });
 
-    const matchedCarriers = rawCarriers?.filter(c => {
+    // Filter Carriers strictly in-memory
+    const filteredCarriers = (rawCarriers || []).filter(c => {
       const capacity = c.vehicleCapacity || 0;
       const matchSeats = capacity >= seats;
-      const matchCat = vehicleCategory === 'any' || 
-                      (vehicleCategory === 'small' ? capacity <= 7 : capacity > 7);
+      const matchCat = vehicleCategory === 'any' || (vehicleCategory === 'small' ? capacity <= 7 : capacity > 7);
       return matchSeats && matchCat;
-    }) || [];
+    });
 
-    return { matchedTrips, matchedCarriers };
-  }, [rawTrips, rawCarriers, travelDate, vehicleCategory, seats, originCity, destCity]);
+    return { trips: filteredTrips, carriers: filteredCarriers };
+  }, [rawTrips, rawCarriers, travelDate, vehicleCategory, seats, isRadarActive]);
+
+  // 4. [UI-READY STATE MACHINE]
+  const isLoading = loadingTrips || loadingCarriers;
+  const radarStatus = !isRadarActive ? 'idle' : isLoading ? 'loading' : 'success';
 
   return {
-    matchedTrips: results.matchedTrips,
-    matchedCarriers: results.matchedCarriers,
-    isLoading: loadingTrips || loadingCarriers,
-    isActive: !!(originCity && destCity)
+    matchedTrips: processedData.trips,
+    matchedCarriers: processedData.carriers,
+    isLoading,
+    isRadarActive,
+    radarStatus
   };
 }

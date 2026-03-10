@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import { 
   Loader2, Clock, Bus, Car, Calendar as CalendarIcon, Filter, 
   UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search
@@ -25,9 +25,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V4.6 - SCR-827)
- * [V4.6]: Injected Skeleton Loaders and Halt Gate visuals.
- * Protocol 13: Anti-CLS via Skeletons.
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V5.0 - SCR-833)
+ * [PROTOCOL 43]: 100% Stateless UI Island. All logic moved to useSovereignSearch.
+ * [PROTOCOL 13]: Skeleton loaders maintained for Anti-CLS.
  */
 
 interface SmartRadarProps {
@@ -49,8 +49,8 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // 1. Core Engine Invocation (The Brain)
-  const { matchedTrips, matchedCarriers, isLoading: isRadarLoading, isActive: isRadarActive } = useSovereignSearch({
+  // 1. [THE SYNAPSE]: Consuming the pure, pre-filtered data
+  const { matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch({
     originCity: searchParams.originCity,
     destCity: searchParams.destCity,
     travelDate: searchParams.travelDate,
@@ -94,7 +94,6 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
         <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2.5rem] overflow-hidden shadow-2xl border-2">
             <CardContent className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Origin Section */}
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneTakeoff className="h-3 w-3" /> نقطة الانطلاق
@@ -135,7 +134,6 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                         </div>
                     </div>
 
-                    {/* Destination Section */}
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneLanding className="h-3 w-3" /> وجهة الوصول
@@ -177,7 +175,6 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                     </div>
                 </div>
 
-                {/* Filters Row */}
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 border-t border-dashed pt-4">
                     <div className="space-y-1">
                         <Label className="text-[9px] font-black text-muted-foreground uppercase">التاريخ</Label>
@@ -207,7 +204,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
             </CardContent>
         </Card>
 
-        {/* --- 🌐 DISCOVERY RADAR RESULTS --- */}
+        {/* --- 🌐 DISCOVERY RADAR RESULTS (STERILIZED) --- */}
         <LocalErrorBoundary fallbackTitle="تعثر محرك الاستكشاف الميداني">
             <Tabs defaultValue="trips" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
@@ -220,18 +217,19 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                 </TabsList>
 
                 <TabsContent value="trips" className="animate-in slide-in-from-bottom-2 duration-500 min-h-[100px]">
-                    {isRadarLoading ? (
-                        <LoadingSkeleton />
-                    ) : !isRadarActive ? (
+                    {radarStatus === 'idle' && (
                         <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
                             <Search className="h-8 w-8 mx-auto mb-2 opacity-20" />
                             حدد مسار الرحلة لتفعيل الرادار الاستكشافي.
                         </div>
-                    ) : matchedTrips.length === 0 ? (
+                    )}
+                    {radarStatus === 'loading' && <LoadingSkeleton />}
+                    {radarStatus === 'success' && matchedTrips.length === 0 && (
                         <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
-                            لا توجد رحلات مجدولة حالياً لهذا المسار.
+                            لا توجد رحلات مجدولة حالياً مطابقة لشروطك.
                         </div>
-                    ) : (
+                    )}
+                    {radarStatus === 'success' && matchedTrips.length > 0 && (
                         <div className="space-y-3">
                             {matchedTrips.map((trip: any) => (
                                 <Card key={trip.id} className="border-primary/10 bg-card hover:border-primary/30 transition-all cursor-pointer rounded-3xl overflow-hidden group shadow-md">
@@ -255,17 +253,18 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                 </TabsContent>
 
                 <TabsContent value="carriers" className="animate-in slide-in-from-bottom-2 duration-500 min-h-[100px]">
-                    {isRadarLoading ? (
-                        <LoadingSkeleton />
-                    ) : !isRadarActive ? (
+                    {radarStatus === 'idle' && (
                         <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
                             حدد مسار الرحلة لرؤية الكباتن المعتمدين لهذا الخط.
                         </div>
-                    ) : matchedCarriers.length === 0 ? (
+                    )}
+                    {radarStatus === 'loading' && <LoadingSkeleton />}
+                    {radarStatus === 'success' && matchedCarriers.length === 0 && (
                         <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
-                            لم يتم رصد كباتن مسجلين على هذا الخط حالياً.
+                            لم يتم رصد كباتن مسجلين يطابقون شروط بحثك.
                         </div>
-                    ) : (
+                    )}
+                    {radarStatus === 'success' && matchedCarriers.length > 0 && (
                         <div className="grid grid-cols-1 gap-3">
                             {matchedCarriers.map((carrier: any) => (
                                 <Card key={carrier.id} className="border-primary/5 bg-card/30 group hover:bg-primary/5 transition-all rounded-3xl overflow-hidden shadow-sm">
