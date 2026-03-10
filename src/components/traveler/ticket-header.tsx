@@ -2,15 +2,14 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Bell, MessageSquare, CarFront, ShieldCheck, CheckCircle2, Clock } from 'lucide-react';
+import { ChevronRight, MessageSquare, ShieldCheck, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useFirestore, useMemoFirebase, useDoc } from '@/firebase';
+import { useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { triggerHaptic, cn } from '@/lib/utils';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useLocale } from 'next-intl';
-import type { Trip } from '@/lib/data';
 
 /**
  * @component TicketHeader
@@ -77,12 +76,14 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
     router.push(`/${locale}/chats`);
   };
 
-  // [SSOT]: Universal Progress Steps
+  // [SSOT]: Universal Progress Steps - THE CORE OF TRUTH
   const progressSteps = useMemo(() => {
     const status = tripStatus || 'Awaiting-Offers';
+    const isPending = status === 'Pending-Carrier-Confirmation' || status === 'Awaiting-Offers';
+    
     return [
       { id: 1, label: 'طلب', active: true, done: true },
-      { id: 2, label: 'تأكيد', active: status === 'Pending-Carrier-Confirmation', done: status !== 'Pending-Carrier-Confirmation' && status !== 'Awaiting-Offers' },
+      { id: 2, label: 'تأكيد', active: status === 'Pending-Carrier-Confirmation', done: !isPending },
       { id: 3, label: 'تذكرة', active: false, done: status === 'Confirmed' || status === 'In-Transit' || status === 'Completed' }
     ];
   }, [tripStatus]);
@@ -121,7 +122,7 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
           </div>
         </div>
 
-        {/* [SCR-830] SOVEREIGN PROGRESS PULSE (SSOT) */}
+        {/* [SCR-830] SOVEREIGN PROGRESS PULSE (SSOT) - FIXED IN HEADER */}
         <div className="px-6 pb-3 pt-1 flex justify-between items-center relative">
             <div className="absolute top-[1.15rem] left-8 right-8 h-0.5 bg-muted z-0" />
             {progressSteps.map((step) => (

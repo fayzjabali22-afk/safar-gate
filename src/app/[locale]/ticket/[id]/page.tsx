@@ -18,7 +18,7 @@ import { useMemo } from 'react';
  * @page SmartTicketPage
  * @description THE REINFORCED NEURAL HUB (STERILIZED - V9.0 - SC-806)
  * [V9.0]: Eradicated Stacking. Page is now a pure hub managing "The Truth".
- * All UI logic moved to specialized components.
+ * SSOT Enforcement: Progress pulse moved to Header. UI extracted to Islands.
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -77,21 +77,23 @@ export default function SmartTicketPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center w-full pb-32 overscroll-none" dir="rtl">
       
-      {/* [SSOT]: Header holds the progress pulse */}
+      {/* [SSOT]: Header holds the progress pulse and carrier identity */}
       <div className="w-full max-w-md mx-auto sticky top-0 z-50">
          <TicketHeader tripId={tripId} carrierId={trip.carrierId} tripStatus={trip.status} />
       </div>
 
-      <main className="flex-1 w-full max-w-md mx-auto p-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <main className="flex-1 w-full max-w-md mx-auto p-4">
           <LocalErrorBoundary fallbackTitle="تعثرت البوابة الذكية">
             {booking ? (
-                <HeroTicket 
-                    trip={trip} 
-                    booking={booking} 
-                    onRateTrip={() => {}} 
-                    onCancelBooking={() => {}} 
-                    onMessageCarrier={() => {}} 
-                />
+                <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+                    <HeroTicket 
+                        trip={trip} 
+                        booking={booking} 
+                        onRateTrip={() => {}} 
+                        onCancelBooking={() => {}} 
+                        onMessageCarrier={() => {}} 
+                    />
+                </div>
             ) : (
                 <ProxyWaitingState trip={trip} />
             )}

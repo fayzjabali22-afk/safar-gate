@@ -7,10 +7,11 @@ import type { Trip } from '@/lib/data';
  * @component ProxyWaitingState
  * @description THE REINFORCED WAITING ISLAND (STERILIZED - V1.0)
  * [PROTOCOL 43]: Independent presentational component.
+ * Provides clear feedback to the passenger while the captain decides.
  */
 export function ProxyWaitingState({ trip }: { trip: Trip }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div className="bg-card border-2 border-dashed border-primary/20 p-8 rounded-[3rem] text-center space-y-6 shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                 <MapPin className="h-32 w-32" />
