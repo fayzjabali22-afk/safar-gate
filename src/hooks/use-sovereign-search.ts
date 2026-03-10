@@ -7,8 +7,8 @@ import { useMemo } from 'react';
 
 /**
  * @hook useSovereignSearch
- * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - SC-828 V1.1)
- * [SC-828]: Injected "Halt Gate" to prevent unauthorized collection lists if cities are empty.
+ * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - V9.8 - DIAMOND SEAL)
+ * [SCR-828]: Enforced pure memoization for Firestore query objects to eradicate infinite pulse loops.
  * Protocol 88: Zero-Waste via memoized multi-path queries.
  */
 

@@ -3,10 +3,10 @@
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { 
-  Activity, ShieldCheck, Cloud, Loader2, Zap, Clock, MapPin, 
-  Search, Bus, Car, Users, Calendar as CalendarIcon, Filter, 
+  Activity, Cloud, Loader2, Clock, 
+  Bus, Car, Calendar as CalendarIcon, Filter, 
   UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Target, 
-  TrendingUp, Award, Smartphone, Terminal
+  TrendingUp, Smartphone, Terminal
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
@@ -35,9 +35,9 @@ import { format } from 'date-fns';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-828 - SHIELDED EDITION)
- * [SCR-828]: Hardened against unauthorized queries. Injected Local Error Boundaries.
- * Protocols: 16 (Hygiene), 88 (Zero Waste), 30 (Backend-First Guard).
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V9.8 - DIAMOND SEAL)
+ * [SCR-828]: Sterilized version. Applied Protocol 16 (Structural Hygiene) & Protocol 88 (Resource Protection).
+ * Enforced pure memoization for metrics and handlers.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
@@ -57,15 +57,17 @@ export default function AgentDashboard() {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // 1. [PROTOCOL 88]: Metrics Pulse (Shielded for Master)
+  // 1. [PROTOCOL 88]: Metrics Pulse (Memoized Reference)
+  const isMaster = securityLevel === 'MASTER';
+  
   const staffRef = useMemoFirebase(() => {
-    if (!firestore || !user?.uid || securityLevel === 'MASTER') return null;
+    if (!firestore || !user?.uid || isMaster) return null;
     return doc(firestore, 'staff_registry', user.uid);
-  }, [firestore, user?.uid, securityLevel]);
+  }, [firestore, user?.uid, isMaster]);
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // 2. [SCR-827]: Intelligence Radar (Extracted Brain)
+  // 2. [CORE ENGINE]: Intelligence Radar
   const { matchedTrips, matchedCarriers, isLoading: isRadarLoading } = useSovereignSearch({
     originCity,
     destCity,
@@ -74,23 +76,22 @@ export default function AgentDashboard() {
     vehicleCategory
   });
 
-  // 3. [LIVE FEED]: Last 5 Operations (Shielded for Master)
+  // 3. [LIVE FEED]: Recent Operations
   const recentProxiesQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid || securityLevel === 'MASTER') return null;
+    if (!firestore || !user?.uid || isMaster) return null;
     return query(
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
       orderBy('createdAt', 'desc'),
       limit(5)
     );
-  }, [firestore, user?.uid, securityLevel]);
+  }, [firestore, user?.uid, isMaster]);
 
   const { data: recentProxies } = useCollection<Trip>(recentProxiesQuery);
 
-  const isMaster = securityLevel === 'MASTER';
-
+  // --- 🧪 MEMOIZED LOGIC (STERILIZATION) ---
+  
   const metrics = useMemo(() => {
-    // If Master, inject Mock Genome for UI Testing (Protocol 16)
     if (isMaster) {
         return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'USD' };
     }
@@ -120,10 +121,13 @@ export default function AgentDashboard() {
     setOpenDest(false);
   }, []);
 
-  if (isLoading || (isStaffLoading && !isMaster)) {
+  if (isLoading || (isStaffLoading && !isMaster) || isLoadingMarkets) {
      return (
         <div className="flex justify-center items-center h-screen bg-slate-950">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="flex flex-col items-center gap-4">
+                <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                <p className="text-primary font-mono text-[10px] uppercase tracking-widest animate-pulse">Syncing Sovereign Data...</p>
+            </div>
         </div>
      );
   }
@@ -138,7 +142,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Intelligence Radar v3.1</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Intelligence Radar v3.5 [Sterilized]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -325,7 +329,7 @@ export default function AgentDashboard() {
                         </div>
                     ) : matchedTrips.length === 0 ? (
                         <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
-                            لا توجد رحلات مجدولة حالياً لهذا المسار. تفحص تبويب الأسطول للتعيين المباشر.
+                            لا توجد رحلات مجدولة حالياً لهذا المسار.
                         </div>
                     ) : (
                         <div className="space-y-3">
@@ -359,7 +363,7 @@ export default function AgentDashboard() {
                         </div>
                     ) : matchedCarriers.length === 0 ? (
                         <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
-                            لم يتم رصد كباتن مسجلين على هذا الخط الملاحي حالياً.
+                            لم يتم رصد كباتن مسجلين على هذا الخط حالياً.
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 gap-3">
@@ -398,7 +402,7 @@ export default function AgentDashboard() {
             
             <div className="space-y-2">
             {isMaster ? (
-                // MASTER VIEW: Pure Mock Data to avoid unauthorized collection queries (SCR-828)
+                // MASTER VIEW: Pure Mock Data (Sterilized for Dev Mode)
                 [
                     { id: 'm1', passengerName: 'أحمد علي', origin: 'amman', destination: 'riyadh', status: 'Confirmed' },
                     { id: 'm2', passengerName: 'سارة محمد', origin: 'zarqa', destination: 'jeddah', status: 'Pending-Carrier-Confirmation' }
@@ -411,7 +415,7 @@ export default function AgentDashboard() {
                                 <p className="text-[10px] text-muted-foreground font-mono">{getCityName(trip.origin, locale)} ← {getCityName(trip.destination, locale)}</p>
                             </div>
                         </div>
-                        <Badge variant="outline" className="text-[8px] font-black uppercase">Preview Only</Badge>
+                        <Badge variant="outline" className="text-[8px] font-black uppercase">Preview Mode</Badge>
                     </div>
                 ))
             ) : (
