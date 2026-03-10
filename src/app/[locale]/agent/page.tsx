@@ -5,19 +5,19 @@ import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { 
   Activity, ShieldCheck, Cloud, Loader2, Zap, Clock, MapPin, 
   Search, Bus, Car, Users, Calendar as CalendarIcon, Filter, 
-  UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check
+  UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Target, 
+  TrendingUp, Award, Smartphone
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useMemo, useCallback } from 'react';
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Staff } from '@/types/staff';
-import type { Trip, UserProfile } from '@/lib/data';
+import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { formatDate } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 import { getCityName } from '@/lib/constants';
@@ -29,17 +29,17 @@ import { cn } from '@/lib/utils';
 import { Calendar as CalendarPicker } from "@/components/ui/calendar";
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useSovereignSearch } from '@/hooks/use-sovereign-search';
 
 /**
  * @page AgentDashboard
  * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-827 V1.0 - INTELLIGENCE EDITION)
- * [SCR-827]: Injected Smart Intelligence Radar. Filters both Planned Trips and Professional Carriers.
+ * [SCR-827]: Logic Extraction implementation. Uses useSovereignSearch for dual-mode radar.
  * Protocols: 16 (Hygiene), 88 (Zero Waste), 30 (Backend-First Guard).
  */
 export default function AgentDashboard() {
-  const { profile, isLoading, securityLevel, user } = useUserProfile();
+  const { profile, isLoading, user } = useUserProfile();
   const firestore = useFirestore();
-  const router = useRouter();
   const locale = useLocale();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
@@ -55,7 +55,7 @@ export default function AgentDashboard() {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // 1. [PROTOCOL 88]: Sovereign Artery - Fetching metrics from Staff Registry (SSOT)
+  // 1. [PROTOCOL 88]: Metrics Pulse from Staff Registry (SSOT)
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -63,35 +63,27 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // 2. [SCR-827]: Intelligence Query 1 - Planned Trips based on cities
-  const discoveryQuery = useMemoFirebase(() => {
-    if (!firestore || !originCity || !destCity) return null;
-    
-    let constraints: any[] = [
-      where('origin', '==', originCity),
-      where('destination', '==', destCity),
-      where('status', '==', 'Planned'),
-      orderBy('departureDate', 'asc'),
-      limit(20)
-    ];
-    return query(collection(firestore, 'trips'), ...constraints);
-  }, [firestore, originCity, destCity]);
+  // 2. [SCR-827]: Intelligence Radar (Extracted Brain)
+  const { matchedTrips, matchedCarriers, isLoading: isRadarLoading } = useSovereignSearch({
+    originCity,
+    destCity,
+    travelDate,
+    seats,
+    vehicleCategory
+  });
 
-  const { data: matchedTrips, isLoading: isLoadingTrips } = useCollection<Trip>(discoveryQuery);
-
-  // 3. [SCR-827]: Intelligence Query 2 - Carriers with Professional Jurisdiction on this route
-  const carriersQuery = useMemoFirebase(() => {
-    if (!firestore || !originCity || !destCity) return null;
+  // 3. [LIVE FEED]: Last 5 Operations for the Agent
+  const recentProxiesQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
     return query(
-      collection(firestore, 'users'),
-      where('role', '==', 'carrier'),
-      where('jurisdiction.origin', '==', originCity),
-      where('jurisdiction.destination', '==', destCity),
-      limit(20)
+      collection(firestore, 'trips'),
+      where('agentId', '==', user.uid),
+      orderBy('createdAt', 'desc'),
+      limit(5)
     );
-  }, [firestore, originCity, destCity]);
+  }, [firestore, user?.uid]);
 
-  const { data: matchedCarriers, isLoading: isLoadingCarriers } = useCollection<UserProfile>(carriersQuery);
+  const { data: recentProxies } = useCollection<Trip>(recentProxiesQuery);
 
   const metrics = useMemo(() => {
     const data = staffData || (profile as any);
@@ -138,7 +130,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Radar v3.0</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Intelligence Radar v3.0</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -147,7 +139,7 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* Target Metrics */}
+      {/* --- 📊 METRICS PULSE --- */}
       <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card relative">
         <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
         <CardContent className="space-y-6 pt-6">
@@ -156,7 +148,7 @@ export default function AgentDashboard() {
                     <h2 className="text-2xl font-black tracking-tight text-foreground">كابتن {profile?.firstName}</h2>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">إنجازات الوكيل السيادي</p>
                 </div>
-                <div className="p-3 bg-primary/10 rounded-2xl text-primary"><Activity className="h-6 w-6" /></div>
+                <div className="p-3 bg-primary/10 rounded-2xl text-primary"><TrendingUp className="h-6 w-6" /></div>
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 bg-muted/30 rounded-3xl border border-dashed text-right">
@@ -178,14 +170,14 @@ export default function AgentDashboard() {
         </CardContent>
       </Card>
 
-      {/* --- 📡 SOVEREIGN INTELLIGENCE RADAR --- */}
+      {/* --- 📡 SMART SEARCH CAPSULE --- */}
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
             <Filter className="h-3 w-3 text-primary" />
             رادار الاستخبارات الميدانية
         </h3>
         
-        <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2rem] overflow-hidden shadow-xl border-2">
+        <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2.5rem] overflow-hidden shadow-xl border-2">
             <CardContent className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Origin Section */}
@@ -291,41 +283,41 @@ export default function AgentDashboard() {
                     <div className="space-y-1 col-span-2 md:col-span-1">
                         <Label className="text-[9px] font-black text-muted-foreground uppercase">نوع المركبة</Label>
                         <div className="flex gap-1">
-                            <Button variant={vehicleCategory === 'any' ? 'primary' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black" onClick={() => setVehicleCategory('any')}>الكل</Button>
-                            <Button variant={vehicleCategory === 'small' ? 'primary' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black" onClick={() => setVehicleCategory('small')}><Car className="h-3 w-3" /></Button>
-                            <Button variant={vehicleCategory === 'bus' ? 'primary' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black" onClick={() => setVehicleCategory('bus')}><Bus className="h-3 w-3" /></Button>
+                            <Button variant={vehicleCategory === 'any' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black" onClick={() => setVehicleCategory('any')}>الكل</Button>
+                            <Button variant={vehicleCategory === 'small' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black" onClick={() => setVehicleCategory('small')}><Car className="h-3 w-3" /></Button>
+                            <Button variant={vehicleCategory === 'bus' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black" onClick={() => setVehicleCategory('bus')}><Bus className="h-3 w-3" /></Button>
                         </div>
                     </div>
                 </div>
             </CardContent>
         </Card>
 
-        {/* --- 🌐 INTELLIGENCE RESULTS --- */}
+        {/* --- 🌐 DUAL-MODE RADAR RESULTS --- */}
         <Tabs defaultValue="trips" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 h-12 bg-card/50 border rounded-2xl p-1 mb-4">
-                <TabsTrigger value="trips" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black">
-                    <Clock className="h-4 w-4" /> الرحلات المتاحة
+            <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
+                <TabsTrigger value="trips" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl">
+                    <Clock className="h-4 w-4" /> الرحلات المجدولة
                 </TabsTrigger>
-                <TabsTrigger value="carriers" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black">
-                    <UserCheck className="h-4 w-4" /> الأسطول المعتمد
+                <TabsTrigger value="carriers" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl">
+                    <UserCheck className="h-4 w-4" /> أسطول الناقلين
                 </TabsTrigger>
             </TabsList>
 
             <TabsContent value="trips" className="animate-in slide-in-from-bottom-2">
-                {isLoadingTrips ? (
+                {isRadarLoading ? (
                     <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
                 ) : !originCity || !destCity ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-3xl border-2 border-dashed border-primary/10">
-                        حدد مسار الرحلة لتفعيل الرادار الميداني.
+                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
+                        حدد مسار الرحلة لتفعيل الرادار الاستكشافي.
                     </div>
-                ) : matchedTrips?.length === 0 ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-3xl border-2 border-dashed border-primary/10">
-                        لا توجد رحلات مجدولة حالياً لهذا المسار. استخدم التبويب الآخر لمراسلة الناقلين.
+                ) : matchedTrips.length === 0 ? (
+                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
+                        لا توجد رحلات مجدولة حالياً لهذا المسار. تفحص تبويب الأسطول للتعيين المباشر.
                     </div>
                 ) : (
                     <div className="space-y-3">
-                        {matchedTrips?.map(trip => (
-                            <Card key={trip.id} className="border-primary/10 bg-card hover:border-primary/30 transition-all cursor-pointer">
+                        {matchedTrips.map(trip => (
+                            <Card key={trip.id} className="border-primary/10 bg-card hover:border-primary/30 transition-all cursor-pointer rounded-2xl overflow-hidden group">
                                 <CardContent className="p-4 flex justify-between items-center">
                                     <div className="space-y-1 text-right">
                                         <div className="flex items-center gap-2">
@@ -346,32 +338,32 @@ export default function AgentDashboard() {
             </TabsContent>
 
             <TabsContent value="carriers" className="animate-in slide-in-from-bottom-2">
-                {isLoadingCarriers ? (
+                {isRadarLoading ? (
                     <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
                 ) : !originCity || !destCity ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-3xl border-2 border-dashed border-primary/10">
+                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
                         حدد مسار الرحلة لرؤية الكباتن المعتمدين لهذا الخط.
                     </div>
-                ) : matchedCarriers?.length === 0 ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-3xl border-2 border-dashed border-primary/10">
+                ) : matchedCarriers.length === 0 ? (
+                    <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2rem] border-2 border-dashed border-primary/10">
                         لم يتم رصد كباتن مسجلين على هذا الخط الملاحي حالياً.
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 gap-3">
-                        {matchedCarriers?.map(carrier => (
-                            <Card key={carrier.id} className="border-primary/5 bg-card/30 group hover:bg-primary/5 transition-all">
+                        {matchedCarriers.map(carrier => (
+                            <Card key={carrier.id} className="border-primary/5 bg-card/30 group hover:bg-primary/5 transition-all rounded-2xl overflow-hidden">
                                 <CardContent className="p-4 flex justify-between items-center">
                                     <div className="flex items-center gap-3">
-                                        <div className="h-10 w-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                            {carrier.vehicleCapacity && carrier.vehicleCapacity > 7 ? <Bus className="h-5 w-5" /> : <Car className="h-5 w-5" />}
+                                        <div className="h-10 w-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform shadow-inner">
+                                            {(carrier.vehicleCapacity || 0) > 7 ? <Bus className="h-5 w-5" /> : <Car className="h-5 w-5" />}
                                         </div>
                                         <div>
                                             <p className="text-sm font-black">{carrier.officeName || carrier.firstName}</p>
-                                            <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">{carrier.vehicleType} • {carrier.vehicleCapacity} مقعد</p>
+                                            <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">{carrier.vehicleType} • {carrier.vehicleCapacity} مقاعد</p>
                                         </div>
                                     </div>
-                                    <Button size="sm" variant="ghost" className="h-9 px-4 text-[10px] font-black gap-2 border-primary/10 border hover:bg-primary hover:text-black">
-                                        <Zap className="h-3.5 w-3.5" /> تعيين مباشر
+                                    <Button size="sm" variant="ghost" className="h-9 px-4 text-[10px] font-black gap-2 border-primary/10 border hover:bg-primary hover:text-black rounded-xl">
+                                        <Smartphone className="h-3.5 w-3.5" /> تواصل وتعيين
                                     </Button>
                                 </CardContent>
                             </Card>
@@ -382,6 +374,38 @@ export default function AgentDashboard() {
         </Tabs>
       </div>
 
+      {/* --- 🛰️ RECENT OPERATIONS RADAR --- */}
+      <div className="space-y-3">
+        <h3 className="text-[11px] font-black text-muted-foreground uppercase tracking-widest px-2 flex items-center justify-start gap-2">
+            <Activity className="h-3.5 w-3.5 text-primary" />
+            آخر العمليات الميدانية
+        </h3>
+        
+        <div className="space-y-2">
+          {recentProxies?.map((trip: Trip) => (
+            <div key={trip.id} className="bg-card border border-border/50 p-4 rounded-[1.5rem] flex justify-between items-center animate-in slide-in-from-right-2 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                    "h-2 w-2 rounded-full",
+                    trip.status === 'Pending-Carrier-Confirmation' ? "bg-amber-500 animate-pulse" : "bg-emerald-500"
+                )} />
+                <div>
+                  <p className="text-xs font-black">{trip.passengerName || 'عميل سيادي'}</p>
+                  <p className="text-[10px] text-muted-foreground font-mono">{getCityName(trip.origin, locale)} ← {getCityName(trip.destination, locale)}</p>
+                </div>
+              </div>
+              <Badge variant="secondary" className="text-[9px] font-black bg-muted/50 rounded-full px-3">
+                {trip.status === 'Pending-Carrier-Confirmation' ? 'بانتظار الناقل ⏳' : 'منشور للسوق 🌍'}
+              </Badge>
+            </div>
+          ))}
+          {(!recentProxies || recentProxies.length === 0) && (
+            <p className="text-center text-[10px] text-muted-foreground py-4 italic">لا يوجد عمليات رصد نشطة حالياً</p>
+          )}
+        </div>
+      </div>
+
+      {/* --- ⚡ PROXY BOOKING REACTOR --- */}
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
             <Zap className="h-3 w-3 text-primary" />
