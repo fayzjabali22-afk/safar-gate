@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -402,7 +403,6 @@ export default function AgentDashboard() {
             
             <div className="space-y-2">
             {isMaster ? (
-                // MASTER VIEW: Pure Mock Data (Sterilized for Dev Mode)
                 [
                     { id: 'm1', passengerName: 'أحمد علي', origin: 'amman', destination: 'riyadh', status: 'Confirmed' },
                     { id: 'm2', passengerName: 'سارة محمد', origin: 'zarqa', destination: 'jeddah', status: 'Pending-Carrier-Confirmation' }
