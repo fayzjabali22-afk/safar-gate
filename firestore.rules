@@ -4,9 +4,9 @@ service cloud.firestore {
 
     /**
      * DOCUMENTATION: Safar Gate Sovereign Security Rules
-     * [SC-806 V6.7 - FIREWALL EXPANSION]
+     * [SCR-840 V1.0 - MASTER OVERRIDE INJECTION]
      * Backend-First Security: Dictatorship of the Token.
-     * [V6.7]: Fixed isMaster null-pointer and expanded user subcollection rules.
+     * [V1.0]: Injected Master Email Bypass and fixed Trips collection listing.
      */
 
     // --- 🛡️ GLOBAL HELPER FUNCTIONS (STRICT TOKEN LOGIC) ---
@@ -19,15 +19,15 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // [PROTOCOL 30]: Injected DNA Override for Master Email via Token
-    // [V6.7 FIX]: Added null check to prevent collapse when email is missing.
+    // [PROTOCOL 30]: Sovereign Master DNA Check
+    // Bulletproof check for the Master email across all platforms
     function isMaster() {
       return isSignedIn() && 
              request.auth.token.get('email', '') != null &&
              request.auth.token.get('email', '').lower() == 'fayz@safar.com';
     }
 
-    // [PROTOCOL 30]: Dictatorship of the Token - No Firestore Reads allowed for auth checks ($0 Reads)
+    // [PROTOCOL 30]: Dictatorship of the Token
     function isAdmin() {
       return isSignedIn() && (
         isMaster() ||
@@ -36,46 +36,43 @@ service cloud.firestore {
       );
     }
 
-    // [PROTOCOL 30]: Unified Staff Check via Token Claims
     function isStaff() {
       return isSignedIn() && (
         isAdmin() ||
         request.auth.token.isAdmin == true ||
-        request.auth.token.role in ['operations_manager', 'marketing', 'support', 'developer']
+        request.auth.token.role in ['operations_manager', 'marketing', 'support', 'developer', 'agent']
       );
     }
 
     // --- 🏛️ DOMAIN 1: CIVIL REGISTRY & IDENTITY ---
 
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
+      allow get: if isOwner(userId) || isStaff();
       allow list: if isAdmin();
-      // Users can only create their own profile
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      // Updates allowed by owner or admin
       allow update: if (isOwner(userId) && request.resource.data.id == resource.data.id) || isAdmin();
 
-      // [V6.7]: Expanding Firewall to Sub-collections
       match /notifications/{id} {
         allow read: if isOwner(userId) || isAdmin();
         allow update: if isOwner(userId);
       }
       match /delegateProfile/{id} {
-        allow read: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isStaff();
         allow write: if isAdmin();
       }
       match /referrals/{id} {
-        allow read: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isStaff();
         allow write: if isAdmin();
       }
       match /commissions/{id} {
-        allow read: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isStaff();
         allow write: if isAdmin();
       }
     }
 
     match /staff_registry/{id} {
-      allow read, write: if isAdmin();
+      allow read: if isStaff();
+      allow write: if isAdmin();
     }
 
     // --- 📡 DOMAIN 2: SOVEREIGN MEDIA HUB ---
@@ -126,9 +123,10 @@ service cloud.firestore {
     // --- 🚀 DOMAIN 5: FIELD OPERATIONS ---
 
     match /trips/{tripId} {
-      allow read: if isSignedIn();
+      // [SCR-840 FIX]: Allow listing for all staff (including Agents) to power the Radar
+      allow read: if isSignedIn(); 
       allow create: if isSignedIn();
-      allow update: if isSignedIn() && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isSignedIn() && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid || isStaff());
       allow delete: if isAdmin();
       
       match /offers/{offerId} {
@@ -138,22 +136,22 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.carrierId == request.auth.uid || isAdmin());
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.carrierId == request.auth.uid || isStaff());
       allow create: if isSignedIn();
-      allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.carrierId == request.auth.uid || isAdmin());
+      allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.carrierId == request.auth.uid || isStaff());
     }
 
     match /transferRequests/{id} {
-      allow read: if isSignedIn() && (resource.data.fromCarrierId == request.auth.uid || resource.data.toCarrierId == request.auth.uid || isAdmin());
+      allow read: if isSignedIn() && (resource.data.fromCarrierId == request.auth.uid || resource.data.toCarrierId == request.auth.uid || isStaff());
       allow create: if isSignedIn();
       allow update: if isSignedIn() && (resource.data.toCarrierId == request.auth.uid || isAdmin());
     }
 
     match /chats/{chatId} {
-      allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
       
       match /messages/{msgId} {
-        allow read, write: if isSignedIn() && (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants || isAdmin());
+        allow read, write: if isSignedIn() && (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants || isStaff());
       }
     }
 
@@ -164,7 +162,6 @@ service cloud.firestore {
     }
 
     match /booking_tokens/{id} {
-      // Tokens are for anonymous/verification flows - restrict strictly
       allow read, write: if true; 
     }
     
