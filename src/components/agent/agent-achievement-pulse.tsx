@@ -1,22 +1,23 @@
+
 'use client';
 
+import { useMemo } from 'react';
 import { TrendingUp, Terminal, Zap, Award } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Card, CardContent } from '@/components/ui/card';
 import { triggerHaptic } from '@/lib/utils';
-import { cn } from '@/lib/utils';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED ACHIEVEMENT REACTOR (STERILIZED - V1.0 - SCR-831)
- * [PROTOCOL 43]: Independent UI Island. Isolated from parent data fetching.
- * [PROTOCOL 13]: Anti-CLS via structural stability and fixed height constraints.
+ * @description THE REINFORCED ACHIEVEMENT REACTOR (STERILIZED - V1.1 - PROTOCOL 16)
+ * [PROTOCOL 16]: Structural Hygiene. Handles its own calculation logic (SSOT).
+ * [PROTOCOL 43]: Independent UI Island.
+ * [PROTOCOL 13]: Anti-CLS via stable structure.
  */
 
 interface AchievementMetrics {
   target: number;
   current: number;
-  progress: number;
   bonus: number;
   currency: string;
 }
@@ -29,6 +30,13 @@ interface AgentAchievementPulseProps {
 
 export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAchievementPulseProps) {
   
+  // [PROTOCOL 16]: Localized SSOT for progress calculation
+  const progress = useMemo(() => {
+    const { current, target } = metrics;
+    if (!target || target <= 0) return 0;
+    return Math.min((current / target) * 100, 100);
+  }, [metrics]);
+
   const handleInteraction = () => {
     triggerHaptic('light');
   };
@@ -70,9 +78,9 @@ export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAch
           <div className="space-y-2">
               <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground">
                   <span>مؤشر الإنجاز</span>
-                  <span className="text-primary font-mono">{metrics.progress.toFixed(0)}%</span>
+                  <span className="text-primary font-mono">{progress.toFixed(0)}%</span>
               </div>
-              <Progress value={metrics.progress} className="h-2 bg-muted rounded-full" />
+              <Progress value={progress} className="h-2 bg-muted rounded-full" />
           </div>
       </CardContent>
     </Card>

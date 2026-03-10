@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -18,17 +19,17 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V12.0 - SCR-831)
- * [SCR-831]: Extracted Achievement Pulse into an independent island (Protocol 43).
- * [PROTOCOL 16]: Page is now a pure Neural Hub managing elevated state and dispatching data.
- * [PROTOCOL 88]: Consolidated data streams to prevent redundant Firebase chatter.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V13.0 - PROTOCOL 16 ENFORCED)
+ * [V13.0]: Applied Diamond Sterilization. Neural Hub logic strictly memoized.
+ * Protocol 16: Structural Hygiene. Single Responsibility for data orchestration.
+ * Protocol 88: Resource Protection via useMemo and Halt Gates.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
   const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
-  // --- 🧠 UNIFIED NEURAL HUB (LIFTED STATE) ---
+  // --- 🧠 NEURAL HUB STATE (STATE CONTEXT INTEGRITY) ---
   const [searchParams, setSearchParams] = useState({
     originCountry: '',
     originCity: '',
@@ -48,20 +49,24 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [PROTOCOL 88]: Consolidating Metrics Artery (Pure Logic - No UI)
-  const metrics = useMemo(() => {
-    if (isMaster) return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'USD' };
+  // [PROTOCOL 16]: Consolidated Achievement DNA (SSOT)
+  const achievementMetrics = useMemo(() => {
+    if (isMaster) {
+      return { target: 50, current: 35, bonus: 250, currency: 'USD' };
+    }
     const data = staffData || (profile as any);
-    const target = data?.agentTarget || 50;
-    const current = data?.currentBalance || 0;
-    const bonus = data?.agentBonus || 0;
     return {
-      target, current, progress: Math.min((current / target) * 100, 100), bonus,
+      target: data?.agentTarget || 50,
+      current: data?.currentBalance || 0,
+      bonus: data?.agentBonus || 0,
       currency: data?.currency || profile?.currency || 'JOD'
     };
   }, [staffData, profile, isMaster]);
 
-  if (isLoading || (isStaffLoading && !isMaster) || isLoadingMarkets) {
+  // [PROTOCOL 88]: Universal Loading Halt Gate
+  const isGlobalLoading = isLoading || (isStaffLoading && !isMaster) || isLoadingMarkets;
+
+  if (isGlobalLoading) {
      return (
         <div className="flex justify-center items-center h-screen bg-slate-950">
             <div className="flex flex-col items-center gap-4">
@@ -82,7 +87,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v5.0 [SC-831]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v6.0 [P16]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -90,12 +95,12 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* --- 🏆 ACHIEVEMENT REACTOR (INDEPENDENT ISLAND - PROTOCOL 43) --- */}
+      {/* --- 🏆 ACHIEVEMENT REACTOR (LOOSE COUPLING ENFORCED) --- */}
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
-        <AgentAchievementPulse metrics={metrics} isMaster={isMaster} firstName={profile?.firstName} />
+        <AgentAchievementPulse metrics={achievementMetrics} isMaster={isMaster} firstName={profile?.firstName} />
       </LocalErrorBoundary>
 
-      {/* --- 🎯 DISCOVERY RADAR --- */}
+      {/* --- 🎯 DISCOVERY RADAR (MODULAR INTEGRITY) --- */}
       <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
         <SmartRadar 
             searchParams={searchParams} 
