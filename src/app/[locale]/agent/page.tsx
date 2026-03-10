@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
@@ -15,32 +16,51 @@ import { doc } from 'firebase/firestore';
 import type { Staff } from '@/types/staff';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { parseISO, isValid } from 'date-fns';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V14.0 - DESYNC ERADICATED)
- * [V14.0]: Eradicated State Desync by enforcing Staff Registry as the Absolute SSOT for internal agents.
- * Protocol 16: Structural Hygiene. Protocol 88: Zero-Chatter.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V15.0 - ARTERIAL LINKING)
+ * [V15.0]: Enforced Arterial Linking Protocol (SCR-835). Unified state via URL to prevent State Loss.
+ * Protocol 16: Structural Hygiene. Protocol 55: Context Integrity.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
   const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
-  
-  // --- 🧠 NEURAL HUB STATE (STATE CONTEXT INTEGRITY) ---
-  const [searchParams, setSearchParams] = useState({
-    originCountry: '',
-    originCity: '',
-    destCountry: '',
-    destCity: '',
-    travelDate: undefined as Date | undefined,
-    seats: 1,
-    vehicleCategory: 'any' as 'any' | 'small' | 'bus'
-  });
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // --- 🧠 ARTERIAL HUB STATE (URL PERSISTENCE ENFORCED) ---
+  const searchParamsState = useMemo(() => ({
+    originCountry: searchParams.get('oc') || '',
+    originCity: searchParams.get('o') || '',
+    destCountry: searchParams.get('dc') || '',
+    destCity: searchParams.get('d') || '',
+    travelDate: (() => {
+      const dt = searchParams.get('dt');
+      if (!dt) return undefined;
+      const parsed = parseISO(dt);
+      return isValid(parsed) ? parsed : undefined;
+    })(),
+    seats: parseInt(searchParams.get('s') || '1'),
+    vehicleCategory: (searchParams.get('v') as 'any' | 'small' | 'bus') || 'any'
+  }), [searchParams]);
+
+  const updateArterialParams = useCallback((updates: Record<string, string | null>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(updates).forEach(([key, val]) => {
+      if (val === null || val === '') params.delete(key);
+      else params.set(key, val);
+    });
+    router.replace(`${pathname}?${params.toString()}`);
+  }, [router, pathname, searchParams]);
 
   const isMaster = securityLevel === 'MASTER';
   
-  // [SSOT]: Targeting the Professional Registry for the absolute truth
+  // [SSOT]: Targeting the Professional Registry
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isMaster) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -48,16 +68,11 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [PROTOCOL 88]: Consolidated Achievement DNA - ERADICATING DESYNC
-  // Priority: 1. Master DNA (Bypass) -> 2. Staff Registry (Professional) -> 3. User Profile (Civil)
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD' };
     }
-
-    // [SC-833] SSOT ENFORCEMENT: Staff record takes absolute precedence over civil profile
     const sourceOfTruth = staffData || (profile as any);
-    
     return {
       target: sourceOfTruth?.agentTarget || 50,
       current: sourceOfTruth?.currentBalance || 0,
@@ -66,7 +81,6 @@ export default function AgentDashboard() {
     };
   }, [staffData, profile, isMaster]);
 
-  // [PROTOCOL 88]: Universal Loading Halt Gate
   const isGlobalLoading = isLoading || (isStaffLoading && !isMaster) || isLoadingMarkets;
 
   if (isGlobalLoading) {
@@ -90,7 +104,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v6.5 [DESYNC_FIXED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v7.0 [STATE_PERSISTED]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -98,16 +112,14 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* --- 🏆 ACHIEVEMENT REACTOR (LOOSE COUPLING ENFORCED) --- */}
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
         <AgentAchievementPulse metrics={achievementMetrics} isMaster={isMaster} firstName={profile?.firstName} />
       </LocalErrorBoundary>
 
-      {/* --- 🎯 DISCOVERY RADAR (MODULAR INTEGRITY) --- */}
       <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
         <SmartRadar 
-            searchParams={searchParams} 
-            setSearchParams={setSearchParams} 
+            searchParams={searchParamsState} 
+            setSearchParams={updateArterialParams} 
             activeMarkets={activeMarkets} 
             locale={profile?.operatingCountry || 'ar'} 
         />
@@ -126,7 +138,7 @@ export default function AgentDashboard() {
             <Zap className="h-3 w-3 text-primary" />
             غرفة الحجز بالإنابة (تأسيس رحلة)
         </h3>
-        <ProxyBookingForm prefilledData={searchParams} />
+        <ProxyBookingForm prefilledData={searchParamsState} />
       </div>
 
     </div>

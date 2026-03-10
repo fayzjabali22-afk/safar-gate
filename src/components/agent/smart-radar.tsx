@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useCallback } from 'react';
@@ -25,9 +26,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V5.0 - SCR-833)
- * [PROTOCOL 43]: 100% Stateless UI Island. All logic moved to useSovereignSearch.
- * [PROTOCOL 13]: Skeleton loaders maintained for Anti-CLS.
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V6.0 - ARTERIAL SYNC)
+ * [V6.0]: Synchronized with the Arterial State (URL). Prevents "State Loss".
+ * [PROTOCOL 43]: 100% Stateless UI Island. Consumes setters that update the URL.
  */
 
 interface SmartRadarProps {
@@ -40,7 +41,7 @@ interface SmartRadarProps {
     seats: number;
     vehicleCategory: 'any' | 'small' | 'bus';
   };
-  setSearchParams: React.Dispatch<React.SetStateAction<any>>;
+  setSearchParams: (updates: Record<string, string | null>) => void;
   activeMarkets: any[];
   locale: string;
 }
@@ -49,7 +50,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // 1. [THE SYNAPSE]: Consuming the pure, pre-filtered data
+  // 1. [THE SYNAPSE]: Consuming pre-filtered data from the artery
   const { matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch({
     originCity: searchParams.originCity,
     destCity: searchParams.destCity,
@@ -60,13 +61,13 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
 
   const handleOriginSelect = useCallback((id: string) => {
     triggerHaptic('light');
-    setSearchParams((prev: any) => ({ ...prev, originCountry: id, originCity: '' }));
+    setSearchParams({ oc: id, o: null });
     setOpenOrigin(false);
   }, [setSearchParams]);
 
   const handleDestSelect = useCallback((id: string) => {
     triggerHaptic('light');
-    setSearchParams((prev: any) => ({ ...prev, destCountry: id, destCity: '' }));
+    setSearchParams({ dc: id, d: null });
     setOpenDest(false);
   }, [setSearchParams]);
 
@@ -123,7 +124,11 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                                     </Command>
                                 </PopoverContent>
                             </Popover>
-                            <Select value={searchParams.originCity} onValueChange={(v) => setSearchParams((p: any) => ({ ...p, originCity: v }))} disabled={!searchParams.originCountry}>
+                            <Select 
+                                value={searchParams.originCity} 
+                                onValueChange={(v) => setSearchParams({ o: v })} 
+                                disabled={!searchParams.originCountry}
+                            >
                                 <SelectTrigger className="h-11 text-xs font-bold rounded-xl"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
                                 <SelectContent className="rounded-xl">
                                     {searchParams.originCountry && activeMarkets.find(m => m.id === searchParams.originCountry)?.cities.map((c: string) => (
@@ -163,7 +168,11 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                                     </Command>
                                 </PopoverContent>
                             </Popover>
-                            <Select value={searchParams.destCity} onValueChange={(v) => setSearchParams((p: any) => ({ ...p, destCity: v }))} disabled={!searchParams.destCountry}>
+                            <Select 
+                                value={searchParams.destCity} 
+                                onValueChange={(v) => setSearchParams({ d: v })} 
+                                disabled={!searchParams.destCountry}
+                            >
                                 <SelectTrigger className="h-11 text-xs font-bold rounded-xl"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
                                 <SelectContent className="rounded-xl">
                                     {searchParams.destCountry && activeMarkets.find(m => m.id === searchParams.destCountry)?.cities.map((c: string) => (
@@ -185,19 +194,31 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                                     {searchParams.travelDate ? format(searchParams.travelDate, "dd/MM/yyyy") : "اختياري"}
                                 </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 rounded-2xl"><CalendarPicker mode="single" selected={searchParams.travelDate} onSelect={(d) => setSearchParams((p: any) => ({ ...p, travelDate: d }))} /></PopoverContent>
+                            <PopoverContent className="w-auto p-0 rounded-2xl">
+                                <CalendarPicker 
+                                    mode="single" 
+                                    selected={searchParams.travelDate} 
+                                    onSelect={(d) => setSearchParams({ dt: d ? d.toISOString().split('T')[0] : null })} 
+                                />
+                            </PopoverContent>
                         </Popover>
                     </div>
                     <div className="space-y-1">
                         <Label className="text-[9px] font-black text-muted-foreground uppercase">الركاب</Label>
-                        <Input type="number" value={searchParams.seats} onChange={e => setSearchParams((p: any) => ({ ...p, seats: Number(e.target.value) }))} className="h-10 text-xs font-black text-center rounded-xl" min={1} />
+                        <Input 
+                            type="number" 
+                            value={searchParams.seats} 
+                            onChange={e => setSearchParams({ s: e.target.value })} 
+                            className="h-10 text-xs font-black text-center rounded-xl" 
+                            min={1} 
+                        />
                     </div>
                     <div className="space-y-1 col-span-2 md:col-span-1">
                         <Label className="text-[9px] font-black text-muted-foreground uppercase">صنف المركبة</Label>
                         <div className="flex gap-1">
-                            <Button variant={searchParams.vehicleCategory === 'any' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams((p: any) => ({ ...p, vehicleCategory: 'any' }))}>الكل</Button>
-                            <Button variant={searchParams.vehicleCategory === 'small' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams((p: any) => ({ ...p, vehicleCategory: 'small' }))}><Car className="h-3 w-3" /></Button>
-                            <Button variant={searchParams.vehicleCategory === 'bus' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams((p: any) => ({ ...p, vehicleCategory: 'bus' }))}><Bus className="h-3 w-3" /></Button>
+                            <Button variant={searchParams.vehicleCategory === 'any' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams({ v: 'any' })}>الكل</Button>
+                            <Button variant={searchParams.vehicleCategory === 'small' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams({ v: 'small' })}><Car className="h-3 w-3" /></Button>
+                            <Button variant={searchParams.vehicleCategory === 'bus' ? 'default' : 'outline'} size="sm" className="h-10 flex-1 text-[10px] font-black rounded-xl" onClick={() => setSearchParams({ v: 'bus' })}><Bus className="h-3 w-3" /></Button>
                         </div>
                     </div>
                 </div>
