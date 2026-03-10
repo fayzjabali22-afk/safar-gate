@@ -1,29 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Bell, MessageSquare, CarFront, ShieldCheck } from 'lucide-react';
+import { ChevronRight, Bell, MessageSquare, CarFront, ShieldCheck, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useFirestore, useMemoFirebase } from '@/firebase';
+import { useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { triggerHaptic } from '@/lib/utils';
+import { triggerHaptic, cn } from '@/lib/utils';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useLocale } from 'next-intl';
+import type { Trip } from '@/lib/data';
 
 /**
  * @component TicketHeader
- * @description THE UNIVERSAL SMART TICKET HEADER (STERILIZED - V7.2)
- * PWA Optimized: Haptic feedback, Sticky App Shell, Anti-CLS, Strictly scoped listener.
- * Protocol 88: Optimized to single document listener instead of collection query.
+ * @description THE REINFORCED SOVEREIGN TICKET HEADER (STERILIZED - V8.5 - SSOT)
+ * [V8.5]: Injected Sovereign Progress Tracker & Trip Status Pulse.
+ * Centralizes the "Truth" of the trip's journey for the traveler.
  */
 
 interface TicketHeaderProps {
   tripId: string;
   carrierId?: string;
+  tripStatus?: string;
 }
 
-export function TicketHeader({ tripId, carrierId }: TicketHeaderProps) {
+export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProps) {
   const router = useRouter();
   const firestore = useFirestore();
   const locale = useLocale();
@@ -33,7 +35,7 @@ export function TicketHeader({ tripId, carrierId }: TicketHeaderProps) {
   const [unreadChats, setUnreadChats] = useState(0);
   const [isCarrierLoading, setIsCarrierLoading] = useState(true);
 
-  // [PROTOCOL 88]: Sovereign Carrier Pulse Listener
+  // [PROTOCOL 88]: Sovereign Carrier Pulse
   const carrierRef = useMemoFirebase(() => {
     if (!firestore || !carrierId) return null;
     return doc(firestore, 'users', carrierId);
@@ -51,22 +53,17 @@ export function TicketHeader({ tripId, carrierId }: TicketHeaderProps) {
     return () => unsubscribe();
   }, [carrierRef]);
 
-  // [PROTOCOL 88]: Strictly Scoped Active Room Listener (V7.2 Optimized)
-  // Listening to the specific chat document directly saves massive collection reads.
+  // [PROTOCOL 88]: Chat Pulse
   useEffect(() => {
     if (!firestore || !tripId) return;
-    
     const chatDocRef = doc(firestore, 'chats', tripId);
-    
     const unsubscribe = onSnapshot(chatDocRef, (snap) => {
       if (snap.exists()) {
         const data = snap.data();
-        // Read unread count from the SSOT field in the chat document
         const unreadCount = data.unreadCounts?.[profile?.id || ''] || 0;
         setUnreadChats(unreadCount);
       }
     });
-
     return () => unsubscribe();
   }, [firestore, tripId, profile?.id]);
 
@@ -80,59 +77,68 @@ export function TicketHeader({ tripId, carrierId }: TicketHeaderProps) {
     router.push(`/${locale}/chats`);
   };
 
+  // [SSOT]: Universal Progress Steps
+  const progressSteps = useMemo(() => {
+    const status = tripStatus || 'Awaiting-Offers';
+    return [
+      { id: 1, label: 'طلب', active: true, done: true },
+      { id: 2, label: 'تأكيد', active: status === 'Pending-Carrier-Confirmation', done: status !== 'Pending-Carrier-Confirmation' && status !== 'Awaiting-Offers' },
+      { id: 3, label: 'تذكرة', active: false, done: status === 'Confirmed' || status === 'In-Transit' || status === 'Completed' }
+    ];
+  }, [tripStatus]);
+
   return (
-    <header className="sticky top-0 z-50 w-full bg-background/80 backdrop-blur-lg border-b border-primary/10 shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between px-4 h-16 max-w-md mx-auto w-full">
-        
-        {/* Right: Sovereign Back Button */}
-        <Button variant="ghost" size="icon" onClick={handleBack} className="rounded-full hover:bg-primary/5 transition-transform active:scale-90">
-          <ChevronRight className="h-6 w-6 text-foreground" />
-        </Button>
-
-        {/* Center: Carrier SSOT Card (Anti-CLS) */}
-        <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in duration-500">
-          {isCarrierLoading ? (
-             <div className="flex flex-col items-center gap-1">
-                <Skeleton className="h-4 w-24 rounded bg-primary/10" />
-                <Skeleton className="h-3 w-16 rounded bg-primary/5" />
-             </div>
-          ) : carrierData ? (
-             <div className="flex flex-col items-center justify-center cursor-pointer group" onClick={() => triggerHaptic('light')}>
-                <div className="flex items-center gap-1.5">
-                   <h2 className="text-sm font-black text-foreground tracking-tight group-hover:text-primary transition-colors">
-                     {carrierData.firstName || carrierData.officeName || 'الكابتن'}
-                   </h2>
-                   {carrierData.ratingStats?.tier && (
-                     <ShieldCheck className="h-3.5 w-3.5 text-primary animate-pulse" />
-                   )}
-                </div>
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
-                   <CarFront className="h-3 w-3 text-primary/60" />
-                   <span>{carrierData.vehicleType || 'مركبة سياحية'}</span>
-                </div>
-             </div>
-          ) : (
-             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest animate-pulse">بانتظار الناقل</span>
-          )}
-        </div>
-
-        {/* Left: Active Room Tools (Notifications & Chat) */}
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="rounded-full relative hover:bg-primary/5" onClick={() => triggerHaptic('light')}>
-            <Bell className="h-5 w-5 text-foreground" />
+    <header className="sticky top-0 z-50 w-full bg-background/90 backdrop-blur-xl border-b border-primary/10 shadow-2xl overflow-hidden">
+      <div className="flex flex-col max-w-md mx-auto w-full">
+        <div className="flex items-center justify-between px-4 h-16">
+          <Button variant="ghost" size="icon" onClick={handleBack} className="rounded-full hover:bg-primary/5 active:scale-90 transition-transform">
+            <ChevronRight className="h-6 w-6" />
           </Button>
-          
-          <Button variant="ghost" size="icon" className="rounded-full relative hover:bg-primary/5" onClick={openChats}>
-            <MessageSquare className="h-5 w-5 text-foreground" />
-            {unreadChats > 0 && (
-              <span className="absolute top-1 right-1 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive border border-background"></span>
-              </span>
+
+          <div className="flex-1 flex flex-col items-center justify-center">
+            {isCarrierLoading ? (
+               <Skeleton className="h-4 w-24 rounded bg-primary/10" />
+            ) : carrierData ? (
+               <div className="flex flex-col items-center group cursor-pointer" onClick={() => triggerHaptic('light')}>
+                  <div className="flex items-center gap-1.5">
+                     <h2 className="text-sm font-black text-foreground group-hover:text-primary transition-colors">
+                       {carrierData.firstName || carrierData.officeName || 'الكابتن'}
+                     </h2>
+                     {carrierData.ratingStats?.tier && <ShieldCheck className="h-3.5 w-3.5 text-primary animate-pulse" />}
+                  </div>
+                  <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{carrierData.vehicleType || 'مركبة سياحية'}</span>
+               </div>
+            ) : (
+               <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest animate-pulse">بانتظار الناقل</span>
             )}
-          </Button>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" className="rounded-full relative" onClick={openChats}>
+              <MessageSquare className="h-5 w-5" />
+              {unreadChats > 0 && <span className="absolute top-1 right-1 h-2.5 w-2.5 bg-destructive rounded-full border border-background animate-pulse" />}
+            </Button>
+          </div>
         </div>
 
+        {/* [SCR-830] SOVEREIGN PROGRESS PULSE (SSOT) */}
+        <div className="px-6 pb-3 pt-1 flex justify-between items-center relative">
+            <div className="absolute top-[1.15rem] left-8 right-8 h-0.5 bg-muted z-0" />
+            {progressSteps.map((step) => (
+                <div key={step.id} className="relative z-10 flex flex-col items-center gap-1">
+                    <div className={cn(
+                        "h-5 w-5 rounded-full flex items-center justify-center border-2 transition-all duration-700 shadow-sm",
+                        step.done ? "bg-primary border-primary text-black" : 
+                        step.active ? "bg-background border-primary text-primary animate-pulse" : "bg-muted border-muted text-muted-foreground"
+                    )}>
+                        {step.done ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-2.5 w-2.5" />}
+                    </div>
+                    <span className={cn("text-[8px] font-black uppercase tracking-tighter", step.active || step.done ? "text-primary" : "text-muted-foreground")}>
+                        {step.label}
+                    </span>
+                </div>
+            ))}
+        </div>
       </div>
     </header>
   );
