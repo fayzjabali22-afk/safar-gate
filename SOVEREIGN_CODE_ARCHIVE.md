@@ -1,7 +1,7 @@
 
 # 🏛️ الأرشيف السيادي الموحد لنظام سفريات (MASTER CODE ARCHIVE)
 **الحالة:** مُعقم وهرمي | **المرجع:** بروتوكول 55 (الذاكرة الصلبة)
-**آخر تحديث:** 10/03/2026 - [SCR-825 V1.0 FINAL]
+**آخر تحديث:** 10/03/2026 - [SCR-826 V1.0 FINAL]
 
 ---
 
@@ -49,9 +49,15 @@
 ---
 
 ### 📜 [SCR-825 V1.0] OPERATION: MOBILE TOUCH-PAN LIBERATION
-**التصنيف:** فك الاختناق اللمسي وتحرير التمرير للموبايل | **الحالة:** 💎 DIAMOND SEALED
+**التصنيف:** فك الاختناق اللمسي وتحرير التمرير للموبايل | **الحالة:** ✅ SEALED
+*   **[TAB-UI]**: حقن توجيهات التمرير القسري للموبايل (`touch-pan-y`, `overscroll-y-contain`, and `-webkit-overflow-scrolling: touch`) في `agent/layout.tsx`.
+
+---
+
+### 📜 [SCR-826 V1.0] OPERATION: ABSOLUTE SCROLL CONSTRAINT
+**التصنيف:** الإخضاع اللمسي الشامل والإعدام الجانبي | **الحالة:** 💎 DIAMOND SEALED
 *   **[TAB-UI]**: 
-    - `src/app/[locale]/agent/layout.tsx`: حقن توجيهات التمرير القسري للموبايل (`touch-pan-y`, `overscroll-y-contain`, and `-webkit-overflow-scrolling: touch`). هذا يكسر القبضة المعمارية لـ `AppLayout` ويسمح بتمرير طبيعي وانسيابي على كافة الهواتف دون كسر الهوية البصرية.
+    - `src/app/[locale]/agent/layout.tsx`: تصحيح العطب الهيكلي بحقن قيود الارتفاع الصارمة `h-[100dvh]` و `h-full` لإجبار المتصفح على خلق منطقة تمرير داخلية. كما تمَّ حقن قيود العرض `max-w-[100vw]` و `overflow-x-hidden` لإعدام أي حركة جانبية (Lateral Bleeding) وضمان استقرار الشاشة تحت إصبع الوكيل.
 
 ---
 
