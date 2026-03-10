@@ -26,7 +26,7 @@ import { formatDate } from '@/lib/formatters';
  * @component SmartRadar
  * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V4.5 - SCR-829)
  * [PROTOCOL 43]: Independent UI Island. Consumes search state and feeds the Sovereign Engine.
- * [SCR-829]: Lifted state to parent ensures neural connection with ProxyBookingForm.
+ * [SCR-829]: Extracted from Agent Page to achieve Structural Hygiene.
  */
 
 interface SmartRadarProps {
@@ -79,7 +79,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
         <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2.5rem] overflow-hidden shadow-2xl border-2">
             <CardContent className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Origin Artery */}
+                    {/* Origin Section */}
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneTakeoff className="h-3 w-3" /> نقطة الانطلاق
@@ -120,7 +120,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                         </div>
                     </div>
 
-                    {/* Destination Artery */}
+                    {/* Destination Section */}
                     <div className="space-y-2">
                         <Label className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
                             <PlaneLanding className="h-3 w-3" /> وجهة الوصول
@@ -162,7 +162,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                     </div>
                 </div>
 
-                {/* Refinement Artery */}
+                {/* Filters Row */}
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 border-t border-dashed pt-4">
                     <div className="space-y-1">
                         <Label className="text-[9px] font-black text-muted-foreground uppercase">التاريخ</Label>
