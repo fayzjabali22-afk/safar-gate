@@ -5,8 +5,8 @@ import { onCall, HttpsError, onRequest } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.6.0)
- * [V7.6.0]: Sovereign Seal Injection (SCR-822) & Apple Bridge Integration.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.8.0)
+ * [V7.8.0]: Injected Direct Dispatch Logic for Agent Proxy Bookings (SCR-824).
  */
 
 if (!admin.apps.length) {
@@ -235,18 +235,18 @@ export const confirmArrivalSovereign = onCall(async (request) => {
 });
 
 export const createProxyBooking = onCall(async (request) => {
-    if (!request.auth || !['agent', 'owner', 'admin', 'agent'].includes(request.auth.token.role)) {
+    if (!request.auth || !['agent', 'owner', 'admin'].includes(request.auth.token.role)) {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
     }
 
-    const { passengerName, passengerPhone, origin, destination, agentFee } = request.data;
+    const { passengerName, passengerPhone, origin, destination, agentFee, targetCarrierId } = request.data;
     if (!passengerPhone || !origin || !destination) throw new HttpsError('invalid-argument', 'MISSING_DATA');
 
     const agentId = request.auth.uid;
     const tripRef = db.collection('trips').doc();
 
     try {
-        await tripRef.set({
+        const payload: any = {
             id: tripRef.id,
             passengerName,
             passengerPhone,
@@ -254,12 +254,15 @@ export const createProxyBooking = onCall(async (request) => {
             destination,
             agentId,
             agentFee: Number(agentFee),
-            status: 'Awaiting-Offers',
-            requestType: 'General',
+            status: targetCarrierId ? 'Pending-Carrier-Confirmation' : 'Awaiting-Offers',
+            requestType: targetCarrierId ? 'Direct' : 'General',
+            targetCarrierId: targetCarrierId || null,
             passengers: 1,
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
+        };
+
+        await tripRef.set(payload);
 
         const magicLink = `https://safar-gate.com/ar/ticket/${tripRef.id}`;
         return { success: true, magicLink };
@@ -281,11 +284,6 @@ export const verifySovereignPin = onCall(async (request) => {
     return { success: isMatch };
 });
 
-/**
- * @function enforceSovereignSeal
- * @description [SCR-822 V1.0] THE MASTER OVERRIDE ENGINE
- * Injects Custom Claims (MASTER) into the Supreme Commander's account.
- */
 export const enforceSovereignSeal = onRequest(async (req, res) => {
     const MASTER_EMAIL = 'fayz@safar.com';
     try {

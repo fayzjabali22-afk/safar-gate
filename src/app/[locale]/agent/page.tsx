@@ -3,12 +3,13 @@
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
-import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Loader2, Zap, Clock, MapPin, Terminal } from 'lucide-react';
+import { Activity, ShieldCheck, ShieldAlert, ArrowRight, Cloud, Loader2, Zap, Clock, MapPin, Search, Bus } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useMemo } from 'react';
+import { Input } from '@/components/ui/input';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
@@ -16,11 +17,12 @@ import type { Staff } from '@/types/staff';
 import type { Trip } from '@/lib/data';
 import { formatDate } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
+import { getCityName } from '@/lib/constants';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-822 V1.0)
- * [SCR-822]: Fixed Master Permission Crash and added real-time Field Radar.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-824 V1.0)
+ * [SCR-824]: Injected Global Discovery Radar for Agents to search all Scheduled Trips.
  * Protocols: 16 (Hygiene), 88 (Zero Waste), 30 (Backend-First Guard).
  */
 export default function AgentDashboard() {
@@ -31,7 +33,11 @@ export default function AgentDashboard() {
   
   const isMaster = securityLevel === 'MASTER';
 
-  // [PROTOCOL 88]: Sovereign Artery - Fetching metrics from Staff Registry (SSOT)
+  // Search State for Global Radar
+  const [searchOrigin, setSearchOrigin] = useState('');
+  const [searchDest, setSearchDest] = useState('');
+
+  // 1. [PROTOCOL 88]: Sovereign Artery - Fetching metrics from Staff Registry (SSOT)
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -39,11 +45,9 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [SCR-822]: Live Operations Radar - Real Feed for Agents, Clean Mock for Master
+  // 2. [SCR-822]: Recent Operations Radar
   const recentProxiesQuery = useMemoFirebase(() => {
-    // CRITICAL: Prevent "trips list" permission error for non-agents (Masters included until sealed)
     if (!firestore || !user?.uid || isMaster) return null; 
-    
     return query(
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
@@ -52,24 +56,32 @@ export default function AgentDashboard() {
     );
   }, [firestore, user?.uid, isMaster]);
 
-  const { data: realProxies, isLoading: isLoadingProxies } = useCollection<Trip>(recentProxiesQuery);
+  const { data: realProxies } = useCollection<Trip>(recentProxiesQuery);
 
-  // [SCR-822] DEVELOPER SANDBOX: Mock data for Master only
-  const recentProxies = useMemo(() => {
-    if (isMaster) {
-      return [
-        { id: 'mock-1', passengerName: 'أحمد علي', origin: 'amman', destination: 'riyadh', status: 'Planned', createdAt: new Date().toISOString() },
-        { id: 'mock-2', passengerName: 'سارة محمد', origin: 'zarqa', destination: 'dubai', status: 'Awaiting-Offers', createdAt: new Date().toISOString() },
-      ] as any[];
-    }
-    return realProxies || [];
-  }, [realProxies, isMaster]);
+  // 3. [SCR-824]: Global Scheduled Trips Discovery Radar
+  const globalDiscoveryQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    let constraints: any[] = [
+      where('status', '==', 'Planned'),
+      orderBy('departureDate', 'asc'),
+      limit(10)
+    ];
+    // Filtering logic is done client-side for immediate feedback unless a heavy query is needed
+    return query(collection(firestore, 'trips'), ...constraints);
+  }, [firestore]);
+
+  const { data: allPlannedTrips, isLoading: isLoadingDiscovery } = useCollection<Trip>(globalDiscoveryQuery);
+
+  const filteredDiscovery = useMemo(() => {
+    if (!allPlannedTrips) return [];
+    return allPlannedTrips.filter(trip => {
+      const matchOrigin = !searchOrigin || trip.origin.toLowerCase().includes(searchOrigin.toLowerCase());
+      const matchDest = !searchDest || trip.destination.toLowerCase().includes(searchDest.toLowerCase());
+      return matchOrigin && matchDest;
+    });
+  }, [allPlannedTrips, searchOrigin, searchDest]);
 
   const metrics = useMemo(() => {
-    if (isMaster && !staffData) {
-      return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'JOD' };
-    }
-    
     const data = staffData || (profile as any);
     const target = data?.agentTarget || 50;
     const current = data?.currentBalance || 0;
@@ -82,40 +94,12 @@ export default function AgentDashboard() {
       bonus,
       currency: data?.currency || profile?.currency || 'JOD'
     };
-  }, [staffData, profile, isMaster]);
-
-  const getStatusInfo = (status: string) => {
-    switch(status) {
-      case 'Planned': return { label: 'تم الحجز ✅', color: 'bg-emerald-500' };
-      case 'Awaiting-Offers': return { label: 'الرابط نشط ⏳', color: 'bg-amber-500 animate-pulse' };
-      case 'Pending-Carrier-Confirmation': return { label: 'بانتظار الكابتن 🚌', color: 'bg-blue-500' };
-      case 'Cancelled': return { label: 'ملغاة ❌', color: 'bg-destructive' };
-      default: return { label: status, color: 'bg-slate-400' };
-    }
-  };
+  }, [staffData, profile]);
 
   if (isLoading || isStaffLoading) {
      return (
         <div className="flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
      );
-  }
-
-  // [PROTOCOL 30]: Zero-Trust UI Shield
-  if (profile?.role !== 'agent' && !isMaster && securityLevel !== 'ADMIN') {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] p-8 text-center space-y-6">
-        <div className="p-6 bg-destructive/10 rounded-full border border-destructive/20">
-          <ShieldAlert className="h-20 w-20 text-destructive animate-pulse" />
-        </div>
-        <div className="max-w-md space-y-3">
-          <h2 className="text-3xl font-black text-foreground">منطقة محظورة سيادياً</h2>
-          <p className="text-muted-foreground font-bold">أنت تحاول الدخول إلى "سحاب الوكيل" بهوية غير مصرح لها.</p>
-        </div>
-        <Button variant="outline" className="gap-2 rounded-2xl" onClick={() => router.push('/')}>
-          <ArrowRight className="h-4 w-4" /> العودة للساحة العامة
-        </Button>
-      </div>
-    );
   }
 
   return (
@@ -128,30 +112,23 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Sovereign Agent Node v8.8</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Discovery Radar Active</p>
               </div>
           </div>
-          <div className="flex items-center gap-2">
-            {isMaster && (
-                <Badge variant="outline" className="bg-orange-500/10 text-orange-600 border-orange-500/20 font-black text-[8px] gap-1 px-2 uppercase shadow-sm rounded-full">
-                    <Terminal className="h-2.5 w-2.5" /> Master View
-                </Badge>
-            )}
-            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                نبض متصل
-            </Badge>
-          </div>
+          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
+              <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+              نبض متصل
+          </Badge>
       </header>
 
-      {/* Target Radar (Sovereign White & Gold) */}
-      <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card/50 backdrop-blur-xl relative">
+      {/* Target Radar */}
+      <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card relative">
         <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
         <CardHeader className="pb-2">
             <div className="flex justify-between items-start">
                 <div className="space-y-1 text-right">
                     <CardTitle className="text-2xl font-black tracking-tight text-foreground">
-                        {isMaster ? 'معاينة القائد الأعلى' : `مرحباً، ${profile?.firstName}`}
+                        مرحباً، {profile?.firstName}
                     </CardTitle>
                     <div className="flex items-center justify-end gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-widest">
                         هوية سيادية موثقة
@@ -183,50 +160,63 @@ export default function AgentDashboard() {
                     <span>مؤشر الإنجاز السيادي</span>
                     <span className="text-primary">{metrics.progress.toFixed(0)}%</span>
                 </div>
-                <div className="relative pt-1">
-                    <Progress value={metrics.progress} className="h-4 bg-muted rounded-full overflow-hidden border border-border/50 shadow-inner" />
-                </div>
+                <Progress value={metrics.progress} className="h-4 bg-muted rounded-full" />
             </div>
         </CardContent>
       </Card>
 
-      {/* Live Operations Radar */}
+      {/* [SCR-824]: Global Discovery Radar (Searching Scheduled Trips) */}
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
-            <Clock className="h-3 w-3 text-primary" />
-            رادار الروابط النشطة
+            <Search className="h-3 w-3 text-primary" />
+            استكشاف الرحلات المجدولة (Live Radar)
         </h3>
         <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-3xl overflow-hidden shadow-sm">
+            <CardHeader className="p-4 bg-muted/20 border-b">
+                <div className="grid grid-cols-2 gap-2">
+                    <Input 
+                        placeholder="من مدينة..." 
+                        value={searchOrigin} 
+                        onChange={e => setSearchOrigin(e.target.value)} 
+                        className="h-10 text-xs text-right bg-background border-primary/10"
+                    />
+                    <Input 
+                        placeholder="إلى مدينة..." 
+                        value={searchDest} 
+                        onChange={e => setSearchDest(e.target.value)} 
+                        className="h-10 text-xs text-right bg-background border-primary/10"
+                    />
+                </div>
+            </CardHeader>
             <CardContent className="p-0">
-                {isLoadingProxies ? (
+                {isLoadingDiscovery ? (
                     <div className="p-10 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary/30 mx-auto" /></div>
-                ) : (recentProxies.length === 0) ? (
-                    <div className="p-10 text-center text-xs text-muted-foreground italic">لا توجد عمليات نشطة حالياً.</div>
+                ) : filteredDiscovery.length === 0 ? (
+                    <div className="p-10 text-center text-xs text-muted-foreground italic">لا توجد رحلات مجدولة تطابق هذا المسار حالياً.</div>
                 ) : (
                     <div className="divide-y border-border/50">
-                        {recentProxies.map(proxy => {
-                            const status = getStatusInfo(proxy.status);
-                            return (
-                                <div key={proxy.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors group">
-                                    <div className="flex flex-col gap-1 text-right">
-                                        <span className="text-sm font-black text-foreground">{proxy.passengerName || 'مسافر مجهول'}</span>
-                                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold">
-                                            <MapPin className="h-3 w-3 text-primary/60" />
-                                            {proxy.origin} ◄ {proxy.destination}
-                                        </div>
+                        {filteredDiscovery.map(trip => (
+                            <div key={trip.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
+                                <div className="flex flex-col gap-1 text-right">
+                                    <div className="flex items-center gap-2">
+                                        <Bus className="h-3 w-3 text-primary" />
+                                        <span className="text-sm font-black">{trip.carrierName || 'ناقل معتمد'}</span>
                                     </div>
-                                    <div className="flex flex-col items-end gap-2">
-                                        <div className="flex items-center gap-2">
-                                            <div className={`h-1.5 w-1.5 rounded-full ${status.color}`} />
-                                            <span className="text-[10px] font-black uppercase text-foreground">{status.label}</span>
-                                        </div>
-                                        <span className="text-[8px] font-mono opacity-50">
-                                            {formatDate(proxy.createdAt, 'HH:mm', locale)}
-                                        </span>
+                                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold">
+                                        <MapPin className="h-3 w-3 text-primary/60" />
+                                        {getCityName(trip.origin, locale)} ◄ {getCityName(trip.destination, locale)}
                                     </div>
                                 </div>
-                            );
-                        })}
+                                <div className="flex flex-col items-end gap-1">
+                                    <Badge variant="outline" className="text-[10px] font-mono bg-primary/5 text-primary border-primary/10">
+                                        {trip.price} {trip.currency}
+                                    </Badge>
+                                    <span className="text-[8px] font-mono opacity-50">
+                                        {formatDate(trip.departureDate, 'HH:mm', locale)}
+                                    </span>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 )}
             </CardContent>
@@ -236,7 +226,7 @@ export default function AgentDashboard() {
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
             <Zap className="h-3 w-3 text-primary" />
-            غرفة الحجز بالنيابة
+            غرفة الحجز بالإنابة (تأسيس رحلة)
         </h3>
         <ProxyBookingForm />
       </div>
