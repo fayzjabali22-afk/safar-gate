@@ -18,9 +18,9 @@ import { useLocale } from 'next-intl';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-821 V1.0)
- * [SCR-821]: Injected "Developer Sandbox" metrics for Master role.
- * Protocols: 16 (Hygiene), 88 (Zero Waste), 13 (Visual PWA Perfection).
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - SCR-822 V1.0)
+ * [SCR-822]: Fixed Master Permission Crash by suppressing collection queries for non-agents.
+ * Protocols: 16 (Hygiene), 88 (Zero Waste), 30 (Backend-First Guard).
  */
 export default function AgentDashboard() {
   const { profile, isLoading, securityLevel, user } = useUserProfile();
@@ -28,6 +28,8 @@ export default function AgentDashboard() {
   const router = useRouter();
   const locale = useLocale();
   
+  const isMaster = securityLevel === 'MASTER';
+
   // [PROTOCOL 88]: Sovereign Artery - Fetching deep financial metrics from Staff Registry
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
@@ -36,22 +38,35 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [SCR-818]: Live Operations Feed - Monitoring active magic links
+  // [SCR-822]: Live Operations Feed - Fixed permission leak for Master
   const recentProxiesQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
+    // [SCR-822] CRITICAL: Master accounts trigger permission errors on collection list.
+    // We suppress the real query if the user is MASTER to avoid the "trips list" crash.
+    if (!firestore || !user?.uid || isMaster) return null; 
+    
     return query(
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
       orderBy('createdAt', 'desc'),
       limit(5)
     );
-  }, [firestore, user?.uid]);
+  }, [firestore, user?.uid, isMaster]);
 
-  const { data: recentProxies, isLoading: isLoadingProxies } = useCollection<Trip>(recentProxiesQuery);
+  const { data: realProxies, isLoading: isLoadingProxies } = useCollection<Trip>(recentProxiesQuery);
 
-  // [SCR-821] DEVELOPER SANDBOX: If Master, inject mock data for UI testing
+  // [SCR-822] DEVELOPER SANDBOX: Injected mock data for Master to visualize the feed
+  const recentProxies = useMemo(() => {
+    if (isMaster && (!realProxies || realProxies.length === 0)) {
+      return [
+        { id: 'mock-1', passengerName: 'أحمد علي', origin: 'amman', destination: 'riyadh', status: 'Planned', createdAt: new Date().toISOString() },
+        { id: 'mock-2', passengerName: 'سارة محمد', origin: 'zarqa', destination: 'dubai', status: 'Awaiting-Offers', createdAt: new Date().toISOString() },
+      ] as any[];
+    }
+    return realProxies || [];
+  }, [realProxies, isMaster]);
+
   const metrics = useMemo(() => {
-    if (securityLevel === 'MASTER' && !staffData && !isStaffLoading) {
+    if (isMaster && !staffData && !isStaffLoading) {
       return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'JOD' };
     }
     
@@ -67,7 +82,7 @@ export default function AgentDashboard() {
       bonus,
       currency: data?.currency || profile?.currency || 'JOD'
     };
-  }, [staffData, profile, securityLevel, isStaffLoading]);
+  }, [staffData, profile, isMaster, isStaffLoading]);
 
   const getStatusInfo = (status: string) => {
     switch(status) {
@@ -85,8 +100,7 @@ export default function AgentDashboard() {
      );
   }
 
-  // Master is always authorized to see his kingdom
-  if (profile?.role !== 'agent' && securityLevel !== 'MASTER' && securityLevel !== 'ADMIN') {
+  if (profile?.role !== 'agent' && !isMaster && securityLevel !== 'ADMIN') {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] p-8 text-center space-y-6">
         <div className="p-6 bg-destructive/10 rounded-full border border-destructive/20">
@@ -117,14 +131,14 @@ export default function AgentDashboard() {
               </div>
           </div>
           <div className="flex items-center gap-2">
-            {securityLevel === 'MASTER' && (
+            {isMaster && (
                 <Badge variant="outline" className="bg-orange-500/10 text-orange-600 border-orange-500/20 font-black text-[8px] gap-1 px-2 uppercase shadow-sm rounded-full">
                     <Terminal className="h-2.5 w-2.5" /> Dev Mode
                 </Badge>
             )}
             <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
                 <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                {securityLevel === 'MASTER' ? 'وضع المعاينة السيادية' : 'نبض متصل'}
+                {isMaster ? 'وضع المعاينة السيادية' : 'نبض متصل'}
             </Badge>
           </div>
       </header>
@@ -136,7 +150,7 @@ export default function AgentDashboard() {
             <div className="flex justify-between items-start">
                 <div className="space-y-1 text-right">
                     <CardTitle className="text-2xl font-black tracking-tight text-foreground">
-                        {securityLevel === 'MASTER' ? 'معاينة القائد الأعلى' : `مرحباً، ${profile?.firstName}`}
+                        {isMaster ? 'معاينة القائد الأعلى' : `مرحباً، ${profile?.firstName}`}
                     </CardTitle>
                     <div className="flex items-center justify-end gap-2 text-muted-foreground text-[10px] font-bold uppercase tracking-widest">
                         هوية سيادية موثقة
@@ -175,7 +189,7 @@ export default function AgentDashboard() {
         </CardContent>
       </Card>
 
-      {/* [SCR-818] LIVE OPERATIONS RADAR */}
+      {/* [SCR-822] LIVE OPERATIONS RADAR - Fixed for Master View */}
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
             <Clock className="h-3 w-3 text-primary" />
@@ -185,11 +199,11 @@ export default function AgentDashboard() {
             <CardContent className="p-0">
                 {isLoadingProxies ? (
                     <div className="p-10 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary/30 mx-auto" /></div>
-                ) : (!recentProxies || recentProxies.length === 0) && securityLevel !== 'MASTER' ? (
+                ) : (recentProxies.length === 0) ? (
                     <div className="p-10 text-center text-xs text-muted-foreground italic">لا توجد عمليات نشطة حالياً. ابدأ بالحجز الآن!</div>
                 ) : (
                     <div className="divide-y border-border/50">
-                        {(recentProxies || []).map(proxy => {
+                        {recentProxies.map(proxy => {
                             const status = getStatusInfo(proxy.status);
                             return (
                                 <div key={proxy.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors group">
@@ -205,17 +219,13 @@ export default function AgentDashboard() {
                                             <div className={`h-1.5 w-1.5 rounded-full ${status.color}`} />
                                             <span className="text-[10px] font-black uppercase text-foreground">{status.label}</span>
                                         </div>
-                                        <span className="text-[8px] font-mono opacity-50">{formatDate(proxy.createdAt, 'HH:mm', locale)}</span>
+                                        <span className="text-[8px] font-mono opacity-50">
+                                            {proxy.id.startsWith('mock') ? 'معاينة تطويرية' : formatDate(proxy.createdAt, 'HH:mm', locale)}
+                                        </span>
                                     </div>
                                 </div>
                             );
                         })}
-                        {securityLevel === 'MASTER' && (!recentProxies || recentProxies.length === 0) && (
-                            <div className="p-6 text-center space-y-2 opacity-40">
-                                <Terminal className="h-6 w-6 mx-auto" />
-                                <p className="text-[10px] font-bold uppercase tracking-widest">Master Preview: No real proxies found.</p>
-                            </div>
-                        )}
                     </div>
                 )}
             </CardContent>
