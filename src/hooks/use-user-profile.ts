@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useUser, useFirebase } from '@/firebase/provider';
 import { doc, onSnapshot, type DocumentReference, type DocumentData } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
-import type { UserProfile, Trip, Booking } from '@/lib/data';
+import type { UserProfile } from '@/lib/data';
 import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
 
 export type PulseStatus = 'BOOTING' | 'ANONYMOUS' | 'IDENTIFIED' | 'STABLE' | 'ERR_RUPTURE';
@@ -60,7 +60,7 @@ export function useUserProfile() {
 
   // --- 🛰️ THE ENGAGEMENT REACTOR (GHOST TERMINATOR) ---
   const startEngagementPulse = useCallback((id: string, type: EngagementType) => {
-    // [SCR-836] SHADOW TWIN ERADICATION: Atomic check before pulse initiation
+    // [SCR-837] SHADOW TWIN ERADICATION: Atomic check before pulse initiation
     if (id === lastEngagementId.current && type === lastEngagementType.current) return;
 
     // [PROTOCOL 14] ATOMIC CLEANUP: Sever any old ghost twin before creating a new one
@@ -106,6 +106,10 @@ export function useUserProfile() {
         setEngagementType('NONE');
         lastEngagementId.current = null;
         lastEngagementType.current = 'NONE';
+        if (unsubscribeEngagement.current) {
+            unsubscribeEngagement.current();
+            unsubscribeEngagement.current = null;
+        }
       }
     }, (err) => {
         console.warn(`[Engagement Pulse] Rupture for ${id}:`, err.message);
