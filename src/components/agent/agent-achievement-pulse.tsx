@@ -11,7 +11,6 @@ import { triggerHaptic } from '@/lib/utils';
  * @description THE REINFORCED ACHIEVEMENT REACTOR (STERILIZED - V1.1 - PROTOCOL 16)
  * [PROTOCOL 16]: Structural Hygiene. Handles its own calculation logic (SSOT).
  * [PROTOCOL 43]: Independent UI Island.
- * [PROTOCOL 13]: Anti-CLS via stable structure.
  */
 
 interface AchievementMetrics {
