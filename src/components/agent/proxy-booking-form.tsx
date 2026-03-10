@@ -1,11 +1,12 @@
+
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, MapPin, User } from 'lucide-react';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, MapPin, User, PlaneTakeoff, PlaneLanding } from 'lucide-react';
 import { useFunctions, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -13,17 +14,22 @@ import { useToast } from '@/hooks/use-toast';
 import { triggerHaptic } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useActiveMarkets } from '@/hooks/use-active-markets';
+import { getCityName } from '@/lib/constants';
+import { useLocale } from 'next-intl';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V10.0 - SCR-829)
- * [SCR-829]: Added "Neural Synapse" via prefilledData prop.
- * Automatically updates form values when the Discovery Radar detects a new intent.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V11.0 - SCR-838)
+ * [V11.0]: SCR-838: Enforced Select-based geographic registry for SSOT.
  */
 
 interface ProxyBookingFormProps {
   prefilledData?: {
+    originCountry?: string;
     originCity?: string;
+    destCountry?: string;
     destCity?: string;
     travelDate?: Date;
     seats?: number;
@@ -34,11 +40,14 @@ interface ProxyBookingFormProps {
 export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) {
   const functions = useFunctions();
   const firestore = useFirestore();
+  const locale = useLocale();
   const { toast } = useToast();
+  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [magicLink, setMagicLink] = useState('');
   
-  // --- 👤 CARRIER DISCOVERY STATE ---
+  // --- 👤 DISPATCH STATE ---
   const [carrierSearch, setCarrierSearch] = useState('');
   const [selectedCarrierId, setSelectedCarrierId] = useState<string | null>(null);
   const [selectedCarrierName, setSelectedCarrierName] = useState<string | null>(null);
@@ -49,18 +58,24 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
       passengerPhone: '', 
       origin: '', 
       destination: '', 
+      originCountry: '',
+      destCountry: '',
       agentFee: 0 
     }
   });
 
-  // [SCR-829] THE NEURAL SYNAPSE (الوصلة العصبية)
-  // Automatically sync form values with the lifted search state from Radar
+  const watchOriginCountry = form.watch('originCountry');
+  const watchDestCountry = form.watch('destCountry');
+
+  // [SCR-829]: Neural Synapse
   useEffect(() => {
+    if (prefilledData?.originCountry) form.setValue('originCountry', prefilledData.originCountry);
     if (prefilledData?.originCity) form.setValue('origin', prefilledData.originCity);
+    if (prefilledData?.destCountry) form.setValue('destCountry', prefilledData.destCountry);
     if (prefilledData?.destCity) form.setValue('destination', prefilledData.destCity);
   }, [prefilledData, form]);
 
-  // [PROTOCOL 88]: Sovereign Dispatch Query (Memoized)
+  // [PROTOCOL 88]: Sovereign Dispatch Query
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || carrierSearch.length < 2) return null;
     return query(
@@ -92,7 +107,11 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
     try {
       const createProxy = httpsCallable(functions, 'createProxyBooking');
       const result = await createProxy({
-        ...data,
+        passengerName: data.passengerName,
+        passengerPhone: data.passengerPhone,
+        origin: data.origin,
+        destination: data.destination,
+        agentFee: data.agentFee,
         targetCarrierId: selectedCarrierId
       });
       const link = (result.data as any).magicLink;
@@ -209,7 +228,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                     </button>
                 </div>
             )}
-            <p className="text-[8px] text-muted-foreground font-bold italic">* اتركه فارغاً لنشر الرحلة في "سوق الفرص" العام.</p>
         </div>
 
         {/* --- 📝 PASSENGER CORE --- */}
@@ -243,36 +261,83 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                 </FormControl>
             </FormItem>
           )} />
-          <FormField control={form.control} name="origin" render={({ field }) => (
-            <FormItem>
-                <FormLabel className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1">
-                    <MapPin className="h-3 w-3 text-primary" /> من مدينة
-                </FormLabel>
-                <FormControl>
-                  <Input 
-                    placeholder="مثال: عمان" 
-                    {...field} 
-                    className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold text-right focus:ring-primary/30" 
-                  />
-                </FormControl>
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="destination" render={({ field }) => (
-            <FormItem>
-                <FormLabel className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1">
-                    <MapPin className="h-3 w-3 text-primary" /> إلى مدينة
-                </FormLabel>
-                <FormControl>
-                  <Input 
-                    placeholder="مثال: الرياض" 
-                    {...field} 
-                    className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold text-right focus:ring-primary/30" 
-                  />
-                </FormControl>
-            </FormItem>
-          )} />
+
+          <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-primary/5 pt-4 mt-2">
+              <div className="space-y-4">
+                  <FormField control={form.control} name="originCountry" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
+                            <PlaneTakeoff className="h-3 w-3" /> دولة الانطلاق
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingMarkets}>
+                            <FormControl>
+                                <SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر دولة" /></SelectTrigger>
+                            </FormControl>
+                            <SelectContent className="rounded-2xl">
+                                {activeMarkets.map(m => (
+                                    <SelectItem key={m.id} value={m.id} className="font-bold">{m.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="origin" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-[10px] font-black text-muted-foreground uppercase">المدينة</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={!watchOriginCountry}>
+                            <FormControl>
+                                <SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
+                            </FormControl>
+                            <SelectContent className="rounded-2xl">
+                                {activeMarkets.find(m => m.id === watchOriginCountry)?.cities.map((c: string) => (
+                                    <SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                  )} />
+              </div>
+
+              <div className="space-y-4">
+                  <FormField control={form.control} name="destCountry" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
+                            <PlaneLanding className="h-3 w-3" /> دولة الوصول
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingMarkets}>
+                            <FormControl>
+                                <SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر دولة" /></SelectTrigger>
+                            </FormControl>
+                            <SelectContent className="rounded-2xl">
+                                {activeMarkets.map(m => (
+                                    <SelectItem key={m.id} value={m.id} className="font-bold">{m.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="destination" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-[10px] font-black text-muted-foreground uppercase">المدينة</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={!watchDestCountry}>
+                            <FormControl>
+                                <SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر مدينة" /></SelectTrigger>
+                            </FormControl>
+                            <SelectContent className="rounded-2xl">
+                                {activeMarkets.find(m => m.id === watchDestCountry)?.cities.map((c: string) => (
+                                    <SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                  )} />
+              </div>
+          </div>
+
           <FormField control={form.control} name="agentFee" render={({ field }) => (
-            <FormItem className="md:col-span-2">
+            <FormItem className="md:col-span-2 mt-4">
                 <FormLabel className="text-[10px] font-black text-primary uppercase tracking-[0.2em] flex items-center justify-center gap-2 mb-2">
                     <Zap className="h-4 w-4" /> أتعاب الخدمة والعمولة السيادية
                 </FormLabel>

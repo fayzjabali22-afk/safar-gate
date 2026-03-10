@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { 
   Loader2, Clock, Bus, Car, Calendar as CalendarIcon, Filter, 
   UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search
@@ -26,9 +26,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V6.0 - ARTERIAL SYNC)
- * [V6.0]: Synchronized with the Arterial State (URL). Prevents "State Loss".
- * [PROTOCOL 43]: 100% Stateless UI Island. Consumes setters that update the URL.
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V7.0 - GEO-SOVEREIGN)
+ * [V7.0]: SCR-838: Enforced Select-based city discovery from the Geo-Registry.
+ * [PROTOCOL 43]: 100% Stateless UI Island. Consumes Arterial State.
  */
 
 interface SmartRadarProps {
@@ -50,7 +50,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // 1. [THE SYNAPSE]: Consuming pre-filtered data from the artery
+  // [THE SYNAPSE]: Consuming pre-filtered data from the artery
   const { matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch({
     originCity: searchParams.originCity,
     destCity: searchParams.destCity,
