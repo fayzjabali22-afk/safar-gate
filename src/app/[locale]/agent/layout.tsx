@@ -9,9 +9,9 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V9.3 - SCROLL LIBERATED)
- * [V9.3]: Liberated Scrolling. Removed restrictive h-[100dvh] and fixed overflows 
- * that caused "frozen" screens. Now allows natural document flow.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V9.4 - TOUCH LIBERATED)
+ * [V9.4]: Applied SCR-825: Mobile Touch-Pan Liberation. 
+ * Forced vertical scroll recognition for mobile browsers via touch-pan-y and Webkit-scrolling.
  * Protocol 16: Zero dead code. Protocol 30: Backend-First Guard.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
@@ -32,7 +32,10 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
   // [SCR-821] GOD MODE BYPASS: If Master (Fayz), avoid AppLayout to kill the "trips list" crash
   if (securityLevel === 'MASTER') {
     return (
-      <div className="min-h-screen w-full bg-background relative flex flex-col">
+      <div 
+        className="min-h-screen w-full bg-background relative flex flex-col overflow-y-auto touch-pan-y overscroll-y-contain"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
         {/* Visual Cue for the Master */}
         <div className="bg-orange-600/10 border-b border-orange-600/20 py-1.5 px-4 flex items-center justify-center gap-2 sticky top-0 z-[60] backdrop-blur-md">
             <Terminal className="h-3 w-3 text-orange-600" />
@@ -74,8 +77,14 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
         isEngaged={isEngaged} 
         engagementType={engagementType}
     >
-      <div className="w-full relative pb-32">
-        {children}
+      {/* [SCR-825 V1.0] THE TOUCH-PAN LIBERATION (فك الاختناق اللمسي) */}
+      <div 
+        className="w-full relative pb-32 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-y-contain"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
+        <div className="min-h-full w-full">
+            {children}
+        </div>
       </div>
     </AppLayout>
   );
