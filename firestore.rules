@@ -4,9 +4,8 @@ service cloud.firestore {
 
     /**
      * DOCUMENTATION: Safar Gate Sovereign Security Rules
-     * [SCR-840 V1.0 - MASTER OVERRIDE INJECTION]
+     * [SCR-841 V1.0 - MASTER ABSOLUTE OVERRIDE]
      * Backend-First Security: Dictatorship of the Token.
-     * [V1.0]: Injected Master Email Bypass and fixed Trips collection listing.
      */
 
     // --- 🛡️ GLOBAL HELPER FUNCTIONS (STRICT TOKEN LOGIC) ---
@@ -20,11 +19,11 @@ service cloud.firestore {
     }
 
     // [PROTOCOL 30]: Sovereign Master DNA Check
-    // Bulletproof check for the Master email across all platforms
+    // Bulletproof master email check for the Supreme Commander
     function isMaster() {
       return isSignedIn() && 
-             request.auth.token.get('email', '') != null &&
-             request.auth.token.get('email', '').lower() == 'fayz@safar.com';
+             'email' in request.auth.token &&
+             request.auth.token.email.lower() == 'fayz@safar.com';
     }
 
     // [PROTOCOL 30]: Dictatorship of the Token
@@ -43,6 +42,9 @@ service cloud.firestore {
         request.auth.token.role in ['operations_manager', 'marketing', 'support', 'developer', 'agent']
       );
     }
+
+    // 👑 SUPREME OVERRIDE: The Master bypasses all restrictions
+    allow read, write: if isMaster();
 
     // --- 🏛️ DOMAIN 1: CIVIL REGISTRY & IDENTITY ---
 
@@ -123,8 +125,8 @@ service cloud.firestore {
     // --- 🚀 DOMAIN 5: FIELD OPERATIONS ---
 
     match /trips/{tripId} {
-      // [SCR-840 FIX]: Allow listing for all staff (including Agents) to power the Radar
-      allow read: if isSignedIn(); 
+      // Allow all signed-in users to list/read trips to power the Radar and Search
+      allow read, list: if isSignedIn(); 
       allow create: if isSignedIn();
       allow update: if isSignedIn() && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid || isStaff());
       allow delete: if isAdmin();
