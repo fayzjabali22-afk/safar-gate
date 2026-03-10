@@ -1,11 +1,12 @@
+
 import * as admin from "firebase-admin";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.3.0)
- * [V7.3.0]: Injected Apple Bridge Notification Engine for Agents.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.4.0)
+ * [V7.4.0]: Diamond Sterilization (SCR-817 FINAL). Eradicated dead limbs.
  */
 
 if (!admin.apps.length) {
@@ -45,10 +46,6 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
     });
 });
 
-/**
- * @function recruitSovereignStaff
- * @description THE ATOMIC RECRUITER (SC-701)
- */
 export const recruitSovereignStaff = onCall(async (request) => {
     if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
@@ -122,7 +119,6 @@ export const onBookingCreatedNotifyAgent = onDocumentCreated('bookings/{bookingI
     if (!snap) return;
     const booking = snap.data();
     
-    // 1. Linkage: Find the associated Agent via the Trip
     const tripId = booking.tripId;
     if (!tripId) return;
     
@@ -134,14 +130,12 @@ export const onBookingCreatedNotifyAgent = onDocumentCreated('bookings/{bookingI
 
     if (!agentId) return;
 
-    // 2. Intelligence: Fetch Agent's Digital Seals (FCM Tokens)
     const agentUserSnap = await db.collection('users').doc(agentId).get();
     if (!agentUserSnap.exists) return;
     
     const tokens: string[] = agentUserSnap.data()?.fcmTokens || [];
     if (tokens.length === 0) return;
 
-    // 3. Payload: Construct the Sovereign Call
     const payload = {
         notification: {
             title: 'حجز سيادي جديد مكتمل! 💎',
@@ -154,7 +148,6 @@ export const onBookingCreatedNotifyAgent = onDocumentCreated('bookings/{bookingI
         }
     };
 
-    // 4. Execution: Send Push and Purge Rotten Tokens (Protocol 88)
     try {
         const messaging = admin.messaging();
         const response = await messaging.sendEachForMulticast({
@@ -243,18 +236,6 @@ export const confirmArrivalSovereign = onCall(async (request) => {
                     }
 
                     transaction.update(agentRef, agentUpdate);
-                    
-                    const tripLedgerRef = db.collection('central_ledger').doc();
-                    transaction.set(tripLedgerRef, {
-                        type: 'EXPENSE_COMMISSION',
-                        category: 'EXPENSE',
-                        amount: agentFee,
-                        currency: tripData.currency || 'JOD',
-                        sourceDetails: `عمولة وكيل: رحلة ${tripId}`,
-                        adminId: 'SYSTEM_KERNEL',
-                        constitutionalReason: 'Automated Agent Payout on Sovereign Arrival.',
-                        createdAt: admin.firestore.FieldValue.serverTimestamp()
-                    });
                 }
             }
 
