@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { 
   Loader2, Clock, Bus, Car, Calendar as CalendarIcon, Filter, 
   UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search
@@ -21,12 +21,13 @@ import { cn, triggerHaptic } from '@/lib/utils';
 import { getCityName } from '@/lib/constants';
 import { useSovereignSearch } from '@/hooks/use-sovereign-search';
 import { formatDate } from '@/lib/formatters';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V4.5 - SCR-829)
- * [PROTOCOL 43]: Independent UI Island. Consumes search state and feeds the Sovereign Engine.
- * [SCR-829]: Extracted from Agent Page to achieve Structural Hygiene.
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V4.6 - SCR-827)
+ * [V4.6]: Injected Skeleton Loaders and Halt Gate visuals.
+ * Protocol 13: Anti-CLS via Skeletons.
  */
 
 interface SmartRadarProps {
@@ -68,6 +69,20 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
     setSearchParams((prev: any) => ({ ...prev, destCountry: id, destCity: '' }));
     setOpenDest(false);
   }, [setSearchParams]);
+
+  const LoadingSkeleton = () => (
+    <div className="space-y-3 animate-in fade-in duration-500">
+        {[1, 2, 3].map((i) => (
+            <div key={i} className="h-20 w-full bg-muted/20 border border-primary/5 rounded-3xl p-4 flex justify-between items-center">
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-24" />
+                </div>
+                <Skeleton className="h-8 w-16 rounded-xl" />
+            </div>
+        ))}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
@@ -204,9 +219,9 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                     </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="trips" className="animate-in slide-in-from-bottom-2 duration-500">
+                <TabsContent value="trips" className="animate-in slide-in-from-bottom-2 duration-500 min-h-[100px]">
                     {isRadarLoading ? (
-                        <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
+                        <LoadingSkeleton />
                     ) : !isRadarActive ? (
                         <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
                             <Search className="h-8 w-8 mx-auto mb-2 opacity-20" />
@@ -239,9 +254,9 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
                     )}
                 </TabsContent>
 
-                <TabsContent value="carriers" className="animate-in slide-in-from-bottom-2 duration-500">
+                <TabsContent value="carriers" className="animate-in slide-in-from-bottom-2 duration-500 min-h-[100px]">
                     {isRadarLoading ? (
-                        <div className="p-10 text-center"><Loader2 className="h-8 w-8 animate-spin text-primary/30 mx-auto" /></div>
+                        <LoadingSkeleton />
                     ) : !isRadarActive ? (
                         <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">
                             حدد مسار الرحلة لرؤية الكباتن المعتمدين لهذا الخط.

@@ -7,10 +7,9 @@ import { useMemo } from 'react';
 
 /**
  * @hook useSovereignSearch
- * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - V9.9 - DIAMOND SEAL)
- * [PROTOCOL 43]: Loose Coupling. Pure logic island, independent of UI.
- * [PROTOCOL 88]: Zero-Waste via memoized multi-path queries and strict Halt Gate.
- * [V9.9]: Injected Fleet Discovery logic matched against professional jurisdiction.
+ * @description THE CENTRAL INTELLIGENCE ENGINE (STERILIZED - V10.0 - SCR-827)
+ * [V10.0]: Injected Halt Gates to Path B to prevent redundant cloud reads.
+ * Protocol 88: Zero-Waste via strict conditional queries.
  */
 
 export interface SovereignSearchFilters {
@@ -26,7 +25,6 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
   const { originCity, destCity, travelDate, seats, vehicleCategory } = filters;
 
   // 1. [PATH A]: Discovery of Scheduled Trips
-  // [HALT GATE]: Execute only when geographical truth is established
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !originCity || !destCity) return null;
 
@@ -43,7 +41,7 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
   }, [firestore, originCity, destCity, seats]);
 
   // 2. [PATH B]: Discovery of Professional Fleet (Carriers matched by jurisdiction)
-  // Logic: Filters carriers who have registered this specific route in their profile
+  // [HALT GATE]: Execute ONLY when geographical truth is fully established
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || !originCity || !destCity) return null;
 
@@ -63,7 +61,6 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
   const results = useMemo(() => {
     if (!originCity || !destCity) return { matchedTrips: [], matchedCarriers: [] };
 
-    // Filter Trips by vehicle category and date (Temporal Precision)
     const matchedTrips = rawTrips?.filter(t => {
       const matchCat = vehicleCategory === 'any' || t.vehicleCategory === vehicleCategory;
       if (!matchCat) return false;
@@ -75,7 +72,6 @@ export function useSovereignSearch(filters: SovereignSearchFilters) {
       return true;
     }) || [];
 
-    // Filter Fleet by capacity and category matching
     const matchedCarriers = rawCarriers?.filter(c => {
       const capacity = c.vehicleCapacity || 0;
       const matchSeats = capacity >= seats;

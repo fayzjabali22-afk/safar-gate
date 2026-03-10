@@ -19,9 +19,9 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V11.0 - STRUCTURAL HYGIENE)
- * [SCR-829 V1.1]: Extracted RecentOpsList to achieve pure component isolation.
- * [PROTOCOL 16]: Page is now a strictly defined Neural Hub (State Container).
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V11.1 - SCR-827)
+ * [SCR-827]: Injected LocalErrorBoundary around the Radar island for total isolation.
+ * [PROTOCOL 16]: Page is a strictly defined Neural Hub (State Container).
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
@@ -41,7 +41,6 @@ export default function AgentDashboard() {
 
   const isMaster = securityLevel === 'MASTER';
   
-  // [PROTOCOL 88]: Sovereign Staff Artery
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isMaster) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -49,7 +48,6 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [PROTOCOL 16]: Memoized Operational Metrics
   const metrics = useMemo(() => {
     if (isMaster) return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'USD' };
     const data = staffData || (profile as any);
@@ -83,7 +81,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v4.5 [SC-829]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Neural Synapse v4.5 [SC-827]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -91,7 +89,6 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* --- 📊 METRICS PULSE --- */}
       <Card className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card relative">
         <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
         <CardContent className="space-y-6 pt-6 text-right">
@@ -124,33 +121,29 @@ export default function AgentDashboard() {
         </CardContent>
       </Card>
 
-      {/* [SCR-829] 🎯 استدعاء الرادار المستخلص وحقن الوصلة العصبية */}
-      <SmartRadar 
-        searchParams={searchParams} 
-        setSearchParams={setSearchParams} 
-        activeMarkets={activeMarkets} 
-        locale={profile?.operatingCountry || 'ar'} 
-      />
-
-      {/* --- 🚀 RECENT OPERATIONS RADAR --- */}
-      <LocalErrorBoundary fallbackTitle="تعثر رادار العمليات">
-        <div className="space-y-3">
-            <h3 className="text-[11px] font-black text-muted-foreground uppercase tracking-widest px-2 flex items-center justify-start gap-2">
-                <Activity className="h-3.5 w-3.5 text-primary" />
-                آخر العمليات الميدانية
-            </h3>
-            {/* [SCR-829 V1.1] حقن جزيرة السجل التاريخي المعقمة */}
-            <RecentOpsList userId={user?.uid} isMaster={isMaster} />
-        </div>
+      {/* [SCR-827] 🎯 Isolated Radar with Local Error Boundary */}
+      <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
+        <SmartRadar 
+            searchParams={searchParams} 
+            setSearchParams={setSearchParams} 
+            activeMarkets={activeMarkets} 
+            locale={profile?.operatingCountry || 'ar'} 
+        />
       </LocalErrorBoundary>
 
-      {/* --- ⚡ PROXY BOOKING REACTOR --- */}
+      <div className="space-y-3">
+          <h3 className="text-[11px] font-black text-muted-foreground uppercase tracking-widest px-2 flex items-center justify-start gap-2">
+              <Activity className="h-3.5 w-3.5 text-primary" />
+              آخر العمليات الميدانية
+          </h3>
+          <RecentOpsList userId={user?.uid} isMaster={isMaster} />
+      </div>
+
       <div className="space-y-4">
         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
             <Zap className="h-3 w-3 text-primary" />
             غرفة الحجز بالإنابة (تأسيس رحلة)
         </h3>
-        {/* [SCR-829] تمرير النية الجغرافية للمفاعل آلياً */}
         <ProxyBookingForm prefilledData={searchParams} />
       </div>
 
