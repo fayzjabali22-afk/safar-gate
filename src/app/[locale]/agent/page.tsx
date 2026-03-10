@@ -20,7 +20,8 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
  * @page AgentDashboard
  * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V12.0 - SCR-831)
  * [SCR-831]: Extracted Achievement Pulse into an independent island (Protocol 43).
- * [PROTOCOL 16]: Page is now a pure Neural Hub managing elevated state.
+ * [PROTOCOL 16]: Page is now a pure Neural Hub managing elevated state and dispatching data.
+ * [PROTOCOL 88]: Consolidated data streams to prevent redundant Firebase chatter.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
@@ -47,7 +48,7 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [PROTOCOL 88]: Consolidating Metrics Artery
+  // [PROTOCOL 88]: Consolidating Metrics Artery (Pure Logic - No UI)
   const metrics = useMemo(() => {
     if (isMaster) return { target: 50, current: 35, progress: 70, bonus: 250, currency: 'USD' };
     const data = staffData || (profile as any);
@@ -89,7 +90,7 @@ export default function AgentDashboard() {
           </Badge>
       </header>
 
-      {/* --- 🏆 ACHIEVEMENT REACTOR (EXTRACTED) --- */}
+      {/* --- 🏆 ACHIEVEMENT REACTOR (INDEPENDENT ISLAND - PROTOCOL 43) --- */}
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
         <AgentAchievementPulse metrics={metrics} isMaster={isMaster} firstName={profile?.firstName} />
       </LocalErrorBoundary>

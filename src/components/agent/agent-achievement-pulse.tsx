@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
 /**
  * @component AgentAchievementPulse
  * @description THE REINFORCED ACHIEVEMENT REACTOR (STERILIZED - V1.0 - SCR-831)
- * [PROTOCOL 43]: Independent UI Island.
- * [PROTOCOL 13]: Anti-CLS via fixed aspect ratio and structural stability.
+ * [PROTOCOL 43]: Independent UI Island. Isolated from parent data fetching.
+ * [PROTOCOL 13]: Anti-CLS via structural stability and fixed height constraints.
  */
 
 interface AchievementMetrics {
