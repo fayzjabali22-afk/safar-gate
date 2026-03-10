@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
@@ -16,47 +15,33 @@ import { doc } from 'firebase/firestore';
 import type { Staff } from '@/types/staff';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { parseISO, isValid } from 'date-fns';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V16.0 - NO ECHO)
- * [V16.0]: Eradicated "Double Echo Syndrome" (SCR-836). Enforced Registry-First Financial SSOT.
- * Protocol 16: Structural Hygiene. Protocol 55: Context Integrity.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V17.0 - NO ECHO)
+ * [V17.0]: Reverted URL Artery due to Advisor VETO (Stop Network Chatter).
+ * Eradicated "Double Echo Syndrome" (SCR-836) by enforcing Registry-First SSOT.
+ * Protocol 16: Structural Hygiene. Protocol 88: Resource Protection.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
   const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
 
-  // --- 🧠 ARTERIAL HUB STATE (URL PERSISTENCE ENFORCED) ---
-  const searchParamsState = useMemo(() => ({
-    originCountry: searchParams.get('oc') || '',
-    originCity: searchParams.get('o') || '',
-    destCountry: searchParams.get('dc') || '',
-    destCity: searchParams.get('d') || '',
-    travelDate: (() => {
-      const dt = searchParams.get('dt');
-      if (!dt) return undefined;
-      const parsed = parseISO(dt);
-      return isValid(parsed) ? parsed : undefined;
-    })(),
-    seats: parseInt(searchParams.get('s') || '1'),
-    vehicleCategory: (searchParams.get('v') as 'any' | 'small' | 'bus') || 'any'
-  }), [searchParams]);
+  // --- 🧠 IN-MEMORY DISCOVERY STATE (REVERTED FROM URL TO STOP CHATTER) ---
+  const [searchState, setSearchState] = useState({
+    originCountry: '',
+    originCity: '',
+    destCountry: '',
+    destCity: '',
+    travelDate: undefined as Date | undefined,
+    seats: 1,
+    vehicleCategory: 'any' as 'any' | 'small' | 'bus'
+  });
 
-  const updateArterialParams = useCallback((updates: Record<string, string | null>) => {
-    const params = new URLSearchParams(searchParams.toString());
-    Object.entries(updates).forEach(([key, val]) => {
-      if (val === null || val === '') params.delete(key);
-      else params.set(key, val);
-    });
-    router.replace(`${pathname}?${params.toString()}`);
-  }, [router, pathname, searchParams]);
+  const updateSearch = (updates: Partial<typeof searchState>) => {
+    setSearchState(prev => ({ ...prev, ...updates }));
+  };
 
   const isMaster = securityLevel === 'MASTER';
   
@@ -110,7 +95,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v7.0 [NO_ECHO]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v17.0 [NO_ECHO]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -124,8 +109,8 @@ export default function AgentDashboard() {
 
       <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
         <SmartRadar 
-            searchParams={searchParamsState} 
-            setSearchParams={updateArterialParams} 
+            searchParams={searchState} 
+            setSearchParams={updateSearch} 
             activeMarkets={activeMarkets} 
             locale={profile?.operatingCountry || 'ar'} 
         />
@@ -144,7 +129,7 @@ export default function AgentDashboard() {
             <Zap className="h-3 w-3 text-primary" />
             غرفة الحجز بالإنابة (تأسيس رحلة)
         </h3>
-        <ProxyBookingForm prefilledData={searchParamsState} />
+        <ProxyBookingForm prefilledData={searchState} />
       </div>
 
     </div>

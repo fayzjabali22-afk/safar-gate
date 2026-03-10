@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
@@ -14,9 +13,8 @@ export type EngagementType = 'NONE' | 'ACTIVE_TRIP' | 'BOOKING' | 'INTENT';
 
 /**
  * @hook useUserProfile
- * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-806 V6.2 - ECHO ERADICATOR)
- * [SC-806 V6.2]: Eradicated "Ghost Twinning" by enforcing atomic listener termination.
- * [SCR-836]: Fixed "Double Echo" by hardening the engagement pulse guard.
+ * @description THE REINFORCED SECURITY & ENGAGEMENT REACTOR (DIAMOND STERILIZED - SC-836 V1.0 - ECHO ERADICATOR)
+ * [SCR-836]: Eradicated "Ghost Twinning" by enforcing atomic listener termination via pulse refs.
  * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 export function useUserProfile() {
@@ -27,7 +25,6 @@ export function useUserProfile() {
   const [pulseStatus, setPulseStatus] = useState<PulseStatus>('BOOTING');
   const [profileError, setProfileError] = useState<Error | null>(null);
   
-  // Engagement State (The Heart of Truth)
   const [activeEngagement, setActiveEngagement] = useState<{ id: string; data: any } | null>(null);
   const [engagementType, setEngagementType] = useState<EngagementType>('NONE');
 
@@ -38,7 +35,6 @@ export function useUserProfile() {
   const lastEngagementId = useRef<string | null>(null);
   const lastEngagementType = useRef<EngagementType>('NONE');
 
-  // [PROTOCOL 30]: Authority Sensor with Centralized Master DNA
   const isMaster = useMemo(() => 
     user?.email?.toLowerCase() === SOVEREIGN_MASTER_EMAIL.toLowerCase()
   , [user?.email]);
@@ -46,11 +42,10 @@ export function useUserProfile() {
   const securityLevel = useMemo<SecurityLevel>(() => {
     if (isMaster) return 'MASTER';
     if (profile?.role === 'owner' || profile?.role === 'admin' || profile?.isAdmin) return 'ADMIN';
-    if (['operations_manager', 'support', 'developer'].includes(profile?.role || '')) return 'STAFF';
+    if (['operations_manager', 'support', 'developer', 'agent'].includes(profile?.role || '')) return 'STAFF';
     return 'USER';
   }, [isMaster, profile?.role, profile?.isAdmin]);
 
-  // [PROTOCOL 88]: Stable Arterial Reference
   const userProfileRef = useMemo<DocumentReference<DocumentData> | null>(() => {
     if (user?.uid && firestore) return doc(firestore, 'users', user.uid);
     return null;
@@ -63,9 +58,9 @@ export function useUserProfile() {
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, securityLevel]);
 
-  // --- 🛰️ THE ENGAGEMENT REACTOR (STAINLESS EDITION) ---
+  // --- 🛰️ THE ENGAGEMENT REACTOR (GHOST TERMINATOR) ---
   const startEngagementPulse = useCallback((id: string, type: EngagementType) => {
-    // [SCR-836] SHADOW TWIN ERADICATION: If already listening to this ID, HALT.
+    // [SCR-836] SHADOW TWIN ERADICATION: Atomic check before pulse initiation
     if (id === lastEngagementId.current && type === lastEngagementType.current) return;
 
     // [PROTOCOL 14] ATOMIC CLEANUP: Sever any old ghost twin before creating a new one
@@ -86,7 +81,6 @@ export function useUserProfile() {
     const collectionName = type === 'ACTIVE_TRIP' || type === 'INTENT' ? 'trips' : 'bookings';
     const docRef = doc(firestore, collectionName, id);
 
-    // Initial identified state while loading the engagement
     unsubscribeEngagement.current = onSnapshot(docRef, (snap) => {
       if (snap.exists()) {
         const data = snap.data();
@@ -190,14 +184,8 @@ export function useUserProfile() {
     );
 
     return () => {
-      if (unsubscribeProfile.current) {
-          unsubscribeProfile.current();
-          unsubscribeProfile.current = null;
-      }
-      if (unsubscribeEngagement.current) {
-          unsubscribeEngagement.current();
-          unsubscribeEngagement.current = null;
-      }
+      if (unsubscribeProfile.current) unsubscribeProfile.current();
+      if (unsubscribeEngagement.current) unsubscribeEngagement.current();
     };
   }, [userProfileRef, isUserLoading, user, auth, startEngagementPulse]);
 
