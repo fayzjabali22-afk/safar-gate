@@ -1,12 +1,12 @@
 
 import * as admin from "firebase-admin";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
-import { onCall, HttpsError } from "firebase/functions/v2/https";
+import { onCall, HttpsError, onRequest } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.4.0)
- * [V7.4.0]: Diamond Sterilization (SCR-817 FINAL). Eradicated dead limbs.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.5.0)
+ * [V7.5.0]: Sovereign Seal Injection (SCR-822). Master Key Activated.
  */
 
 if (!admin.apps.length) {
@@ -108,12 +108,6 @@ export const recruitSovereignStaff = onCall(async (request) => {
 
 // --- 🚀 DOMAIN 2: FIELD OPERATIONS & NOTIFICATIONS ---
 
-/**
- * @function onBookingCreatedNotifyAgent
- * @description [SCR-817 V1.0] THE APPLE BRIDGE ENGINE
- * Listens for new bookings. If associated with an Agent, sends a Push Notification.
- * Enforces Token Hygiene (auto-purges rotten tokens).
- */
 export const onBookingCreatedNotifyAgent = onDocumentCreated('bookings/{bookingId}', async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -303,4 +297,38 @@ export const verifySovereignPin = onCall(async (request) => {
         targetUserId: 'SYSTEM_VAULT'
     });
     return { success: isMatch };
+});
+
+/**
+ * @function enforceSovereignSeal
+ * @description [SCR-822 V1.0] THE MASTER OVERRIDE ENGINE
+ * Injects Custom Claims (MASTER) into the Supreme Commander's account.
+ * To activate: deploy and hit the URL once, then re-login.
+ */
+export const enforceSovereignSeal = onRequest(async (req, res) => {
+    const MASTER_EMAIL = 'fayz@safar.com';
+    try {
+        const userRecord = await admin.auth().getUserByEmail(MASTER_EMAIL);
+        
+        // Protocol 30: Direct Injection of Administrative Sovereignty
+        await admin.auth().setCustomUserClaims(userRecord.uid, {
+            role: 'owner',
+            isAdmin: true,
+            isSovereign: true,
+            securityLevel: 'MASTER'
+        });
+
+        // Sync Firestore Record for UI consistency
+        await db.collection('users').doc(userRecord.uid).set({
+            role: 'owner',
+            isAdmin: true,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        console.log(`[SCR-822] Sovereign Seal perfectly injected into ${MASTER_EMAIL}`);
+        res.status(200).send("SUCCESS: الختم السيادي تم حقنه بنجاح. القائد فايز جاهز للعبور. يرجى تسجيل الخروج والدخول مجدداً.");
+    } catch (error: any) {
+        console.error("[SCR-822] Seal Failure:", error);
+        res.status(500).send(`FAILURE: ${error.message}`);
+    }
 });
