@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert, History } from 'lucide-react';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert, FileText, Globe } from 'lucide-react';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
@@ -21,8 +21,9 @@ import { usePassengerMemory } from '@/hooks/use-passenger-memory';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V21.0 - SC-847)
- * [V21.0]: Injected "Iron Memory": Auto-fills form for returning passengers.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V22.0 - SCR-848)
+ * [V22.0]: SCR-848: Atomic Binding. Inherits route from Radar.
+ * Enforces Identity Matrix: Nationality, DocumentID, and PassengerType.
  */
 
 interface ProxyBookingFormProps {
@@ -49,6 +50,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const [selectedCarrierId, setSelectedCarrierId] = useState<string | null>(null);
   const [selectedCarrierName, setSelectedCarrierName] = useState<string | null>(null);
 
+  // [SCR-848]: Form state limited to Identity & Fee (Route is inherited)
   const form = useForm({
     defaultValues: { 
       passengerName: '', 
@@ -95,6 +97,11 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
         return;
     }
 
+    if (!prefilledData?.originCity || !prefilledData?.destCity) {
+        toast({ variant: "destructive", title: "بيانات المسار ناقصة", description: "يرجى تحديد وجهة الرحلة في الرادار أولاً." });
+        return;
+    }
+
     setIsSubmitting(true);
     try {
       const createProxy = httpsCallable(functions, 'createProxyBooking');
@@ -106,11 +113,13 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
         passengerType: data.passengerType,
         agentFee: Number(data.agentFee),
         targetCarrierId: selectedCarrierId,
-        originCountry: prefilledData?.originCountry,
-        origin: prefilledData?.originCity,
-        destCountry: prefilledData?.destCountry,
-        destination: prefilledData?.destCity,
-        travelDate: prefilledData?.travelDate?.toISOString()
+        // [SCR-848]: Inherit coordinates from Radar (Atomic Binding)
+        originCountry: prefilledData.originCountry,
+        origin: prefilledData.originCity,
+        destCountry: prefilledData.destCountry,
+        destination: prefilledData.destCity,
+        travelDate: prefilledData.travelDate?.toISOString(),
+        passengers: prefilledData.seats || 1
       });
       
       const link = (result.data as any).magicLink;
@@ -159,21 +168,33 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 bg-card border border-primary/10 p-6 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-50" />
         
-        {prefilledData?.originCity && prefilledData?.destCity && (
+        {/* [SCR-848]: Read-Only Sovereign Route Badge */}
+        {prefilledData?.originCity && prefilledData?.destCity ? (
             <div className="bg-primary/5 border border-primary/20 p-4 rounded-3xl flex items-center justify-between shadow-inner animate-in slide-in-from-top-4 duration-500">
-                <div className="flex items-center gap-2">
-                    <PlaneTakeoff className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-black">{getCityName(prefilledData.originCity, locale)}</span>
+                <div className="flex flex-col items-center">
+                    <PlaneTakeoff className="h-4 w-4 text-primary mb-1" />
+                    <span className="text-[10px] font-black">{getCityName(prefilledData.originCity, locale)}</span>
                 </div>
-                <div className="h-px bg-primary/20 flex-1 mx-4 relative">
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-[9px] font-black text-muted-foreground uppercase tracking-widest border border-primary/10 rounded-full whitespace-nowrap">
-                        المسار الموروث
+                <div className="flex-1 flex flex-col items-center px-4">
+                    <div className="w-full h-px bg-primary/20 relative">
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-[8px] font-black text-primary uppercase tracking-widest border border-primary/10 rounded-full whitespace-nowrap">
+                            {prefilledData.seats} {prefilledData.seats === 1 ? 'مقعد' : 'مقاعد'}
+                        </div>
                     </div>
+                    {prefilledData.travelDate && (
+                        <span className="text-[8px] font-bold text-muted-foreground mt-2 uppercase tracking-tighter">
+                            {prefilledData.travelDate.toLocaleDateString('ar-SA')}
+                        </span>
+                    )}
                 </div>
-                <div className="flex items-center gap-2">
-                    <span className="text-xs font-black">{getCityName(prefilledData.destCity, locale)}</span>
-                    <PlaneLanding className="h-4 w-4 text-primary" />
+                <div className="flex flex-col items-center">
+                    <PlaneLanding className="h-4 w-4 text-primary mb-1" />
+                    <span className="text-[10px] font-black">{getCityName(prefilledData.destCity, locale)}</span>
                 </div>
+            </div>
+        ) : (
+            <div className="bg-muted/20 border border-dashed border-muted p-4 rounded-3xl text-center text-[10px] font-bold text-muted-foreground">
+                حدد المسار في الرادار بالأعلى لوراثة البيانات آلياً
             </div>
         )}
 
@@ -189,7 +210,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             
             {!selectedCarrierId ? (
                 <div className="relative">
-                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <UserCheck className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input 
                         placeholder="ابحث عن كابتن أو مكتب..." 
                         value={carrierSearch}
@@ -260,9 +281,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
           <FormField control={form.control} name="passengerPhone" render={({ field }) => (
             <FormItem>
                 <div className="flex justify-between items-center">
-                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1">
-                        <Phone className="h-3 w-3 text-primary" /> الهاتف الدولي
-                    </FormLabel>
+                    <Phone className="h-3 w-3 text-primary" />
                     {(isShieldLoading || isRecalling) && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
                 </div>
                 <FormControl>
@@ -279,37 +298,43 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             </FormItem>
           )} />
 
+          {/* [SCR-848]: Identity Matrix Fields */}
           <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-primary/5 pt-4 mt-2">
               <FormField control={form.control} name="nationality" render={({ field }) => (
                 <FormItem>
-                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1">الجنسية</FormLabel>
+                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1 flex items-center gap-1">
+                        <Globe className="h-3 w-3" /> الجنسية
+                    </FormLabel>
                     <FormControl>
-                        <Input placeholder="مثال: أردني، سوري..." {...field} className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold text-right" />
+                        <Input placeholder="أردني، سوري..." {...field} className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold text-right" />
                     </FormControl>
                 </FormItem>
               )} />
               
               <FormField control={form.control} name="documentId" render={({ field }) => (
                 <FormItem>
-                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1">رقم الهوية / الجواز</FormLabel>
+                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1 flex items-center gap-1">
+                        <FileText className="h-3 w-3" /> الوثيقة
+                    </FormLabel>
                     <FormControl>
-                        <Input placeholder="الرقم الوطني أو الجواز" {...field} className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold text-right font-mono" />
+                        <Input placeholder="رقم الجواز / الهوية" {...field} className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold text-right font-mono" />
                     </FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="passengerType" render={({ field }) => (
                 <FormItem>
-                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1">نوع الراكب</FormLabel>
+                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1">الفئة</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value} value={form.watch('passengerType')}>
                         <FormControl>
                             <SelectTrigger className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold">
-                                <SelectValue placeholder="اختر نوع الراكب" />
+                                <SelectValue placeholder="اختر الفئة" />
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent className="rounded-2xl">
                             <SelectItem value="adult" className="text-xs font-bold text-right">بالغ</SelectItem>
-                            <SelectItem value="child" className="text-xs font-bold text-right">قاصر (طفل)</SelectItem>
+                            <SelectItem value="child" className="text-xs font-bold text-right">قاصر</SelectItem>
+                            <SelectItem value="infant" className="text-xs font-bold text-right">رضيع</SelectItem>
                         </SelectContent>
                     </Select>
                 </FormItem>
@@ -332,7 +357,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3 animate-in shake duration-500">
                 <ShieldAlert className="h-5 w-5 text-destructive shrink-0" />
                 <p className="text-[10px] font-bold text-destructive leading-relaxed">
-                    <strong>تحذير الدرع:</strong> هذا الرقم يمتلك حجزاً نشطاً في النظام. يُمنع الحجز المزدوج حمايةً لموارد الناقلين.
+                    <strong>قانون الرحلة الواحدة:</strong> هذا المسافر يمتلك حجزاً نشطاً بالفعل. يمنع النظام الحجز المزدوج.
                 </p>
             </div>
         )}
@@ -341,11 +366,11 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             type="submit" 
             className={cn(
                 "w-full font-black h-16 rounded-3xl text-xl shadow-2xl transition-all gap-3",
-                hasActiveTrip ? "bg-muted text-muted-foreground cursor-not-allowed" : "bg-primary text-black hover:bg-primary/90"
+                (hasActiveTrip || !prefilledData?.originCity) ? "bg-muted text-muted-foreground cursor-not-allowed" : "bg-primary text-black hover:bg-primary/90"
             )} 
-            disabled={isSubmitting || hasActiveTrip}
+            disabled={isSubmitting || hasActiveTrip || !prefilledData?.originCity}
         >
-          {isSubmitting ? <Loader2 className="animate-spin h-6 w-6" /> : hasActiveTrip ? "الحجز محظور" : <><Zap className="h-6 w-6" /> توليد الرابط والإنفاذ</>}
+          {isSubmitting ? <Loader2 className="animate-spin h-6 w-6" /> : hasActiveTrip ? "الحجز محظور" : <><Zap className="h-6 w-6" /> حجز وتوليد الرابط</>}
         </Button>
       </form>
     </Form>
