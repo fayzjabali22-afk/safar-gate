@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
@@ -18,15 +19,15 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V18.0 - PULSE RESTORED)
- * [V18.0]: SCR-839: Restored functional update pulse to prevent state paralysis.
- * Enforced strict SSOT hierarchy and building integrity.
- * Protocol 16: Structural Hygiene. Protocol 88: Resource Protection.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V19.0 - PERSISTENCE ACTIVE)
+ * [V19.0]: SCR-843: Implemented Arterial Search Persistence (LocalStorage Sync).
+ * Protocol 55: Hard Memory. Ensures field agents don't lose search context.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
   const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
+  const isInitialized = useRef(false);
 
   // --- 🧠 IN-MEMORY DISCOVERY STATE (REINFORCED) ---
   const [searchState, setSearchState] = useState({
@@ -38,6 +39,32 @@ export default function AgentDashboard() {
     seats: 1,
     vehicleCategory: 'any' as 'any' | 'small' | 'bus'
   });
+
+  // [SCR-843] ARTERIAL PERSISTENCE: Restore state from Hard Memory on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = localStorage.getItem('safar_agent_radar_memory');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.travelDate) parsed.travelDate = new Date(parsed.travelDate);
+        setSearchState(prev => ({ ...prev, ...parsed }));
+      }
+    } catch (e) {
+      console.warn("[Sovereign Memory] Radar restore failed.");
+    }
+    isInitialized.current = true;
+  }, []);
+
+  // [SCR-843] ARTERIAL SYNC: Save state to Hard Memory on change
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isInitialized.current) return;
+    try {
+      localStorage.setItem('safar_agent_radar_memory', JSON.stringify(searchState));
+    } catch (e) {
+      console.warn("[Sovereign Memory] Radar sync failed.");
+    }
+  }, [searchState]);
 
   /**
    * @function updateSearch
@@ -101,7 +128,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v18.0 [PULSE_RESTORED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v19.0 [PERSISTENCE_ACTIVE]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
