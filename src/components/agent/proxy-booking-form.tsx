@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert } from 'lucide-react';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert, History } from 'lucide-react';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
@@ -17,13 +17,12 @@ import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { usePassengerShield } from '@/hooks/use-passenger-shield';
 import { useCarrierDispatch } from '@/hooks/use-carrier-dispatch';
+import { usePassengerMemory } from '@/hooks/use-passenger-memory';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V18.0 - SC-847)
- * [V18.0]: SCR-847: Full decoupling of Logic from UI (Protocol 43).
- * Now a "Dumb Component" consuming the Dispatch Artery.
- * Protocol 16: Sterilized. Protocol 14: Surgical Injection.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V21.0 - SC-847)
+ * [V21.0]: Injected "Iron Memory": Auto-fills form for returning passengers.
  */
 
 interface ProxyBookingFormProps {
@@ -46,12 +45,10 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [magicLink, setMagicLink] = useState('');
   
-  // --- 👤 DISPATCH STATE ---
   const [carrierSearch, setCarrierSearch] = useState('');
   const [selectedCarrierId, setSelectedCarrierId] = useState<string | null>(null);
   const [selectedCarrierName, setSelectedCarrierName] = useState<string | null>(null);
 
-  // [SCR-846] Sovereign Form State (Identity Integration)
   const form = useForm({
     defaultValues: { 
       passengerName: '', 
@@ -65,10 +62,24 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
 
   const watchPassengerPhone = form.watch('passengerPhone');
 
-  // [SCR-847]: NEURAL DECOUPLING - Logic consumed via specialized Artery
-  const { carriers: filteredCarriers, isLoading: isLoadingCarriers } = useCarrierDispatch(carrierSearch);
+  // [SCR-847]: THE IRON MEMORY SYNAPSE
+  const { rememberedData, isRecalling } = usePassengerMemory(watchPassengerPhone);
 
-  // [SCR-845]: Sovereign Identity Shield (Article 3/1)
+  useEffect(() => {
+    if (rememberedData) {
+      triggerHaptic('success');
+      form.setValue('passengerName', rememberedData.name);
+      form.setValue('nationality', rememberedData.nationality);
+      form.setValue('documentId', rememberedData.documentId);
+      form.setValue('passengerType', rememberedData.type);
+      toast({
+        title: "الذاكرة السيادية نشطة 🧠",
+        description: `تم التعرف على ${rememberedData.name} وتعبئة بياناته آلياً.`
+      });
+    }
+  }, [rememberedData, form, toast]);
+
+  const { carriers: filteredCarriers, isLoading: isLoadingCarriers } = useCarrierDispatch(carrierSearch);
   const { hasActiveTrip, isLoading: isShieldLoading } = usePassengerShield(watchPassengerPhone);
 
   const onSubmit = useCallback(async (data: any) => {
@@ -148,7 +159,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 bg-card border border-primary/10 p-6 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-50" />
         
-        {/* --- 🗺️ [SCR-846] Phase A: Read-Only Sovereign Trip Badge --- */}
         {prefilledData?.originCity && prefilledData?.destCity && (
             <div className="bg-primary/5 border border-primary/20 p-4 rounded-3xl flex items-center justify-between shadow-inner animate-in slide-in-from-top-4 duration-500">
                 <div className="flex items-center gap-2">
@@ -167,7 +177,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             </div>
         )}
 
-        {/* --- 👤 DISPATCH MODULE [STERILIZED] --- */}
         <div className="space-y-3 bg-muted/30 p-4 rounded-3xl border border-dashed border-primary/20">
             <div className="flex items-center justify-between">
                 <h4 className="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
@@ -237,7 +246,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             )}
         </div>
 
-        {/* --- 📝 PASSENGER MODULE --- */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField control={form.control} name="passengerName" render={({ field }) => (
             <FormItem>
@@ -255,7 +263,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
                     <FormLabel className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1">
                         <Phone className="h-3 w-3 text-primary" /> الهاتف الدولي
                     </FormLabel>
-                    {isShieldLoading && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
+                    {(isShieldLoading || isRecalling) && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
                 </div>
                 <FormControl>
                   <Input 
@@ -271,7 +279,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             </FormItem>
           )} />
 
-          {/* --- 🎫 [SCR-846] Complete Identity Integration --- */}
           <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-primary/5 pt-4 mt-2">
               <FormField control={form.control} name="nationality" render={({ field }) => (
                 <FormItem>
@@ -294,7 +301,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
               <FormField control={form.control} name="passengerType" render={({ field }) => (
                 <FormItem>
                     <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1">نوع الراكب</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={form.watch('passengerType')}>
                         <FormControl>
                             <SelectTrigger className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold">
                                 <SelectValue placeholder="اختر نوع الراكب" />
@@ -321,7 +328,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
           )} />
         </div>
 
-        {/* --- 🛡️ SOVEREIGN SHIELD WARNING --- */}
         {hasActiveTrip && (
             <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3 animate-in shake duration-500">
                 <ShieldAlert className="h-5 w-5 text-destructive shrink-0" />

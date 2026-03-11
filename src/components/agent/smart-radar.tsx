@@ -1,10 +1,9 @@
-
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { 
   Bus, Car, Calendar as CalendarIcon, Filter, 
-  UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search, Zap
+  UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search, Zap, History, MapPin
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,9 +25,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V9.1 - DIAMOND CLEAN)
- * [V9.1]: SCR-846-FIX: Restored missing Zap icon import to stabilize UI pulse.
- * [PROTOCOL 43]: 100% Stateless UI Island. Consumes Arterial State.
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V10.0 - SC-847)
+ * [V10.0]: Injected "Quick Sniping": Last 3 successful routes recall.
+ * Protocol 88: Uses LocalStorage for zero-waste persistence.
  */
 
 interface SmartRadarProps {
@@ -49,8 +48,14 @@ interface SmartRadarProps {
 export function SmartRadar({ searchParams, setSearchParams, activeMarkets, locale }: SmartRadarProps) {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
+  const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
 
-  // [THE SYNAPSE]: Consuming pre-filtered data from the artery
+  // [SCR-847]: LOAD RECENT SNIPES
+  useEffect(() => {
+    const saved = localStorage.getItem('safar_agent_recent_routes');
+    if (saved) setRecentRoutes(JSON.parse(saved));
+  }, []);
+
   const { matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch({
     originCity: searchParams.originCity,
     destCity: searchParams.destCity,
@@ -58,6 +63,26 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
     seats: searchParams.seats,
     vehicleCategory: searchParams.vehicleCategory
   });
+
+  // [SCR-847]: SAVE SUCCESSFUL SNIPE
+  useEffect(() => {
+    if (radarStatus === 'success' && matchedTrips.length > 0) {
+      const newRoute = {
+        oc: searchParams.originCountry,
+        o: searchParams.originCity,
+        dc: searchParams.destCountry,
+        d: searchParams.destCity,
+        label: `${getCityName(searchParams.originCity, locale)} ➝ ${getCityName(searchParams.destCity, locale)}`
+      };
+      
+      setRecentRoutes(prev => {
+        const filtered = prev.filter(r => r.o !== newRoute.o || r.d !== newRoute.d);
+        const updated = [newRoute, ...filtered].slice(0, 3);
+        localStorage.setItem('safar_agent_recent_routes', JSON.stringify(updated));
+        return updated;
+      });
+    }
+  }, [radarStatus, matchedTrips.length, searchParams, locale]);
 
   const handleOriginSelect = useCallback((id: string) => {
     triggerHaptic('light');
@@ -70,6 +95,17 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
     setSearchParams((prev: any) => ({ ...prev, destCountry: id, destCity: '' }));
     setOpenDest(false);
   }, [setSearchParams]);
+
+  const applyRecentSnipe = (route: any) => {
+    triggerHaptic('success');
+    setSearchParams({
+        ...searchParams,
+        originCountry: route.oc,
+        originCity: route.o,
+        destCountry: route.dc,
+        destCity: route.d
+    });
+  };
 
   const LoadingSkeleton = useCallback(() => (
     <div className="space-y-3 animate-in fade-in duration-500">
@@ -87,10 +123,35 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
 
   return (
     <div className="space-y-4">
-        <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
-            <Filter className="h-3 w-3 text-primary" />
-            رادار الاستكشاف الاستراتيجي
-        </h3>
+        <div className="flex items-center justify-between px-2">
+            <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] flex items-center gap-2">
+                <Filter className="h-3 w-3 text-primary" />
+                رادار الاستكشاف الاستراتيجي
+            </h3>
+            {recentRoutes.length > 0 && (
+                <Badge variant="outline" className="text-[8px] bg-primary/5 text-primary border-primary/10 gap-1 rounded-full px-2">
+                    <History className="h-2 w-2" /> الذاكرة نشطة
+                </Badge>
+            )}
+        </div>
+
+        {/* [SCR-847]: QUICK SNIPE BAR */}
+        {recentRoutes.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 px-2 no-scrollbar animate-in slide-in-from-right-4">
+                {recentRoutes.map((route, i) => (
+                    <Button 
+                        key={i} 
+                        variant="secondary" 
+                        size="sm" 
+                        className="h-8 rounded-full text-[9px] font-black gap-1.5 shrink-0 bg-background border border-primary/10 hover:border-primary/40 transition-all"
+                        onClick={() => applyRecentSnipe(route)}
+                    >
+                        <MapPin className="h-3 w-3 text-primary" />
+                        {route.label}
+                    </Button>
+                ))}
+            </div>
+        )}
         
         <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2.5rem] overflow-hidden shadow-2xl border-2">
             <CardContent className="p-6 space-y-4">
@@ -225,7 +286,6 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
             </CardContent>
         </Card>
 
-        {/* --- 🌐 DISCOVERY RADAR RESULTS (STERILIZED) --- */}
         <LocalErrorBoundary fallbackTitle="تعثر محرك الاستكشاف الميداني">
             <Tabs defaultValue="trips" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
