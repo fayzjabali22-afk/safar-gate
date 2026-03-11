@@ -4,7 +4,7 @@
 import { useState, useCallback } from 'react';
 import { 
   Bus, Car, Calendar as CalendarIcon, Filter, 
-  UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search
+  UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search, Zap
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,8 +26,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V9.0 - DIAMOND CLEAN)
- * [V9.0]: SCR-844: Purged unused icons and ensured callback stability (Protocol 16).
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V9.1 - DIAMOND CLEAN)
+ * [V9.1]: SCR-846-FIX: Restored missing Zap icon import to stabilize UI pulse.
  * [PROTOCOL 43]: 100% Stateless UI Island. Consumes Arterial State.
  */
 
