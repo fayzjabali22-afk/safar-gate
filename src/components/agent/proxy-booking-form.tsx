@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
@@ -6,7 +5,7 @@ import { useForm, useFieldArray } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert, FileText, Globe, Trash2 } from 'lucide-react';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert, FileText, Globe } from 'lucide-react';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
@@ -18,12 +17,13 @@ import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { usePassengerShield } from '@/hooks/use-passenger-shield';
 import { usePassengerMemory } from '@/hooks/use-passenger-memory';
+import { getSovereignError } from '@/lib/error-dictionary';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V25.0 - SCR-849-FINAL)
- * [V25.0]: Final Diamond Fusion. Integrated useFieldArray for dynamic passenger manifests.
- * Protocol 16: Sterilized. Protocol 88: Zero Double-Echo Firebase fetches.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V26.0 - SCR-850)
+ * [V26.0]: Integrated SSOT Error Dictionary. Eradicated manual strings in catch blocks.
+ * Protocol 16: Sterilized. Protocol 20: Digital Immune System.
  */
 
 interface ProxyBookingFormProps {
@@ -36,7 +36,7 @@ interface ProxyBookingFormProps {
     seats?: number;
     vehicleCategory?: 'any' | 'small' | 'bus';
   };
-  availableCarriers?: any[]; // [SCR-849] Injected from root SSOT
+  availableCarriers?: any[];
 }
 
 export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBookingFormProps) {
@@ -69,7 +69,6 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
     name: "passengers"
   });
 
-  // [SCR-849] Anti-Amnesia Protocol (Session Storage Draft Saving)
   const currentFormValues = form.watch();
 
   useEffect(() => {
@@ -92,7 +91,6 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
     }
   }, [currentFormValues]);
 
-  // [SCR-848-FINAL] ATOMIC SYNC: Match manifest size with Radar seats
   useEffect(() => {
     const requiredSeats = prefilledData?.seats || 1;
     if (fields.length !== requiredSeats) {
@@ -107,7 +105,6 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
     }
   }, [prefilledData?.seats, replace, fields.length]);
 
-  // [SCR-847]: THE IRON MEMORY SYNAPSE
   const watchPrimaryPhone = form.watch('passengers.0.passengerPhone');
   const { rememberedData, isRecalling } = usePassengerMemory(watchPrimaryPhone);
 
@@ -124,7 +121,6 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
     }
   }, [rememberedData, form, toast]);
 
-  // [SCR-849] Local Filtration (Zero Firebase Cost - Eliminating Double Echo)
   const filteredCarriers = useMemo(() => {
     if (!availableCarriers || availableCarriers.length === 0) return [];
     const term = carrierSearch.toLowerCase();
@@ -169,11 +165,18 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
       });
       
       setMagicLink((result.data as any).magicLink);
-      sessionStorage.removeItem('sovereign_booking_draft'); // Clean memory after success
+      sessionStorage.removeItem('sovereign_booking_draft');
       triggerHaptic('success');
       toast({ title: "تم توليد الرابط السيادي ✅" });
     } catch (error: any) {
-      toast({ variant: "destructive", title: "فشل الإرسال", description: error.message });
+      // [SCR-850] Protocol 20: SSOT Error Handling
+      console.error("[ProxyBooking] Reactor Rupture:", error);
+      const sovereignError = getSovereignError(error?.code || error?.message);
+      toast({ 
+          variant: "destructive", 
+          title: sovereignError.title, 
+          description: sovereignError.description 
+      });
     } finally {
       setIsSubmitting(false);
     }
