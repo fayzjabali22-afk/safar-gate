@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert, FileText } from 'lucide-react';
-import { useFunctions, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit } from 'firebase/firestore';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert } from 'lucide-react';
+import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { useToast } from '@/hooks/use-toast';
 import { triggerHaptic, cn } from '@/lib/utils';
@@ -16,14 +15,14 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
-import { useDebounce } from '@/hooks/use-debounce';
 import { usePassengerShield } from '@/hooks/use-passenger-shield';
+import { useCarrierDispatch } from '@/hooks/use-carrier-dispatch';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V16.0 - SCR-846)
- * [V16.0]: SCR-846: Atomic Data Binding & Identity Integration.
- * Inherits route from Radar (Read-Only) and collects official passenger ID data.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V18.0 - SC-847)
+ * [V18.0]: SCR-847: Full decoupling of Logic from UI (Protocol 43).
+ * Now a "Dumb Component" consuming the Dispatch Artery.
  * Protocol 16: Sterilized. Protocol 14: Surgical Injection.
  */
 
@@ -41,7 +40,6 @@ interface ProxyBookingFormProps {
 
 export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const functions = useFunctions();
-  const firestore = useFirestore();
   const locale = useLocale();
   const { toast } = useToast();
   
@@ -58,42 +56,20 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
     defaultValues: { 
       passengerName: '', 
       passengerPhone: '',
-      nationality: '',      // حقن الجنسية
-      documentId: '',       // حقن رقم الوثيقة
-      passengerType: 'adult', // حقن نوع الراكب
+      nationality: '',      
+      documentId: '',       
+      passengerType: 'adult', 
       agentFee: 0 
     }
   });
 
   const watchPassengerPhone = form.watch('passengerPhone');
 
-  // [SCR-845]: Arterial Debounce for Carrier Search
-  const debouncedCarrierSearch = useDebounce(carrierSearch, 500);
+  // [SCR-847]: NEURAL DECOUPLING - Logic consumed via specialized Artery
+  const { carriers: filteredCarriers, isLoading: isLoadingCarriers } = useCarrierDispatch(carrierSearch);
 
   // [SCR-845]: Sovereign Identity Shield (Article 3/1)
   const { hasActiveTrip, isLoading: isShieldLoading } = usePassengerShield(watchPassengerPhone);
-
-  // [PROTOCOL 88]: Debounced Dispatch Query
-  const carriersQuery = useMemoFirebase(() => {
-    if (!firestore || debouncedCarrierSearch.length < 2) return null;
-    return query(
-      collection(firestore, 'users'),
-      where('role', '==', 'carrier'),
-      limit(5)
-    );
-  }, [firestore, debouncedCarrierSearch]);
-
-  const { data: carrierList, isLoading: isLoadingCarriers } = useCollection(carriersQuery);
-
-  const filteredCarriers = useMemo(() => {
-    if (!carrierList) return [];
-    const q = debouncedCarrierSearch.toLowerCase();
-    return carrierList.filter(c => 
-      c.firstName?.toLowerCase().includes(q) ||
-      c.officeName?.toLowerCase().includes(q) ||
-      c.phoneNumber?.includes(q)
-    );
-  }, [carrierList, debouncedCarrierSearch]);
 
   const onSubmit = useCallback(async (data: any) => {
     if (!functions) return;
@@ -110,7 +86,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
 
     setIsSubmitting(true);
     try {
-      // [SCR-846] Atomic Binding: Merging Form Identity with Radar Coordinates
       const createProxy = httpsCallable(functions, 'createProxyBooking');
       const result = await createProxy({
         passengerName: data.passengerName,
@@ -120,7 +95,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
         passengerType: data.passengerType,
         agentFee: Number(data.agentFee),
         targetCarrierId: selectedCarrierId,
-        // وراثة الإحداثيات السيادية من الرادار مباشرة (SSOT)
         originCountry: prefilledData?.originCountry,
         origin: prefilledData?.originCity,
         destCountry: prefilledData?.destCountry,
@@ -193,7 +167,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             </div>
         )}
 
-        {/* --- 👤 DISPATCH MODULE --- */}
+        {/* --- 👤 DISPATCH MODULE [STERILIZED] --- */}
         <div className="space-y-3 bg-muted/30 p-4 rounded-3xl border border-dashed border-primary/20">
             <div className="flex items-center justify-between">
                 <h4 className="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
@@ -297,7 +271,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             </FormItem>
           )} />
 
-          {/* --- 🎫 [SCR-846] Phase B: Complete Identity Integration --- */}
+          {/* --- 🎫 [SCR-846] Complete Identity Integration --- */}
           <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-primary/5 pt-4 mt-2">
               <FormField control={form.control} name="nationality" render={({ field }) => (
                 <FormItem>
