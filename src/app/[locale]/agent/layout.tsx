@@ -1,4 +1,3 @@
-
 'use client';
 
 import { ReactNode } from 'react';
@@ -10,10 +9,9 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V9.5 - ABSOLUTE SCROLL LOCKDOWN)
- * [V9.5]: Applied SCR-826: Absolute Scroll Constraint & Lateral Lockdown.
- * Added strict height constraints (h-full max-h-[100dvh]) to force internal overflow for touch-pan-y.
- * Added max-w-full and overflow-x-hidden to permanently execute horizontal scrolling.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V10.0 - SCR-842 STABILIZED)
+ * [V10.0]: Applied SCR-842: Sovereign UI Stabilization (Anti-CLS).
+ * Replaced rigid max-h constraints with min-h-screen to ensure stability across mobile devices.
  * Protocol 16: Zero dead code. Protocol 30: Backend-First Guard.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
@@ -35,9 +33,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
   if (securityLevel === 'MASTER') {
     return (
       <div 
-        /* [SCR-826] h-[100dvh] and w-full max-w-[100vw] force the exact screen size to enable vertical swipe */
-        className="h-[100dvh] w-full max-w-[100vw] bg-background relative flex flex-col overflow-y-auto overflow-x-hidden touch-pan-y overscroll-y-contain"
-        style={{ WebkitOverflowScrolling: 'touch' }}
+        className="min-h-screen w-full max-w-[100vw] bg-background relative flex flex-col overflow-x-hidden"
       >
         {/* Visual Cue for the Master */}
         <div className="bg-orange-600/10 border-b border-orange-600/20 py-1.5 px-4 flex items-center justify-center gap-2 sticky top-0 z-[60] backdrop-blur-md shrink-0">
@@ -80,15 +76,10 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
         isEngaged={isEngaged} 
         engagementType={engagementType}
     >
-      {/* [SCR-826 V1.0] THE ABSOLUTE SCROLL CONSTRAINT 
-          Added `h-full max-h-[100dvh]` to force the internal overflow logic to trigger.
-          Added `max-w-full overflow-x-hidden` to completely execute any lateral (horizontal) bleeding.
-      */}
       <div 
-        className="h-full max-h-[100dvh] w-full max-w-full relative pb-32 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-y-contain"
-        style={{ WebkitOverflowScrolling: 'touch' }}
+        className="min-h-screen w-full max-w-full relative pb-32 overflow-x-hidden"
       >
-        <div className="min-h-full w-full max-w-full overflow-x-hidden">
+        <div className="w-full max-w-full overflow-x-hidden">
             {children}
         </div>
       </div>
