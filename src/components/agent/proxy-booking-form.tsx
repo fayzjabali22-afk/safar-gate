@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,14 +17,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { usePassengerShield } from '@/hooks/use-passenger-shield';
-import { useCarrierDispatch } from '@/hooks/use-carrier-dispatch';
 import { usePassengerMemory } from '@/hooks/use-passenger-memory';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V23.0 - SCR-848-FINAL)
- * [V23.0]: Corrective Surgery - Implemented useFieldArray for dynamic multi-passenger support.
- * Synchronizes manifest with Radar seats. Enforces Identity Fusion for each passenger.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V24.0 - SCR-849)
+ * [V24.0]: Injected Anti-Amnesia Protocol (Draft Saving) and SSOT Carrier Support.
+ * Protocol 16: Sterilized. Protocol 88: Zero Double-Echo Firebase fetches.
  */
 
 interface ProxyBookingFormProps {
@@ -36,9 +36,10 @@ interface ProxyBookingFormProps {
     seats?: number;
     vehicleCategory?: 'any' | 'small' | 'bus';
   };
+  availableCarriers?: any[]; // [SCR-849] Injected from root SSOT
 }
 
-export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
+export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBookingFormProps) {
   const functions = useFunctions();
   const locale = useLocale();
   const { toast } = useToast();
@@ -63,27 +64,50 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
     }
   });
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, replace } = useFieldArray({
     control: form.control,
     name: "passengers"
   });
+
+  // [SCR-849] Anti-Amnesia Protocol (Session Storage Draft Saving)
+  const currentFormValues = form.watch();
+
+  useEffect(() => {
+    const savedDraft = sessionStorage.getItem('sovereign_booking_draft');
+    if (savedDraft) {
+      try {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed.passengers && parsed.passengers.length > 0) {
+          form.reset(parsed);
+        }
+      } catch (e) {
+        console.warn("[Sovereign Draft] Restoration failed.");
+      }
+    }
+  }, [form]);
+
+  useEffect(() => {
+    if (currentFormValues.passengers && currentFormValues.passengers[0]?.passengerPhone) {
+        sessionStorage.setItem('sovereign_booking_draft', JSON.stringify(currentFormValues));
+    }
+  }, [currentFormValues]);
 
   // [SCR-848-FINAL] ATOMIC SYNC: Match manifest size with Radar seats
   useEffect(() => {
     const requiredSeats = prefilledData?.seats || 1;
     if (fields.length !== requiredSeats) {
         const newFields = Array.from({ length: requiredSeats }, (_, i) => ({
-            passengerName: fields[i]?.passengerName || '',
-            passengerPhone: fields[i]?.passengerPhone || '',
-            nationality: fields[i]?.nationality || '',
-            documentId: fields[i]?.documentId || '',
-            passengerType: fields[i]?.passengerType || 'adult'
+            passengerName: currentFormValues.passengers[i]?.passengerName || '',
+            passengerPhone: currentFormValues.passengers[i]?.passengerPhone || '',
+            nationality: currentFormValues.passengers[i]?.nationality || '',
+            documentId: currentFormValues.passengers[i]?.documentId || '',
+            passengerType: currentFormValues.passengers[i]?.passengerType || 'adult'
         }));
         replace(newFields);
     }
-  }, [prefilledData?.seats, replace]);
+  }, [prefilledData?.seats, replace, fields.length]);
 
-  // [SCR-847]: THE IRON MEMORY SYNAPSE (For the primary passenger)
+  // [SCR-847]: THE IRON MEMORY SYNAPSE
   const watchPrimaryPhone = form.watch('passengers.0.passengerPhone');
   const { rememberedData, isRecalling } = usePassengerMemory(watchPrimaryPhone);
 
@@ -99,7 +123,19 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
     }
   }, [rememberedData, form, toast]);
 
-  const { carriers: filteredCarriers, isLoading: isLoadingCarriers } = useCarrierDispatch(carrierSearch);
+  // [SCR-849] Local Filtration (Zero Firebase Cost - Eliminating Double Echo)
+  const filteredCarriers = useMemo(() => {
+    if (!availableCarriers || availableCarriers.length === 0) return [];
+    const term = carrierSearch.toLowerCase();
+    if (term.length < 2) return availableCarriers.slice(0, 5);
+    
+    return availableCarriers.filter(c => 
+      c.firstName?.toLowerCase().includes(term) ||
+      c.officeName?.toLowerCase().includes(term) ||
+      c.phoneNumber?.includes(term)
+    ).slice(0, 5);
+  }, [availableCarriers, carrierSearch]);
+
   const { hasActiveTrip, isLoading: isShieldLoading } = usePassengerShield(watchPrimaryPhone);
 
   const onSubmit = useCallback(async (data: any) => {
@@ -132,6 +168,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
       });
       
       setMagicLink((result.data as any).magicLink);
+      sessionStorage.removeItem('sovereign_booking_draft'); // Clean memory after success
       triggerHaptic('success');
       toast({ title: "تم توليد الرابط السيادي ✅" });
     } catch (error: any) {
@@ -164,7 +201,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 bg-card border border-primary/10 p-6 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-50" />
         
-        {/* [RADAR BADGE] */}
         {prefilledData?.originCity && prefilledData?.destCity ? (
             <div className="bg-primary/5 border border-primary/20 p-4 rounded-3xl flex items-center justify-between shadow-inner animate-in slide-in-from-top-4">
                 <div className="flex flex-col items-center">
@@ -187,7 +223,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             <div className="bg-muted/20 border border-dashed border-muted p-4 rounded-3xl text-center text-[10px] font-bold text-muted-foreground">حدد المسار في الرادار أولاً</div>
         )}
 
-        {/* [CARRIER DISPATCH] */}
         <div className="space-y-3 bg-muted/30 p-4 rounded-3xl border border-dashed border-primary/20">
             {!selectedCarrierId ? (
                 <div className="relative">
@@ -195,8 +230,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
                     <Input placeholder="ابحث عن كابتن..." value={carrierSearch} onChange={e => setCarrierSearch(e.target.value)} className="h-11 rounded-2xl bg-background border-primary/5 pl-3 pr-10 text-xs font-bold text-right shadow-sm" />
                     {carrierSearch.length >= 2 && (
                         <div className="absolute top-full left-0 right-0 z-50 bg-background border border-primary/10 rounded-2xl mt-1 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95">
-                            {isLoadingCarriers ? <div className="p-4 text-center"><Loader2 className="h-4 w-4 animate-spin mx-auto opacity-20" /></div> : 
-                             filteredCarriers.length === 0 ? <div className="p-4 text-center text-[10px] text-muted-foreground font-bold">لا نتائج.</div> :
+                             {filteredCarriers.length === 0 ? <div className="p-4 text-center text-[10px] text-muted-foreground font-bold">لا نتائج.</div> :
                              filteredCarriers.map(carrier => (
                                 <div key={carrier.id} className="p-3 flex items-center justify-between hover:bg-primary/5 cursor-pointer border-b border-primary/5 last:border-0" onClick={() => { setSelectedCarrierId(carrier.id); setSelectedCarrierName(carrier.officeName || carrier.firstName); setCarrierSearch(''); }}>
                                     <div className="flex items-center gap-2">
@@ -220,7 +254,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             )}
         </div>
 
-        {/* [DYNAMIC PASSENGER REPEATER] */}
         <div className="space-y-6">
             {fields.map((field, index) => (
                 <div key={field.id} className="space-y-4 p-4 bg-muted/10 rounded-[2rem] border border-primary/5 relative">

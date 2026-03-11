@@ -19,15 +19,18 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V20.0 - DIAMOND CLEAN)
- * [V20.0]: SCR-844: Applied Diamond Sterilization (Protocol 16).
- * Enforced useMemo for metrics and stability for callbacks.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V21.0 - SCR-849 CONSOLIDATION)
+ * [V21.0]: Injected SSOT Carrier State to eradicate Double-Fetch syndrome.
+ * Protocol 16: Sterilized. Protocol 88: Resource Protected.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
   const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const isInitialized = useRef(false);
+
+  // [SCR-849] SSOT: Sovereign Carrier State (Centralized Memory to prevent Double-Echo)
+  const [sovereignCarriers, setSovereignCarriers] = useState<any[]>([]);
 
   // --- 🧠 IN-MEMORY DISCOVERY STATE (REINFORCED) ---
   const [searchState, setSearchState] = useState({
@@ -68,7 +71,7 @@ export default function AgentDashboard() {
 
   /**
    * @function updateSearch
-   * @description [SCR-844] STERILIZED SYNAPSE: Wrapped in useCallback for child stability.
+   * @description [SCR-844] STERILIZED SYNAPSE
    */
   const updateSearch = useCallback((updates: any) => {
     setSearchState(prev => {
@@ -89,7 +92,7 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [SCR-844] DIAMOND MEMOIZATION: Eradicated re-calculation on every render
+  // [SCR-844] DIAMOND MEMOIZATION
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD' };
@@ -128,7 +131,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v20.0 [DIAMOND_CLEAN]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v21.0 [CONSOLIDATED]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -146,6 +149,8 @@ export default function AgentDashboard() {
             setSearchParams={updateSearch} 
             activeMarkets={activeMarkets} 
             locale={profile?.operatingCountry || 'ar'} 
+            // [SCR-849] Lift discovered carriers to root for sharing
+            onCarriersDiscovered={setSovereignCarriers}
         />
       </LocalErrorBoundary>
 
@@ -162,15 +167,19 @@ export default function AgentDashboard() {
             <Zap className="h-3 w-3 text-primary" />
             غرفة الحجز بالإنابة (تأسيس رحلة)
         </h3>
-        <ProxyBookingForm prefilledData={{
-            originCountry: searchState.originCountry,
-            originCity: searchState.originCity,
-            destCountry: searchState.destCountry,
-            destCity: searchState.destCity,
-            travelDate: searchState.travelDate,
-            seats: searchState.seats,
-            vehicleCategory: searchState.vehicleCategory
-        }} />
+        <ProxyBookingForm 
+            prefilledData={{
+                originCountry: searchState.originCountry,
+                originCity: searchState.originCity,
+                destCountry: searchState.destCountry,
+                destCity: searchState.destCity,
+                travelDate: searchState.travelDate,
+                seats: searchState.seats,
+                vehicleCategory: searchState.vehicleCategory
+            }} 
+            // [SCR-849] Inject shared carriers to kill Double-Echo fetch
+            availableCarriers={sovereignCarriers}
+        />
       </div>
 
     </div>

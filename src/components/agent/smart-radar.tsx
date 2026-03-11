@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
@@ -25,9 +26,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V10.0 - SC-847)
- * [V10.0]: Injected "Quick Sniping": Last 3 successful routes recall.
- * Protocol 88: Uses LocalStorage for zero-waste persistence.
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V11.0 - SCR-849)
+ * [V11.0]: Injected onCarriersDiscovered callback to feed the SSOT root state.
+ * Protocol 88: Zero-Waste via shared state.
  */
 
 interface SmartRadarProps {
@@ -43,14 +44,14 @@ interface SmartRadarProps {
   setSearchParams: (updates: any) => void;
   activeMarkets: any[];
   locale: string;
+  onCarriersDiscovered?: (carriers: any[]) => void; // [SCR-849]
 }
 
-export function SmartRadar({ searchParams, setSearchParams, activeMarkets, locale }: SmartRadarProps) {
+export function SmartRadar({ searchParams, setSearchParams, activeMarkets, locale, onCarriersDiscovered }: SmartRadarProps) {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
   const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
 
-  // [SCR-847]: LOAD RECENT SNIPES
   useEffect(() => {
     const saved = localStorage.getItem('safar_agent_recent_routes');
     if (saved) setRecentRoutes(JSON.parse(saved));
@@ -64,7 +65,13 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
     vehicleCategory: searchParams.vehicleCategory
   });
 
-  // [SCR-847]: SAVE SUCCESSFUL SNIPE
+  // [SCR-849] Export discovered carriers to root dashboard (SSOT Pattern)
+  useEffect(() => {
+    if (onCarriersDiscovered && matchedCarriers) {
+        onCarriersDiscovered(matchedCarriers);
+    }
+  }, [matchedCarriers, onCarriersDiscovered]);
+
   useEffect(() => {
     if (radarStatus === 'success' && matchedTrips.length > 0) {
       const newRoute = {
@@ -135,7 +142,6 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
             )}
         </div>
 
-        {/* [SCR-847]: QUICK SNIPE BAR */}
         {recentRoutes.length > 0 && (
             <div className="flex gap-2 overflow-x-auto pb-1 px-2 no-scrollbar animate-in slide-in-from-right-4">
                 {recentRoutes.map((route, i) => (
