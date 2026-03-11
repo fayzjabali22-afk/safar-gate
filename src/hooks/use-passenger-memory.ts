@@ -9,6 +9,7 @@ import { collection, query, where, getDocs, limit, orderBy } from 'firebase/fire
  * @description THE REINFORCED IDENTITY RECALL (PROTOCOL 88 - SC-847)
  * Recalls passenger identity from historical trips to prevent re-entry.
  * Logic: One-time query with strict limit(1) to protect resources.
+ * Protocol 16: Sterilized.
  */
 export function usePassengerMemory(phone: string) {
   const firestore = useFirestore();
@@ -55,7 +56,7 @@ export function usePassengerMemory(phone: string) {
       }
     };
 
-    const timer = setTimeout(recallIdentity, 850); // Debounce pulse
+    const timer = setTimeout(recallIdentity, 850); // Debounce pulse to prevent network chatter
     return () => clearTimeout(timer);
   }, [firestore, phone]);
 

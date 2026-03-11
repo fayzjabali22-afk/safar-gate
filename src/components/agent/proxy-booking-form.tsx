@@ -24,6 +24,7 @@ import { usePassengerMemory } from '@/hooks/use-passenger-memory';
  * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V22.0 - SCR-848)
  * [V22.0]: SCR-848: Atomic Binding & Identity Fusion.
  * Inherits route from Radar. Enforces Identity Matrix: Nationality, DocumentID, and PassengerType.
+ * [V22.5]: SCR-847: Injected Steel Memory autofill logic.
  * Protocol 16: Sterilized. Protocol 43: Modular.
  */
 
@@ -51,7 +52,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const [selectedCarrierId, setSelectedCarrierId] = useState<string | null>(null);
   const [selectedCarrierName, setSelectedCarrierName] = useState<string | null>(null);
 
-  // [SCR-848]: Form state limited to Identity & Fee (Route is inherited from Radar)
   const form = useForm({
     defaultValues: { 
       passengerName: '', 
@@ -71,10 +71,12 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   useEffect(() => {
     if (rememberedData) {
       triggerHaptic('success');
-      form.setValue('passengerName', rememberedData.name);
-      form.setValue('nationality', rememberedData.nationality);
-      form.setValue('documentId', rememberedData.documentId);
-      form.setValue('passengerType', rememberedData.type);
+      // Autofill only if fields are empty to respect manual overrides
+      if (!form.getValues('passengerName')) form.setValue('passengerName', rememberedData.name);
+      if (!form.getValues('nationality')) form.setValue('nationality', rememberedData.nationality);
+      if (!form.getValues('documentId')) form.setValue('documentId', rememberedData.documentId);
+      if (!form.getValues('passengerType')) form.setValue('passengerType', rememberedData.type as any);
+      
       toast({
         title: "الذاكرة السيادية نشطة 🧠",
         description: `تم التعرف على ${rememberedData.name} وتعبئة بياناته آلياً.`
@@ -114,7 +116,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
         passengerType: data.passengerType,
         agentFee: Number(data.agentFee),
         targetCarrierId: selectedCarrierId,
-        // [SCR-848]: Inherit coordinates from Radar (Atomic Binding)
         originCountry: prefilledData.originCountry,
         origin: prefilledData.originCity,
         destCountry: prefilledData.destCountry,
@@ -301,7 +302,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             </FormItem>
           )} />
 
-          {/* [SCR-848]: Identity Matrix Fields (Identity Fusion) */}
+          {/* [SCR-848]: Identity Matrix Fields */}
           <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-primary/5 pt-4 mt-2">
               <FormField control={form.control} name="nationality" render={({ field }) => (
                 <FormItem>
