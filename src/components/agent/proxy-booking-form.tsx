@@ -21,8 +21,8 @@ import { usePassengerMemory } from '@/hooks/use-passenger-memory';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V24.0 - SCR-849)
- * [V24.0]: Injected Anti-Amnesia Protocol (Draft Saving) and SSOT Carrier Support.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V25.0 - SCR-849-FINAL)
+ * [V25.0]: Final Diamond Fusion. Integrated useFieldArray for dynamic passenger manifests.
  * Protocol 16: Sterilized. Protocol 88: Zero Double-Echo Firebase fetches.
  */
 
@@ -113,7 +113,8 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
 
   useEffect(() => {
     if (rememberedData) {
-      if (!form.getValues('passengers.0.passengerName')) {
+      const currentName = form.getValues('passengers.0.passengerName');
+      if (!currentName) {
           form.setValue('passengers.0.passengerName', rememberedData.name);
           form.setValue('passengers.0.nationality', rememberedData.nationality);
           form.setValue('passengers.0.documentId', rememberedData.documentId);

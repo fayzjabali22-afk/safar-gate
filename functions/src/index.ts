@@ -1,6 +1,7 @@
+
 import * as admin from "firebase-admin";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
-import { onCall, HttpsError, onRequest } from "firebase/functions/v2/https";
+import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
