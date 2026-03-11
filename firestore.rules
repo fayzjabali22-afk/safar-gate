@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 🛡️ [دوال التحقق السيادية]
+    // 👑 [دوال التحقق السيادية]
     function isSignedIn() {
       return request.auth != null;
     }
@@ -11,22 +11,21 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email == 'fayz@safar.com';
     }
 
-    // 👑 [صلاحية القائد الأعلى المطلقة - تكسر أي قيد]
+    // 🚀 [قاعدة العبور المطلق للقائد الأعلى - تكسر أي جدار ناري]
     allow read, write: if isMaster();
 
-    // 🚀 [تحرير الرادار - قطاع الرحلات]
+    // 🛡️ [تحرير قطاع الميدان والرحلات]
     match /trips/{tripId} {
-      // السماح التام بالقراءة لمحرك الرادار (يُنهي الخطأ فوراً)
-      allow read: if isSignedIn(); 
+      // السماح بالقراءة (List/Get) لكافة المستخدمين الموثقين لضمان عمل الرادار
+      allow read: if isSignedIn();
       allow write: if isSignedIn();
       
-      // السماح للمجموعات الفرعية داخل الرحلات (مثل العروض)
       match /{allSubcollections=**} {
         allow read, write: if isSignedIn();
       }
     }
 
-    // 👤 [باقي المجموعات الأساسية لضمان عدم توقف النظام]
+    // 👤 [بقية المجموعات الأساسية - تحرير كامل للموثقين]
     match /users/{userId} {
       allow read, write: if isSignedIn();
       match /{allSubcollections=**} {
@@ -42,12 +41,12 @@ service cloud.firestore {
       allow read, write: if isSignedIn();
     }
 
-    // السماح بقراءة الأسواق النشطة
+    // الأسواق النشطة مفتوحة للقراءة العامة
     match /activeMarkets/{id} {
       allow read: if true;
     }
 
-    // 🚫 [المنع الافتراضي لأي شيء غير مذكور، باستثناء القائد]
+    // 🚫 [المنع الافتراضي لأي مسار مجهول، باستثناء القائد]
     match /{document=**} {
       allow read, write: if isMaster();
     }
