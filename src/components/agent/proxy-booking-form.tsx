@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
@@ -6,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding } from 'lucide-react';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, AlertTriangle, ShieldAlert } from 'lucide-react';
 import { useFunctions, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -18,11 +17,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
+import { useDebounce } from '@/hooks/use-debounce';
+import { usePassengerShield } from '@/hooks/use-passenger-shield';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V13.0 - DIAMOND CLEAN)
- * [V13.0]: SCR-844: Purged dead code, ensured callback stability, and enforced data hygiene (Protocol 16).
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V14.0 - SCR-845)
+ * [V14.0]: SCR-845: Injected Identity Shield and Debounced Search (Protocol 88).
+ * Protocol 16: Sterilized handlers. Protocol 14: Surgical Injection.
  */
 
 interface ProxyBookingFormProps {
@@ -66,8 +68,14 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
 
   const watchOriginCountry = form.watch('originCountry');
   const watchDestCountry = form.watch('destCountry');
+  const watchPassengerPhone = form.watch('passengerPhone');
 
-  // [SCR-829]: Neural Synapse
+  // [SCR-845]: Arterial Debounce for Carrier Search (Protocol 88)
+  const debouncedCarrierSearch = useDebounce(carrierSearch, 500);
+
+  // [SCR-845]: Sovereign Identity Shield (Article 3/1)
+  const { hasActiveTrip, isLoading: isShieldLoading } = usePassengerShield(watchPassengerPhone);
+
   useEffect(() => {
     if (prefilledData?.originCountry) form.setValue('originCountry', prefilledData.originCountry);
     if (prefilledData?.originCity) form.setValue('origin', prefilledData.originCity);
@@ -75,29 +83,36 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
     if (prefilledData?.destCity) form.setValue('destination', prefilledData.destCity);
   }, [prefilledData, form]);
 
-  // [PROTOCOL 88]: Sovereign Dispatch Query
+  // [PROTOCOL 88]: Debounced Dispatch Query
   const carriersQuery = useMemoFirebase(() => {
-    if (!firestore || carrierSearch.length < 2) return null;
+    if (!firestore || debouncedCarrierSearch.length < 2) return null;
     return query(
       collection(firestore, 'users'),
       where('role', '==', 'carrier'),
       limit(5)
     );
-  }, [firestore, carrierSearch]);
+  }, [firestore, debouncedCarrierSearch]);
 
   const { data: carrierList, isLoading: isLoadingCarriers } = useCollection(carriersQuery);
 
   const filteredCarriers = useMemo(() => {
     if (!carrierList) return [];
     return carrierList.filter(c => 
-      c.firstName?.toLowerCase().includes(carrierSearch.toLowerCase()) ||
-      c.officeName?.toLowerCase().includes(carrierSearch.toLowerCase())
+      c.firstName?.toLowerCase().includes(debouncedCarrierSearch.toLowerCase()) ||
+      c.officeName?.toLowerCase().includes(debouncedCarrierSearch.toLowerCase())
     );
-  }, [carrierList, carrierSearch]);
+  }, [carrierList, debouncedCarrierSearch]);
 
   const onSubmit = useCallback(async (data: any) => {
     if (!functions) return;
     
+    // [SCR-845]: Final Identity Guard
+    if (hasActiveTrip) {
+        triggerHaptic('heavy');
+        toast({ variant: "destructive", title: "تم تفعيل الدرع السيادي", description: "عذراً، هذا المسافر يمتلك رحلة نشطة بالفعل ولا يمكن الحجز له حالياً." });
+        return;
+    }
+
     if (!data.passengerPhone.startsWith('+')) {
         toast({ variant: "destructive", title: "تنسيق الهاتف", description: "يجب إدخل الرقم الدولي مسبوقاً بـ +" });
         return;
@@ -123,7 +138,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
     } finally {
       setIsSubmitting(false);
     }
-  }, [functions, toast, selectedCarrierId]);
+  }, [functions, toast, selectedCarrierId, hasActiveTrip]);
 
   const handleResetReactor = useCallback(() => {
     triggerHaptic('light');
@@ -246,15 +261,21 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
           )} />
           <FormField control={form.control} name="passengerPhone" render={({ field }) => (
             <FormItem>
-                <FormLabel className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1">
-                    <Phone className="h-3 w-3 text-primary" /> رقم الهاتف (دولي)
-                </FormLabel>
+                <div className="flex justify-between items-center">
+                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1">
+                        <Phone className="h-3 w-3 text-primary" /> رقم الهاتف (دولي)
+                    </Label>
+                    {isShieldLoading && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
+                </div>
                 <FormControl>
                   <Input 
                     placeholder="+9627XXXXXXXX" 
                     {...field} 
                     dir="ltr" 
-                    className="h-12 rounded-2xl bg-muted/20 border-primary/5 font-mono text-sm focus:ring-primary/30" 
+                    className={cn(
+                        "h-12 rounded-2xl bg-muted/20 border-primary/5 font-mono text-sm focus:ring-primary/30",
+                        hasActiveTrip && "border-destructive text-destructive bg-destructive/5"
+                    )} 
                   />
                 </FormControl>
             </FormItem>
@@ -364,8 +385,25 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
           )} />
         </div>
 
-        <Button type="submit" className="w-full font-black h-16 rounded-3xl text-xl shadow-2xl active:scale-95 transition-all bg-primary text-black hover:bg-primary/90 gap-3" disabled={isSubmitting}>
-          {isSubmitting ? <Loader2 className="animate-spin h-6 w-6" /> : <><Zap className="h-6 w-6" /> {selectedCarrierId ? "تعيين الناقل وتوليد الرابط" : "نشر في السوق وتوليد الرابط"}</>}
+        {/* [SCR-845]: Sovereign Identity Shield UI Warning */}
+        {hasActiveTrip && (
+            <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3 animate-in shake duration-500">
+                <ShieldAlert className="h-5 w-5 text-destructive shrink-0" />
+                <p className="text-[10px] font-bold text-destructive leading-relaxed">
+                    <strong>تحذير الدرع السيادي:</strong> هذا الرقم يمتلك رحلة نشطة أو طلب حجز معلق في النظام. دستور "سفريات" يمنع الازدواجية لحماية موارد الناقلين.
+                </p>
+            </div>
+        )}
+
+        <Button 
+            type="submit" 
+            className={cn(
+                "w-full font-black h-16 rounded-3xl text-xl shadow-2xl active:scale-95 transition-all gap-3",
+                hasActiveTrip ? "bg-muted text-muted-foreground cursor-not-allowed" : "bg-primary text-black hover:bg-primary/90"
+            )} 
+            disabled={isSubmitting || hasActiveTrip}
+        >
+          {isSubmitting ? <Loader2 className="animate-spin h-6 w-6" /> : hasActiveTrip ? "الحجز محظور" : <><Zap className="h-6 w-6" /> {selectedCarrierId ? "تعيين الناقل وتوليد الرابط" : "نشر في السوق وتوليد الرابط"}</>}
         </Button>
       </form>
     </Form>
