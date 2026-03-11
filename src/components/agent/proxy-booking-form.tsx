@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,8 +22,9 @@ import { usePassengerMemory } from '@/hooks/use-passenger-memory';
 /**
  * @component ProxyBookingForm
  * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V22.0 - SCR-848)
- * [V22.0]: SCR-848: Atomic Binding. Inherits route from Radar.
- * Enforces Identity Matrix: Nationality, DocumentID, and PassengerType.
+ * [V22.0]: SCR-848: Atomic Binding & Identity Fusion.
+ * Inherits route from Radar. Enforces Identity Matrix: Nationality, DocumentID, and PassengerType.
+ * Protocol 16: Sterilized. Protocol 43: Modular.
  */
 
 interface ProxyBookingFormProps {
@@ -50,7 +51,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const [selectedCarrierId, setSelectedCarrierId] = useState<string | null>(null);
   const [selectedCarrierName, setSelectedCarrierName] = useState<string | null>(null);
 
-  // [SCR-848]: Form state limited to Identity & Fee (Route is inherited)
+  // [SCR-848]: Form state limited to Identity & Fee (Route is inherited from Radar)
   const form = useForm({
     defaultValues: { 
       passengerName: '', 
@@ -92,7 +93,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
         toast({ 
             variant: "destructive", 
             title: "قانون الرحلة الواحدة", 
-            description: "عذراً، هذا الرقم يمتلك حجزاً نشطاً بالفعل. يرجى إتمام الرحلة السابقة أولاً." 
+            description: "عذراً، هذا الرقم يمتلك حجزاً نشطاً بالفعل. يمنع النظام الحجز المزدوج." 
         });
         return;
     }
@@ -168,7 +169,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 bg-card border border-primary/10 p-6 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-50" />
         
-        {/* [SCR-848]: Read-Only Sovereign Route Badge */}
+        {/* [SCR-848]: Read-Only Sovereign Route Badge (Inherited from Radar) */}
         {prefilledData?.originCity && prefilledData?.destCity ? (
             <div className="bg-primary/5 border border-primary/20 p-4 rounded-3xl flex items-center justify-between shadow-inner animate-in slide-in-from-top-4 duration-500">
                 <div className="flex flex-col items-center">
@@ -183,7 +184,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
                     </div>
                     {prefilledData.travelDate && (
                         <span className="text-[8px] font-bold text-muted-foreground mt-2 uppercase tracking-tighter">
-                            {prefilledData.travelDate.toLocaleDateString('ar-SA')}
+                            {new Date(prefilledData.travelDate).toLocaleDateString('ar-SA')}
                         </span>
                     )}
                 </div>
@@ -281,7 +282,9 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
           <FormField control={form.control} name="passengerPhone" render={({ field }) => (
             <FormItem>
                 <div className="flex justify-between items-center">
-                    <Phone className="h-3 w-3 text-primary" />
+                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1">
+                        <Phone className="h-3 w-3 text-primary" /> الهاتف
+                    </FormLabel>
                     {(isShieldLoading || isRecalling) && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
                 </div>
                 <FormControl>
@@ -298,7 +301,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             </FormItem>
           )} />
 
-          {/* [SCR-848]: Identity Matrix Fields */}
+          {/* [SCR-848]: Identity Matrix Fields (Identity Fusion) */}
           <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-primary/5 pt-4 mt-2">
               <FormField control={form.control} name="nationality" render={({ field }) => (
                 <FormItem>
@@ -354,7 +357,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
         </div>
 
         {hasActiveTrip && (
-            <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3 animate-in shake duration-500">
+            <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3 animate-in shake duration-300">
                 <ShieldAlert className="h-5 w-5 text-destructive shrink-0" />
                 <p className="text-[10px] font-bold text-destructive leading-relaxed">
                     <strong>قانون الرحلة الواحدة:</strong> هذا المسافر يمتلك حجزاً نشطاً بالفعل. يمنع النظام الحجز المزدوج.

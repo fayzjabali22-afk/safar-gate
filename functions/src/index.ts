@@ -1,12 +1,11 @@
-
 import * as admin from "firebase-admin";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError, onRequest } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.8.0)
- * [V7.8.0]: Injected Direct Dispatch Logic for Agent Proxy Bookings (SCR-824).
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V7.9.0)
+ * [V7.9.0]: Updated createProxyBooking to handle Identity Fusion fields (SCR-848).
  */
 
 if (!admin.apps.length) {
@@ -239,8 +238,21 @@ export const createProxyBooking = onCall(async (request) => {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
     }
 
-    const { passengerName, passengerPhone, origin, destination, agentFee, targetCarrierId } = request.data;
-    if (!passengerPhone || !origin || !destination) throw new HttpsError('invalid-argument', 'MISSING_DATA');
+    const { 
+        passengerName, 
+        passengerPhone, 
+        nationality,
+        documentId,
+        passengerType,
+        origin, 
+        destination, 
+        agentFee, 
+        targetCarrierId 
+    } = request.data;
+
+    if (!passengerPhone || !origin || !destination) {
+        throw new HttpsError('invalid-argument', 'MISSING_DATA');
+    }
 
     const agentId = request.auth.uid;
     const tripRef = db.collection('trips').doc();
@@ -250,8 +262,9 @@ export const createProxyBooking = onCall(async (request) => {
             id: tripRef.id,
             passengerName,
             passengerPhone,
-            origin,
-            destination,
+            nationality: nationality || null,
+            documentId: documentId || null,
+            passengerType: passengerType || 'adult',
             agentId,
             agentFee: Number(agentFee),
             status: targetCarrierId ? 'Pending-Carrier-Confirmation' : 'Awaiting-Offers',
