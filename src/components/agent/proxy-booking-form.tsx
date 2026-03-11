@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
@@ -5,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, MapPin, User, PlaneTakeoff, PlaneLanding } from 'lucide-react';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding } from 'lucide-react';
 import { useFunctions, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -20,8 +21,8 @@ import { useLocale } from 'next-intl';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V12.0 - PULSE RESTORED)
- * [V12.0]: SCR-839: Enforced Sovereign City Reset logic to prevent UI paralysis.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V13.0 - DIAMOND CLEAN)
+ * [V13.0]: SCR-844: Purged dead code, ensured callback stability, and enforced data hygiene (Protocol 16).
  */
 
 interface ProxyBookingFormProps {
@@ -197,7 +198,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                                     >
                                         <div className="flex items-center gap-2">
                                             <Avatar className="h-7 w-7 border border-primary/10">
-                                                <AvatarImage src={carrier.photoURL} />
+                                                <AvatarImage src={carrier.photoURL} alt={carrier.firstName} />
                                                 <AvatarFallback className="bg-muted text-[10px]">{carrier.firstName?.[0]}</AvatarFallback>
                                             </Avatar>
                                             <span className="text-[11px] font-black">{carrier.officeName || `${carrier.firstName} ${carrier.lastName}`}</span>
@@ -269,7 +270,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                         <Select 
                             onValueChange={(val) => {
                                 field.onChange(val);
-                                // [SCR-839] SOVEREIGN RESET: Clear city when country changes
                                 form.setValue('origin', '');
                             }} 
                             value={field.value || undefined} 
@@ -313,7 +313,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps = {}) 
                         <Select 
                             onValueChange={(val) => {
                                 field.onChange(val);
-                                // [SCR-839] SOVEREIGN RESET: Clear city when country changes
                                 form.setValue('destination', '');
                             }} 
                             value={field.value || undefined} 

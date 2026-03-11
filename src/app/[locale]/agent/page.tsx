@@ -19,9 +19,9 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V19.0 - PERSISTENCE ACTIVE)
- * [V19.0]: SCR-843: Implemented Arterial Search Persistence (LocalStorage Sync).
- * Protocol 55: Hard Memory. Ensures field agents don't lose search context.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V20.0 - DIAMOND CLEAN)
+ * [V20.0]: SCR-844: Applied Diamond Sterilization (Protocol 16).
+ * Enforced useMemo for metrics and stability for callbacks.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, securityLevel } = useUserProfile();
@@ -68,7 +68,7 @@ export default function AgentDashboard() {
 
   /**
    * @function updateSearch
-   * @description [SCR-839] THE ARTERIAL SYNAPSE: Supports functional updates to prevent memory loss.
+   * @description [SCR-844] STERILIZED SYNAPSE: Wrapped in useCallback for child stability.
    */
   const updateSearch = useCallback((updates: any) => {
     setSearchState(prev => {
@@ -89,7 +89,7 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [SCR-837] DOUBLE ECHO ERADICATION: Strict hierarchy calculation
+  // [SCR-844] DIAMOND MEMOIZATION: Eradicated re-calculation on every render
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD' };
@@ -128,7 +128,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v19.0 [PERSISTENCE_ACTIVE]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v20.0 [DIAMOND_CLEAN]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">

@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import { TrendingUp, Terminal, Zap, Award } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,8 +9,8 @@ import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED ACHIEVEMENT REACTOR (STERILIZED - V1.1 - PROTOCOL 16)
- * [PROTOCOL 16]: Structural Hygiene. Handles its own calculation logic (SSOT).
+ * @description THE REINFORCED ACHIEVEMENT REACTOR (STERILIZED - V1.2 - DIAMOND CLEAN)
+ * [V1.2]: SCR-844: Enforced strict memoization for progress calculation (Protocol 16).
  * [PROTOCOL 43]: Independent UI Island.
  */
 
@@ -28,16 +29,17 @@ interface AgentAchievementPulseProps {
 
 export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAchievementPulseProps) {
   
-  // [PROTOCOL 16]: Localized SSOT for progress calculation - prevents parent chatter
+  // [SCR-844] DIAMOND STERILIZATION: Pure SSOT calculation
   const progress = useMemo(() => {
     const { current, target } = metrics;
     if (!target || target <= 0) return 0;
     return Math.min((current / target) * 100, 100);
   }, [metrics]);
 
-  const handleInteraction = () => {
+  // [SCR-844] Callback Stability
+  const handleInteraction = useCallback(() => {
     triggerHaptic('light');
-  };
+  }, []);
 
   return (
     <Card 

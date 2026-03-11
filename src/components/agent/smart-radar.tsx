@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState, useCallback } from 'react';
 import { 
-  Loader2, Clock, Bus, Car, Calendar as CalendarIcon, Filter, 
+  Bus, Car, Calendar as CalendarIcon, Filter, 
   UserCheck, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -25,8 +26,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V8.0 - PULSE RESTORED)
- * [V8.0]: SCR-839: Fixed state paralysis by using functional updates.
+ * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V9.0 - DIAMOND CLEAN)
+ * [V9.0]: SCR-844: Purged unused icons and ensured callback stability (Protocol 16).
  * [PROTOCOL 43]: 100% Stateless UI Island. Consumes Arterial State.
  */
 
@@ -70,7 +71,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
     setOpenDest(false);
   }, [setSearchParams]);
 
-  const LoadingSkeleton = () => (
+  const LoadingSkeleton = useCallback(() => (
     <div className="space-y-3 animate-in fade-in duration-500">
         {[1, 2, 3].map((i) => (
             <div key={i} className="h-20 w-full bg-muted/20 border border-primary/5 rounded-3xl p-4 flex justify-between items-center">
@@ -82,7 +83,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
             </div>
         ))}
     </div>
-  );
+  ), []);
 
   return (
     <div className="space-y-4">
@@ -229,7 +230,7 @@ export function SmartRadar({ searchParams, setSearchParams, activeMarkets, local
             <Tabs defaultValue="trips" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
                     <TabsTrigger value="trips" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
-                        <Clock className="h-4 w-4" /> رحلات مجدولة
+                        <Zap className="h-4 w-4" /> رحلات مجدولة
                     </TabsTrigger>
                     <TabsTrigger value="carriers" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
                         <UserCheck className="h-4 w-4" /> أسطول الناقلين
