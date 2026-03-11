@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert } from 'lucide-react';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, Search, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert, FileText } from 'lucide-react';
 import { useFunctions, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -14,7 +14,6 @@ import { triggerHaptic, cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -22,8 +21,9 @@ import { usePassengerShield } from '@/hooks/use-passenger-shield';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V15.0 - SCR-845-FIX)
- * [V15.0]: SCR-845-FIX: Resolved build error by repairing structural syntax and ensuring SSOT.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V16.0 - SCR-846)
+ * [V16.0]: SCR-846: Atomic Data Binding & Identity Integration.
+ * Inherits route from Radar (Read-Only) and collects official passenger ID data.
  * Protocol 16: Sterilized. Protocol 14: Surgical Injection.
  */
 
@@ -44,7 +44,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const firestore = useFirestore();
   const locale = useLocale();
   const { toast } = useToast();
-  const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [magicLink, setMagicLink] = useState('');
@@ -54,36 +53,27 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const [selectedCarrierId, setSelectedCarrierId] = useState<string | null>(null);
   const [selectedCarrierName, setSelectedCarrierName] = useState<string | null>(null);
 
+  // [SCR-846] Sovereign Form State (Identity Integration)
   const form = useForm({
     defaultValues: { 
       passengerName: '', 
-      passengerPhone: '', 
-      origin: '', 
-      destination: '', 
-      originCountry: '',
-      destCountry: '',
+      passengerPhone: '',
+      nationality: '',      // حقن الجنسية
+      documentId: '',       // حقن رقم الوثيقة
+      passengerType: 'adult', // حقن نوع الراكب
       agentFee: 0 
     }
   });
 
-  const watchOriginCountry = form.watch('originCountry');
-  const watchDestCountry = form.watch('destCountry');
   const watchPassengerPhone = form.watch('passengerPhone');
 
-  // [SCR-845]: Arterial Debounce for Carrier Search (Protocol 88)
+  // [SCR-845]: Arterial Debounce for Carrier Search
   const debouncedCarrierSearch = useDebounce(carrierSearch, 500);
 
   // [SCR-845]: Sovereign Identity Shield (Article 3/1)
   const { hasActiveTrip, isLoading: isShieldLoading } = usePassengerShield(watchPassengerPhone);
 
-  useEffect(() => {
-    if (prefilledData?.originCountry) form.setValue('originCountry', prefilledData.originCountry);
-    if (prefilledData?.originCity) form.setValue('origin', prefilledData.originCity);
-    if (prefilledData?.destCountry) form.setValue('destCountry', prefilledData.destCountry);
-    if (prefilledData?.destCity) form.setValue('destination', prefilledData.destCity);
-  }, [prefilledData, form]);
-
-  // [PROTOCOL 88]: Debounced Dispatch Query (Halt gate if search too short)
+  // [PROTOCOL 88]: Debounced Dispatch Query
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || debouncedCarrierSearch.length < 2) return null;
     return query(
@@ -108,7 +98,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const onSubmit = useCallback(async (data: any) => {
     if (!functions) return;
     
-    // [SCR-845]: Final Identity Guard Enforcement
     if (hasActiveTrip) {
         triggerHaptic('heavy');
         toast({ 
@@ -121,15 +110,24 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
 
     setIsSubmitting(true);
     try {
+      // [SCR-846] Atomic Binding: Merging Form Identity with Radar Coordinates
       const createProxy = httpsCallable(functions, 'createProxyBooking');
       const result = await createProxy({
         passengerName: data.passengerName,
         passengerPhone: data.passengerPhone,
-        origin: data.origin,
-        destination: data.destination,
+        nationality: data.nationality,
+        documentId: data.documentId,
+        passengerType: data.passengerType,
         agentFee: Number(data.agentFee),
-        targetCarrierId: selectedCarrierId
+        targetCarrierId: selectedCarrierId,
+        // وراثة الإحداثيات السيادية من الرادار مباشرة (SSOT)
+        originCountry: prefilledData?.originCountry,
+        origin: prefilledData?.originCity,
+        destCountry: prefilledData?.destCountry,
+        destination: prefilledData?.destCity,
+        travelDate: prefilledData?.travelDate?.toISOString()
       });
+      
       const link = (result.data as any).magicLink;
       setMagicLink(link);
       triggerHaptic('success');
@@ -139,7 +137,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
     } finally {
       setIsSubmitting(false);
     }
-  }, [functions, toast, selectedCarrierId, hasActiveTrip]);
+  }, [functions, toast, selectedCarrierId, hasActiveTrip, prefilledData]);
 
   const handleResetReactor = useCallback(() => {
     triggerHaptic('light');
@@ -176,6 +174,25 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 bg-card border border-primary/10 p-6 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-50" />
         
+        {/* --- 🗺️ [SCR-846] Phase A: Read-Only Sovereign Trip Badge --- */}
+        {prefilledData?.originCity && prefilledData?.destCity && (
+            <div className="bg-primary/5 border border-primary/20 p-4 rounded-3xl flex items-center justify-between shadow-inner animate-in slide-in-from-top-4 duration-500">
+                <div className="flex items-center gap-2">
+                    <PlaneTakeoff className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-black">{getCityName(prefilledData.originCity, locale)}</span>
+                </div>
+                <div className="h-px bg-primary/20 flex-1 mx-4 relative">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-[9px] font-black text-muted-foreground uppercase tracking-widest border border-primary/10 rounded-full whitespace-nowrap">
+                        المسار الموروث
+                    </div>
+                </div>
+                <div className="flex items-center gap-2">
+                    <span className="text-xs font-black">{getCityName(prefilledData.destCity, locale)}</span>
+                    <PlaneLanding className="h-4 w-4 text-primary" />
+                </div>
+            </div>
+        )}
+
         {/* --- 👤 DISPATCH MODULE --- */}
         <div className="space-y-3 bg-muted/30 p-4 rounded-3xl border border-dashed border-primary/20">
             <div className="flex items-center justify-between">
@@ -280,50 +297,42 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
             </FormItem>
           )} />
 
-          <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-primary/5 pt-4 mt-2">
-              <div className="space-y-4">
-                  <FormField control={form.control} name="originCountry" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
-                            <PlaneTakeoff className="h-3 w-3" /> دولة الانطلاق
-                        </FormLabel>
-                        <Select onValueChange={(val) => { field.onChange(val); form.setValue('origin', ''); }} value={field.value || undefined} disabled={isLoadingMarkets}>
-                            <FormControl><SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر دولة" /></SelectTrigger></FormControl>
-                            <SelectContent className="rounded-2xl">{activeMarkets.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent>
-                        </Select>
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="origin" render={({ field }) => (
-                    <FormItem>
-                        <Select onValueChange={field.onChange} value={field.value || undefined} disabled={!watchOriginCountry}>
-                            <FormControl><SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر مدينة" /></SelectTrigger></FormControl>
-                            <SelectContent className="rounded-2xl">{activeMarkets.find(m => m.id === watchOriginCountry)?.cities.map((c: string) => <SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>)}</SelectContent>
-                        </Select>
-                    </FormItem>
-                  )} />
-              </div>
+          {/* --- 🎫 [SCR-846] Phase B: Complete Identity Integration --- */}
+          <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-primary/5 pt-4 mt-2">
+              <FormField control={form.control} name="nationality" render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1">الجنسية</FormLabel>
+                    <FormControl>
+                        <Input placeholder="مثال: أردني، سوري..." {...field} className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold text-right" />
+                    </FormControl>
+                </FormItem>
+              )} />
+              
+              <FormField control={form.control} name="documentId" render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1">رقم الهوية / الجواز</FormLabel>
+                    <FormControl>
+                        <Input placeholder="الرقم الوطني أو الجواز" {...field} className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold text-right font-mono" />
+                    </FormControl>
+                </FormItem>
+              )} />
 
-              <div className="space-y-4">
-                  <FormField control={form.control} name="destCountry" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className="text-[10px] font-black text-primary uppercase flex items-center gap-1">
-                            <PlaneLanding className="h-3 w-3" /> دولة الوصول
-                        </FormLabel>
-                        <Select onValueChange={(val) => { field.onChange(val); form.setValue('destination', ''); }} value={field.value || undefined} disabled={isLoadingMarkets}>
-                            <FormControl><SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر دولة" /></SelectTrigger></FormControl>
-                            <SelectContent className="rounded-2xl">{activeMarkets.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent>
-                        </Select>
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="destination" render={({ field }) => (
-                    <FormItem>
-                        <Select onValueChange={field.onChange} value={field.value || undefined} disabled={!watchDestCountry}>
-                            <FormControl><SelectTrigger className="h-11 rounded-2xl bg-muted/20 border-primary/5"><SelectValue placeholder="اختر مدينة" /></SelectTrigger></FormControl>
-                            <SelectContent className="rounded-2xl">{activeMarkets.find(m => m.id === watchDestCountry)?.cities.map((c: string) => <SelectItem key={c} value={c}>{getCityName(c, locale)}</SelectItem>)}</SelectContent>
-                        </Select>
-                    </FormItem>
-                  )} />
-              </div>
+              <FormField control={form.control} name="passengerType" render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-[10px] font-black text-muted-foreground uppercase mb-1">نوع الراكب</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger className="h-12 rounded-2xl bg-muted/20 border-primary/5 text-xs font-bold">
+                                <SelectValue placeholder="اختر نوع الراكب" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="rounded-2xl">
+                            <SelectItem value="adult" className="text-xs font-bold text-right">بالغ</SelectItem>
+                            <SelectItem value="child" className="text-xs font-bold text-right">قاصر (طفل)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </FormItem>
+              )} />
           </div>
 
           <FormField control={form.control} name="agentFee" render={({ field }) => (
