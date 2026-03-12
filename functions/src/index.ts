@@ -1,12 +1,13 @@
 
 import * as admin from "firebase-admin";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase/functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V8.5.0)
- * [V8.5.0]: Integrated SCR-852 - Sovereign Commercial Logic & Platform Fee Reactor.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V9.0.0)
+ * [V9.0.0]: Integrated SCR-856 - Sovereign Sweeper & Immediate Target Shield.
  */
 
 if (!admin.apps.length) {
@@ -46,7 +47,6 @@ export const createProxyBooking = onCall(async (request) => {
     let isTrialActive = false;
 
     try {
-        // 1. Trial Sensor: Check if agent is within the grace period
         const agentSnap = await db.collection('users').doc(agentId).get();
         if (agentSnap.exists) {
             const agentData = agentSnap.data();
@@ -61,7 +61,6 @@ export const createProxyBooking = onCall(async (request) => {
             }
         }
 
-        // 2. Pricing Artery: Fetch specific country rules if trial is over
         if (!isTrialActive) {
             const countryCode = (originCountry || 'JO').toUpperCase();
             const pricingSnap = await db.collection('pricing_rules').doc(countryCode).get();
@@ -87,8 +86,8 @@ export const createProxyBooking = onCall(async (request) => {
             departureDate: travelDate || null,
             agentId,
             agentFee: Number(agentFee) || 0,
-            platformFee: platformFee, // [SCR-852]
-            isAgentTrial: isTrialActive, // [SCR-852]
+            platformFee: platformFee, 
+            isAgentTrial: isTrialActive,
             status: targetCarrierId ? 'Pending-Carrier-Confirmation' : 'Awaiting-Offers',
             requestType: targetCarrierId ? 'Direct' : 'General',
             targetCarrierId: targetCarrierId || null,
@@ -98,11 +97,73 @@ export const createProxyBooking = onCall(async (request) => {
 
         await tripRef.set(payload);
 
-        const magicLink = `https://safar-gate.com/ar/ticket/${tripRef.id}`;
-        return { success: true, magicLink };
+        return { success: true, magicLink: `https://safar-gate.com/ar/ticket/${tripRef.id}` };
     } catch (e: any) {
         console.error("[createProxyBooking] Reactor Rupture:", e);
         throw new HttpsError('internal', e.message);
+    }
+});
+
+// --- 🧹 [SCR-856] THE SOVEREIGN SWEEPER (Orphaned Links Cleanup) ---
+export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (event) => {
+    const now = new Date();
+    // حد الإعدام: 25 دقيقة (Sovereign Expiry)
+    const threshold = new Date(now.getTime() - 25 * 60 * 1000); 
+    
+    try {
+        const snapshot = await db.collection('trips')
+            .where('agentId', '!=', null)
+            .where('status', 'in', ['Awaiting-Offers', 'Pending-Carrier-Confirmation'])
+            .where('createdAt', '<', admin.firestore.Timestamp.fromDate(threshold))
+            .get();
+
+        if (snapshot.empty) return;
+
+        const batch = db.batch();
+        snapshot.docs.forEach(doc => {
+            batch.update(doc.ref, { 
+                status: 'Cancelled', 
+                cancelReason: 'EXPIRED_AGENT_LINK',
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+            
+            // تحرير الكابتن إذا كان محجوزاً مسبقاً لهذا الطلب
+            const data = doc.data();
+            if (data.targetCarrierId) {
+                const carrierRef = db.collection('users').doc(data.targetCarrierId);
+                batch.update(carrierRef, { 
+                    currentActiveTripId: null,
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+            }
+        });
+        
+        await batch.commit();
+        console.log(`[Sovereign Sweeper] Eradicated ${snapshot.size} orphaned proxy links.`);
+    } catch (error: any) {
+        console.error("[Sovereign Sweeper] Sweeper malfunctioned:", error);
+    }
+});
+
+// --- 🛡️ [SCR-856] IMMEDIATE TARGET SHIELD (Agent Reward Reactor) ---
+export const onTripStatusChangedSovereign = onDocumentUpdated('trips/{tripId}', async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+
+    if (!before || !after) return;
+
+    // المبدأ الذهبي: "تُحسب النقطة فوراً للوكيل عند التأكيد"
+    if (before.status !== 'Confirmed' && after.status === 'Confirmed' && after.agentId) {
+        const staffRef = db.collection('staff_registry').doc(after.agentId);
+        try {
+            await staffRef.update({
+                currentBalance: admin.firestore.FieldValue.increment(1),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+            console.log(`[Target Shield] Agent ${after.agentId} rewarded +1 for confirmed trip.`);
+        } catch (error: any) {
+            console.error("[Target Shield] Failed to reward agent:", error);
+        }
     }
 });
 

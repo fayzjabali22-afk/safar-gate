@@ -8,6 +8,7 @@ import { SmartRadar } from '@/components/agent/smart-radar';
 import { RecentOpsList } from '@/components/agent/recent-ops-list';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
 import { AgentCommissionLedger } from '@/components/agent/agent-commission-ledger';
+import { AgentLedger } from '@/components/agent/agent-ledger';
 import { 
   Activity, Cloud, Loader2, Zap, Coins, History
 } from 'lucide-react';
@@ -22,8 +23,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V22.0 - SCR-852 FINANCIAL)
- * [V22.0]: Injected Commission Ledger and SSOT Financial Artery.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V23.0 - SCR-856 ARTERIAL)
+ * [V23.0]: Injected AgentLedger for post-booking operational visibility.
  * Protocol 16: Sterilized. Protocol 88: Resource Protected.
  */
 export default function AgentDashboard() {
@@ -32,13 +33,9 @@ export default function AgentDashboard() {
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const isInitialized = useRef(false);
 
-  // [SCR-849] SSOT: Sovereign Carrier State (Centralized Memory to prevent Double-Echo)
   const [sovereignCarriers, setSovereignCarriers] = useState<any[]>([]);
-
-  // [SCR-852] FINANCIAL ARTERY: Real-time commissions and financial stats
   const { delegateProfile, commissions, isLoading: isFinancialLoading } = useDelegatePulse();
 
-  // --- 🧠 IN-MEMORY DISCOVERY STATE (REINFORCED) ---
   const [searchState, setSearchState] = useState({
     originCountry: '',
     originCity: '',
@@ -49,7 +46,6 @@ export default function AgentDashboard() {
     vehicleCategory: 'any' as 'any' | 'small' | 'bus'
   });
 
-  // [SCR-843] ARTERIAL PERSISTENCE: Restore state from Hard Memory on mount
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -65,7 +61,6 @@ export default function AgentDashboard() {
     isInitialized.current = true;
   }, []);
 
-  // [SCR-843] ARTERIAL SYNC: Save state to Hard Memory on change
   useEffect(() => {
     if (typeof window === 'undefined' || !isInitialized.current) return;
     try {
@@ -86,7 +81,6 @@ export default function AgentDashboard() {
 
   const isMaster = securityLevel === 'MASTER';
   
-  // [SSOT]: Targeting the Professional Registry (Primary Soul)
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isMaster) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -94,20 +88,16 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
-  // [SCR-852] FINANCIAL DATA FUSION
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
       return { target: 50, current: 35, bonus: 250, currency: 'USD', currentBalance: 420.50, lifetimeEarnings: 1500.00 };
     }
-    
     const source = staffData || (profile as any);
-    
     return {
       target: source?.agentTarget || 50,
-      current: source?.currentBalance || 0, // Count of confirmed bookings
+      current: source?.currentBalance || 0,
       bonus: source?.agentBonus || 0,
       currency: source?.currency || profile?.currency || 'JOD',
-      // Real-time money from DelegatePulse
       currentBalance: delegateProfile?.currentBalance || source?.currentBalance || 0,
       lifetimeEarnings: delegateProfile?.lifetimeEarnings || source?.lifetimeEarnings || 0
     };
@@ -136,7 +126,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v22.0 [FINANCIAL]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v23.0 [OPERATIONAL]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -194,6 +184,11 @@ export default function AgentDashboard() {
                 }} 
                 availableCarriers={sovereignCarriers}
             />
+          </div>
+
+          {/* [SCR-856] THE SOVEREIGN AGENT LEDGER */}
+          <div className="pt-2">
+            <AgentLedger />
           </div>
         </TabsContent>
 
