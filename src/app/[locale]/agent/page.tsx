@@ -22,12 +22,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V23.0 - SCR-856/857)
- * [V23.0]: Injected AgentLedger for post-booking operational visibility.
- * [SCR-857]: Enforced isMaster context to the Ledger.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V24.0 - PROTOCOL 16)
+ * [V24.0]: Diamond Sterilization. Enforced Protocol 88 and Single Source of Truth.
+ * Protocol 16: Zero Spaghetti. Protocol 88: Performance Optimized.
  */
 export default function AgentDashboard() {
-  const { profile, isLoading, user, securityLevel, isMaster } = useUserProfile();
+  const { profile, isLoading, user, isMaster } = useUserProfile();
   const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const isInitialized = useRef(false);
@@ -35,6 +35,7 @@ export default function AgentDashboard() {
   const [sovereignCarriers, setSovereignCarriers] = useState<any[]>([]);
   const { delegateProfile, commissions, isLoading: isFinancialLoading } = useDelegatePulse();
 
+  // [PROTOCOL 16]: Centralized Search State with stable structure
   const [searchState, setSearchState] = useState({
     originCountry: '',
     originCity: '',
@@ -45,6 +46,7 @@ export default function AgentDashboard() {
     vehicleCategory: 'any' as 'any' | 'small' | 'bus'
   });
 
+  // [PROTOCOL 55]: Arterial Context Persistence - Load from Local Memory
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -60,6 +62,7 @@ export default function AgentDashboard() {
     isInitialized.current = true;
   }, []);
 
+  // [PROTOCOL 55]: Arterial Context Persistence - Sync to Local Memory
   useEffect(() => {
     if (typeof window === 'undefined' || !isInitialized.current) return;
     try {
@@ -69,6 +72,7 @@ export default function AgentDashboard() {
     }
   }, [searchState]);
 
+  // [PROTOCOL 88]: Stable handler to prevent re-renders
   const updateSearch = useCallback((updates: any) => {
     setSearchState(prev => {
       if (typeof updates === 'function') {
@@ -85,20 +89,19 @@ export default function AgentDashboard() {
 
   const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
 
+  // [PROTOCOL 16/88]: Memoized Metrics Reactor
   const achievementMetrics = useMemo(() => {
     if (isMaster) {
-      return { target: 50, current: 35, bonus: 250, currency: 'USD', currentBalance: 420.50, lifetimeEarnings: 1500.00 };
+      return { target: 50, current: 35, bonus: 250, currency: 'USD' };
     }
     const source = staffData || (profile as any);
     return {
       target: source?.agentTarget || 50,
       current: source?.currentBalance || 0,
       bonus: source?.agentBonus || 0,
-      currency: source?.currency || profile?.currency || 'JOD',
-      currentBalance: delegateProfile?.currentBalance || source?.currentBalance || 0,
-      lifetimeEarnings: delegateProfile?.lifetimeEarnings || source?.lifetimeEarnings || 0
+      currency: source?.currency || profile?.currency || 'JOD'
     };
-  }, [staffData, profile, isMaster, delegateProfile]);
+  }, [staffData, profile, isMaster]);
 
   const isGlobalLoading = isLoading || (isStaffLoading && !isMaster) || isLoadingMarkets;
 
@@ -123,7 +126,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v23.0 [OPERATIONAL]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v24.0 [STERILIZED]</p>
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
@@ -183,7 +186,6 @@ export default function AgentDashboard() {
             />
           </div>
 
-          {/* [SCR-856/857] THE SOVEREIGN AGENT LEDGER */}
           <div className="pt-2">
             <AgentLedger isMaster={isMaster} />
           </div>

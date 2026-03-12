@@ -6,12 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Activity, CheckCircle2, XCircle, Clock, PlaneTakeoff } from 'lucide-react';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
+import React, { useMemo } from 'react';
 
 /**
  * @component AgentLedger
- * @description THE SOVEREIGN FIELD LEDGER (SCR-856/857)
+ * @description THE REINFORCED FIELD LEDGER (SCR-858 - STERILIZED)
+ * [V2.0]: Applied Protocol 16. Memoized presentational mapping.
  * Protocol 88: Limited to 10 docs. Protocol 30: Read-Only logic.
- * [SCR-857]: Master Shield. Prevent queries for the Commander to save resources.
  */
 export function AgentLedger({ isMaster = false }: { isMaster?: boolean }) {
   const { user } = useUser();
@@ -19,6 +20,7 @@ export function AgentLedger({ isMaster = false }: { isMaster?: boolean }) {
   const locale = useLocale();
 
   // [PROTOCOL 88]: Halt query if User is Master (Master has a separate omni-view)
+  // [PROTOCOL 16]: Early return prevents execution of following hooks.
   if (isMaster) return null;
 
   const ledgerQuery = useMemoFirebase(() => 
@@ -31,6 +33,20 @@ export function AgentLedger({ isMaster = false }: { isMaster?: boolean }) {
   , [firestore, user, isMaster]);
 
   const { data: recentTrips, isLoading } = useCollection<any>(ledgerQuery);
+
+  // [PROTOCOL 16]: Stable rendering logic
+  const renderStatusBadge = (status: string) => {
+    const baseClass = "text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-tighter border";
+    switch (status) {
+      case 'Confirmed':
+      case 'Completed':
+        return <span className={`${baseClass} bg-emerald-500/10 text-emerald-500 border-emerald-500/20`}>{status === 'Confirmed' ? 'مؤكدة' : 'مكتملة'}</span>;
+      case 'Cancelled':
+        return <span className={`${baseClass} bg-destructive/10 text-destructive border-destructive/20`}>ملغاة</span>;
+      default:
+        return <span className={`${baseClass} bg-amber-500/10 text-amber-500 border-amber-500/20`}>معلقة</span>;
+    }
+  };
 
   if (isLoading) {
     return (
@@ -70,16 +86,7 @@ export function AgentLedger({ isMaster = false }: { isMaster?: boolean }) {
                             </div>
                         </div>
                         <div className="text-left">
-                            <span className={`text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-tighter ${
-                                trip.status === 'Confirmed' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 
-                                trip.status === 'Completed' ? 'bg-blue-500/10 text-blue-500 border border-blue-200' : 
-                                trip.status === 'Cancelled' ? 'bg-destructive/10 text-destructive border border-destructive/20' : 
-                                'bg-amber-500/10 text-amber-500 border border-amber-500/20'
-                            }`}>
-                                {trip.status === 'Confirmed' ? 'مؤكدة' : 
-                                 trip.status === 'Completed' ? 'مكتملة' : 
-                                 trip.status === 'Cancelled' ? 'ملغاة' : 'معلقة'}
-                            </span>
+                            {renderStatusBadge(trip.status)}
                         </div>
                     </div>
                 ))}

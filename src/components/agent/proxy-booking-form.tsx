@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
@@ -15,16 +14,16 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getCityName } from '@/lib/constants';
-import { useLocale } from 'next-intl';
 import { usePassengerShield } from '@/hooks/use-passenger-shield';
 import { usePassengerMemory } from '@/hooks/use-passenger-memory';
 import { getSovereignError } from '@/lib/error-dictionary';
+import { useLocale } from 'next-intl';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V27.0 - SCR-852)
- * [V27.0]: Integrated Sovereign Commercial Logic UI Clarification.
- * Protocol 16: Sterilized. Protocol 20: Digital Immune System.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V28.0 - PROTOCOL 16)
+ * [V28.0]: Diamond Sterilization. Purged dead logic and stabilized memory effects.
+ * Protocol 16: Structural Hygiene. Protocol 88: Resource Protection.
  */
 
 interface ProxyBookingFormProps {
@@ -52,6 +51,7 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
   const [selectedCarrierId, setSelectedCarrierId] = useState<string | null>(null);
   const [selectedCarrierName, setSelectedCarrierName] = useState<string | null>(null);
 
+  // [PROTOCOL 16]: Clean form initialization
   const form = useForm({
     defaultValues: { 
       passengers: [{ 
@@ -72,6 +72,7 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
 
   const currentFormValues = form.watch();
 
+  // [PROTOCOL 55]: Restore draft from session memory
   useEffect(() => {
     const savedDraft = sessionStorage.getItem('sovereign_booking_draft');
     if (savedDraft) {
@@ -86,12 +87,17 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
     }
   }, [form]);
 
+  // [PROTOCOL 88]: Debounced draft saving
   useEffect(() => {
-    if (currentFormValues.passengers && currentFormValues.passengers[0]?.passengerPhone) {
-        sessionStorage.setItem('sovereign_booking_draft', JSON.stringify(currentFormValues));
+    if (currentFormValues.passengers?.[0]?.passengerPhone) {
+        const timer = setTimeout(() => {
+            sessionStorage.setItem('sovereign_booking_draft', JSON.stringify(currentFormValues));
+        }, 1000);
+        return () => clearTimeout(timer);
     }
   }, [currentFormValues]);
 
+  // [PROTOCOL 16]: Dynamic field array adjustment
   useEffect(() => {
     const requiredSeats = prefilledData?.seats || 1;
     if (fields.length !== requiredSeats) {
@@ -109,6 +115,7 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
   const watchPrimaryPhone = form.watch('passengers.0.passengerPhone');
   const { rememberedData, isRecalling } = usePassengerMemory(watchPrimaryPhone);
 
+  // [PROTOCOL 16]: Identity Recall Logic (SSOT)
   useEffect(() => {
     if (rememberedData) {
       const currentName = form.getValues('passengers.0.passengerName');
@@ -122,6 +129,7 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
     }
   }, [rememberedData, form, toast]);
 
+  // [PROTOCOL 88]: Memoized Carrier Filter
   const filteredCarriers = useMemo(() => {
     if (!availableCarriers || availableCarriers.length === 0) return [];
     const term = carrierSearch.toLowerCase();
@@ -170,13 +178,8 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
       triggerHaptic('success');
       toast({ title: "تم توليد الرابط السيادي ✅" });
     } catch (error: any) {
-      console.error("[ProxyBooking] Reactor Rupture:", error);
       const sovereignError = getSovereignError(error?.code || error?.message);
-      toast({ 
-          variant: "destructive", 
-          title: sovereignError.title, 
-          description: sovereignError.description 
-      });
+      toast({ variant: "destructive", title: sovereignError.title, description: sovereignError.description });
     } finally {
       setIsSubmitting(false);
     }
@@ -299,7 +302,6 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
             ))}
         </div>
 
-        {/* [SCR-852] Enhanced Pricing UI with Commercial Logic Clarity */}
         <FormField control={form.control} name="agentFee" render={({ field }) => (
             <FormItem className="mt-4">
                 <FormLabel className="text-[10px] font-black text-primary uppercase tracking-[0.2em] flex items-center justify-center gap-2 mb-2">
