@@ -35,6 +35,24 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, { title: string; descrip
 };
 
 /**
+ * [CMD-AGT-001] القاموس السيادي الموسع - جلسة الصباح
+ */
+export const ERROR_CODES = {
+  ERR_SEATS_SNATCHED: {
+    ar: "عذراً، تم حجز المقاعد المتبقية للتو من وكيل آخر في نفس اللحظة.",
+    en: "Sorry, the remaining seats were just booked by another agent."
+  },
+  ERR_AGENT_ARCHIVE_FETCH: {
+    ar: "تعذر الاتصال بالخزينة التاريخية. يرجى المحاولة لاحقاً.",
+    en: "Could not connect to the historical vault. Please try again later."
+  },
+  ERR_RADAR_SYNC_FAIL: {
+    ar: "فشل مزامنة رادار الاستكشاف مع الذاكرة الصلبة.",
+    en: "Failed to sync exploration radar with solid memory."
+  }
+};
+
+/**
  * دالة استرجاع الخطأ السيادي (SSOT Error Resolver)
  */
 export function getSovereignError(errorCode: string | undefined | null) {

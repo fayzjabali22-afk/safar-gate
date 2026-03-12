@@ -14,18 +14,35 @@ import { useDelegatePulse } from '@/hooks/use-delegate-pulse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from '@/i18n/routing';
 import { useSovereignSearch } from '@/hooks/use-sovereign-search';
+import { ERROR_CODES } from '@/lib/error-dictionary';
+import { useEffect } from 'react';
 
 /**
  * @page AgentDashboard
  * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V28.0 - SCR-859)
  * [PROTOCOL 43]: Archipelego of Independent Islands. 
  * Dashboard is now a pure layout assembly, zero logic bleed.
+ * [V29.0]: Applied Protocol 20 Sterilization for search memory warnings.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const { metrics, isLoading: isFinancialLoading } = useDelegatePulse();
-  const { filters } = useSovereignSearch();
+  const { filters, updateFilters } = useSovereignSearch();
+
+  // [PROTOCOL 20]: Forensic memory sync shield
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('safar_agent_radar_memory');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.travelDate) parsed.travelDate = new Date(parsed.travelDate);
+        updateFilters(parsed);
+      }
+    } catch (e) {
+      console.warn(`[Sovereign Memory] ${ERROR_CODES.ERR_RADAR_SYNC_FAIL.en}`);
+    }
+  }, [updateFilters]);
 
   const isGlobalLoading = isLoading || isFinancialLoading || isLoadingMarkets;
 

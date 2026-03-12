@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useUser, useFirestore } from '@/firebase';
 import { collection, query, where, orderBy, limit, getDocs, startAfter, type DocumentData, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,17 +9,19 @@ import { Archive, CheckCircle2, XCircle, Clock, PlaneTakeoff, Loader2 } from 'lu
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { useToast } from '@/hooks/use-toast';
+import { ERROR_CODES } from '@/lib/error-dictionary';
 
 /**
  * @component FieldArchive
  * @description THE REINFORCED SOVEREIGN ARCHIVE (STERILIZED - V1.2 - SCR-858-ST)
  * [V1.2]: Protocol 16 Cleanup. Derived status badge logic.
  * Protocol 88: Enforced Rule of 12 (Max pull per fetch). 
+ * [V1.3]: Injected Protocol 20 Immune System.
  */
 export function FieldArchive() {
   const { user } = useUser();
   const firestore = useFirestore();
-  const locale = useLocale();
+  const locale = useLocale() as 'ar' | 'en';
   const { toast } = useToast();
 
   const [trips, setTrips] = useState<any[]>([]);
@@ -57,11 +59,16 @@ export function FieldArchive() {
       setTrips(prev => isNext ? [...prev, ...newTrips] : newTrips);
     } catch (error) {
       console.error("[Field Archive] Read failed:", error);
-      toast({ variant: 'destructive', title: 'خطأ في جلب الأرشيف', description: 'تعذر الاتصال بالخزينة التاريخية.' });
+      // [PROTOCOL 20]: Unified SSOT Immune Response
+      toast({ 
+          variant: 'destructive', 
+          title: 'تعثر الأرشيف (ERR_AGENT_ARCHIVE_FETCH)', 
+          description: ERROR_CODES.ERR_AGENT_ARCHIVE_FETCH[locale] || ERROR_CODES.ERR_AGENT_ARCHIVE_FETCH.ar 
+      });
     } finally {
       setIsLoading(false);
     }
-  }, [firestore, user, lastDoc, toast]);
+  }, [firestore, user, lastDoc, toast, locale]);
 
   // Initial Pulse
   useEffect(() => {
