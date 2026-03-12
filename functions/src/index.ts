@@ -5,8 +5,8 @@ import { onCall, HttpsError } from "firebase/functions/v2/https";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V8.0.0)
- * [V8.0.0]: Corrective Surgery [SCR-848-FINAL] - Fully dynamic Passenger Array support.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V8.5.0)
+ * [V8.5.0]: Integrated SCR-852 - Sovereign Commercial Logic & Platform Fee Reactor.
  */
 
 if (!admin.apps.length) {
@@ -22,9 +22,8 @@ export const createProxyBooking = onCall(async (request) => {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
     }
 
-    // [SCR-848-FINAL] CORRECTED: Dynamic Array & Radar Coordinates Interface
     const { 
-        passengers, // Expected: Array<{name, phone, nationality, documentId, type}>
+        passengers, 
         originCountry, 
         originCity, 
         destCountry, 
@@ -42,30 +41,57 @@ export const createProxyBooking = onCall(async (request) => {
     const agentId = request.auth.uid;
     const tripRef = db.collection('trips').doc();
 
+    // [SCR-852] Sovereign Pricing Logic: Trial Sensor & Platform Fee Reactor
+    let platformFee = 2; // Default platform fee
+    let isTrialActive = false;
+
+    try {
+        // 1. Trial Sensor: Check if agent is within the grace period
+        const agentSnap = await db.collection('users').doc(agentId).get();
+        if (agentSnap.exists) {
+            const agentData = agentSnap.data();
+            const trialEndsAt = agentData?.trialEndsAt;
+            
+            if (trialEndsAt) {
+                const endDate = trialEndsAt.toDate ? trialEndsAt.toDate() : new Date(trialEndsAt);
+                if (endDate > new Date()) {
+                    isTrialActive = true;
+                    platformFee = 0; // Full waiver for supported agents
+                }
+            }
+        }
+
+        // 2. Pricing Artery: Fetch specific country rules if trial is over
+        if (!isTrialActive) {
+            const countryCode = (originCountry || 'JO').toUpperCase();
+            const pricingSnap = await db.collection('pricing_rules').doc(countryCode).get();
+            if (pricingSnap.exists && pricingSnap.data()?.agentPlatformFee !== undefined) {
+                platformFee = pricingSnap.data()!.agentPlatformFee;
+            }
+        }
+    } catch (error) {
+        console.warn("[Pricing Reactor] Rule lookup failed, fallback to safe defaults.");
+    }
+
     try {
         const payload: any = {
             id: tripRef.id,
-            // [SSOT]: Primary Index Fields
             passengerName: passengers[0].passengerName || passengers[0].name,
             passengerPhone: passengers[0].passengerPhone || passengers[0].phone,
-            
-            // [DATA FUSION]: Full Manifest Record
             passengersDetails: passengers,
             passengers: Number(totalSeats) || passengers.length,
-            
-            // [RADAR COORDINATES]
             originCountry: originCountry || null,
             origin: originCity,
             destCountry: destCountry || null,
             destination: destCity,
             departureDate: travelDate || null,
-            
             agentId,
-            agentFee: Number(agentFee),
+            agentFee: Number(agentFee) || 0,
+            platformFee: platformFee, // [SCR-852]
+            isAgentTrial: isTrialActive, // [SCR-852]
             status: targetCarrierId ? 'Pending-Carrier-Confirmation' : 'Awaiting-Offers',
             requestType: targetCarrierId ? 'Direct' : 'General',
             targetCarrierId: targetCarrierId || null,
-            
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         };
@@ -86,15 +112,18 @@ export const onUserCreated = onDocumentCreated('users/{userId}', async (event) =
     const snap = event.data;
     if (!snap) return;
     const userData = snap.data();
-    if (userData?.role !== 'carrier') return;
+    if (userData?.role !== 'carrier' && userData?.role !== 'agent') return;
+    
     const country = (userData?.operatingCountry || 'JO').toUpperCase();
     let trialDays = 90; 
     try {
         const ruleSnap = await db.collection('pricing_rules').doc(country).get();
         if (ruleSnap.exists) trialDays = ruleSnap.data()?.trialOverrideDays || 90;
     } catch (e) { console.warn(`[Trial Sensor] Rule lookup failed for ${country}.`); }
+    
     const trialEnd = new Date();
     trialEnd.setDate(trialEnd.getDate() + trialDays);
+    
     return snap.ref.update({
         trialEndsAt: admin.firestore.Timestamp.fromDate(trialEnd),
         subscriptionStatus: 'trial',

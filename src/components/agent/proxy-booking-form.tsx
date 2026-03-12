@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
@@ -21,8 +22,8 @@ import { getSovereignError } from '@/lib/error-dictionary';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V26.0 - SCR-850)
- * [V26.0]: Integrated SSOT Error Dictionary. Eradicated manual strings in catch blocks.
+ * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V27.0 - SCR-852)
+ * [V27.0]: Integrated Sovereign Commercial Logic UI Clarification.
  * Protocol 16: Sterilized. Protocol 20: Digital Immune System.
  */
 
@@ -169,7 +170,6 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
       triggerHaptic('success');
       toast({ title: "تم توليد الرابط السيادي ✅" });
     } catch (error: any) {
-      // [SCR-850] Protocol 20: SSOT Error Handling
       console.error("[ProxyBooking] Reactor Rupture:", error);
       const sovereignError = getSovereignError(error?.code || error?.message);
       toast({ 
@@ -299,10 +299,19 @@ export function ProxyBookingForm({ prefilledData, availableCarriers }: ProxyBook
             ))}
         </div>
 
+        {/* [SCR-852] Enhanced Pricing UI with Commercial Logic Clarity */}
         <FormField control={form.control} name="agentFee" render={({ field }) => (
             <FormItem className="mt-4">
-                <FormLabel className="text-[10px] font-black text-primary uppercase tracking-[0.2em] flex items-center justify-center gap-2 mb-2"><Zap className="h-4 w-4" /> العمولة السيادية (JOD)</FormLabel>
-                <FormControl><Input type="number" {...field} className="h-16 rounded-[1.5rem] bg-primary/5 border-primary/20 text-3xl font-black text-center text-primary" /></FormControl>
+                <FormLabel className="text-[10px] font-black text-primary uppercase tracking-[0.2em] flex items-center justify-center gap-2 mb-2">
+                    <Zap className="h-4 w-4" /> العمولة الميدانية من الناقل (JOD)
+                </FormLabel>
+                <FormControl>
+                    <Input type="number" {...field} className="h-16 rounded-[1.5rem] bg-primary/5 border-primary/20 text-3xl font-black text-center text-primary" />
+                </FormControl>
+                <p className="text-[9px] font-bold text-muted-foreground text-center mt-2 leading-relaxed">
+                    هذه العمولة تُضاف لسعر الرحلة ليدفعها المسافر وتُسجل كحق لك من الناقل.<br/>
+                    <span className="text-primary/80">انتبه: تُطبق عليك رسوم منصة سفريات (مجانًا فقط إذا كنت ضمن فترة السماح).</span>
+                </p>
             </FormItem>
         )} />
 
