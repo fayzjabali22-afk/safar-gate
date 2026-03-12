@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
@@ -7,9 +8,8 @@ import { SmartRadar } from '@/components/agent/smart-radar';
 import { RecentOpsList } from '@/components/agent/recent-ops-list';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
 import { AgentCommissionLedger } from '@/components/agent/agent-commission-ledger';
-import { AgentLedger } from '@/components/agent/agent-ledger';
 import { 
-  Activity, Cloud, Loader2, Zap, Coins, History
+  Activity, Cloud, Loader2, Zap, Coins, History, Settings
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -19,11 +19,12 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { useDelegatePulse } from '@/hooks/use-delegate-pulse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Link } from '@/i18n/routing';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V24.0 - PROTOCOL 16)
- * [V24.0]: Diamond Sterilization. Enforced Protocol 88 and Single Source of Truth.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V25.0 - SCR-858)
+ * [V25.0]: Restructured for Operation/Cockpit split. Eradicated redundant ledger.
  * Protocol 16: Zero Spaghetti. Protocol 88: Performance Optimized.
  */
 export default function AgentDashboard() {
@@ -33,9 +34,8 @@ export default function AgentDashboard() {
   const isInitialized = useRef(false);
 
   const [sovereignCarriers, setSovereignCarriers] = useState<any[]>([]);
-  const { delegateProfile, commissions, isLoading: isFinancialLoading } = useDelegatePulse();
+  const { metrics, isLoading: isFinancialLoading } = useDelegatePulse();
 
-  // [PROTOCOL 16]: Centralized Search State with stable structure
   const [searchState, setSearchState] = useState({
     originCountry: '',
     originCity: '',
@@ -46,7 +46,6 @@ export default function AgentDashboard() {
     vehicleCategory: 'any' as 'any' | 'small' | 'bus'
   });
 
-  // [PROTOCOL 55]: Arterial Context Persistence - Load from Local Memory
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -62,7 +61,6 @@ export default function AgentDashboard() {
     isInitialized.current = true;
   }, []);
 
-  // [PROTOCOL 55]: Arterial Context Persistence - Sync to Local Memory
   useEffect(() => {
     if (typeof window === 'undefined' || !isInitialized.current) return;
     try {
@@ -72,7 +70,6 @@ export default function AgentDashboard() {
     }
   }, [searchState]);
 
-  // [PROTOCOL 88]: Stable handler to prevent re-renders
   const updateSearch = useCallback((updates: any) => {
     setSearchState(prev => {
       if (typeof updates === 'function') {
@@ -82,28 +79,7 @@ export default function AgentDashboard() {
     });
   }, []);
 
-  const staffRef = useMemoFirebase(() => {
-    if (!firestore || !user?.uid || isMaster) return null;
-    return doc(firestore, 'staff_registry', user.uid);
-  }, [firestore, user?.uid, isMaster]);
-
-  const { data: staffData, isLoading: isStaffLoading } = useDoc<Staff>(staffRef);
-
-  // [PROTOCOL 16/88]: Memoized Metrics Reactor
-  const achievementMetrics = useMemo(() => {
-    if (isMaster) {
-      return { target: 50, current: 35, bonus: 250, currency: 'USD' };
-    }
-    const source = staffData || (profile as any);
-    return {
-      target: source?.agentTarget || 50,
-      current: source?.currentBalance || 0,
-      bonus: source?.agentBonus || 0,
-      currency: source?.currency || profile?.currency || 'JOD'
-    };
-  }, [staffData, profile, isMaster]);
-
-  const isGlobalLoading = isLoading || (isStaffLoading && !isMaster) || isLoadingMarkets;
+  const isGlobalLoading = isLoading || isFinancialLoading || isLoadingMarkets;
 
   if (isGlobalLoading) {
      return (
@@ -126,16 +102,19 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v24.0 [STERILIZED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v25.0 [COCKPIT_LINKED]</p>
               </div>
           </div>
-          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 shadow-sm rounded-full">
-              <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" /> نبض متصل
-          </Badge>
+          
+          <Link href="/agent/cockpit">
+              <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
+                  ملفي وإدارتي <Settings className="h-3 w-3 group-hover:rotate-90 transition-transform" />
+              </Badge>
+          </Link>
       </header>
 
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
-        <AgentAchievementPulse metrics={achievementMetrics} isMaster={isMaster} firstName={profile?.firstName} />
+        <AgentAchievementPulse metrics={metrics} isMaster={isMaster} firstName={profile?.firstName} />
       </LocalErrorBoundary>
 
       <Tabs defaultValue="operations" className="w-full">
@@ -185,15 +164,11 @@ export default function AgentDashboard() {
                 availableCarriers={sovereignCarriers}
             />
           </div>
-
-          <div className="pt-2">
-            <AgentLedger isMaster={isMaster} />
-          </div>
         </TabsContent>
 
         <TabsContent value="financials" className="animate-in slide-in-from-left-4 duration-500 m-0">
           <LocalErrorBoundary fallbackTitle="تعثر السجل المالي">
-            <AgentCommissionLedger commissions={commissions} isLoading={isFinancialLoading} />
+            <AgentCommissionLedger commissions={[]} isLoading={false} />
           </LocalErrorBoundary>
         </TabsContent>
       </Tabs>

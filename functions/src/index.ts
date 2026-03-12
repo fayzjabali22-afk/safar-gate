@@ -6,8 +6,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V9.0.0)
- * [V9.0.0]: Integrated SCR-856 - Sovereign Sweeper & Immediate Target Shield.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V10.0.0)
+ * [V10.0.0]: Integrated SCR-858 - Refined Sovereign Sweeper (25 min expiry).
  */
 
 if (!admin.apps.length) {
@@ -104,10 +104,10 @@ export const createProxyBooking = onCall(async (request) => {
     }
 });
 
-// --- 🧹 [SCR-856] THE SOVEREIGN SWEEPER (Orphaned Links Cleanup) ---
+// --- 🧹 [SCR-858] THE SOVEREIGN SWEEPER (Orphaned Links Cleanup) ---
 export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (event) => {
     const now = new Date();
-    // حد الإعدام: 25 دقيقة (Sovereign Expiry)
+    // حد الإعدام السيادي: 25 دقيقة (Sovereign Expiry Enforcement)
     const threshold = new Date(now.getTime() - 25 * 60 * 1000); 
     
     try {
