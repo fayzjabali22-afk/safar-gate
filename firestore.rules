@@ -15,51 +15,30 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // 🚀 [قاعدة العبور المطلق للقائد الأعلى - تكسر أي جدار ناري]
-    // نستخدم المتغير {document=**} لضمان الوراثة لكافة المسارات والمجموعات الفرعية
+    // 🚀 [السيادة المطلقة للقائد الأعلى]
+    // هذه القاعدة تسمح للقائد بالوصول لكل شيء في النظام مهما كانت التعقيدات
     match /{document=**} {
       allow read, write: if isMaster();
     }
 
-    // 🛡️ [قطاع الميدان والرحلات]
-    match /trips/{tripId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+    // 👤 [قطاع المستخدمين والوكلاء - الربط الوراثي الشامل]
+    match /users/{userId} {
+      // السماح للمستخدم (المالك) أو القائد الأعلى بالوصول للوثيقة الأم
+      allow read, write: if isOwner(userId) || isMaster();
       
-      match /{allSubcollections=**} {
-        allow read, write: if isSignedIn();
+      // [NUCLEAR FIX]: السماح بالوصول الوراثي لكافة المجموعات الفرعية (comms, refs, withdrawals)
+      // هذا الجزء يحل مشكلة الـ Permission Denied عند محاولة جلب القوائم (list)
+      match /{allData=**} {
+        allow read, write: if isOwner(userId) || isMaster();
       }
     }
 
-    // 👤 [قطاع المستخدمين والوكلاء]
-    match /users/{userId} {
-      // السماح للمستخدم بقراءة وكتابة ملفه الخاص أو القائد الأعلى
-      allow read, write: if isOwner(userId) || isMaster();
+    // 🛡️ [قطاع الميدان والرحلات]
+    match /trips/{tripId} {
+      allow read, write: if isSignedIn();
       
-      // تأمين المجموعات الفرعية (العمولات، الإحالات، السحوبات)
-      match /delegateProfile/{docId} {
-        allow read, write: if isOwner(userId) || isMaster();
-      }
-      
-      match /commissions/{docId} {
-        allow read, write: if isOwner(userId) || isMaster();
-      }
-      
-      match /referrals/{docId} {
-        allow read, write: if isOwner(userId) || isMaster();
-      }
-      
-      match /withdrawals/{docId} {
-        allow read, write: if isOwner(userId) || isMaster();
-      }
-
-      match /notifications/{docId} {
-        allow read, write: if isOwner(userId) || isMaster();
-      }
-      
-      // التغطية الشاملة لأي مجموعات فرعية أخرى
-      match /{allSubcollections=**} {
-        allow read, write: if isOwner(userId) || isMaster();
+      match /{allSub=**} {
+        allow read, write: if isSignedIn();
       }
     }
 
@@ -90,8 +69,5 @@ service cloud.firestore {
     match /activeMarkets/{id} {
       allow read: if true;
     }
-
-    // 🚫 [المنع الافتراضي لأي مسار مجهول]
-    // ملاحظة: قاعدة isMaster في الأعلى تغطي هذه المنطقة بالفعل
   }
 }
