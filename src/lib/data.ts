@@ -2,9 +2,9 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V7.2)
- * [SC-806 V7.2]: Diamond Sterilization. Added Ledger Commission types and Staff financial persistence.
- * [SC-701]: Agent Financial Genome Integration (Target, Bonus, Commission).
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V7.5)
+ * [SC-806 V7.5]: Expanded for Agent Withdrawal and Deep Collection infrastructure.
+ * [SC-701]: Agent Financial Genome Integration.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -46,6 +46,7 @@ export const SOVEREIGN_ERRORS = {
   MANIFEST_FAILED: 'MANIFEST_FAILED',
   SYSTEM_OVERRIDE: 'SYSTEM_OVERRIDE',
   MISSING_DATA: 'MISSING_DATA',
+  INSUFFICIENT_BALANCE: 'INSUFFICIENT_BALANCE',
   DEFAULT: 'DEFAULT',
 };
 
@@ -65,29 +66,13 @@ export type PassengerDetails = {
   type: 'adult' | 'minor' | 'infant';
 };
 
-export interface WalletTransaction {
-  id: string;
-  userId: string;
-  amount: number;
-  currency: string;
-  type: 'TOPUP' | 'COMMISSION' | 'REFUND' | 'WITHDRAWAL';
-  status: 'COMPLETED' | 'PENDING' | 'FAILED';
-  description: string;
-  relatedId?: string;
-  balanceBefore: number;
-  balanceAfter: number;
-  adminId?: string;
-  adminEmail?: string;
-  createdAt: any;
-}
-
 export interface StaffLedgerEntry {
   id: string;
   staffId: string;
   staffName: string;
   amount: number;
   currency: string;
-  type: 'salary' | 'advance' | 'bonus' | 'deduction';
+  type: 'salary' | 'advance' | 'bonus' | 'deduction' | 'commission';
   status: 'pending' | 'paid' | 'cancelled';
   description: string;
   approvedBy: string; 
@@ -95,74 +80,20 @@ export interface StaffLedgerEntry {
   createdAt: any;
 }
 
-export interface StaffTimesheet {
+export interface WithdrawalRequest {
   id: string;
-  staffId: string;
-  date: string; 
-  hours: number;
-  task: string;
-  status: 'pending' | 'approved' | 'processed';
-  approvedBy?: string;
-  createdAt: any;
-}
-
-export type LedgerEntryType = 
-  | 'INCOME_SUBSCRIPTION' 
-  | 'INCOME_TRAVELER_FEE' 
-  | 'INCOME_ADS'          
-  | 'INCOME_OTHER'        
-  | 'EXPENSE_SALARY'      
-  | 'EXPENSE_SERVER'      
-  | 'EXPENSE_MARKETING'   
-  | 'EXPENSE_COMMISSION'  
-  | 'EXPENSE_OTHER';      
-
-export interface LedgerEntry {
-  id?: string;
-  type: LedgerEntryType;
-  category: 'INCOME' | 'EXPENSE';
+  agentId: string;
   amount: number;
   currency: string;
-  sourceDetails: string;       
-  adminId: string;             
-  adminEmail?: string;
-  constitutionalReason: string;
-  createdAt: any;              
+  status: 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED';
+  method: string;
+  paymentDetails: string;
+  createdAt: any;
+  processedAt?: any;
+  adminNote?: string;
 }
 
-export interface FinanceSummary {
-  id: string;                  
-  currency: string;
-  totalIncome: number;         
-  totalExpense: number;        
-  sovereignBalance: number;    
-  lastUpdatedAt: any;
-}
-
-/**
- * @interface StaffGenome
- * @description THE REINFORCED FINANCIAL BLUEPRINT [SC-701 Unified]
- */
-export interface StaffGenome {
-  id?: string;
-  userId: string;
-  fullName: string;
-  role: string;
-  baseSalary?: number;
-  hourlyRate?: number;
-  // [SC-701] Agent Financial Genome
-  agentTarget?: number;
-  agentBonus?: number;
-  commissionRate?: number;
-  lifetimeEarnings: number;    
-  advancesBalance: number;     
-  pendingHours: number;        
-  currentBalance: number;      
-  currency: string;
-  updatedAt: any;
-}
-
-export type UserProfile = {
+export interface UserProfile {
   conditions: string;
   depositPercentage: number;
   currency: string;
@@ -217,7 +148,9 @@ export type UserProfile = {
   agentTarget?: number;
   agentBonus?: number;
   lifetimeEarnings?: number;
-};
+  currentBalance?: number;
+  withdrawnAmount?: number;
+}
 
 export type Trip = {
   departureTime: string;
@@ -258,13 +191,6 @@ export type Trip = {
   targetPrice?: number;
   createdAt?: any;
   updatedAt?: any;
-  cancellationReason?: string;
-  originalCarrierId?: string;
-  transferStatus?: 'Transferred';
-  actualDepartureTime?: any;
-  isStartedConfirmed?: boolean;
-  actualArrivalTime?: any;
-  completedBy?: 'carrier' | 'traveler';
   agentId?: string;
   agentFee?: number;
 };
@@ -281,13 +207,6 @@ export type Booking = {
   currency?: 'JOD' | 'SAR' | 'USD';
   createdAt?: any;
   updatedAt?: any;
-  cancelledBy?: 'carrier' | 'traveler';
-  cancellationReason?: string;
-  consentTimestamp?: any;
-  cancelledAt?: any;
-  cancellationFee?: number;
-  refundStatus?: 'Non-Refundable (Late)' | 'Refundable (Early)';
-  cancellationPolicySnapshot?: string;
 };
 
 export type Offer = {
@@ -299,13 +218,6 @@ export type Offer = {
   notes?: string;
   status: 'Pending' | 'Accepted' | 'Rejected';
   createdAt: string;
-  vehicleType?: string;
-  vehicleCategory?: 'small' | 'bus';
-  vehicleModelYear?: number;
-  availableSeats?: number;
-  depositPercentage?: number;
-  conditions?: string;
-  estimatedDurationHours?: number;
 };
 
 export type Notification = {
@@ -318,90 +230,11 @@ export type Notification = {
   createdAt: string;
   link?: string;
   isSovereign?: boolean;
-  priority?: 'urgent' | 'normal';
 };
-
-export type Rating = {
-  id: string;
-  tripId: string;
-  carrierId: string;
-  userId: string;
-  ratingValue: number;
-  details: {
-    priceAdherence: boolean;
-    vehicleMatch: boolean;
-    serviceStars: number;
-    comment?: string;
-  };
-  createdAt: string;
-};
-
-export type Chat = {
-  id: string;
-  tripId: string;
-  isGroupChat: boolean;
-  type?: 'private' | 'trip_group';
-  participants: string[];
-  lastMessage?: string;
-  lastMessageSenderId?: string;
-  lastMessageTimestamp?: any;
-  unreadCounts?: { [userId: string]: number };
-  isClosed?: boolean;
-};
-
-export type Message = {
-  id: string;
-  senderId: string;
-  senderName: string;
-  content: string;
-  timestamp: any;
-  type?: 'system' | 'user';
-};
-
-export type TransferRequest = {
-  id: string;
-  originalTripId: string;
-  fromCarrierId: string;
-  toCarrierId: string;
-  status: 'pending' | 'accepted' | 'rejected';
-  createdAt: any;
-  updatedAt: any;
-  tripDetails: { origin: string; destination: string; departureDate: string; passengerCount: number; };
-};
-
-export interface PricingRule {
-  id: string;
-  countryName: string;
-  currency: string;
-  travelerCommissionFee: number; 
-  travelerDiscount: number;
-  carrierSubscriptionFee: number; 
-  trialOverrideDays: number; 
-  isActive: boolean;
-  updatedAt?: any;
-}
-
-export type TopupRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
-export type PaymentMethod = 'CLIQ' | 'BANK_TRANSFER' | 'CASH_OFFICE';
-
-export interface TopupRequest {
-  id: string;
-  carrierId: string;
-  carrierName: string;
-  amount: number;
-  currency: string;
-  method: PaymentMethod;
-  proofImageUrl: string;
-  status: TopupRequestStatus;
-  createdAt: any;
-  processedAt?: any;
-  processedBy?: string;
-  rejectionReason?: string;
-}
 
 export interface DelegateProfile {
   referralCode: string;
-  commissionRate: number; // Percentage or fixed amount
+  commissionRate: number;
   status: 'ACTIVE' | 'INACTIVE';
   currency: string;
   lifetimeEarnings: number;
@@ -414,8 +247,6 @@ export interface Referral {
   referredUserId: string;
   status: 'PENDING' | 'CONVERTED';
   referredAt: any;
-  convertedAt?: any;
-  referralCodeUsed: string;
 }
 
 export interface Commission {
@@ -426,5 +257,4 @@ export interface Commission {
   bookingId: string;
   status: 'EARNED' | 'PAID' | 'CANCELLED';
   earnedAt: any;
-  paidAt?: any;
 }
