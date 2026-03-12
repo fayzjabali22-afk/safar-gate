@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, query, where, orderBy, limit, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, getDocs, startAfter, type DocumentData, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Archive, CheckCircle2, XCircle, Clock, PlaneTakeoff, Loader2 } from 'lucide-react';
@@ -13,9 +12,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @component FieldArchive
- * @description THE REINFORCED SOVEREIGN ARCHIVE (STERILIZED - V1.0 - SCR-858)
+ * @description THE REINFORCED SOVEREIGN ARCHIVE (STERILIZED - V1.1 - SCR-858)
  * [PROTOCOL 88]: Enforced Rule of 12 (Max pull per fetch). 
- * Uses getDocs for periodic pulls, protecting cloud budget.
+ * Protocol 16: Sterilized effects and handlers.
  */
 export function FieldArchive() {
   const { user } = useUser();
@@ -28,8 +27,10 @@ export function FieldArchive() {
   const [isLoading, setIsLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
+  // [PROTOCOL 16]: Memoized fetch handler to prevent closure rot
   const fetchTrips = useCallback(async (isNext = false) => {
     if (!firestore || !user) return;
+    
     setIsLoading(true);
     try {
       // [COMMAND COMPLIANCE]: Limit exactly to 12 as per Sovereign Command.
@@ -55,17 +56,20 @@ export function FieldArchive() {
       setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
       setTrips(prev => isNext ? [...prev, ...newTrips] : newTrips);
     } catch (error) {
-      console.error("[Field Archive] Read rupture:", error);
+      console.error("[Field Archive] Read failed:", error);
       toast({ variant: 'destructive', title: 'خطأ في جلب الأرشيف', description: 'تعذر الاتصال بالخزينة التاريخية.' });
     } finally {
       setIsLoading(false);
     }
   }, [firestore, user, lastDoc, toast]);
 
+  // Initial Pulse
   useEffect(() => {
     fetchTrips();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
+  // [PROTOCOL 16]: Stateless status badge helper
   const renderStatus = (status: string) => {
     const base = "text-[9px] font-black px-2 py-0.5 rounded-full uppercase border";
     switch(status) {

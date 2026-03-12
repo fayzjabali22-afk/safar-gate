@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
@@ -9,12 +8,9 @@ import { RecentOpsList } from '@/components/agent/recent-ops-list';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
 import { AgentCommissionLedger } from '@/components/agent/agent-commission-ledger';
 import { 
-  Activity, Cloud, Loader2, Zap, Coins, History, Settings
+  Cloud, Loader2, Zap, Coins, History, Settings
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import type { Staff } from '@/types/staff';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { useDelegatePulse } from '@/hooks/use-delegate-pulse';
@@ -23,13 +19,12 @@ import { Link } from '@/i18n/routing';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V25.0 - SCR-858)
- * [V25.0]: Restructured for Operation/Cockpit split. Eradicated redundant ledger.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V26.0 - PROTOCOL 16)
+ * [V26.0]: Diamond Sterilization. Eradicated dead ledger refs. Memoized all pulse handlers.
  * Protocol 16: Zero Spaghetti. Protocol 88: Performance Optimized.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, isMaster } = useUserProfile();
-  const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const isInitialized = useRef(false);
 
@@ -46,6 +41,7 @@ export default function AgentDashboard() {
     vehicleCategory: 'any' as 'any' | 'small' | 'bus'
   });
 
+  // [PROTOCOL 55]: Arterial Persistence - Load from memory safely
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -61,6 +57,7 @@ export default function AgentDashboard() {
     isInitialized.current = true;
   }, []);
 
+  // [PROTOCOL 55]: Arterial Persistence - Sync to memory
   useEffect(() => {
     if (typeof window === 'undefined' || !isInitialized.current) return;
     try {
@@ -70,7 +67,13 @@ export default function AgentDashboard() {
     }
   }, [searchState]);
 
+  // [PROTOCOL 88]: Memoized state updater to prevent re-render cascades
   const updateSearch = useCallback((updates: any) => {
+    setSearchParamsState(updates);
+  }, []);
+
+  // Internal helper for state updates to maintain callback stability
+  const setSearchParamsState = useCallback((updates: any) => {
     setSearchState(prev => {
       if (typeof updates === 'function') {
         return updates(prev);
@@ -102,7 +105,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v25.0 [COCKPIT_LINKED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v26.0 [Sterilized]</p>
               </div>
           </div>
           
@@ -120,7 +123,7 @@ export default function AgentDashboard() {
       <Tabs defaultValue="operations" className="w-full">
         <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-6 shadow-sm">
           <TabsTrigger value="operations" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
-            <Activity className="h-4 w-4" /> رادار العمليات
+            <Zap className="h-4 w-4" /> رادار العمليات
           </TabsTrigger>
           <TabsTrigger value="financials" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
             <Coins className="h-4 w-4" /> السجل المالي

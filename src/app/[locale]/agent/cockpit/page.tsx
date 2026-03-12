@@ -1,26 +1,35 @@
-
 'use client';
 
+import { useMemo } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { SecurityVault } from '@/components/agent/cockpit/security-vault';
 import { FieldArchive } from '@/components/agent/cockpit/field-archive';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
 import { useDelegatePulse } from '@/hooks/use-delegate-pulse';
 import { Badge } from '@/components/ui/badge';
-import { Settings, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentCockpit
- * @description THE REINFORCED SOVEREIGN COCKPIT (SCR-858)
- * Central management hub for the agent. Isolated from active operations.
- * Protocol 16: Sterilized. Protocol 88: Resource Protected.
+ * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V1.1 - SCR-858)
+ * [V1.1]: Diamond Sterilization. Memoized achievement metrics to prevent jitter.
+ * Protocol 16: Sterilized structure. Protocol 88: Zero random re-renders.
  */
 export default function AgentCockpit() {
   const { profile, securityLevel } = useUserProfile();
   const { metrics } = useDelegatePulse();
   const isMaster = securityLevel === 'MASTER';
+
+  // [PROTOCOL 88]: Memoize pulse metrics to stabilize the achievement reactor
+  const achievementMetrics = useMemo(() => ({
+    target: profile?.agentTarget || 50,
+    current: profile?.currentBalance || 0,
+    bonus: profile?.agentBonus || 0,
+    currency: profile?.currency || 'JOD',
+    lifetimeEarnings: metrics?.lifetimeEarnings || profile?.lifetimeEarnings || 0
+  }), [profile, metrics]);
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
@@ -37,13 +46,13 @@ export default function AgentCockpit() {
                   <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">Sovereign Profile & Records</p>
               </div>
           </div>
-          <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 rounded-full shadow-inner animate-in slide-in-from-left">
+          <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 rounded-full shadow-inner">
               <ShieldCheck className="h-3 w-3" /> إدارة الحساب
           </Badge>
       </header>
 
       <LocalErrorBoundary fallbackTitle="تعثر عداد الإنجازات">
-        <AgentAchievementPulse metrics={metrics} isMaster={isMaster} firstName={profile?.firstName} />
+        <AgentAchievementPulse metrics={achievementMetrics} isMaster={isMaster} firstName={profile?.firstName} />
       </LocalErrorBoundary>
 
       <div className="space-y-6">
