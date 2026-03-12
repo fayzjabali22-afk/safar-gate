@@ -35,7 +35,7 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, { title: string; descrip
 };
 
 /**
- * [CMD-AGT-001] القاموس السيادي الموسع - جلسة الصباح
+ * [CMD-AGT-001] القاموس السيادي الموسع - جلسة الصباح [SCR-860]
  */
 export const ERROR_CODES = {
   ERR_SEATS_SNATCHED: {

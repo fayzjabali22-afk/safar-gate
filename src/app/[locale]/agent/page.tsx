@@ -1,12 +1,13 @@
 'use client';
 
+import { useEffect, useCallback } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
 import { RecentOpsList } from '@/components/agent/recent-ops-list';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
 import { AgentLedger } from '@/components/agent/agent-ledger';
-import { Cloud, Loader2, Zap, Coins, History, Settings } from 'lucide-react';
+import { Cloud, Loader2, Zap, Settings } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
@@ -15,14 +16,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from '@/i18n/routing';
 import { useSovereignSearch } from '@/hooks/use-sovereign-search';
 import { ERROR_CODES } from '@/lib/error-dictionary';
-import { useEffect } from 'react';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V28.0 - SCR-859)
- * [PROTOCOL 43]: Archipelego of Independent Islands. 
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V29.0 - SCR-860)
+ * [V29.0]: Applied Protocol 20 Sterilization for search memory. Unified ERROR_CODES.
+ * Protocol 43: Archipelego of Independent Islands. 
  * Dashboard is now a pure layout assembly, zero logic bleed.
- * [V29.0]: Applied Protocol 20 Sterilization for search memory warnings.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, isMaster } = useUserProfile();
@@ -30,8 +30,8 @@ export default function AgentDashboard() {
   const { metrics, isLoading: isFinancialLoading } = useDelegatePulse();
   const { filters, updateFilters } = useSovereignSearch();
 
-  // [PROTOCOL 20]: Forensic memory sync shield
-  useEffect(() => {
+  // [PROTOCOL 20]: Forensic memory sync shield - [SCR-860]
+  const syncMemory = useCallback(() => {
     try {
       const saved = localStorage.getItem('safar_agent_radar_memory');
       if (saved) {
@@ -43,6 +43,10 @@ export default function AgentDashboard() {
       console.warn(`[Sovereign Memory] ${ERROR_CODES.ERR_RADAR_SYNC_FAIL.en}`);
     }
   }, [updateFilters]);
+
+  useEffect(() => {
+    syncMemory();
+  }, [syncMemory]);
 
   const isGlobalLoading = isLoading || isFinancialLoading || isLoadingMarkets;
 
@@ -63,7 +67,7 @@ export default function AgentDashboard() {
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v28.0 [Modular]</p></div>
+              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v29.0 [SCR-860]</p></div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
@@ -82,7 +86,7 @@ export default function AgentDashboard() {
             <Zap className="h-4 w-4" /> رادار العمليات
           </TabsTrigger>
           <TabsTrigger value="financials" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
-            <Coins className="h-4 w-4" /> السجل المالي
+            <Settings className="h-4 w-4" /> السجل التاريخي
           </TabsTrigger>
         </TabsList>
 
@@ -92,15 +96,12 @@ export default function AgentDashboard() {
           </LocalErrorBoundary>
 
           <div className="space-y-3">
-              <h3 className="text-[11px] font-black text-muted-foreground uppercase tracking-widest px-2 flex items-center justify-start gap-2">
-                  <History className="h-3.5 w-3.5 text-primary" /> آخر العمليات الميدانية
-              </h3>
               <RecentOpsList userId={user?.uid} isMaster={isMaster} />
           </div>
 
           <div className="space-y-4">
             <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
-                <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة (تأسيس رحلة)
+                <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة
             </h3>
             <ProxyBookingForm prefilledData={filters} />
           </div>
@@ -112,7 +113,7 @@ export default function AgentDashboard() {
 
         <TabsContent value="financials" className="animate-in slide-in-from-left-4 duration-500 m-0">
           <div className="p-12 text-center text-xs text-muted-foreground bg-muted/5 rounded-[2.5rem] border-2 border-dashed border-primary/10">
-              <Coins className="h-8 w-8 mx-auto mb-2 opacity-20" /> سجل العمولات التفصيلي قيد المزامنة مع الخزينة المركزية.
+              السجل التاريخي الكامل متاح في قمرة القيادة السيادية.
           </div>
         </TabsContent>
       </Tabs>

@@ -13,10 +13,9 @@ import { ERROR_CODES } from '@/lib/error-dictionary';
 
 /**
  * @component FieldArchive
- * @description THE REINFORCED SOVEREIGN ARCHIVE (STERILIZED - V1.2 - SCR-858-ST)
- * [V1.2]: Protocol 16 Cleanup. Derived status badge logic.
+ * @description THE REINFORCED SOVEREIGN ARCHIVE (STERILIZED - V1.2 - SCR-860)
+ * [V1.2]: Integrated ERROR_CODES (SSOT). Applied Protocol 16 Cleanup.
  * Protocol 88: Enforced Rule of 12 (Max pull per fetch). 
- * [V1.3]: Injected Protocol 20 Immune System.
  */
 export function FieldArchive() {
   const { user } = useUser();
@@ -59,7 +58,7 @@ export function FieldArchive() {
       setTrips(prev => isNext ? [...prev, ...newTrips] : newTrips);
     } catch (error) {
       console.error("[Field Archive] Read failed:", error);
-      // [PROTOCOL 20]: Unified SSOT Immune Response
+      // [PROTOCOL 20]: Unified SSOT Immune Response - [SCR-860]
       toast({ 
           variant: 'destructive', 
           title: 'تعثر الأرشيف (ERR_AGENT_ARCHIVE_FETCH)', 
