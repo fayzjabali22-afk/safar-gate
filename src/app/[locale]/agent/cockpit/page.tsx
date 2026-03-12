@@ -13,16 +13,16 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentCockpit
- * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V1.2 - SCR-858-ST)
- * [V1.2]: Diamond Sterilization. Derives metrics via useMemo to prevent re-render jitter.
- * Protocol 16: Sterilized structure. Protocol 88: Zero random re-renders.
+ * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V13.0 - SCR-859)
+ * [PROTOCOL 43]: Assembly Island. Pure structural placement of components.
+ * [PROTOCOL 88]: Derive and memoize achievement metrics to prevent domino effects.
  */
 export default function AgentCockpit() {
   const { profile, securityLevel } = useUserProfile();
   const { metrics } = useDelegatePulse();
   const isMaster = securityLevel === 'MASTER';
 
-  // [PROTOCOL 88]: Derive and memoize achievement metrics from derived pulse data
+  // [PROTOCOL 43]: Data Contract - Extracting pure metrics for the pulse island
   const achievementMetrics = useMemo(() => ({
     target: profile?.agentTarget || 50,
     current: profile?.currentBalance || 0,
@@ -67,7 +67,7 @@ export default function AgentCockpit() {
 
       <div className="p-4 bg-primary/5 rounded-3xl border border-dashed border-primary/20 text-center">
           <p className="text-[9px] font-bold text-muted-foreground leading-relaxed">
-            <strong>ميثاق القمة [SCR-858]:</strong> قمرة القيادة هي الحصن الإداري للوكيل. تمَّ تجميد الرندرة في ساحة العمليات لضمان تركيز النبض هنا على الهوية والأرشيف التاريخي.
+            <strong>ميثاق القمة [SCR-859]:</strong> قمرة القيادة هي الحصن الإداري للوكيل. تمَّ تفعيل نظام "الجزر المستقلة" لضمان عدم تأثر السجل بالإدارة أو العكس.
           </p>
       </div>
 
