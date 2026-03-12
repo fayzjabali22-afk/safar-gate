@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useUser, useFirestore } from '@/firebase';
 import { collection, query, where, orderBy, limit, getDocs, startAfter, type DocumentData, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,9 +12,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @component FieldArchive
- * @description THE REINFORCED SOVEREIGN ARCHIVE (STERILIZED - V1.1 - SCR-858)
- * [PROTOCOL 88]: Enforced Rule of 12 (Max pull per fetch). 
- * Protocol 16: Sterilized effects and handlers.
+ * @description THE REINFORCED SOVEREIGN ARCHIVE (STERILIZED - V1.2 - SCR-858-ST)
+ * [V1.2]: Protocol 16 Cleanup. Derived status badge logic.
+ * Protocol 88: Enforced Rule of 12 (Max pull per fetch). 
  */
 export function FieldArchive() {
   const { user } = useUser();
@@ -69,8 +69,8 @@ export function FieldArchive() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid]);
 
-  // [PROTOCOL 16]: Stateless status badge helper
-  const renderStatus = (status: string) => {
+  // [PROTOCOL 16]: Pure rendering logic for status badges
+  const renderStatus = useCallback((status: string) => {
     const base = "text-[9px] font-black px-2 py-0.5 rounded-full uppercase border";
     switch(status) {
         case 'Confirmed':
@@ -81,7 +81,7 @@ export function FieldArchive() {
         default:
             return <span className={`${base} bg-amber-500/10 text-amber-500 border-amber-500/20`}>معلقة</span>;
     }
-  };
+  }, []);
 
   return (
     <Card className="border-primary/10 shadow-2xl rounded-[2.5rem] bg-card overflow-hidden">
@@ -111,7 +111,7 @@ export function FieldArchive() {
                         <div className="text-left flex flex-col items-end gap-1">
                             {renderStatus(trip.status)}
                             <span className="text-[8px] font-mono text-muted-foreground opacity-50">
-                                {trip.createdAt?.toDate ? trip.createdAt.toDate().toLocaleDateString() : '...'}
+                                {trip.createdAt?.toDate ? trip.createdAt.toDate().toLocaleDateString('ar-SA') : '...'}
                             </span>
                         </div>
                     </div>

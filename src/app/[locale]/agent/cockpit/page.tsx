@@ -13,8 +13,8 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentCockpit
- * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V1.1 - SCR-858)
- * [V1.1]: Diamond Sterilization. Memoized achievement metrics to prevent jitter.
+ * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V1.2 - SCR-858-ST)
+ * [V1.2]: Diamond Sterilization. Derives metrics via useMemo to prevent re-render jitter.
  * Protocol 16: Sterilized structure. Protocol 88: Zero random re-renders.
  */
 export default function AgentCockpit() {
@@ -22,7 +22,7 @@ export default function AgentCockpit() {
   const { metrics } = useDelegatePulse();
   const isMaster = securityLevel === 'MASTER';
 
-  // [PROTOCOL 88]: Memoize pulse metrics to stabilize the achievement reactor
+  // [PROTOCOL 88]: Derive and memoize achievement metrics from derived pulse data
   const achievementMetrics = useMemo(() => ({
     target: profile?.agentTarget || 50,
     current: profile?.currentBalance || 0,

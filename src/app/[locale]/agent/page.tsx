@@ -6,7 +6,7 @@ import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
 import { RecentOpsList } from '@/components/agent/recent-ops-list';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
-import { AgentCommissionLedger } from '@/components/agent/agent-commission-ledger';
+import { AgentLedger } from '@/components/agent/agent-ledger';
 import { 
   Cloud, Loader2, Zap, Coins, History, Settings
 } from 'lucide-react';
@@ -19,8 +19,8 @@ import { Link } from '@/i18n/routing';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V26.0 - PROTOCOL 16)
- * [V26.0]: Diamond Sterilization. Eradicated dead ledger refs. Memoized all pulse handlers.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V27.0 - PROTOCOL 16)
+ * [V27.0]: Diamond Sterilization. Applied useCallback/useMemo to all pulse points.
  * Protocol 16: Zero Spaghetti. Protocol 88: Performance Optimized.
  */
 export default function AgentDashboard() {
@@ -31,6 +31,7 @@ export default function AgentDashboard() {
   const [sovereignCarriers, setSovereignCarriers] = useState<any[]>([]);
   const { metrics, isLoading: isFinancialLoading } = useDelegatePulse();
 
+  // [SSOT]: Single source for radar search state
   const [searchState, setSearchState] = useState({
     originCountry: '',
     originCity: '',
@@ -69,11 +70,6 @@ export default function AgentDashboard() {
 
   // [PROTOCOL 88]: Memoized state updater to prevent re-render cascades
   const updateSearch = useCallback((updates: any) => {
-    setSearchParamsState(updates);
-  }, []);
-
-  // Internal helper for state updates to maintain callback stability
-  const setSearchParamsState = useCallback((updates: any) => {
     setSearchState(prev => {
       if (typeof updates === 'function') {
         return updates(prev);
@@ -105,7 +101,7 @@ export default function AgentDashboard() {
               </div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v26.0 [Sterilized]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v27.0 [Sterilized]</p>
               </div>
           </div>
           
@@ -167,11 +163,20 @@ export default function AgentDashboard() {
                 availableCarriers={sovereignCarriers}
             />
           </div>
+
+          {/* Field Ledger - Bottom Placement */}
+          <div className="pt-4">
+            <AgentLedger isMaster={isMaster} />
+          </div>
         </TabsContent>
 
         <TabsContent value="financials" className="animate-in slide-in-from-left-4 duration-500 m-0">
           <LocalErrorBoundary fallbackTitle="تعثر السجل المالي">
-            <AgentCommissionLedger commissions={[]} isLoading={false} />
+            {/* Placeholder for future financial integration */}
+            <div className="p-12 text-center text-xs text-muted-foreground bg-muted/5 rounded-[2.5rem] border-2 border-dashed border-primary/10">
+                <Coins className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                سجل العمولات التفصيلي قيد المزامنة مع الخزينة المركزية.
+            </div>
           </LocalErrorBoundary>
         </TabsContent>
       </Tabs>
