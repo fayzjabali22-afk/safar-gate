@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
@@ -23,12 +22,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V23.0 - SCR-856 ARTERIAL)
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V23.0 - SCR-856/857)
  * [V23.0]: Injected AgentLedger for post-booking operational visibility.
- * Protocol 16: Sterilized. Protocol 88: Resource Protected.
+ * [SCR-857]: Enforced isMaster context to the Ledger.
  */
 export default function AgentDashboard() {
-  const { profile, isLoading, user, securityLevel } = useUserProfile();
+  const { profile, isLoading, user, securityLevel, isMaster } = useUserProfile();
   const firestore = useFirestore();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const isInitialized = useRef(false);
@@ -79,8 +78,6 @@ export default function AgentDashboard() {
     });
   }, []);
 
-  const isMaster = securityLevel === 'MASTER';
-  
   const staffRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isMaster) return null;
     return doc(firestore, 'staff_registry', user.uid);
@@ -186,9 +183,9 @@ export default function AgentDashboard() {
             />
           </div>
 
-          {/* [SCR-856] THE SOVEREIGN AGENT LEDGER */}
+          {/* [SCR-856/857] THE SOVEREIGN AGENT LEDGER */}
           <div className="pt-2">
-            <AgentLedger />
+            <AgentLedger isMaster={isMaster} />
           </div>
         </TabsContent>
 

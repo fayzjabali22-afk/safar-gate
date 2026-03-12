@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -10,23 +9,26 @@ import { useLocale } from 'next-intl';
 
 /**
  * @component AgentLedger
- * @description THE SOVEREIGN FIELD LEDGER (SCR-856)
+ * @description THE SOVEREIGN FIELD LEDGER (SCR-856/857)
  * Protocol 88: Limited to 10 docs. Protocol 30: Read-Only logic.
- * Protocol 43: Independent Presentational Island.
+ * [SCR-857]: Master Shield. Prevent queries for the Commander to save resources.
  */
-export function AgentLedger() {
+export function AgentLedger({ isMaster = false }: { isMaster?: boolean }) {
   const { user } = useUser();
   const firestore = useFirestore();
   const locale = useLocale();
 
+  // [PROTOCOL 88]: Halt query if User is Master (Master has a separate omni-view)
+  if (isMaster) return null;
+
   const ledgerQuery = useMemoFirebase(() => 
-    (firestore && user) ? query(
+    (firestore && user && !isMaster) ? query(
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
       orderBy('createdAt', 'desc'),
       limit(10)
     ) : null
-  , [firestore, user]);
+  , [firestore, user, isMaster]);
 
   const { data: recentTrips, isLoading } = useCollection<any>(ledgerQuery);
 
@@ -70,7 +72,7 @@ export function AgentLedger() {
                         <div className="text-left">
                             <span className={`text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-tighter ${
                                 trip.status === 'Confirmed' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 
-                                trip.status === 'Completed' ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20' : 
+                                trip.status === 'Completed' ? 'bg-blue-500/10 text-blue-500 border border-blue-200' : 
                                 trip.status === 'Cancelled' ? 'bg-destructive/10 text-destructive border border-destructive/20' : 
                                 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
                             }`}>

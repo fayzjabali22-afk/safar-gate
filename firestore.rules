@@ -16,18 +16,14 @@ service cloud.firestore {
     }
 
     // 🚀 [السيادة المطلقة للقائد الأعلى]
-    // هذه القاعدة تسمح للقائد بالوصول لكل شيء في النظام مهما كانت التعقيدات
     match /{document=**} {
       allow read, write: if isMaster();
     }
 
     // 👤 [قطاع المستخدمين والوكلاء - الربط الوراثي الشامل]
     match /users/{userId} {
-      // السماح للمستخدم (المالك) أو القائد الأعلى بالوصول للوثيقة الأم
       allow read, write: if isOwner(userId) || isMaster();
       
-      // [NUCLEAR FIX]: السماح بالوصول الوراثي لكافة المجموعات الفرعية (comms, refs, withdrawals)
-      // هذا الجزء يحل مشكلة الـ Permission Denied عند محاولة جلب القوائم (list)
       match /{allData=**} {
         allow read, write: if isOwner(userId) || isMaster();
       }
@@ -35,7 +31,16 @@ service cloud.firestore {
 
     // 🛡️ [قطاع الميدان والرحلات]
     match /trips/{tripId} {
-      allow read, write: if isSignedIn();
+      // [SCR-857] السماح للوكيل والمالك والناقل والمسافر بقراءة الوثائق المرتبطة بهم
+      allow read: if isSignedIn() && (
+        isMaster() || 
+        resource.data.agentId == request.auth.uid ||
+        resource.data.userId == request.auth.uid ||
+        resource.data.carrierId == request.auth.uid ||
+        request.auth.token.role in ['admin', 'owner']
+      );
+      
+      allow write: if isSignedIn();
       
       match /{allSub=**} {
         allow read, write: if isSignedIn();
