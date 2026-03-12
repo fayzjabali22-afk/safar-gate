@@ -2,9 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V7.5)
- * [SC-806 V7.5]: Expanded for Agent Withdrawal and Deep Collection infrastructure.
- * [SC-701]: Agent Financial Genome Integration.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V8.0 - PURIFIED)
+ * [SCR-851]: Purified from Fictitious Agent Wallets and Commissions.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -78,19 +77,6 @@ export interface StaffLedgerEntry {
   approvedBy: string; 
   paidAt?: any;
   createdAt: any;
-}
-
-export interface WithdrawalRequest {
-  id: string;
-  agentId: string;
-  amount: number;
-  currency: string;
-  status: 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED';
-  method: string;
-  paymentDetails: string;
-  createdAt: any;
-  processedAt?: any;
-  adminNote?: string;
 }
 
 export interface UserProfile {
@@ -231,30 +217,3 @@ export type Notification = {
   link?: string;
   isSovereign?: boolean;
 };
-
-export interface DelegateProfile {
-  referralCode: string;
-  commissionRate: number;
-  status: 'ACTIVE' | 'INACTIVE';
-  currency: string;
-  lifetimeEarnings: number;
-  withdrawnAmount: number;
-  currentBalance: number;
-}
-
-export interface Referral {
-  id: string;
-  referredUserId: string;
-  status: 'PENDING' | 'CONVERTED';
-  referredAt: any;
-}
-
-export interface Commission {
-  id: string;
-  amount: number;
-  currency: string;
-  referralId: string;
-  bookingId: string;
-  status: 'EARNED' | 'PAID' | 'CANCELLED';
-  earnedAt: any;
-}
