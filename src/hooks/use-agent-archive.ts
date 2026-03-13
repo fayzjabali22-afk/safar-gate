@@ -7,10 +7,9 @@ import type { Trip } from '@/lib/data';
 
 /**
  * @hook useAgentArchive
- * @description THE REINFORCED UNIFIED ARTERY (STERILIZED - V2.0 - SCR-865-ST)
- * [PROTOCOL 88]: Prevents redundant processing via strict useMemo wrapping.
- * [PROTOCOL 16]: Diamond Sterilized logic for dual-purpose data flow.
- * Unified SSOT for both Recent Ops and the full Archive.
+ * @description THE REINFORCED UNIFIED ARTERY (STERILIZED - V3.0 - SCR-868-FINAL)
+ * [PROTOCOL 88]: Unified SSOT for Recent Ops, Archive, and Achievement Metrics.
+ * Eradicates the need for separate pulse listeners.
  */
 export function useAgentArchive() {
   const { user } = useUser();
@@ -23,14 +22,13 @@ export function useAgentArchive() {
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
       orderBy('createdAt', 'desc'),
-      limit(50) // High enough for history, low enough for resource protection
+      limit(50) 
     );
   }, [firestore, user?.uid]);
 
   const { data: allTrips, isLoading } = useCollection<Trip>(tripsQuery);
 
   // [PROTOCOL 16]: Sterilized Data Stratification
-  // Derived data is memoized to prevent the "Double Echo" or cascading re-renders
   const result = useMemo(() => {
     if (!allTrips) {
       return { 
@@ -40,13 +38,13 @@ export function useAgentArchive() {
       };
     }
 
-    // Recent: First 5 for the quick-action dashboard
+    // Recent: First 5 for quick-action displays
     const recent = allTrips.slice(0, 5);
     
-    // Archive: Full list sorted by status/time
+    // Archive: Full list for the history archive
     const archive = [...allTrips];
     
-    // Performance aggregation for the progress counter (Article 3/1 Compliance)
+    // Achievement Metrics (Success Count for Target Tracking)
     const successCount = allTrips.filter(t => 
       t.status === 'Confirmed' || t.status === 'Completed'
     ).length;

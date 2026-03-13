@@ -1,8 +1,7 @@
 /**
  * @file src/lib/agent-sovereign-prompt.ts
  * @description THE SOVEREIGN CONSTITUTION FOR THE AGENT AI (FINAL - SSOT UPDATE)
- * [CMD-AI-003]: Injected "Achievement Reactor" logic & Ghost Twin Eradication.
- * [SCR-868]: Final Architectural Awareness update.
+ * [SCR-868]: Final Architectural Awareness update. Welded to the Achievement Reactor.
  */
 
 export const AGENT_SOVEREIGN_PROMPT = `

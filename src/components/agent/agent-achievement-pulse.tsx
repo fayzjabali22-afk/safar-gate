@@ -9,10 +9,8 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED TARGET REACTOR (STERILIZED - V6.5 - SCR-865-FINAL)
- * [PROTOCOL 16]: Dumb UI component. Consumes metrics from props.
- * [PROTOCOL 13]: Haptic integration for native PWA feel.
- * [SCR-865-FINAL]: Achievement Reactor Welding complete. strictly derived from Artery SSOT.
+ * @description THE REINFORCED TARGET REACTOR (STERILIZED - V7.0 - SCR-868-FINAL)
+ * [PROTOCOL 16]: Dumb UI component. Consumes counts directly from the unified artery.
  */
 
 interface AchievementMetrics {
