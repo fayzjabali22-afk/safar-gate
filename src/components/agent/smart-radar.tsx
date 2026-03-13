@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, memo } from 'react';
 import { 
   Filter, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Zap, History, MapPin, Calendar as CalendarIcon
 } from 'lucide-react';
@@ -22,14 +22,6 @@ import { SovereignSearchFilters } from '@/hooks/use-sovereign-search';
 import { formatDate } from '@/lib/formatters';
 import { Skeleton } from '@/components/ui/skeleton';
 
-/**
- * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V17.5 - SCR-872-FINAL)
- * [PROTOCOL 16]: Dumb UI Island. Eradicated internal state logic.
- * [PROTOCOL 43]: Loose Coupling. Consumes search contract from its parent.
- * [PROTOCOL 13]: Optimized for PWA high-speed interaction.
- */
-
 interface SmartRadarProps {
   activeMarkets: any[];
   locale: string;
@@ -41,15 +33,19 @@ interface SmartRadarProps {
   radarStatus: 'idle' | 'loading' | 'success';
 }
 
-export function SmartRadar({ 
+/**
+ * @component SmartRadar
+ * @description THE STERILIZED VISUAL ISLAND (V18.0 - DIAMOND SEALED)
+ * [PROTOCOL 16]: Dumb UI Island. Purely presentational. Zero internal logic drift.
+ * [PROTOCOL 88]: Wrapped in memo to prevent redundant re-renders.
+ */
+export const SmartRadar = memo(({ 
   activeMarkets, locale, filters, recentRoutes, updateFilters, 
   matchedTrips, matchedCarriers, radarStatus 
-}: SmartRadarProps) {
-  // الحالات البصرية فقط - مسموح بها وفق الدستور
+}: SmartRadarProps) => {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // [PROTOCOL 16]: معالج جراحي لربط الذاكرة
   const applyRecentSnipe = useCallback((route: any) => {
     triggerHaptic('success');
     updateFilters({ 
@@ -180,11 +176,7 @@ export function SmartRadar({
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0 rounded-2xl">
-                              <CalendarPicker 
-                                mode="single" 
-                                selected={filters.travelDate} 
-                                onSelect={(d) => updateFilters({ travelDate: d })} 
-                              />
+                              <CalendarPicker mode="single" selected={filters.travelDate} onSelect={(d) => updateFilters({ travelDate: d })} />
                             </PopoverContent>
                         </Popover>
                     </div>
@@ -207,12 +199,8 @@ export function SmartRadar({
         <LocalErrorBoundary fallbackTitle="تعثر محرك الاستكشاف الميداني">
             <Tabs defaultValue="trips" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
-                    <TabsTrigger value="trips" className="font-black text-xs gap-2 rounded-2xl transition-all">
-                        <Zap className="h-4 w-4" /> رحلات مجدولة
-                    </TabsTrigger>
-                    <TabsTrigger value="carriers" className="font-black text-xs gap-2 rounded-2xl transition-all">
-                        <History className="h-4 w-4" /> أسطول الناقلين
-                    </TabsTrigger>
+                    <TabsTrigger value="trips" className="font-black text-xs gap-2 rounded-2xl transition-all"><Zap className="h-4 w-4" /> رحلات مجدولة</TabsTrigger>
+                    <TabsTrigger value="carriers" className="font-black text-xs gap-2 rounded-2xl transition-all"><History className="h-4 w-4" /> أسطول الناقلين</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="trips" className="animate-in slide-in-from-bottom-2 duration-500 min-h-[100px]">
@@ -249,4 +237,6 @@ export function SmartRadar({
         </LocalErrorBoundary>
     </div>
   );
-}
+});
+
+SmartRadar.displayName = 'SmartRadar';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { askAi } from '@/ai/flows/ask-ai-flow';
@@ -20,12 +20,13 @@ type Message = {
 
 /**
  * @component AskAiDialog
- * @description THE REINFORCED SOVEREIGN COMMUNICATOR (V3.0 - GLOBAL AI)
- * [V3.0]: Injected Dynamic Role Detection & Path Sniffing.
- * Protocol 16: Sterilized. Protocol 88: Context Integrity via sniffer.
+ * @description THE STERILIZED SOVEREIGN COMMUNICATOR (V3.1 - DIAMOND SEALED)
+ * [PROTOCOL 16]: Memoized handlers, stabilized sniffer, zero dead code.
  */
 export function AskAiDialog() {
   const t = useTranslations('askAi');
+  const pathname = usePathname();
+  const { profile, isMaster } = useUserProfile();
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -33,63 +34,56 @@ export function AskAiDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  const pathname = usePathname();
-  const { profile, isMaster } = useUserProfile();
+  // [PROTOCOL 88]: Stabilize Role Detection
+  const currentRole = useMemo(() => isMaster ? 'owner' : (profile?.role || 'visitor'), [isMaster, profile?.role]);
 
-  useEffect(() => {
+  const scrollToBottom = useCallback(() => {
     if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTo({
-        top: scrollAreaRef.current.scrollHeight,
-        behavior: 'smooth',
-      });
+      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
     }
-  }, [messages]);
+  }, []);
 
   useEffect(() => {
-    if (isOpen) {
+    scrollToBottom();
+  }, [messages, scrollToBottom]);
+
+  // Reset conversation on close
+  useEffect(() => {
+    if (!isOpen) {
       setMessages([]);
       setInput('');
       setIsLoading(false);
     }
   }, [isOpen]);
 
-  const handleSend = async () => {
+  // [PROTOCOL 16]: Memoized Action Handler
+  const handleSend = useCallback(async () => {
     if (!input.trim() || isLoading) return;
 
     const userQuestion = input.trim();
+    const messageId = `msg-${Date.now()}`;
 
-    setMessages(prev => [
-      ...prev,
-      { id: `user-${Date.now()}`, role: 'user', content: userQuestion }
-    ]);
-
+    setMessages(prev => [...prev, { id: messageId, role: 'user', content: userQuestion }]);
     setInput('');
     setIsLoading(true);
 
     try {
-      // [PROTOCOL 88]: ARTERIAL CONTEXT SNIFFER (Role + Path)
+      // [SSOT]: Contextual Sniffing
       const { answerText } = await askAi({
         question: userQuestion,
-        context: {
-          path: pathname,
-          // Mandatory Role Mapping for Sovereign Brain
-          role: isMaster ? 'owner' : (profile?.role || 'visitor')
-        }
+        context: { path: pathname, role: currentRole }
       });
 
-      setMessages(prev => [
-        ...prev,
-        { id: `assistant-${Date.now()}`, role: 'assistant', content: answerText }
-      ]);
+      setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: answerText }]);
     } catch {
-      setMessages(prev => [
-        ...prev,
-        { id: `error-${Date.now()}`, role: 'assistant', content: t('error') }
-      ]);
+      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: t('error') }]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [input, isLoading, pathname, currentRole, t]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -107,27 +101,20 @@ export function AskAiDialog() {
         <DialogHeader className="p-4 bg-muted/50 border-b">
           <DialogTitle className="flex items-center gap-2 text-primary">
             <Bot className="h-5 w-5" />
-            <span>{t('title')}</span>
-            {isMaster && <span className="text-[8px] font-black bg-primary/10 px-2 rounded-full border border-primary/20">MASTER_LINK</span>}
+            <span className="font-black tracking-tighter">{t('title')}</span>
+            {isMaster && <Badge className="bg-primary/10 text-primary border-primary/20 text-[8px] font-black uppercase">Master</Badge>}
           </DialogTitle>
         </DialogHeader>
 
         <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
           <div className="space-y-4">
             {messages.length === 0 && (
-              <div className="text-center text-sm text-muted-foreground mt-10 space-y-2">
+              <div className="text-center text-sm text-muted-foreground mt-10 space-y-2 animate-in fade-in">
                 <p className="font-black text-foreground">{t('welcome')}</p>
-                <p className="text-xs">
-                  {profile?.role === 'carrier'
-                    ? t('carrierHelp')
-                    : profile?.role === 'agent'
-                    ? "أهلاً بك أيها الوكيل، أنا مستشارك الميداني المعتمد."
-                    : isMaster
-                    ? "تحياتي سيدي القائد، أنا بانتظار أوامرك التحليلية."
-                    : t('travelerHelp')}
-                </p>
-                <p className="text-[10px] opacity-70 italic">
-                  {t('hint')}
+                <p className="text-xs font-bold">
+                  {currentRole === 'carrier' ? t('carrierHelp') : 
+                   currentRole === 'agent' ? "أهلاً بك أيها الوكيل، كيف يمكنني دعم عملياتك الميدانية؟" :
+                   currentRole === 'owner' ? "بانتظار أوامرك التحليلية سيدي القائد." : t('travelerHelp')}
                 </p>
               </div>
             )}
@@ -140,40 +127,26 @@ export function AskAiDialog() {
                   m.role === 'user' ? "flex-row-reverse" : "flex-row"
                 )}
               >
-                <div
-                  className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0 border border-primary/10",
-                    m.role === 'user'
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted"
-                  )}
-                >
-                  {m.role === 'user'
-                    ? <User className="h-4 w-4" />
-                    : <Bot className="h-4 w-4 text-primary" />}
+                <div className={cn(
+                  "w-8 h-8 rounded-full flex items-center justify-center shrink-0 border border-primary/10 shadow-sm",
+                  m.role === 'user' ? "bg-primary text-primary-foreground" : "bg-muted"
+                )}>
+                  {m.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4 text-primary" />}
                 </div>
-
-                <div
-                  className={cn(
-                    "p-3 rounded-2xl text-sm max-w-[80%] shadow-sm",
-                    m.role === 'user'
-                      ? "bg-primary text-primary-foreground rounded-br-none"
-                      : "bg-muted text-foreground rounded-bl-none"
-                  )}
-                >
+                <div className={cn(
+                  "p-3 rounded-2xl text-sm max-w-[80%] shadow-sm font-medium",
+                  m.role === 'user' ? "bg-primary text-primary-foreground rounded-br-none" : "bg-muted text-foreground rounded-bl-none"
+                )}>
                   {m.content}
                 </div>
               </div>
             ))}
 
             {isLoading && (
-              <div className="flex gap-2">
-                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 border border-primary/10">
-                  <Bot className="h-4 w-4 animate-pulse text-primary" />
-                </div>
-                <div className="p-3 rounded-2xl bg-muted text-sm flex items-center font-bold animate-pulse">
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  {t('thinking')}
+              <div className="flex gap-2 animate-pulse">
+                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center border border-primary/10"><Bot className="h-4 w-4 text-primary" /></div>
+                <div className="p-3 rounded-2xl bg-muted text-xs font-black flex items-center gap-2">
+                  <Loader2 className="h-3 w-3 animate-spin" /> {t('thinking')}
                 </div>
               </div>
             )}
@@ -181,26 +154,15 @@ export function AskAiDialog() {
         </ScrollArea>
 
         <div className="p-4 border-t bg-background">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSend();
-            }}
-            className="flex gap-2"
-          >
+          <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="flex gap-2">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t('placeholder')}
-              className="flex-1 h-11 bg-muted/20 border-primary/10 rounded-xl font-bold"
+              className="flex-1 h-11 bg-muted/20 border-primary/10 rounded-xl font-bold text-xs"
               disabled={isLoading}
             />
-            <Button
-              type="submit"
-              size="icon"
-              className="h-11 w-11 rounded-xl shadow-lg"
-              disabled={!input.trim() || isLoading}
-            >
+            <Button type="submit" size="icon" className="h-11 w-11 rounded-xl shadow-lg" disabled={!input.trim() || isLoading}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
@@ -208,4 +170,9 @@ export function AskAiDialog() {
       </DialogContent>
     </Dialog>
   );
+}
+
+// Sub-component Badge for structural hygiene
+function Badge({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <span className={cn("px-2 py-0.5 rounded-full", className)}>{children}</span>;
 }

@@ -1,10 +1,7 @@
 'use server';
 /**
- * @fileOverview An AI flow to answer user questions with text, aware of user context.
- *
- * - askAi - A function that calls the Genkit flow.
- * - AskAiInput - The input type for the flow.
- * - AskAiOutput - The return type for the flow.
+ * @fileOverview A sterilized AI flow to answer user questions.
+ * [PROTOCOL 16]: Diamond Sterilized. Logical isolation, zero noise.
  */
 
 import { ai } from '@/ai/genkit';
@@ -14,40 +11,32 @@ import { serverFirestore } from '@/firebase/server';
 import { AGENT_SOVEREIGN_PROMPT } from '@/lib/agent-sovereign-prompt';
 import { TRAVELER_SOVEREIGN_PROMPT, CARRIER_SOVEREIGN_PROMPT, OWNER_SOVEREIGN_PROMPT } from '@/lib/role-prompts';
 
-
-// تعريف نوع السياق الجديد بدقة
 const AiContextSchema = z.object({
   path: z.string(),
   role: z.string().optional(),
 });
 
-// تعريف نوع المدخلات للدالة
 const AskAiInputSchema = z.object({
   question: z.string().min(1, 'Question cannot be empty.'),
   context: AiContextSchema,
 });
 export type AskAiInput = z.infer<typeof AskAiInputSchema>;
 
-// تعريف نوع المخرجات
 const AskAiOutputSchema = z.object({
   answerText: z.string().describe("The text-based answer to the user's question."),
 });
 export type AskAiOutput = z.infer<typeof AskAiOutputSchema>;
 
-
-// الدالة العامة النظيفة
+/**
+ * @function askAi
+ * [PROTOCOL 88]: Validation & Resource Shielding.
+ */
 export async function askAi(input: AskAiInput): Promise<AskAiOutput> {
-  // 1. Protocol 88: Validation & Limits
-  if (!input.question || input.question.trim().length === 0) {
-      throw new Error("عفواً، السؤال فارغ.");
-  }
-  if (input.question.length > 200) {
-    throw new Error("عفواً، السؤال طويل جداً. يرجى الاختصار (أقل من 200 حرف).");
-  }
+  if (!input.question?.trim()) throw new Error("عفواً، السؤال فارغ.");
+  if (input.question.length > 200) throw new Error("السؤال طويل جداً. يرجى الاختصار.");
 
   return askAiFlow(input);
 }
-
 
 const askAiFlow = ai.defineFlow(
   {
@@ -57,74 +46,43 @@ const askAiFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-        // FETCH DYNAMIC KNOWLEDGE BASE
-        const kbRef = doc(serverFirestore, 'system_config', 'knowledge_base');
-        const kbSnap = await getDoc(kbRef);
+        // [SSOT]: Fetch Knowledge Base
+        const kbSnap = await getDoc(doc(serverFirestore, 'system_config', 'knowledge_base'));
+        const KNOWLEDGE_BASE = kbSnap.exists() ? kbSnap.data().content : "قاعدة المعرفة تحت الصيانة.";
 
-        // Fallback logic if document doesn't exist yet
-        const KNOWLEDGE_BASE = kbSnap.exists() ? kbSnap.data().content : "قاعدة المعرفة غير متاحة حالياً. يرجى الاتصال بالدعم.";
+        // [PROTOCOL 16]: Pure logical mapping
+        const rolePrompts: Record<string, string> = {
+          agent: AGENT_SOVEREIGN_PROMPT,
+          carrier: CARRIER_SOVEREIGN_PROMPT,
+          traveler: TRAVELER_SOVEREIGN_PROMPT,
+          owner: OWNER_SOVEREIGN_PROMPT,
+          admin: OWNER_SOVEREIGN_PROMPT
+        };
 
-        // 2. Dynamic Context Injection (الحقن السياقي)
-        const userRole = input.context.role === 'carrier' ? 'ناقل (سائق)' : 
-                         input.context.role === 'traveler' ? 'مسافر' : 
-                         input.context.role === 'agent' ? 'وكيل سيادي' : 
-                         (input.context.role === 'owner' || input.context.role === 'admin') ? 'القائد المرجع' : 'زائر';
-        
-        const pageContext = input.context.path.includes('/carrier') ? 'لوحة تحكم الناقل' :
-                            input.context.path.includes('/agent') ? 'سحاب الوكيل' :
-                            input.context.path.includes('/admin') ? 'ديوان القيادة' :
-                            input.context.path.includes('/dashboard') ? 'لوحة المسافر' : 'الصفحة العامة';
+        const roleKey = input.context.role?.toLowerCase() || 'visitor';
+        const rolePrompt = rolePrompts[roleKey] || TRAVELER_SOVEREIGN_PROMPT;
 
-        // 3. Selection of the Sovereign Constitution based on Role
-        let rolePrompt = '';
-        const role = input.context.role?.toLowerCase();
-        
-        if (role === 'agent') rolePrompt = AGENT_SOVEREIGN_PROMPT;
-        else if (role === 'carrier') rolePrompt = CARRIER_SOVEREIGN_PROMPT;
-        else if (role === 'traveler') rolePrompt = TRAVELER_SOVEREIGN_PROMPT;
-        else if (role === 'owner' || role === 'admin') rolePrompt = OWNER_SOVEREIGN_PROMPT;
-
-        // 4. The Master Prompt
         const systemPrompt = `
           أنت المساعد الذكي الرسمي لنظام "سفريات".
-          
-          [بيانات المستخدم الحالي]:
-          - الصفة: ${userRole}
-          - المكان الحالي: ${pageContext}
-          
-          [الدستور السيادي للرتبة]:
-          ${rolePrompt}
-          
-          [قاعدة المعرفة الحية]:
-          ${KNOWLEDGE_BASE}
-          
-          [التعليمات]:
-          1. أجب بناءً على "بيانات المستخدم الحالي" ودستور رتبته حصراً.
-          2. مصدرك الوحيد هو قاعدة المعرفة أعلاه. لا تؤلف معلومات خارجية.
-          3. أجب باختصار شديد (لا تتجاوز 3 جمل).
-          4. كن لطيفاً، مهنياً، وحازماً في إنفاذ الدستور.
-          5. أجب بال language العربية دائماً.
+          [السياق الحالي]: المسار: ${input.context.path} | الرتبة: ${roleKey}
+          [الدستور الحاكم]: ${rolePrompt}
+          [المصدر المعرفي]: ${KNOWLEDGE_BASE}
+          [تعليمات صارمة]: أجب باختصار شديد (3 جمل بحد أقصى). استخدم العربية دائماً. لا تخرج عن المصدر.
         `;
 
-        // 5. Low-Cost Execution (Gemini Flash)
         const { text } = await ai.generate({
           model: 'googleai/gemini-1.5-flash',
           system: systemPrompt,
           prompt: input.question,
-          config: {
-            maxTokens: 300,
-          },
+          config: { maxTokens: 300 }
         });
         
-        if (!text) {
-            throw new Error('AI model returned an empty response.');
-        }
-
+        if (!text) throw new Error('AI Rupture.');
         return { answerText: text };
 
     } catch (error) {
-        console.error('AI Error:', error);
-        throw new Error("واجهت مشكلة تقنية بسيطة. هل يمكنك إعادة السؤال؟");
+        console.error('[AI Flow Error]:', error);
+        throw new Error("حدث اضطراب في الاتصال السحابي.");
     }
   }
 );
