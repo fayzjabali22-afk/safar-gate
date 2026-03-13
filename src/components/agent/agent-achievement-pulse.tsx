@@ -9,9 +9,10 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED TARGET REACTOR (STERILIZED - V5.0 - SCR-865-FINAL)
+ * @description THE REINFORCED TARGET REACTOR (STERILIZED - V6.0 - SCR-865-FINAL)
  * [PROTOCOL 16]: Dumb UI component. Consumes metrics from props.
  * [PROTOCOL 13]: Haptic integration for native PWA feel.
+ * [SCR-865-FINAL]: Achievement Reactor Welding complete. strictly props-driven.
  */
 
 interface AchievementMetrics {

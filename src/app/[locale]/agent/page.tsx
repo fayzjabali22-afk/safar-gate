@@ -17,9 +17,10 @@ import { useAgentArchive } from '@/hooks/use-agent-archive';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V31.0 - SCR-865-FINAL)
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V32.0 - SCR-865-FINAL)
  * [PROTOCOL 16]: Diamond Sterilized. Eradicated useDelegatePulse redundant artery.
  * [PROTOCOL 88]: Zero-Waste logic. Achievement metrics derived from Archive SSOT.
+ * [SCR-865-FINAL]: Achievement Reactor Welding complete.
  */
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
@@ -48,7 +49,7 @@ export default function AgentDashboard() {
   }
 
   // [PROTOCOL 16 & SSOT]: Deriving metrics purely from the unified archive artery (counts.success)
-  // Eradicated redundant Firebase listeners to protect resources.
+  // [SCR-865-FINAL]: Eradicated useDelegatePulse to save 100% of achievement-specific reads.
   const achievementMetrics = {
     target: profile?.agentTarget || 50,
     current: counts.success || 0, // Real-time derivation from the Artery
@@ -62,7 +63,7 @@ export default function AgentDashboard() {
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v31.0 [FINAL]</p></div>
+              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v32.0 [FINAL]</p></div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
