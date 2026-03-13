@@ -8,10 +8,10 @@ import { useDebounce } from './use-debounce';
 
 /**
  * @hook useSovereignSearch
- * @description THE REINFORCED NEURAL ARTERY (STERILIZED - V17.0 - SCR-872)
+ * @description THE REINFORCED NEURAL ARTERY (STERILIZED - V17.5 - SCR-872-FINAL)
  * [PROTOCOL 16]: Diamond Sterilized. Logic completely decoupled from UI.
  * [PROTOCOL 88]: Zero-Waste via Pulse Damper (Debounce) and strict limit(20).
- * [SSOT]: Filters out stale trips and ensures genetic inheritance for proxy bookings.
+ * [SSOT]: Ensures genetic inheritance for proxy bookings and protects cloud resources.
  */
 
 export interface SovereignSearchFilters {
@@ -69,7 +69,7 @@ export function useSovereignSearch() {
 
   const isRadarActive = useMemo(() => Boolean(debouncedOrigin && debouncedDest), [debouncedOrigin, debouncedDest]);
 
-  // 1. [PATH A]: Explore Scheduled Trips (Inventory)
+  // 1. [PATH A]: Explore Scheduled Trips (Inventory) - [SCR-872 REINFORCED]
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -101,7 +101,6 @@ export function useSovereignSearch() {
   useEffect(() => {
     localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
-    // If a valid route is found, add to recent history for zero-friction recall
     if (isRadarActive && rawTrips && rawTrips.length > 0) {
       const newRoute = {
         oc: filters.originCountry, o: filters.originCity, 
@@ -125,7 +124,6 @@ export function useSovereignSearch() {
   const processedData = useMemo(() => {
     if (!isRadarActive) return { trips: [], carriers: [] };
 
-    // [SSOT]: Deduplication and fine-tuning refinement
     const trips = (rawTrips || []).filter(t => {
       const matchSeats = (t.availableSeats || 0) >= filters.seats;
       const matchCat = filters.vehicleCategory === 'any' || t.vehicleCategory === filters.vehicleCategory;

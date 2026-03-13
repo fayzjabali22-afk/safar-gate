@@ -24,8 +24,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V17.0 - SCR-872)
- * [PROTOCOL 16]: Dumb UI Island. Eradicated internal state/memory logic.
+ * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V17.5 - SCR-872-FINAL)
+ * [PROTOCOL 16]: Dumb UI Island. Eradicated internal state logic.
  * [PROTOCOL 43]: Loose Coupling. Consumes search contract from its parent.
  * [PROTOCOL 13]: Optimized for PWA high-speed interaction.
  */
@@ -45,11 +45,11 @@ export function SmartRadar({
   activeMarkets, locale, filters, recentRoutes, updateFilters, 
   matchedTrips, matchedCarriers, radarStatus 
 }: SmartRadarProps) {
-  // الحالات البصرية (Visual States) فقط - مسموح بها وفق الدستور
+  // الحالات البصرية فقط - مسموح بها وفق الدستور
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // [PROTOCOL 16]: معالج جراحي مُعقم لتطبيق الطرق السريعة
+  // [PROTOCOL 16]: معالج جراحي لربط الذاكرة
   const applyRecentSnipe = useCallback((route: any) => {
     triggerHaptic('success');
     updateFilters({ 
