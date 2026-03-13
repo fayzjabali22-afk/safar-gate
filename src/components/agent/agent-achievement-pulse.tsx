@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED TARGET REACTOR (STERILIZED - V8.0 - SCR-868-FINAL)
+ * @description THE REINFORCED TARGET REACTOR (STERILIZED - V10.0 - AGENT-SECTOR-CLOSURE)
  * [PROTOCOL 16]: Dumb UI component. Consumes metrics directly from the unified artery.
  * [PROTOCOL 13]: Enhanced with native Haptic feedback for PWA feel.
  */

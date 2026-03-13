@@ -7,9 +7,10 @@ import type { Trip } from '@/lib/data';
 
 /**
  * @hook useAgentArchive
- * @description THE REINFORCED UNIFIED ARTERY (STERILIZED - V4.0 - SCR-868-FINAL)
+ * @description THE REINFORCED UNIFIED ARTERY (STERILIZED - V5.0 - AGENT-SECTOR-CLOSURE)
  * [PROTOCOL 88]: Unified SSOT for Recent Ops, Archive, and Achievement Metrics.
  * [SSOT]: Derives all counts from a single Firebase pulse to prevent Ghost Twins.
+ * Protocol 16: Diamond Sterilization.
  */
 export function useAgentArchive() {
   const { user } = useUser();
@@ -22,7 +23,7 @@ export function useAgentArchive() {
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
       orderBy('createdAt', 'desc'),
-      limit(100) // Expanded buffer for accurate target calculation
+      limit(100) 
     );
   }, [firestore, user?.uid]);
 
