@@ -9,8 +9,9 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED TARGET REACTOR (STERILIZED - V4.0 - SCR-851)
- * Protocol 16 & Doctrine 1/1: Removed Fictitious Wallets. Pure Target Tracker.
+ * @description THE REINFORCED TARGET REACTOR (STERILIZED - V5.0 - SCR-865-FINAL)
+ * [PROTOCOL 16]: Dumb UI component. Consumes metrics from props.
+ * [PROTOCOL 13]: Haptic integration for native PWA feel.
  */
 
 interface AchievementMetrics {
@@ -28,6 +29,7 @@ interface AgentAchievementPulseProps {
 
 export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAchievementPulseProps) {
   
+  // [PROTOCOL 16]: Pure mathematical derivation from SSOT props
   const progress = useMemo(() => {
     const { current, target } = metrics;
     if (!target || target <= 0) return 0;
@@ -80,7 +82,7 @@ export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAch
           </div>
 
           <div className="pt-2 flex justify-end items-center border-t border-white/5">
-            <span className="text-[8px] font-bold text-muted-foreground italic">يتم صرف الراتب والمكافآت خارجياً وفق تعليمات الإدارة.</span>
+            <span className="text-[8px] font-bold text-muted-foreground italic">يتم تحديث العداد آلياً من واقع السجل التاريخي الموحد.</span>
           </div>
       </CardContent>
     </Card>
