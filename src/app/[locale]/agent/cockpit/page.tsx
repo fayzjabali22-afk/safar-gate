@@ -5,7 +5,7 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { SecurityVault } from '@/components/agent/cockpit/security-vault';
 import { FieldArchive } from '@/components/agent/cockpit/field-archive';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
-import { useDelegatePulse } from '@/hooks/use-delegate-pulse';
+import { useAgentArchive } from '@/hooks/use-agent-archive';
 import { Badge } from '@/components/ui/badge';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { Link } from '@/i18n/routing';
@@ -13,23 +13,24 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentCockpit
- * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V13.0 - SCR-859)
- * [PROTOCOL 43]: Assembly Island. Pure structural placement of components.
- * [PROTOCOL 88]: Derive and memoize achievement metrics to prevent domino effects.
+ * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V14.0 - SCR-868-FINAL)
+ * [PROTOCOL 16]: Diamond Sterilized. Eradicated useDelegatePulse redundancy.
+ * [PROTOCOL 88]: Derive achievement metrics from the Unified Archive Artery (SSOT).
  */
 export default function AgentCockpit() {
   const { profile, securityLevel } = useUserProfile();
-  const { metrics } = useDelegatePulse();
+  
+  // [SSOT]: Welded to the Unified Archive Artery to prevent "Data Echo"
+  const { counts } = useAgentArchive();
   const isMaster = securityLevel === 'MASTER';
 
-  // [PROTOCOL 43]: Data Contract - Extracting pure metrics for the pulse island
+  // [PROTOCOL 43]: Data Contract - Extracting pure metrics from the Unified Artery
   const achievementMetrics = useMemo(() => ({
     target: profile?.agentTarget || 50,
-    current: profile?.currentBalance || 0,
+    current: counts.success || 0, // Linked to the historical truth
     bonus: profile?.agentBonus || 0,
-    currency: profile?.currency || 'JOD',
-    lifetimeEarnings: metrics?.lifetimeEarnings || profile?.lifetimeEarnings || 0
-  }), [profile, metrics]);
+    currency: profile?.currency || 'JOD'
+  }), [profile, counts.success]);
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
@@ -67,7 +68,7 @@ export default function AgentCockpit() {
 
       <div className="p-4 bg-primary/5 rounded-3xl border border-dashed border-primary/20 text-center">
           <p className="text-[9px] font-bold text-muted-foreground leading-relaxed">
-            <strong>ميثاق القمة [SCR-859]:</strong> قمرة القيادة هي الحصن الإداري للوكيل. تمَّ تفعيل نظام "الجزر المستقلة" لضمان عدم تأثر السجل بالإدارة أو العكس.
+            <strong>ميثاق القمة [SCR-868-FINAL]:</strong> قمرة القيادة محصنة ومرتبطة بوحدة الحقيقة التاريخية. تمَّ إعدام كافة "الأشباح البرمجية" لضمان نزاهة العدادات.
           </p>
       </div>
 
