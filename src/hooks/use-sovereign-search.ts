@@ -8,9 +8,9 @@ import { useDebounce } from './use-debounce';
 
 /**
  * @hook useSovereignSearch
- * @description THE REINFORCED NEURAL SEARCH (STERILIZED - V14.0 - SCR-864)
- * [SCR-864]: Injected Pulse Damper (Debounce) and Steel Memory Management.
- * Protocol 43: Logic Artery. Protocol 88: Zero-Waste Execution.
+ * @description THE REINFORCED NEURAL ARTERY (STERILIZED - V15.0 - SCR-864-ST)
+ * [PROTOCOL 16]: Diamond Sterilized. Logic completely decoupled from UI.
+ * [PROTOCOL 88]: Zero-Waste via useMemo/useCallback and Pulse Damper (Debounce).
  */
 
 export interface SovereignSearchFilters {
@@ -39,7 +39,7 @@ export function useSovereignSearch() {
 
   const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
 
-  // Load from memory on mount
+  // Load from solid memory on mount (Protocol 55)
   useEffect(() => {
     const savedRadar = localStorage.getItem('safar_agent_radar_memory');
     const savedRoutes = localStorage.getItem('safar_agent_recent_routes');
@@ -49,24 +49,27 @@ export function useSovereignSearch() {
         const parsed = JSON.parse(savedRadar);
         if (parsed.travelDate) parsed.travelDate = new Date(parsed.travelDate);
         setFilters(parsed);
-      } catch (e) { console.warn("[Search Island] Radar memory corrupt."); }
+      } catch (e) { 
+        console.warn("[Sovereign Memory] Radar pulse corrupt."); 
+      }
     }
     
     if (savedRoutes) {
       try {
         setRecentRoutes(JSON.parse(savedRoutes));
-      } catch (e) { console.warn("[Search Island] Routes memory corrupt."); }
+      } catch (e) { 
+        console.warn("[Sovereign Memory] Routes pulse corrupt."); 
+      }
     }
   }, []);
 
-  // [PROTOCOL 88]: Pulse Damper - Debouncing city inputs to protect Firebase quotas
-  // الاستعلام لا ينطلق إلا بعد توقف الوكيل عن الكتابة بـ 500ms
+  // [PROTOCOL 88]: Pulse Damper - Debouncing inputs to protect Firebase quotas
   const debouncedOrigin = useDebounce(filters.originCity, 500);
   const debouncedDest = useDebounce(filters.destCity, 500);
 
-  const isRadarActive = Boolean(debouncedOrigin && debouncedDest);
+  const isRadarActive = useMemo(() => Boolean(debouncedOrigin && debouncedDest), [debouncedOrigin, debouncedDest]);
 
-  // 1. [PATH A]: Discovery of Scheduled Trips (Debounced)
+  // 1. [PATH A]: Discovery of Scheduled Trips
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -94,11 +97,10 @@ export function useSovereignSearch() {
   const { data: rawTrips, isLoading: loadingTrips } = useCollection<Trip>(tripsQuery);
   const { data: rawCarriers, isLoading: loadingCarriers } = useCollection<UserProfile>(carriersQuery);
 
-  // Sync to memory and manage recent routes
+  // Genetic Inheritance Sync: Saving successful routes to solid memory
   useEffect(() => {
     localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
-    // التوريث الجيني للذاكرة: حفظ المسارات الناجحة فقط
     if (isRadarActive && rawTrips && rawTrips.length > 0) {
       const newRoute = {
         oc: filters.originCountry, o: filters.originCity, 
@@ -115,28 +117,30 @@ export function useSovereignSearch() {
     }
   }, [filters, isRadarActive, rawTrips]);
 
+  // [PROTOCOL 16]: Memoized Updater
   const updateFilters = useCallback((updates: Partial<SovereignSearchFilters>) => {
     setFilters(prev => ({ ...prev, ...updates }));
   }, []);
 
+  // [PROTOCOL 88]: Atomic Processing - Zero Redundant Computations
   const processedData = useMemo(() => {
     if (!isRadarActive) return { trips: [], carriers: [] };
 
-    const filteredTrips = (rawTrips || []).filter(t => {
+    const trips = (rawTrips || []).filter(t => {
       const matchSeats = (t.availableSeats || 0) >= filters.seats;
       const matchCat = filters.vehicleCategory === 'any' || t.vehicleCategory === filters.vehicleCategory;
       const matchDate = filters.travelDate ? new Date(t.departureDate).toDateString() === filters.travelDate.toDateString() : true;
       return matchSeats && matchCat && matchDate;
     });
 
-    const filteredCarriers = (rawCarriers || []).filter(c => {
+    const carriers = (rawCarriers || []).filter(c => {
       const capacity = c.vehicleCapacity || 0;
       const matchSeats = capacity >= filters.seats;
       const matchCat = filters.vehicleCategory === 'any' || (filters.vehicleCategory === 'small' ? capacity <= 7 : capacity > 7);
       return matchSeats && matchCat;
     });
 
-    return { trips: filteredTrips, carriers: filteredCarriers };
+    return { trips, carriers };
   }, [rawTrips, rawCarriers, filters, isRadarActive]);
 
   return {
@@ -146,7 +150,6 @@ export function useSovereignSearch() {
     matchedTrips: processedData.trips,
     matchedCarriers: processedData.carriers,
     isLoading: loadingTrips || loadingCarriers,
-    isRadarActive,
     radarStatus: !isRadarActive ? 'idle' : (loadingTrips || loadingCarriers) ? 'loading' : 'success'
   };
 }

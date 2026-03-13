@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { 
   Filter, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Zap, History, MapPin, Calendar as CalendarIcon
 } from 'lucide-react';
@@ -24,9 +24,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V14.0 - SCR-864)
- * [SCR-864]: Pure Dumb UI. Logic moved to hook. Enforced Path Sanctity.
- * Protocol 43: Isolated Component. Protocol 16: Sterilized.
+ * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V15.0 - SCR-864-ST)
+ * [PROTOCOL 16]: Dumb UI Island. Eradicated internal state/memory logic.
+ * [PROTOCOL 43]: Loose Coupling. Consumes search contract from its parent.
  */
 
 interface SmartRadarProps {
@@ -47,13 +47,14 @@ export function SmartRadar({
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  const applyRecentSnipe = (route: any) => {
+  // [PROTOCOL 16]: Sterilized Handler
+  const applyRecentSnipe = useCallback((route: any) => {
     triggerHaptic('success');
     updateFilters({ 
       originCountry: route.oc, originCity: route.o, 
       destCountry: route.dc, destCity: route.d 
     });
-  };
+  }, [updateFilters]);
 
   return (
     <div className="space-y-4">

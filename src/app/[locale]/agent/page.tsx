@@ -6,7 +6,7 @@ import { SmartRadar } from '@/components/agent/smart-radar';
 import { RecentOpsList } from '@/components/agent/recent-ops-list';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
 import { AgentLedger } from '@/components/agent/agent-ledger';
-import { Cloud, Loader2, Zap, Settings } from 'lucide-react';
+import { Cloud, Loader2, Settings, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
@@ -17,17 +17,16 @@ import { useSovereignSearch } from '@/hooks/use-sovereign-search';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V28.0 - SCR-864)
- * [SCR-864]: Eradicated logic twins. Enforced Genetic Inheritance from Radar to Form.
- * Protocol 43: Archipelego of Independent Islands. 
- * Dashboard is now a pure layout assembly, orchestrating search and form.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V28.0 - SCR-864-ST)
+ * [PROTOCOL 16]: Diamond Sterilized. Dashboard is now a pure layout assembly.
+ * [PROTOCOL 43]: Archipelego of Independent Islands. Zero Logic Bleed.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const { metrics, isLoading: isFinancialLoading } = useDelegatePulse();
   
-  // [PROTOCOL 43]: Single Neural Artery for search logic
+  // [PROTOCOL 43]: Neural Search Artery - Decoupled Logic
   const { 
     filters, recentRoutes, updateFilters, 
     matchedTrips, matchedCarriers, radarStatus 
@@ -52,7 +51,7 @@ export default function AgentDashboard() {
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v28.0 [SCR-864]</p></div>
+              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v28.0 [ST]</p></div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
@@ -97,7 +96,6 @@ export default function AgentDashboard() {
             <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
                 <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة
             </h3>
-            {/* [SCR-864]: Genetic Inheritance - Form pre-filled from Radar pulse */}
             <ProxyBookingForm prefilledData={filters} />
           </div>
 
