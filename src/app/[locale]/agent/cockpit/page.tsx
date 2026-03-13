@@ -20,7 +20,7 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 export default function AgentCockpit() {
   const { profile, securityLevel } = useUserProfile();
   
-  // [SSOT]: Welded to the Unified Archive Artery
+  // [SSOT]: Welded to the Unified Archive Artery (Eradicated Ghost Twin)
   const { counts } = useAgentArchive();
   const isMaster = securityLevel === 'MASTER';
 
