@@ -31,13 +31,14 @@ service cloud.firestore {
 
     // 🛡️ [قطاع الميدان والرحلات]
     match /trips/{tripId} {
-      // [SCR-857] السماح للوكيل والمالك والناقل والمسافر بقراءة الوثائق المرتبطة بهم
+      // [SCR-869] السماح بالبحث في الرحلات المجدولة والعروض المفتوحة
       allow read: if isSignedIn() && (
         isMaster() || 
+        resource.data.status in ['Planned', 'Awaiting-Offers'] ||
         resource.data.agentId == request.auth.uid ||
         resource.data.userId == request.auth.uid ||
         resource.data.carrierId == request.auth.uid ||
-        request.auth.token.role in ['admin', 'owner']
+        request.auth.token.role in ['admin', 'owner', 'agent']
       );
       
       allow write: if isSignedIn();
