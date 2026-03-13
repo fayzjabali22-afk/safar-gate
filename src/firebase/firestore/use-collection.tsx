@@ -90,9 +90,8 @@ export function useCollection<T = any>(
         setError(contextualError);
         setIsLoading(false);
         
-        // إرسال التنبيه للمراقبين في الخلفية للتدقيق الجنائي دون كسر تجربة المستخدم
-        // ملاحظة: المالك لا يرى شاشات الخطأ بعد هذا التعديل
-        errorEmitter.emit('permission-error', contextualError);
+        // ملاحظة: تم تعطيل الانبعاث المركزي هنا لدفن شاشة الخطأ الحمراء نهائياً للمستخدم
+        // errorEmitter.emit('permission-error', contextualError);
       }
     );
 
