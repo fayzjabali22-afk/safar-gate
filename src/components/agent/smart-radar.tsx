@@ -24,9 +24,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V16.0 - SCR-864-ST)
+ * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V17.0 - SCR-872)
  * [PROTOCOL 16]: Dumb UI Island. Eradicated internal state/memory logic.
  * [PROTOCOL 43]: Loose Coupling. Consumes search contract from its parent.
+ * [PROTOCOL 13]: Optimized for PWA high-speed interaction.
  */
 
 interface SmartRadarProps {
@@ -48,7 +49,7 @@ export function SmartRadar({
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // [PROTOCOL 16]: معالج جراحي مُعقم
+  // [PROTOCOL 16]: معالج جراحي مُعقم لتطبيق الطرق السريعة
   const applyRecentSnipe = useCallback((route: any) => {
     triggerHaptic('success');
     updateFilters({ 
@@ -235,7 +236,10 @@ export function SmartRadar({
                     {radarStatus === 'success' && matchedCarriers.map((carrier: any) => (
                         <Card key={carrier.id} className="border-primary/5 bg-card/30 hover:bg-primary/5 transition-all rounded-3xl overflow-hidden shadow-sm mb-3">
                             <div className="p-4 flex justify-between items-center">
-                                <div><p className="text-sm font-black">{carrier.officeName || carrier.firstName}</p><p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">{carrier.vehicleType} • {carrier.vehicleCapacity} مقعد</p></div>
+                                <div className="text-right">
+                                    <p className="text-sm font-black">{carrier.officeName || carrier.firstName}</p>
+                                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">{carrier.vehicleType} • {carrier.vehicleCapacity} مقعد</p>
+                                </div>
                                 <Button size="sm" variant="ghost" className="h-9 px-4 text-[10px] font-black border-primary/10 border hover:bg-primary hover:text-black rounded-xl transition-all">تواصل</Button>
                             </div>
                         </Card>

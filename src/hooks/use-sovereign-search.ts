@@ -11,7 +11,7 @@ import { useDebounce } from './use-debounce';
  * @description THE REINFORCED NEURAL ARTERY (STERILIZED - V17.0 - SCR-872)
  * [PROTOCOL 16]: Diamond Sterilized. Logic completely decoupled from UI.
  * [PROTOCOL 88]: Zero-Waste via Pulse Damper (Debounce) and strict limit(20).
- * [SSOT]: Filters out the agent's own proxy trips from the radar to prevent feedback loops.
+ * [SSOT]: Filters out stale trips and ensures genetic inheritance for proxy bookings.
  */
 
 export interface SovereignSearchFilters {
@@ -63,7 +63,7 @@ export function useSovereignSearch() {
     }
   }, []);
 
-  // [PROTOCOL 88]: Pulse Damper (500ms) to protect Firestore
+  // [PROTOCOL 88]: Pulse Damper (500ms) to protect Firestore from redundant chatter
   const debouncedOrigin = useDebounce(filters.originCity, 500);
   const debouncedDest = useDebounce(filters.destCity, 500);
 
@@ -78,7 +78,7 @@ export function useSovereignSearch() {
       where('destination', '==', debouncedDest),
       where('status', '==', 'Planned'),
       orderBy('departureDate', 'asc'),
-      limit(20) // [PROTOCOL 88]: Strict cap per Radar Sweep
+      limit(20) // [PROTOCOL 88]: Strict cap to prevent resource bleed
     );
   }, [firestore, debouncedOrigin, debouncedDest, isRadarActive]);
 
@@ -90,7 +90,7 @@ export function useSovereignSearch() {
       where('role', '==', 'carrier'),
       where('jurisdiction.origin', '==', debouncedOrigin),
       where('jurisdiction.destination', '==', debouncedDest),
-      limit(15) // [PROTOCOL 88]: Controlled exploration
+      limit(15) // [PROTOCOL 88]: Controlled fleet exploration
     );
   }, [firestore, debouncedOrigin, debouncedDest, isRadarActive]);
 
@@ -101,6 +101,7 @@ export function useSovereignSearch() {
   useEffect(() => {
     localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
+    // If a valid route is found, add to recent history for zero-friction recall
     if (isRadarActive && rawTrips && rawTrips.length > 0) {
       const newRoute = {
         oc: filters.originCountry, o: filters.originCity, 
@@ -124,7 +125,7 @@ export function useSovereignSearch() {
   const processedData = useMemo(() => {
     if (!isRadarActive) return { trips: [], carriers: [] };
 
-    // [SSOT]: Deduplication and refinement
+    // [SSOT]: Deduplication and fine-tuning refinement
     const trips = (rawTrips || []).filter(t => {
       const matchSeats = (t.availableSeats || 0) >= filters.seats;
       const matchCat = filters.vehicleCategory === 'any' || t.vehicleCategory === filters.vehicleCategory;
