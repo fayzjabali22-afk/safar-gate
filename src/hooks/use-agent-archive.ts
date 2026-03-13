@@ -28,7 +28,7 @@ export function useAgentArchive() {
 
   const { data: allTrips, isLoading } = useCollection<Trip>(tripsQuery);
 
-  // [PROTOCOL 16]: Sterilized Data Stratification
+  // [PROTOCOL 16]: Sterilized Data Stratification & Achievement Reactor
   const result = useMemo(() => {
     if (!allTrips) {
       return { 
@@ -45,6 +45,7 @@ export function useAgentArchive() {
     const archive = [...allTrips];
     
     // Achievement Metrics (Success Count for Target Tracking)
+    // [SSOT]: Live derivation from actual historical data
     const successCount = allTrips.filter(t => 
       t.status === 'Confirmed' || t.status === 'Completed'
     ).length;

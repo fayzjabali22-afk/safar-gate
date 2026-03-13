@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/badge';
 /**
  * @component AgentAchievementPulse
  * @description THE REINFORCED TARGET REACTOR (STERILIZED - V7.0 - SCR-868-FINAL)
- * [PROTOCOL 16]: Dumb UI component. Consumes counts directly from the unified artery.
+ * [PROTOCOL 16]: Dumb UI component. Consumes metrics directly from the unified artery.
+ * CSS Freeze: Styling is preserved, only logic is purified.
  */
 
 interface AchievementMetrics {
@@ -28,7 +29,7 @@ interface AgentAchievementPulseProps {
 
 export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAchievementPulseProps) {
   
-  // [PROTOCOL 16]: Pure mathematical derivation from SSOT props
+  // [PROTOCOL 16]: Pure mathematical derivation from props
   const progress = useMemo(() => {
     const { current, target } = metrics;
     if (!target || target <= 0) return 0;
@@ -73,7 +74,7 @@ export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAch
               <div className="flex justify-between items-center text-[10px] font-black uppercase text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Award className="h-3 w-3 text-amber-500" />
-                    <span>مكافأة التارجت: <span className="text-foreground font-mono">{metrics.bonus} {metrics.currency}</span></span>
+                    <span>مكافأة الهدف: <span className="text-foreground font-mono">{metrics.bonus} {metrics.currency}</span></span>
                   </div>
                   <span className="text-primary font-mono">{progress.toFixed(0)}%</span>
               </div>
@@ -81,7 +82,7 @@ export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAch
           </div>
 
           <div className="pt-2 flex justify-end items-center border-t border-white/5">
-            <span className="text-[8px] font-bold text-muted-foreground italic">يتم تحديث العداد آلياً من واقع السجل التاريخي الموحد (SSOT).</span>
+            <span className="text-[8px] font-bold text-muted-foreground italic">يتم تحديث العداد آلياً من السجل التاريخي الموحد (SSOT).</span>
           </div>
       </CardContent>
     </Card>

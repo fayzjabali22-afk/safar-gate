@@ -20,6 +20,7 @@ import { useAgentArchive } from '@/hooks/use-agent-archive';
  * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V34.0 - SCR-868-FINAL)
  * [PROTOCOL 16]: Mother board serving as the sovereign data dispatcher.
  * [PROTOCOL 88]: Unified Artery Pulse (useAgentArchive) fed to all children.
+ * Eradicated useDelegatePulse redundant pulse.
  */
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
