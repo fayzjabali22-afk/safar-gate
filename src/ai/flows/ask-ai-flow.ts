@@ -2,6 +2,7 @@
 /**
  * @fileOverview A sterilized AI flow to answer user questions.
  * [PROTOCOL 16]: Diamond Sterilized. Logical isolation, zero noise.
+ * [V3.6]: Added robust safety fallback for missing knowledge base.
  */
 
 import { ai } from '@/ai/genkit';
@@ -32,8 +33,8 @@ export type AskAiOutput = z.infer<typeof AskAiOutputSchema>;
  * [PROTOCOL 88]: Validation & Resource Shielding.
  */
 export async function askAi(input: AskAiInput): Promise<AskAiOutput> {
-  if (!input.question?.trim()) throw new Error("عفواً، السؤال فارغ.");
-  if (input.question.length > 200) throw new Error("السؤال طويل جداً. يرجى الاختصار.");
+  if (!input.question?.trim()) throw new Error("السؤال فارغ.");
+  if (input.question.length > 200) throw new Error("السؤال طويل جداً.");
 
   return askAiFlow(input);
 }
@@ -46,9 +47,16 @@ const askAiFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-        // [SSOT]: Fetch Knowledge Base
-        const kbSnap = await getDoc(doc(serverFirestore, 'system_config', 'knowledge_base'));
-        const KNOWLEDGE_BASE = kbSnap.exists() ? kbSnap.data().content : "قاعدة المعرفة تحت الصيانة.";
+        // [SSOT]: Fetch Knowledge Base with Safe Fallback
+        let KNOWLEDGE_BASE = "قاعدة المعرفة تحت الصيانة السيادية حالياً.";
+        try {
+            const kbSnap = await getDoc(doc(serverFirestore, 'system_config', 'knowledge_base'));
+            if (kbSnap.exists()) {
+                KNOWLEDGE_BASE = kbSnap.data().content;
+            }
+        } catch (dbError) {
+            console.warn("[AI Flow] Database inaccessible, using prompt-only logic.");
+        }
 
         // [PROTOCOL 16]: Pure logical mapping
         const rolePrompts: Record<string, string> = {
@@ -67,7 +75,8 @@ const askAiFlow = ai.defineFlow(
           [السياق الحالي]: المسار: ${input.context.path} | الرتبة: ${roleKey}
           [الدستور الحاكم]: ${rolePrompt}
           [المصدر المعرفي]: ${KNOWLEDGE_BASE}
-          [تعليمات صارمة]: أجب باختصار شديد (3 جمل بحد أقصى). استخدم العربية دائماً. لا تخرج عن المصدر.
+          [تعليمات صارمة]: أجب باختصار شديد (3 جمل بحد أقصى). استخدم العربية دائماً. لا تخرج عن المصدر. 
+          إذا لم تجد الإجابة في المصدر، وجه المستخدم بلباقة للتواصل مع الدعم الفني.
         `;
 
         const { text } = await ai.generate({
@@ -77,11 +86,11 @@ const askAiFlow = ai.defineFlow(
           config: { maxTokens: 300 }
         });
         
-        if (!text) throw new Error('AI Rupture.');
+        if (!text) throw new Error('AI Nucleus Rupture.');
         return { answerText: text };
 
     } catch (error) {
-        console.error('[AI Flow Error]:', error);
+        console.error('[AI Flow Execution Failure]:', error);
         throw new Error("حدث اضطراب في الاتصال السحابي.");
     }
   }

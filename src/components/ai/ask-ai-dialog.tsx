@@ -11,6 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Bot, Send, User, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
 
 type Message = {
   id: string;
@@ -20,8 +21,9 @@ type Message = {
 
 /**
  * @component AskAiDialog
- * @description THE STERILIZED SOVEREIGN COMMUNICATOR (V3.1 - DIAMOND SEALED)
- * [PROTOCOL 16]: Memoized handlers, stabilized sniffer, zero dead code.
+ * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V3.5 - SCR-871-FIX)
+ * [SCR-871]: Fixed Communication Error by enforcing Context Injection in handleSend.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 export function AskAiDialog() {
   const t = useTranslations('askAi');
@@ -59,7 +61,7 @@ export function AskAiDialog() {
     }
   }, [isOpen]);
 
-  // [PROTOCOL 16]: Memoized Action Handler
+  // [PROTOCOL 16]: REINFORCED Action Handler (Context Injected)
   const handleSend = useCallback(async () => {
     if (!input.trim() || isLoading) return;
 
@@ -71,19 +73,23 @@ export function AskAiDialog() {
     setIsLoading(true);
 
     try {
-      // [SSOT]: Contextual Sniffing
+      // [SSOT-FIX]: Injected necessary Context to satisfy backend Zod schema
       const { answerText } = await askAi({
         question: userQuestion,
-        context: { path: pathname, role: currentRole }
+        context: { 
+          path: pathname || '/', 
+          role: currentRole 
+        }
       });
 
       setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: answerText }]);
-    } catch {
-      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: t('error') }]);
+    } catch (error) {
+      console.error("[AI Communication Collapse]:", error);
+      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، حدث اضطراب في الاتصال بالنواة السحابية. يرجى المحاولة لاحقاً." }]);
     } finally {
       setIsLoading(false);
     }
-  }, [input, isLoading, pathname, currentRole, t]);
+  }, [input, isLoading, pathname, currentRole]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -101,7 +107,7 @@ export function AskAiDialog() {
         <DialogHeader className="p-4 bg-muted/50 border-b">
           <DialogTitle className="flex items-center gap-2 text-primary">
             <Bot className="h-5 w-5" />
-            <span className="font-black tracking-tighter">{t('title')}</span>
+            <span className="font-black tracking-tighter">مساعد سفريات</span>
             {isMaster && <Badge className="bg-primary/10 text-primary border-primary/20 text-[8px] font-black uppercase">Master</Badge>}
           </DialogTitle>
         </DialogHeader>
@@ -110,11 +116,11 @@ export function AskAiDialog() {
           <div className="space-y-4">
             {messages.length === 0 && (
               <div className="text-center text-sm text-muted-foreground mt-10 space-y-2 animate-in fade-in">
-                <p className="font-black text-foreground">{t('welcome')}</p>
+                <p className="font-black text-foreground">👋 مرحباً بك في القلعة!</p>
                 <p className="text-xs font-bold">
-                  {currentRole === 'carrier' ? t('carrierHelp') : 
+                  {currentRole === 'carrier' ? "أنا مستشارك التقني، كيف أساعدك في إدارة رحلاتك؟" : 
                    currentRole === 'agent' ? "أهلاً بك أيها الوكيل، كيف يمكنني دعم عملياتك الميدانية؟" :
-                   currentRole === 'owner' ? "بانتظار أوامرك التحليلية سيدي القائد." : t('travelerHelp')}
+                   currentRole === 'owner' ? "بانتظار أوامرك التحليلية سيدي القائد المرجع." : "أهلاً بك، كيف يمكنني مساعدتك في حجز رحلتك القادمة؟"}
                 </p>
               </div>
             )}
@@ -146,7 +152,7 @@ export function AskAiDialog() {
               <div className="flex gap-2 animate-pulse">
                 <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center border border-primary/10"><Bot className="h-4 w-4 text-primary" /></div>
                 <div className="p-3 rounded-2xl bg-muted text-xs font-black flex items-center gap-2">
-                  <Loader2 className="h-3 w-3 animate-spin" /> {t('thinking')}
+                  <Loader2 className="h-3 w-3 animate-spin" /> جاري التفكير...
                 </div>
               </div>
             )}
@@ -158,7 +164,7 @@ export function AskAiDialog() {
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={t('placeholder')}
+              placeholder="اكتب سؤالك هنا..."
               className="flex-1 h-11 bg-muted/20 border-primary/10 rounded-xl font-bold text-xs"
               disabled={isLoading}
             />
@@ -170,9 +176,4 @@ export function AskAiDialog() {
       </DialogContent>
     </Dialog>
   );
-}
-
-// Sub-component Badge for structural hygiene
-function Badge({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <span className={cn("px-2 py-0.5 rounded-full", className)}>{children}</span>;
 }
