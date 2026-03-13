@@ -1,11 +1,9 @@
-'use client';
-
 import { useState, useEffect } from 'react';
 
 /**
  * @hook useDebounce
- * @description THE REINFORCED PULSE THROTTLE (PROTOCOL 88 - SC-845)
- * Prevents network chatter by delaying state updates.
+ * @description THE PULSE DAMPER (PROTOCOL 88)
+ * Prevents network chattiness by delaying state updates until the user pauses.
  */
 export function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
