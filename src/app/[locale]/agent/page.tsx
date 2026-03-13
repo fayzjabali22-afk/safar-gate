@@ -17,16 +17,16 @@ import { useAgentArchive } from '@/hooks/use-agent-archive';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V34.0 - SCR-868-FINAL)
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V35.0 - SCR-868-FINAL)
  * [PROTOCOL 16]: Mother board serving as the sovereign data dispatcher.
  * [PROTOCOL 88]: Unified Artery Pulse (useAgentArchive) fed to all children.
- * Eradicated useDelegatePulse redundant pulse.
+ * [SSOT]: Eradicated useDelegatePulse to ensure zero data drift.
  */
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
-  // [PROTOCOL 88]: Unified Artery Pulse - The SINGLE source of truth
+  // [PROTOCOL 88]: Unified Artery Pulse - The SINGLE source of truth for the sector
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
 
   // [PROTOCOL 43]: Neural Search Artery
@@ -48,7 +48,7 @@ export default function AgentDashboard() {
      );
   }
 
-  // [SSOT]: Achievement Reactor Metrics derived from the Archive Artery
+  // [SSOT]: Achievement Reactor Metrics derived directly from the Archive Artery
   const achievementMetrics = {
     target: profile?.agentTarget || 50,
     current: counts.success, 
@@ -62,7 +62,7 @@ export default function AgentDashboard() {
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v34.0 [SEALED]</p></div>
+              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v35.0 [SEALED]</p></div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">

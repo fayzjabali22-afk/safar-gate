@@ -9,9 +9,9 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED TARGET REACTOR (STERILIZED - V7.0 - SCR-868-FINAL)
+ * @description THE REINFORCED TARGET REACTOR (STERILIZED - V8.0 - SCR-868-FINAL)
  * [PROTOCOL 16]: Dumb UI component. Consumes metrics directly from the unified artery.
- * CSS Freeze: Styling is preserved, only logic is purified.
+ * [PROTOCOL 13]: Enhanced with native Haptic feedback for PWA feel.
  */
 
 interface AchievementMetrics {
@@ -39,7 +39,7 @@ export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAch
   return (
     <Card 
       className="border-primary/10 shadow-2xl overflow-hidden rounded-[2.5rem] bg-card relative cursor-pointer group active:scale-[0.98] transition-all"
-      onClick={() => triggerHaptic('light')}
+      onClick={() => triggerHaptic('success')}
     >
       <div className="absolute top-0 left-0 w-1.5 h-full bg-primary" />
       <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-colors duration-700" />

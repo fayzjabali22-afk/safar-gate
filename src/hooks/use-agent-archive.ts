@@ -7,9 +7,9 @@ import type { Trip } from '@/lib/data';
 
 /**
  * @hook useAgentArchive
- * @description THE REINFORCED UNIFIED ARTERY (STERILIZED - V3.0 - SCR-868-FINAL)
+ * @description THE REINFORCED UNIFIED ARTERY (STERILIZED - V4.0 - SCR-868-FINAL)
  * [PROTOCOL 88]: Unified SSOT for Recent Ops, Archive, and Achievement Metrics.
- * Eradicates the need for separate pulse listeners.
+ * [SSOT]: Derives all counts from a single Firebase pulse to prevent Ghost Twins.
  */
 export function useAgentArchive() {
   const { user } = useUser();
@@ -22,7 +22,7 @@ export function useAgentArchive() {
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
       orderBy('createdAt', 'desc'),
-      limit(50) 
+      limit(100) // Expanded buffer for accurate target calculation
     );
   }, [firestore, user?.uid]);
 
@@ -45,7 +45,7 @@ export function useAgentArchive() {
     const archive = [...allTrips];
     
     // Achievement Metrics (Success Count for Target Tracking)
-    // [SSOT]: Live derivation from actual historical data
+    // [SSOT]: Live derivation from actual historical data to ensure 100% sync
     const successCount = allTrips.filter(t => 
       t.status === 'Confirmed' || t.status === 'Completed'
     ).length;

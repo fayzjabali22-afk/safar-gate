@@ -13,14 +13,14 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentCockpit
- * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V15.0 - SCR-868-FINAL)
- * [PROTOCOL 88]: Unified Artery Integration. Cockpit counter now matches Dashboard counter.
- * [PROTOCOL 16]: Eradicated useDelegatePulse redundant pulse.
+ * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V16.0 - SCR-868-FINAL)
+ * [PROTOCOL 88]: Unified Artery Integration. Eradicated Ghost Twin pulse.
+ * [SSOT]: Achievement counter now mirrors the Dashboard perfectly.
  */
 export default function AgentCockpit() {
   const { profile, securityLevel } = useUserProfile();
   
-  // [SSOT]: Welded to the Unified Archive Artery (Eradicated Ghost Twin)
+  // [SSOT]: Welded to the Unified Archive Artery (Eradicated useDelegatePulse)
   const { counts } = useAgentArchive();
   const isMaster = securityLevel === 'MASTER';
 
