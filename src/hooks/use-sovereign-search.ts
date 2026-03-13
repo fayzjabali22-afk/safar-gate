@@ -1,15 +1,17 @@
+
 'use client';
 
 import { useMemoFirebase, useCollection, useFirestore } from '@/firebase';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Trip, UserProfile } from '@/lib/data';
 import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useDebounce } from './use-debounce';
 
 /**
  * @hook useSovereignSearch
- * @description THE NEURAL SEARCH ISLAND (STERILIZED - V12.0 - SCR-859)
- * [PROTOCOL 43]: Independent Logic Island. Manages search state and results internally.
- * [PROTOCOL 88]: Zero-Waste via Halt Gates and Arterial Persistence.
+ * @description THE REINFORCED NEURAL SEARCH (STERILIZED - V13.0 - SCR-864)
+ * [SCR-864]: Injected Pulse Damper (Debounce) and Steel Memory Management.
+ * Protocol 43: Logic Artery. Protocol 88: Zero-Waste Execution.
  */
 
 export interface SovereignSearchFilters {
@@ -36,58 +38,86 @@ export function useSovereignSearch() {
     vehicleCategory: 'any'
   });
 
+  const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
+
   // Load from memory on mount
   useEffect(() => {
-    const saved = localStorage.getItem('safar_agent_radar_memory');
-    if (saved) {
+    const savedRadar = localStorage.getItem('safar_agent_radar_memory');
+    const savedRoutes = localStorage.getItem('safar_agent_recent_routes');
+    
+    if (savedRadar) {
       try {
-        const parsed = JSON.parse(saved);
+        const parsed = JSON.parse(savedRadar);
         if (parsed.travelDate) parsed.travelDate = new Date(parsed.travelDate);
         setFilters(parsed);
-      } catch (e) { console.warn("[Search Island] Memory restore failed."); }
+      } catch (e) { console.warn("[Search Island] Radar memory corrupt."); }
+    }
+    
+    if (savedRoutes) {
+      try {
+        setRecentRoutes(JSON.parse(savedRoutes));
+      } catch (e) { console.warn("[Search Island] Routes memory corrupt."); }
     }
   }, []);
 
-  // Sync to memory
-  useEffect(() => {
-    localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
-  }, [filters]);
+  // [PROTOCOL 88]: Pulse Damper - Debouncing city inputs to protect Firebase quotas
+  const debouncedOrigin = useDebounce(filters.originCity, 500);
+  const debouncedDest = useDebounce(filters.destCity, 500);
 
-  const updateFilters = useCallback((updates: Partial<SovereignSearchFilters>) => {
-    setFilters(prev => ({ ...prev, ...updates }));
-  }, []);
+  const isRadarActive = Boolean(debouncedOrigin && debouncedDest);
 
-  const isRadarActive = Boolean(filters.originCity && filters.destCity);
-
-  // 1. [PATH A]: Discovery of Scheduled Trips
+  // 1. [PATH A]: Discovery of Scheduled Trips (Debounced)
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
       collection(firestore, 'trips'),
-      where('origin', '==', filters.originCity),
-      where('destination', '==', filters.destCity),
+      where('origin', '==', debouncedOrigin),
+      where('destination', '==', debouncedDest),
       where('status', '==', 'Planned'),
       orderBy('departureDate', 'asc'),
       limit(30)
     );
-  }, [firestore, filters.originCity, filters.destCity, isRadarActive]);
+  }, [firestore, debouncedOrigin, debouncedDest, isRadarActive]);
 
-  // 2. [PATH B]: Discovery of Professional Fleet
+  // 2. [PATH B]: Discovery of Fleet
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
       collection(firestore, 'users'),
       where('role', '==', 'carrier'),
-      where('jurisdiction.origin', '==', filters.originCity),
-      where('jurisdiction.destination', '==', filters.destCity),
+      where('jurisdiction.origin', '==', debouncedOrigin),
+      where('jurisdiction.destination', '==', debouncedDest),
       limit(20)
     );
-  }, [firestore, filters.originCity, filters.destCity, isRadarActive]);
+  }, [firestore, debouncedOrigin, debouncedDest, isRadarActive]);
 
   const { data: rawTrips, isLoading: loadingTrips } = useCollection<Trip>(tripsQuery);
   const { data: rawCarriers, isLoading: loadingCarriers } = useCollection<UserProfile>(carriersQuery);
 
-  // 3. [THE NEURAL REACTOR]: Pure In-Memory Filtering
+  // Sync to memory and manage recent routes
+  useEffect(() => {
+    localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
+    
+    if (isRadarActive && rawTrips && rawTrips.length > 0) {
+      const newRoute = {
+        oc: filters.originCountry, o: filters.originCity, 
+        dc: filters.destCountry, d: filters.destCity,
+        timestamp: Date.now()
+      };
+      
+      setRecentRoutes(prev => {
+        const filtered = prev.filter(r => r.o !== newRoute.o || r.d !== newRoute.d);
+        const updated = [newRoute, ...filtered].slice(0, 3);
+        localStorage.setItem('safar_agent_recent_routes', JSON.stringify(updated));
+        return updated;
+      });
+    }
+  }, [filters, isRadarActive, rawTrips]);
+
+  const updateFilters = useCallback((updates: Partial<SovereignSearchFilters>) => {
+    setFilters(prev => ({ ...prev, ...updates }));
+  }, []);
+
   const processedData = useMemo(() => {
     if (!isRadarActive) return { trips: [], carriers: [] };
 
@@ -108,16 +138,14 @@ export function useSovereignSearch() {
     return { trips: filteredTrips, carriers: filteredCarriers };
   }, [rawTrips, rawCarriers, filters, isRadarActive]);
 
-  const isLoading = loadingTrips || loadingCarriers;
-  const radarStatus = !isRadarActive ? 'idle' : isLoading ? 'loading' : 'success';
-
   return {
     filters,
+    recentRoutes,
     updateFilters,
     matchedTrips: processedData.trips,
     matchedCarriers: processedData.carriers,
-    isLoading,
+    isLoading: loadingTrips || loadingCarriers,
     isRadarActive,
-    radarStatus
+    radarStatus: !isRadarActive ? 'idle' : (loadingTrips || loadingCarriers) ? 'loading' : 'success'
   };
 }

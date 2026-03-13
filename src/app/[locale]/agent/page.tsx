@@ -1,6 +1,6 @@
+
 'use client';
 
-import { useEffect, useCallback } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
@@ -15,38 +15,24 @@ import { useDelegatePulse } from '@/hooks/use-delegate-pulse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from '@/i18n/routing';
 import { useSovereignSearch } from '@/hooks/use-sovereign-search';
-import { ERROR_CODES } from '@/lib/error-dictionary';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V29.0 - SCR-860)
- * [V29.0]: Applied Protocol 20 Sterilization for search memory. Unified ERROR_CODES.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V28.0 - SCR-864)
+ * [SCR-864]: Eradicated logic twins. Enforced Genetic Inheritance from Radar to Form.
  * Protocol 43: Archipelego of Independent Islands. 
- * Dashboard is now a pure layout assembly, zero logic bleed.
+ * Dashboard is now a pure layout assembly, orchestrating search and form.
  */
 export default function AgentDashboard() {
   const { profile, isLoading, user, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const { metrics, isLoading: isFinancialLoading } = useDelegatePulse();
-  const { filters, updateFilters } = useSovereignSearch();
-
-  // [PROTOCOL 20]: Forensic memory sync shield - [SCR-860]
-  const syncMemory = useCallback(() => {
-    try {
-      const saved = localStorage.getItem('safar_agent_radar_memory');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.travelDate) parsed.travelDate = new Date(parsed.travelDate);
-        updateFilters(parsed);
-      }
-    } catch (e) {
-      console.warn(`[Sovereign Memory] ${ERROR_CODES.ERR_RADAR_SYNC_FAIL.en}`);
-    }
-  }, [updateFilters]);
-
-  useEffect(() => {
-    syncMemory();
-  }, [syncMemory]);
+  
+  // [PROTOCOL 43]: Single Neural Artery for search logic
+  const { 
+    filters, recentRoutes, updateFilters, 
+    matchedTrips, matchedCarriers, radarStatus 
+  } = useSovereignSearch();
 
   const isGlobalLoading = isLoading || isFinancialLoading || isLoadingMarkets;
 
@@ -67,7 +53,7 @@ export default function AgentDashboard() {
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v29.0 [SCR-860]</p></div>
+              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v28.0 [SCR-864]</p></div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
@@ -92,7 +78,16 @@ export default function AgentDashboard() {
 
         <TabsContent value="operations" className="space-y-6 animate-in slide-in-from-right-4 duration-500 m-0">
           <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
-            <SmartRadar activeMarkets={activeMarkets} locale={profile?.operatingCountry || 'ar'} />
+            <SmartRadar 
+              activeMarkets={activeMarkets} 
+              locale={profile?.operatingCountry || 'ar'} 
+              filters={filters}
+              recentRoutes={recentRoutes}
+              updateFilters={updateFilters}
+              matchedTrips={matchedTrips}
+              matchedCarriers={matchedCarriers}
+              radarStatus={radarStatus}
+            />
           </LocalErrorBoundary>
 
           <div className="space-y-3">
@@ -103,6 +98,7 @@ export default function AgentDashboard() {
             <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
                 <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة
             </h3>
+            {/* [SCR-864]: Genetic Inheritance - Form pre-filled from Radar pulse */}
             <ProxyBookingForm prefilledData={filters} />
           </div>
 

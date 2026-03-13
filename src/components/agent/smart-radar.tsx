@@ -1,8 +1,9 @@
+
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState } from 'react';
 import { 
-  Filter, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Smartphone, Search, Zap, History, MapPin, Calendar as CalendarIcon
+  Filter, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Zap, History, MapPin, Calendar as CalendarIcon
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,54 +19,48 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { format } from 'date-fns';
 import { cn, triggerHaptic } from '@/lib/utils';
 import { getCityName } from '@/lib/constants';
-import { useSovereignSearch } from '@/hooks/use-sovereign-search';
+import { SovereignSearchFilters } from '@/hooks/use-sovereign-search';
 import { formatDate } from '@/lib/formatters';
 import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED DISCOVERY ISLAND (STERILIZED - V12.0 - SCR-859)
- * [PROTOCOL 43]: Pure Visual Island. Consumes logic from useSovereignSearch.
- * [PROTOCOL 16]: Sterilized UI - Zero local logic bleed.
+ * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V13.0 - SCR-864)
+ * [SCR-864]: Pure Dumb UI. Logic moved to hook. Enforced Path Sanctity.
+ * Protocol 43: Isolated Component. Protocol 16: Sterilized.
  */
 
-export function SmartRadar({ activeMarkets, locale }: { activeMarkets: any[], locale: string }) {
-  const { filters, updateFilters, matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch();
+interface SmartRadarProps {
+  activeMarkets: any[];
+  locale: string;
+  filters: SovereignSearchFilters;
+  recentRoutes: any[];
+  updateFilters: (updates: Partial<SovereignSearchFilters>) => void;
+  matchedTrips: any[];
+  matchedCarriers: any[];
+  radarStatus: 'idle' | 'loading' | 'success';
+}
+
+export function SmartRadar({ 
+  activeMarkets, locale, filters, recentRoutes, updateFilters, 
+  matchedTrips, matchedCarriers, radarStatus 
+}: SmartRadarProps) {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
-  const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
-
-  useEffect(() => {
-    const saved = localStorage.getItem('safar_agent_recent_routes');
-    if (saved) setRecentRoutes(JSON.parse(saved));
-  }, []);
-
-  // Update recent routes on success
-  useEffect(() => {
-    if (radarStatus === 'success' && matchedTrips.length > 0) {
-      const newRoute = {
-        oc: filters.originCountry, o: filters.originCity, dc: filters.destCountry, d: filters.destCity,
-        label: `${getCityName(filters.originCity, locale)} ➝ ${getCityName(filters.destCity, locale)}`
-      };
-      setRecentRoutes(prev => {
-        const filtered = prev.filter(r => r.o !== newRoute.o || r.d !== newRoute.d);
-        const updated = [newRoute, ...filtered].slice(0, 3);
-        localStorage.setItem('safar_agent_recent_routes', JSON.stringify(updated));
-        return updated;
-      });
-    }
-  }, [radarStatus, matchedTrips.length, filters, locale]);
 
   const applyRecentSnipe = (route: any) => {
     triggerHaptic('success');
-    updateFilters({ originCountry: route.oc, originCity: route.o, destCountry: route.dc, destCity: route.d });
+    updateFilters({ 
+      originCountry: route.oc, originCity: route.o, 
+      destCountry: route.dc, destCity: route.d 
+    });
   };
 
   return (
     <div className="space-y-4">
         <div className="flex items-center justify-between px-2">
             <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] flex items-center gap-2">
-                <Filter className="h-3 w-3 text-primary" /> رادار الاستكشاف الاستراتيجي
+                <Filter className="h-3 w-3 text-primary" /> رادار الاستكشاف الميداني
             </h3>
             {recentRoutes.length > 0 && (
                 <Badge variant="outline" className="text-[8px] bg-primary/5 text-primary border-primary/10 gap-1 rounded-full px-2">
@@ -77,8 +72,15 @@ export function SmartRadar({ activeMarkets, locale }: { activeMarkets: any[], lo
         {recentRoutes.length > 0 && (
             <div className="flex gap-2 overflow-x-auto pb-1 px-2 no-scrollbar animate-in slide-in-from-right-4">
                 {recentRoutes.map((route, i) => (
-                    <Button key={i} variant="secondary" size="sm" className="h-8 rounded-full text-[9px] font-black gap-1.5 shrink-0 bg-background border border-primary/10 hover:border-primary/40 transition-all" onClick={() => applyRecentSnipe(route)}>
-                        <MapPin className="h-3 w-3 text-primary" /> {route.label}
+                    <Button 
+                      key={i} 
+                      variant="secondary" 
+                      size="sm" 
+                      className="h-8 rounded-full text-[9px] font-black gap-1.5 shrink-0 bg-background border border-primary/10 hover:border-primary/40 transition-all" 
+                      onClick={() => applyRecentSnipe(route)}
+                    >
+                        <MapPin className="h-3 w-3 text-primary" /> 
+                        {getCityName(route.o, locale)} ➝ {getCityName(route.d, locale)}
                     </Button>
                 ))}
             </div>
@@ -175,7 +177,13 @@ export function SmartRadar({ activeMarkets, locale }: { activeMarkets: any[], lo
                                     <CalendarIcon className="ml-2 h-3 w-3" /> {filters.travelDate ? format(filters.travelDate, "dd/MM/yyyy") : "اختياري"}
                                 </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 rounded-2xl"><CalendarPicker mode="single" selected={filters.travelDate} onSelect={(d) => updateFilters({ travelDate: d })} /></PopoverContent>
+                            <PopoverContent className="w-auto p-0 rounded-2xl">
+                              <CalendarPicker 
+                                mode="single" 
+                                selected={filters.travelDate} 
+                                onSelect={(d) => updateFilters({ travelDate: d })} 
+                              />
+                            </PopoverContent>
                         </Popover>
                     </div>
                     <div className="space-y-1">
@@ -208,7 +216,7 @@ export function SmartRadar({ activeMarkets, locale }: { activeMarkets: any[], lo
                 <TabsContent value="trips" className="animate-in slide-in-from-bottom-2 duration-500 min-h-[100px]">
                     {radarStatus === 'idle' && <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">حدد مسار الرحلة لتفعيل الرادار الاستكشافي.</div>}
                     {radarStatus === 'loading' && <div className="space-y-3">{[1, 2].map(i => <Skeleton key={i} className="h-20 w-full rounded-3xl" />)}</div>}
-                    {radarStatus === 'success' && matchedTrips.length === 0 && <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">لا توجد رحلات مجدولة حالياً.</div>}
+                    {radarStatus === 'success' && matchedTrips.length === 0 && <div className="p-12 text-center text-xs text-muted-foreground bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10">لا توجد رحلات مجدولة حالياً لهذا المسار.</div>}
                     {radarStatus === 'success' && matchedTrips.map((trip: any) => (
                         <Card key={trip.id} className="border-primary/10 bg-card hover:border-primary/30 transition-all rounded-3xl overflow-hidden group shadow-md mb-3">
                             <div className="p-4 flex justify-between items-center">
