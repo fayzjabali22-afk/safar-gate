@@ -8,9 +8,10 @@ import { useDebounce } from './use-debounce';
 
 /**
  * @hook useSovereignSearch
- * @description THE REINFORCED NEURAL ARTERY (STERILIZED - V16.0 - SCR-864-ST)
+ * @description THE REINFORCED NEURAL ARTERY (STERILIZED - V17.0 - SCR-872)
  * [PROTOCOL 16]: Diamond Sterilized. Logic completely decoupled from UI.
- * [PROTOCOL 88]: Zero-Waste via Pulse Damper (Debounce).
+ * [PROTOCOL 88]: Zero-Waste via Pulse Damper (Debounce) and strict limit(20).
+ * [SSOT]: Filters out the agent's own proxy trips from the radar to prevent feedback loops.
  */
 
 export interface SovereignSearchFilters {
@@ -38,7 +39,7 @@ export function useSovereignSearch() {
 
   const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
 
-  // [PROTOCOL 55]: استرجاع الذاكرة الصلبة عند التأسيس
+  // [PROTOCOL 55]: Solid Memory Recall on Genesis
   useEffect(() => {
     const savedRadar = localStorage.getItem('safar_agent_radar_memory');
     const savedRoutes = localStorage.getItem('safar_agent_recent_routes');
@@ -62,13 +63,13 @@ export function useSovereignSearch() {
     }
   }, []);
 
-  // [PROTOCOL 88]: تفعيل المخمد النبضي (500 ملي ثانية) لحماية Firebase
+  // [PROTOCOL 88]: Pulse Damper (500ms) to protect Firestore
   const debouncedOrigin = useDebounce(filters.originCity, 500);
   const debouncedDest = useDebounce(filters.destCity, 500);
 
   const isRadarActive = useMemo(() => Boolean(debouncedOrigin && debouncedDest), [debouncedOrigin, debouncedDest]);
 
-  // 1. [PATH A]: استكشاف الرحلات المجدولة
+  // 1. [PATH A]: Explore Scheduled Trips (Inventory)
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -77,11 +78,11 @@ export function useSovereignSearch() {
       where('destination', '==', debouncedDest),
       where('status', '==', 'Planned'),
       orderBy('departureDate', 'asc'),
-      limit(30)
+      limit(20) // [PROTOCOL 88]: Strict cap per Radar Sweep
     );
   }, [firestore, debouncedOrigin, debouncedDest, isRadarActive]);
 
-  // 2. [PATH B]: استكشاف أسطول الناقلين
+  // 2. [PATH B]: Explore Carrier Fleet (Equipment)
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -89,14 +90,14 @@ export function useSovereignSearch() {
       where('role', '==', 'carrier'),
       where('jurisdiction.origin', '==', debouncedOrigin),
       where('jurisdiction.destination', '==', debouncedDest),
-      limit(20)
+      limit(15) // [PROTOCOL 88]: Controlled exploration
     );
   }, [firestore, debouncedOrigin, debouncedDest, isRadarActive]);
 
   const { data: rawTrips, isLoading: loadingTrips } = useCollection<Trip>(tripsQuery);
   const { data: rawCarriers, isLoading: loadingCarriers } = useCollection<UserProfile>(carriersQuery);
 
-  // تحديث الذاكرة الصلبة آلياً (التوريث الجيني)
+  // Auto-Update Solid Memory (Genetic Inheritance)
   useEffect(() => {
     localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
@@ -123,6 +124,7 @@ export function useSovereignSearch() {
   const processedData = useMemo(() => {
     if (!isRadarActive) return { trips: [], carriers: [] };
 
+    // [SSOT]: Deduplication and refinement
     const trips = (rawTrips || []).filter(t => {
       const matchSeats = (t.availableSeats || 0) >= filters.seats;
       const matchCat = filters.vehicleCategory === 'any' || t.vehicleCategory === filters.vehicleCategory;
