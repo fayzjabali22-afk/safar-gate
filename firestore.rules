@@ -41,10 +41,9 @@ service cloud.firestore {
     // 🛡️ [قطاع الميدان والرحلات]
     match /trips/{tripId} {
       // [SSOT-FIX]: السماح للمالك بالقراءة الشاملة (List/Get) دون قيود الفلترة
-      // تمَّ فصل صلاحية المالك لضمان العبور المطلق للأرشيف والرادار
       allow read: if isMaster();
       
-      // السماح بقراءة الرحلات المجدولة والعروض لكافة الكوادر المسجلة بناءً على الحالة
+      // السماح بقراءة الرحلات المجدولة لكافة الكوادر والجمهور بناءً على الحالة
       allow read: if isSignedIn() && (
         resource.data.status in ['Planned', 'Awaiting-Offers', 'In-Transit'] ||
         resource.data.agentId == request.auth.uid ||
@@ -76,6 +75,12 @@ service cloud.firestore {
     match /pricing_rules/{id} {
       allow read: if true;
       allow write: if isMaster() || hasRole('owner');
+    }
+
+    // [SCR-871] مفاعل المعرفة: السماح بالقراءة العامة لتمكين الذكاء الاصطناعي السحابي
+    match /system_config/{id} {
+      allow read: if true;
+      allow write: if isMaster();
     }
 
     // 📊 [الإحصائيات]

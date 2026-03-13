@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Bot, Send, User, Loader2, Sparkles } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, triggerHaptic } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 
@@ -21,8 +21,8 @@ type Message = {
 
 /**
  * @component AskAiDialog
- * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V3.5 - SCR-871-FIX)
- * [SCR-871]: Fixed Communication Error by enforcing Context Injection in handleSend.
+ * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V3.8 - SCR-871)
+ * [SCR-871]: Enhanced Resilience. Injected proactive sniffer for role and path.
  * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 export function AskAiDialog() {
@@ -49,7 +49,7 @@ export function AskAiDialog() {
   }, []);
 
   useEffect(() => {
-    scrollToBottom();
+    if (messages.length > 0) scrollToBottom();
   }, [messages, scrollToBottom]);
 
   // Reset conversation on close
@@ -71,21 +71,24 @@ export function AskAiDialog() {
     setMessages(prev => [...prev, { id: messageId, role: 'user', content: userQuestion }]);
     setInput('');
     setIsLoading(true);
+    triggerHaptic('light');
 
     try {
-      // [SSOT-FIX]: Injected necessary Context to satisfy backend Zod schema
+      // [SSOT-FIX]: Ensured path and role are ALWAYS strings to satisfy Zod
       const { answerText } = await askAi({
         question: userQuestion,
         context: { 
-          path: pathname || '/', 
-          role: currentRole 
+          path: String(pathname || '/'), 
+          role: String(currentRole) 
         }
       });
 
       setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: answerText }]);
-    } catch (error) {
+      triggerHaptic('success');
+    } catch (error: any) {
       console.error("[AI Communication Collapse]:", error);
-      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، حدث اضطراب في الاتصال بالنواة السحابية. يرجى المحاولة لاحقاً." }]);
+      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، النواة السحابية لا تستجيب حالياً. يرجى مراجعة مفتاح Gemini أو الاتصال بالدعم." }]);
+      triggerHaptic('heavy');
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +98,7 @@ export function AskAiDialog() {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button
-          className="fixed bottom-20 left-4 z-50 rounded-full h-12 w-12 shadow-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:scale-105 transition-transform"
+          className="fixed bottom-20 left-4 z-50 rounded-full h-12 w-12 shadow-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:scale-105 active:scale-95 transition-all"
           size="icon"
         >
           <Sparkles className="h-6 w-6 text-white animate-pulse" />
@@ -103,11 +106,11 @@ export function AskAiDialog() {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-[400px] h-[500px] flex flex-col p-0 gap-0 overflow-hidden rounded-t-[2rem]">
+      <DialogContent className="sm:max-w-[400px] h-[550px] flex flex-col p-0 gap-0 overflow-hidden rounded-t-[2.5rem] border-primary/20 shadow-2xl">
         <DialogHeader className="p-4 bg-muted/50 border-b">
           <DialogTitle className="flex items-center gap-2 text-primary">
             <Bot className="h-5 w-5" />
-            <span className="font-black tracking-tighter">مساعد سفريات</span>
+            <span className="font-black tracking-tighter">مساعد سفريات الماسي</span>
             {isMaster && <Badge className="bg-primary/10 text-primary border-primary/20 text-[8px] font-black uppercase">Master</Badge>}
           </DialogTitle>
         </DialogHeader>
@@ -115,12 +118,15 @@ export function AskAiDialog() {
         <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
           <div className="space-y-4">
             {messages.length === 0 && (
-              <div className="text-center text-sm text-muted-foreground mt-10 space-y-2 animate-in fade-in">
+              <div className="text-center text-sm text-muted-foreground mt-10 space-y-3 animate-in fade-in">
+                <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto border border-primary/20">
+                    <Bot className="h-8 w-8 text-primary" />
+                </div>
                 <p className="font-black text-foreground">👋 مرحباً بك في القلعة!</p>
-                <p className="text-xs font-bold">
-                  {currentRole === 'carrier' ? "أنا مستشارك التقني، كيف أساعدك في إدارة رحلاتك؟" : 
-                   currentRole === 'agent' ? "أهلاً بك أيها الوكيل، كيف يمكنني دعم عملياتك الميدانية؟" :
-                   currentRole === 'owner' ? "بانتظار أوامرك التحليلية سيدي القائد المرجع." : "أهلاً بك، كيف يمكنني مساعدتك في حجز رحلتك القادمة؟"}
+                <p className="text-[10px] font-bold leading-relaxed px-6">
+                  {currentRole === 'carrier' ? "أنا مستشارك التقني المعتمد. كيف أساعدك في إدارة أسطولك ورحلاتك اليوم؟" : 
+                   currentRole === 'agent' ? "أهلاً بك أيها الوكيل. الرادار والعمليات تحت تصرفك، ماذا تحتاج؟" :
+                   currentRole === 'owner' ? "بانتظار أوامرك التحليلية سيدي القائد المرجع. السيادة لك." : "أهلاً بك في سفريات، كيف أساعدك في حجز رحلتك الدولية القادمة؟"}
                 </p>
               </div>
             )}
@@ -140,7 +146,7 @@ export function AskAiDialog() {
                   {m.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4 text-primary" />}
                 </div>
                 <div className={cn(
-                  "p-3 rounded-2xl text-sm max-w-[80%] shadow-sm font-medium",
+                  "p-3 rounded-2xl text-[13px] max-w-[85%] shadow-sm font-medium leading-relaxed",
                   m.role === 'user' ? "bg-primary text-primary-foreground rounded-br-none" : "bg-muted text-foreground rounded-bl-none"
                 )}>
                   {m.content}
@@ -151,8 +157,8 @@ export function AskAiDialog() {
             {isLoading && (
               <div className="flex gap-2 animate-pulse">
                 <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center border border-primary/10"><Bot className="h-4 w-4 text-primary" /></div>
-                <div className="p-3 rounded-2xl bg-muted text-xs font-black flex items-center gap-2">
-                  <Loader2 className="h-3 w-3 animate-spin" /> جاري التفكير...
+                <div className="p-3 rounded-2xl bg-muted text-[11px] font-black flex items-center gap-2">
+                  <Loader2 className="h-3 w-3 animate-spin" /> جاري مراجعة الدستور...
                 </div>
               </div>
             )}
@@ -164,11 +170,11 @@ export function AskAiDialog() {
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="اكتب سؤالك هنا..."
-              className="flex-1 h-11 bg-muted/20 border-primary/10 rounded-xl font-bold text-xs"
+              placeholder="اكتب استفسارك هنا..."
+              className="flex-1 h-12 bg-muted/20 border-primary/10 rounded-2xl font-bold text-xs shadow-inner"
               disabled={isLoading}
             />
-            <Button type="submit" size="icon" className="h-11 w-11 rounded-xl shadow-lg" disabled={!input.trim() || isLoading}>
+            <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl shadow-lg active:scale-90 transition-transform" disabled={!input.trim() || isLoading}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
