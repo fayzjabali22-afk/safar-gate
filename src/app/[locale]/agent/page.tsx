@@ -48,14 +48,6 @@ export default function AgentDashboard() {
      );
   }
 
-  // [SSOT]: Achievement Reactor Metrics derived directly from the Archive Artery
-  const achievementMetrics = {
-    target: profile?.agentTarget || 50,
-    current: counts.success, 
-    bonus: profile?.agentBonus || 0,
-    currency: profile?.currency || 'JOD'
-  };
-
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
       
@@ -74,7 +66,10 @@ export default function AgentDashboard() {
       {/* [SSOT]: Live Achievement Reactor fed from Unified Artery */}
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
         <AgentAchievementPulse 
-          metrics={achievementMetrics} 
+          completedTrips={counts.success}
+          target={profile?.agentTarget || 50}
+          bonus={profile?.agentBonus || 0}
+          currency={profile?.currency || 'JOD'}
           isMaster={isMaster} 
           firstName={profile?.firstName} 
         />

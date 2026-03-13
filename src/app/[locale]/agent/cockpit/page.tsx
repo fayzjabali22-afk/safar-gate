@@ -1,6 +1,5 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { SecurityVault } from '@/components/agent/cockpit/security-vault';
 import { FieldArchive } from '@/components/agent/cockpit/field-archive';
@@ -13,23 +12,15 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentCockpit
- * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V16.5 - SCR-868-REAL-SEAL)
+ * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V16.5 - SCR-868-FINAL)
  * [PROTOCOL 88]: Unified Artery Integration. Eradicated Ghost Twin pulse (useDelegatePulse).
- * [SSOT]: Achievement counter now mirrors the Dashboard perfectly by using the same artery.
+ * [SSOT]: Achievement counter mirrors the Dashboard exactly via useAgentArchive.
  */
 export default function AgentCockpit() {
-  const { profile, securityLevel } = useUserProfile();
+  const { profile, isMaster } = useUserProfile();
   
-  // [SSOT]: Welded to the Unified Archive Artery (Eradicated the ghost useDelegatePulse)
+  // [SSOT]: Welded to the Unified Archive Artery (Eradicated useDelegatePulse)
   const { counts, isLoading } = useAgentArchive();
-  const isMaster = securityLevel === 'MASTER';
-
-  const achievementMetrics = useMemo(() => ({
-    target: profile?.agentTarget || 50,
-    current: counts.success, 
-    bonus: profile?.agentBonus || 0,
-    currency: profile?.currency || 'JOD'
-  }), [profile, counts.success]);
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
@@ -52,7 +43,14 @@ export default function AgentCockpit() {
       </header>
 
       <LocalErrorBoundary fallbackTitle="تعثر عداد الإنجازات">
-        <AgentAchievementPulse metrics={achievementMetrics} isMaster={isMaster} firstName={profile?.firstName} />
+        <AgentAchievementPulse 
+          completedTrips={counts.success}
+          target={profile?.agentTarget || 50}
+          bonus={profile?.agentBonus || 0}
+          currency={profile?.currency || 'JOD'}
+          isMaster={isMaster} 
+          firstName={profile?.firstName} 
+        />
       </LocalErrorBoundary>
 
       <div className="space-y-6">
@@ -67,7 +65,7 @@ export default function AgentCockpit() {
 
       <div className="p-4 bg-primary/5 rounded-3xl border border-dashed border-primary/20 text-center">
           <p className="text-[9px] font-bold text-muted-foreground leading-relaxed">
-            <strong>ميثاق القمة [SCR-868-REAL-SEAL]:</strong> قمرة القيادة مرتبطة بوحدة الحقيقة التاريخية. تمَّ إعدام كافة الأشباح البرمجية لضمان نزاهة العدادات الميدانية.
+            <strong>ميثاق القمة [SCR-868]:</strong> قمرة القيادة مرتبطة بوحدة الحقيقة التاريخية. تمَّ إعدام كافة الأشباح البرمجية لضمان نزاهة العدادات الميدانية.
           </p>
       </div>
 

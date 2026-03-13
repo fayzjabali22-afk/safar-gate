@@ -9,32 +9,34 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED TARGET REACTOR (STERILIZED - V10.0 - AGENT-SECTOR-CLOSURE)
- * [PROTOCOL 16]: Dumb UI component. Consumes metrics directly from the unified artery.
- * [PROTOCOL 13]: Enhanced with native Haptic feedback for PWA feel.
+ * @description THE REINFORCED TARGET REACTOR (STERILIZED - V11.0 - DUMB UI)
+ * [PROTOCOL 16]: Pure Dumb UI component. Receives explicit primitive values.
+ * [SSOT]: Displays truth directly from the archive artery.
  */
 
-interface AchievementMetrics {
+interface AgentAchievementPulseProps {
+  completedTrips: number;
   target: number;
-  current: number; 
   bonus: number;
   currency: string;
-}
-
-interface AgentAchievementPulseProps {
-  metrics: AchievementMetrics;
   isMaster: boolean;
   firstName?: string;
 }
 
-export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAchievementPulseProps) {
+export function AgentAchievementPulse({ 
+  completedTrips, 
+  target, 
+  bonus, 
+  currency, 
+  isMaster, 
+  firstName 
+}: AgentAchievementPulseProps) {
   
-  // [PROTOCOL 16]: Pure mathematical derivation from props
+  // [PROTOCOL 16]: Pure mathematical derivation
   const progress = useMemo(() => {
-    const { current, target } = metrics;
     if (!target || target <= 0) return 0;
-    return Math.min((current / target) * 100, 100);
-  }, [metrics]);
+    return Math.min((completedTrips / target) * 100, 100);
+  }, [completedTrips, target]);
 
   return (
     <Card 
@@ -65,8 +67,8 @@ export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAch
                 إجمالي الرحلات المنجزة <Zap className="h-3 w-3 text-primary" />
               </span>
               <p className="text-4xl font-black text-foreground font-mono mt-1">
-                {metrics.current} 
-                <span className="text-sm text-muted-foreground font-bold mr-2">من أصل {metrics.target}</span>
+                {completedTrips} 
+                <span className="text-sm text-muted-foreground font-bold mr-2">من أصل {target}</span>
               </p>
           </div>
 
@@ -74,7 +76,7 @@ export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAch
               <div className="flex justify-between items-center text-[10px] font-black uppercase text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Award className="h-3 w-3 text-amber-500" />
-                    <span>مكافأة الهدف: <span className="text-foreground font-mono">{metrics.bonus} {metrics.currency}</span></span>
+                    <span>مكافأة الهدف: <span className="text-foreground font-mono">{bonus} {currency}</span></span>
                   </div>
                   <span className="text-primary font-mono">{progress.toFixed(0)}%</span>
               </div>

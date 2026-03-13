@@ -1,25 +1,14 @@
 'use client';
 
-import { useAgentArchive } from './use-agent-archive';
-import { useUserProfile } from './use-user-profile';
-
 /**
- * @hook useDelegatePulse
- * @description THE DEPRECATED ARTERY (ERADICATED BY SCR-868)
- * Now a passive wrapper around useAgentArchive to ensure zero network chatter.
- * Protocol 88: No separate Firestore listeners.
+ * 💀 ERADICATED BY SC-868: Ghost Twin Eradication.
+ * Logic fused into src/hooks/use-agent-archive.ts to enforce Protocol 88.
+ * Use useAgentArchive() directly to avoid redundant Firestore listeners.
  */
 export function useDelegatePulse() {
-  const { profile } = useUserProfile();
-  const { counts, isLoading } = useAgentArchive();
-
+  console.warn("[Sovereign Guard]: useDelegatePulse is deprecated. Use useAgentArchive for SSOT data.");
   return {
-    metrics: {
-      target: profile?.agentTarget || 50,
-      current: counts.success, 
-      bonus: profile?.agentBonus || 0,
-      currency: profile?.currency || 'JOD'
-    },
-    isLoading
+    metrics: null,
+    isLoading: false
   };
 }
