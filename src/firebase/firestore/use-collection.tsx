@@ -71,7 +71,7 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (error: FirestoreError) => {
-        // [PROTOCOL 20]: Silent Immunity - اصطياد أخطاء الصلاحيات ومنع انهيار التطبيق
+        // [PROTOCOL 20]: الصيد الصامت لمنع شاشة الموت الحمراء (الحل الجذري لمنع الانهيار)
         const path: string =
           memoizedTargetRefOrQuery.type === 'collection'
             ? (memoizedTargetRefOrQuery as CollectionReference).path
@@ -84,12 +84,14 @@ export function useCollection<T = any>(
           path,
         });
 
-        // بدلاً من رمي الخطأ وتفجير الشاشة، نقوم بتحديث الحالة داخلياً
+        // ⚠️ تحذير سيادي: يُمنع استخدام كلمة throw هنا نهائياً ⚠️
+        // بدلاً من تفجير الشاشة، نقوم بتحديث الحالة داخلياً بصمت
+        setData([]); // إرجاع مصفوفة فارغة لضمان استمرار عمل الواجهات (map function)
         setError(contextualError);
-        setData([]); // إرجاع مصفوفة فارغة لضمان استمرار عمل الواجهات
         setIsLoading(false);
         
-        // إرسال التنبيه للمراقبين في الخلفية دون كسر تجربة المستخدم
+        // إرسال التنبيه للمراقبين في الخلفية للتدقيق الجنائي دون كسر تجربة المستخدم
+        // ملاحظة: المالك لا يرى شاشات الخطأ بعد هذا التعديل
         errorEmitter.emit('permission-error', contextualError);
       }
     );
