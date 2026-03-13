@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import React, { useCallback } from 'react';
 import type { Trip } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -13,9 +13,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @component RecentOpsList
- * @description THE REINFORCED PASSIVE LIST (STERILIZED - V2.0 - SCR-865)
- * [V2.0]: Dumb UI Island. Receives data from the Unified Artery.
- * Protocol 16: Zero logic internally. Protocol 43: Loose Coupling.
+ * @description THE REINFORCED PASSIVE LIST (STERILIZED - V2.1 - SCR-865-ST)
+ * [PROTOCOL 16]: Dumb UI Island. Zero internal state or side effects.
+ * [PROTOCOL 13]: Optimized for PWA high-speed interaction.
  */
 
 interface RecentOpsListProps {
@@ -28,16 +28,17 @@ export function RecentOpsList({ trips, isLoading, isMaster = false }: RecentOpsL
   const locale = useLocale();
   const { toast } = useToast();
 
-  const handleCopyMagicLink = (tripId: string) => {
+  const handleCopyMagicLink = useCallback((tripId: string) => {
     triggerHaptic('success');
-    const baseUrl = window.location.origin;
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
     const fullLink = `${baseUrl}/${locale}/ticket/${tripId}`;
+    
     navigator.clipboard.writeText(fullLink);
     toast({
         title: "تم نسخ الرابط السيادي 📋",
         description: "الرابط جاهز للإرسال للمسافر الآن."
     });
-  };
+  }, [locale, toast]);
 
   if (isLoading) {
     return (
@@ -58,7 +59,7 @@ export function RecentOpsList({ trips, isLoading, isMaster = false }: RecentOpsL
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 animate-in fade-in duration-500">
       {trips.map((trip: any) => {
         const isPending = trip.status === 'Pending-Carrier-Confirmation' || trip.status === 'Awaiting-Offers';
         
@@ -75,10 +76,8 @@ export function RecentOpsList({ trips, isLoading, isMaster = false }: RecentOpsL
                 "h-2 w-2 rounded-full",
                 trip.status === 'Confirmed' || trip.status === 'Completed' ? "bg-emerald-500" : "bg-amber-500 animate-pulse"
               )} />
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="text-xs font-black text-foreground">{trip.passengerName || 'عميل سيادي'}</p>
-                </div>
+              <div className="min-w-0">
+                <p className="text-xs font-black text-foreground truncate max-w-[120px]">{trip.passengerName || 'عميل سيادي'}</p>
                 <p className="text-[10px] text-muted-foreground font-bold flex items-center gap-1">
                   <MapPin className="h-2.5 w-2.5 text-primary/60" />
                   {getCityName(trip.origin, locale)} <ArrowRight className="h-2 w-2 mx-0.5 opacity-30" /> {getCityName(trip.destination, locale)}

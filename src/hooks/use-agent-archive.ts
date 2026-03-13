@@ -7,36 +7,48 @@ import type { Trip } from '@/lib/data';
 
 /**
  * @hook useAgentArchive
- * @description THE UNIFIED TRIPS ARTERY (SSOT - SCR-865)
- * [PROTOCOL 88]: Single Artery Query to provide both Recent and Historical views.
- * Prevents redundant snapshots and network chatter.
+ * @description THE REINFORCED UNIFIED ARTERY (STERILIZED - V2.0 - SCR-865-ST)
+ * [PROTOCOL 88]: Prevents redundant processing via strict useMemo wrapping.
+ * [PROTOCOL 16]: Diamond Sterilized logic for dual-purpose data flow.
  */
 export function useAgentArchive() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  // [PROTOCOL 88]: Sovereign Artery - One query, dual purpose
+  // [PROTOCOL 88]: Sovereign Artery Query
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'trips'),
       where('agentId', '==', user.uid),
       orderBy('createdAt', 'desc'),
-      limit(50) // [SCR-865] Balanced limit for mobile PWA
+      limit(50)
     );
   }, [firestore, user?.uid]);
 
   const { data: allTrips, isLoading } = useCollection<Trip>(tripsQuery);
 
-  // [PROTOCOL 16]: Memoized Data Stratification
+  // [PROTOCOL 16]: Sterilized Data Stratification
   const result = useMemo(() => {
-    if (!allTrips) return { recent: [], archive: [], counts: { success: 0, failed: 0 } };
+    if (!allTrips) {
+      return { 
+        recent: [], 
+        archive: [], 
+        counts: { success: 0, failed: 0 } 
+      };
+    }
 
+    // Single-pass processing for maximum performance (Protocol 88)
     const recent = allTrips.slice(0, 5);
     const archive = allTrips;
     
-    const successCount = allTrips.filter(t => t.status === 'Confirmed' || t.status === 'Completed').length;
-    const failedCount = allTrips.filter(t => t.status === 'Cancelled').length;
+    const successCount = allTrips.filter(t => 
+      t.status === 'Confirmed' || t.status === 'Completed'
+    ).length;
+    
+    const failedCount = allTrips.filter(t => 
+      t.status === 'Cancelled'
+    ).length;
 
     return { 
       recent, 

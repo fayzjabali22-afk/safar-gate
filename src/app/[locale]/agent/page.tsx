@@ -10,7 +10,6 @@ import { Cloud, Loader2, Settings, Zap, History } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
-import { useDelegatePulse } from '@/hooks/use-delegate-pulse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from '@/i18n/routing';
 import { useSovereignSearch } from '@/hooks/use-sovereign-search';
@@ -18,17 +17,16 @@ import { useAgentArchive } from '@/hooks/use-agent-archive';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V29.0 - SCR-865)
- * [PROTOCOL 88]: Unified Artery Integration. $0 Redundant Reads.
- * [PROTOCOL 16]: Diamond Sterilized. Assembly of Independent Islands.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V30.0 - SCR-865-ST)
+ * [PROTOCOL 16]: Diamond Sterilized. Cleaned redundant logic and imports.
+ * [PROTOCOL 88]: Unified Artery Integration for $0 Waste.
  */
 export default function AgentDashboard() {
-  const { profile, isLoading: isProfileLoading, user, isMaster } = useUserProfile();
+  const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
-  const { metrics, isLoading: isFinancialLoading } = useDelegatePulse();
   
-  // [PROTOCOL 88]: Unified Artery Pulse
-  const { recent, archive, isLoading: isArchiveLoading } = useAgentArchive();
+  // [PROTOCOL 88]: Unified Artery Pulse - Single hook handles dual view
+  const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
 
   // [PROTOCOL 43]: Neural Search Artery
   const { 
@@ -36,7 +34,7 @@ export default function AgentDashboard() {
     matchedTrips, matchedCarriers, radarStatus 
   } = useSovereignSearch();
 
-  const isGlobalLoading = isProfileLoading || isFinancialLoading || isLoadingMarkets;
+  const isGlobalLoading = isProfileLoading || isLoadingMarkets;
 
   if (isGlobalLoading) {
      return (
@@ -49,13 +47,21 @@ export default function AgentDashboard() {
      );
   }
 
+  // [PROTOCOL 16]: Deriving metrics purely for the view
+  const achievementMetrics = {
+    target: profile?.agentTarget || 50,
+    current: counts.success || profile?.currentBalance || 0,
+    bonus: profile?.agentBonus || 0,
+    currency: profile?.currency || 'JOD'
+  };
+
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
       
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v29.0 [ST]</p></div>
+              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v30.0 [ST]</p></div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
@@ -65,7 +71,7 @@ export default function AgentDashboard() {
       </header>
 
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
-        <AgentAchievementPulse metrics={metrics} isMaster={isMaster} firstName={profile?.firstName} />
+        <AgentAchievementPulse metrics={achievementMetrics} isMaster={isMaster} firstName={profile?.firstName} />
       </LocalErrorBoundary>
 
       <Tabs defaultValue="operations" className="w-full">

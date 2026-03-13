@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import type { Trip } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { History, CheckCircle2, XCircle, Clock, PlaneTakeoff } from 'lucide-react';
+import { History, PlaneTakeoff, DollarSign } from 'lucide-react';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { formatDate } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
 
 interface AgentHistoryArchiveProps {
   trips: Trip[];
@@ -15,29 +16,36 @@ interface AgentHistoryArchiveProps {
 
 /**
  * @component AgentHistoryArchive
- * @description THE REINFORCED ARCHIVE ISLAND (STERILIZED - V1.0 - SCR-865)
- * [V1.0]: Dumb UI Island. Strictly for visualizing historical trip data.
- * Protocol 13: High contrast. Protocol 16: Pure presentation.
+ * @description THE REINFORCED ARCHIVE ISLAND (STERILIZED - V1.1 - SCR-865-ST)
+ * [PROTOCOL 16]: Diamond Sterilized. Presentational logic only.
+ * [PROTOCOL 88]: Scollable area enforced to protect layout context.
  */
 export function AgentHistoryArchive({ trips }: AgentHistoryArchiveProps) {
   const locale = useLocale();
 
-  const renderStatus = (status: string) => {
-    const base = "text-[9px] font-black px-2 py-0.5 rounded-full border";
+  const renderStatus = useCallback((status: string) => {
     switch(status) {
         case 'Confirmed':
         case 'Completed':
-            return <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-[8px]">ناجحة</Badge>;
+            return <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-[8px] font-black">ناجحة</Badge>;
         case 'Cancelled':
-            return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20 text-[8px]">ملغاة</Badge>;
+            return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20 text-[8px] font-black">ملغاة</Badge>;
         default:
-            return <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[8px]">جارية</Badge>;
+            return <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[8px] font-black">جارية</Badge>;
     }
-  };
+  }, []);
+
+  const sortedTrips = useMemo(() => {
+    return [...trips].sort((a, b) => {
+        const aDate = new Date(a.createdAt?.toDate ? a.createdAt.toDate() : a.createdAt || 0).getTime();
+        const bDate = new Date(b.createdAt?.toDate ? b.createdAt.toDate() : b.createdAt || 0).getTime();
+        return bDate - aDate;
+    });
+  }, [trips]);
 
   if (trips.length === 0) {
     return (
-      <div className="p-12 text-center text-xs text-muted-foreground bg-muted/5 rounded-[2.5rem] border-2 border-dashed border-primary/10">
+      <div className="p-12 text-center text-xs text-muted-foreground bg-muted/5 rounded-[2.5rem] border-2 border-dashed border-primary/10 animate-in fade-in">
           السجل التاريخي فارغ. لم يتم أرشفة أي رحلات بعد.
       </div>
     );
@@ -52,11 +60,11 @@ export function AgentHistoryArchive({ trips }: AgentHistoryArchiveProps) {
         </CardHeader>
         <CardContent className="p-0">
             <div className="divide-y divide-primary/5 max-h-[450px] overflow-y-auto no-scrollbar">
-                {trips.map(trip => (
-                    <div key={trip.id} className="p-4 flex items-center justify-between hover:bg-primary/5 transition-colors">
+                {sortedTrips.map(trip => (
+                    <div key={trip.id} className="p-4 flex items-center justify-between hover:bg-primary/5 transition-colors group">
                         <div className="flex items-center gap-3">
                             <div className="text-right">
-                                <h4 className="text-[11px] font-black">{trip.passengerName || 'مسافر سيادي'}</h4>
+                                <h4 className="text-[11px] font-black group-hover:text-primary transition-colors">{trip.passengerName || 'مسافر سيادي'}</h4>
                                 <div className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground mt-1">
                                     <PlaneTakeoff className="h-3 w-3 text-primary opacity-60" />
                                     {getCityName(trip.origin, locale)} <span>←</span> {getCityName(trip.destination, locale)}
@@ -68,7 +76,7 @@ export function AgentHistoryArchive({ trips }: AgentHistoryArchiveProps) {
                         </div>
                         <div className="text-left flex flex-col items-end gap-1">
                             <div className="flex items-center gap-1 text-[10px] font-black text-emerald-600 mb-1">
-                                <span>+{trip.agentFee}</span>
+                                <span>+{trip.agentFee || 0}</span>
                                 <DollarSign className="h-3 w-3" />
                             </div>
                             {renderStatus(trip.status)}
@@ -80,7 +88,3 @@ export function AgentHistoryArchive({ trips }: AgentHistoryArchiveProps) {
     </Card>
   );
 }
-
-const DollarSign = ({ className }: { className?: string }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-);
