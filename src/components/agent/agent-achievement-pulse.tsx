@@ -9,10 +9,10 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * @component AgentAchievementPulse
- * @description THE REINFORCED TARGET REACTOR (STERILIZED - V6.0 - SCR-865-FINAL)
+ * @description THE REINFORCED TARGET REACTOR (STERILIZED - V6.5 - SCR-865-FINAL)
  * [PROTOCOL 16]: Dumb UI component. Consumes metrics from props.
  * [PROTOCOL 13]: Haptic integration for native PWA feel.
- * [SCR-865-FINAL]: Achievement Reactor Welding complete. strictly props-driven.
+ * [SCR-865-FINAL]: Achievement Reactor Welding complete. strictly derived from Artery SSOT.
  */
 
 interface AchievementMetrics {
@@ -83,7 +83,7 @@ export function AgentAchievementPulse({ metrics, isMaster, firstName }: AgentAch
           </div>
 
           <div className="pt-2 flex justify-end items-center border-t border-white/5">
-            <span className="text-[8px] font-bold text-muted-foreground italic">يتم تحديث العداد آلياً من واقع السجل التاريخي الموحد.</span>
+            <span className="text-[8px] font-bold text-muted-foreground italic">يتم تحديث العداد آلياً من واقع السجل التاريخي الموحد (SSOT).</span>
           </div>
       </CardContent>
     </Card>

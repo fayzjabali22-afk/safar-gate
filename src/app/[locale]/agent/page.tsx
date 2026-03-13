@@ -17,16 +17,16 @@ import { useAgentArchive } from '@/hooks/use-agent-archive';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V32.0 - SCR-865-FINAL)
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V33.0 - SCR-865-FINAL)
  * [PROTOCOL 16]: Diamond Sterilized. Eradicated useDelegatePulse redundant artery.
  * [PROTOCOL 88]: Zero-Waste logic. Achievement metrics derived from Archive SSOT.
- * [SCR-865-FINAL]: Achievement Reactor Welding complete.
+ * [SCR-865-FINAL]: Achievement Reactor Welding complete. Agent Sector Sealed.
  */
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
-  // [PROTOCOL 88]: Unified Artery Pulse - The SINGLE source of truth for both History and Achievements
+  // [PROTOCOL 88]: Unified Artery Pulse - The SINGLE source of truth
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
 
   // [PROTOCOL 43]: Neural Search Artery
@@ -48,11 +48,11 @@ export default function AgentDashboard() {
      );
   }
 
-  // [PROTOCOL 16 & SSOT]: Deriving metrics purely from the unified archive artery (counts.success)
-  // [SCR-865-FINAL]: Eradicated useDelegatePulse to save 100% of achievement-specific reads.
+  // [PROTOCOL 16 & SSOT]: Achievement Reactor Welding
+  // Metrics are now 100% derived from the historical truth (counts.success)
   const achievementMetrics = {
     target: profile?.agentTarget || 50,
-    current: counts.success || 0, // Real-time derivation from the Artery
+    current: counts.success || 0, 
     bonus: profile?.agentBonus || 0,
     currency: profile?.currency || 'JOD'
   };
@@ -63,7 +63,7 @@ export default function AgentDashboard() {
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v32.0 [FINAL]</p></div>
+              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v33.0 [SEALED]</p></div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
@@ -72,7 +72,7 @@ export default function AgentDashboard() {
           </Link>
       </header>
 
-      {/* [SSOT]: Feeding the UI Island with derived truth from the archive artery */}
+      {/* [SSOT]: Live Achievement Reactor */}
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
         <AgentAchievementPulse 
           metrics={achievementMetrics} 
