@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemoFirebase, useCollection, useFirestore } from '@/firebase';
@@ -9,7 +8,7 @@ import { useDebounce } from './use-debounce';
 
 /**
  * @hook useSovereignSearch
- * @description THE REINFORCED NEURAL SEARCH (STERILIZED - V13.0 - SCR-864)
+ * @description THE REINFORCED NEURAL SEARCH (STERILIZED - V14.0 - SCR-864)
  * [SCR-864]: Injected Pulse Damper (Debounce) and Steel Memory Management.
  * Protocol 43: Logic Artery. Protocol 88: Zero-Waste Execution.
  */
@@ -61,6 +60,7 @@ export function useSovereignSearch() {
   }, []);
 
   // [PROTOCOL 88]: Pulse Damper - Debouncing city inputs to protect Firebase quotas
+  // الاستعلام لا ينطلق إلا بعد توقف الوكيل عن الكتابة بـ 500ms
   const debouncedOrigin = useDebounce(filters.originCity, 500);
   const debouncedDest = useDebounce(filters.destCity, 500);
 
@@ -98,6 +98,7 @@ export function useSovereignSearch() {
   useEffect(() => {
     localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
+    // التوريث الجيني للذاكرة: حفظ المسارات الناجحة فقط
     if (isRadarActive && rawTrips && rawTrips.length > 0) {
       const newRoute = {
         oc: filters.originCountry, o: filters.originCity, 

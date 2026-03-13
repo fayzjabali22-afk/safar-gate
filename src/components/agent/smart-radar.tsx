@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -25,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V13.0 - SCR-864)
+ * @description THE REINFORCED VISUAL ISLAND (STERILIZED - V14.0 - SCR-864)
  * [SCR-864]: Pure Dumb UI. Logic moved to hook. Enforced Path Sanctity.
  * Protocol 43: Isolated Component. Protocol 16: Sterilized.
  */
