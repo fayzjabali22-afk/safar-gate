@@ -5,8 +5,8 @@ import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
 import { RecentOpsList } from '@/components/agent/recent-ops-list';
 import { AgentAchievementPulse } from '@/components/agent/agent-achievement-pulse';
-import { AgentLedger } from '@/components/agent/agent-ledger';
-import { Cloud, Loader2, Settings, Zap } from 'lucide-react';
+import { AgentHistoryArchive } from '@/components/agent/agent-history-archive';
+import { Cloud, Loader2, Settings, Zap, History } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
@@ -14,25 +14,29 @@ import { useDelegatePulse } from '@/hooks/use-delegate-pulse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from '@/i18n/routing';
 import { useSovereignSearch } from '@/hooks/use-sovereign-search';
+import { useAgentArchive } from '@/hooks/use-agent-archive';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V28.0 - SCR-864-ST)
- * [PROTOCOL 16]: Diamond Sterilized. Dashboard is now a pure layout assembly.
- * [PROTOCOL 43]: Archipelego of Independent Islands. Zero Logic Bleed.
+ * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V29.0 - SCR-865)
+ * [PROTOCOL 88]: Unified Artery Integration. $0 Redundant Reads.
+ * [PROTOCOL 16]: Diamond Sterilized. Assembly of Independent Islands.
  */
 export default function AgentDashboard() {
-  const { profile, isLoading, user, isMaster } = useUserProfile();
+  const { profile, isLoading: isProfileLoading, user, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const { metrics, isLoading: isFinancialLoading } = useDelegatePulse();
   
-  // [PROTOCOL 43]: Neural Search Artery - Decoupled Logic
+  // [PROTOCOL 88]: Unified Artery Pulse
+  const { recent, archive, isLoading: isArchiveLoading } = useAgentArchive();
+
+  // [PROTOCOL 43]: Neural Search Artery
   const { 
     filters, recentRoutes, updateFilters, 
     matchedTrips, matchedCarriers, radarStatus 
   } = useSovereignSearch();
 
-  const isGlobalLoading = isLoading || isFinancialLoading || isLoadingMarkets;
+  const isGlobalLoading = isProfileLoading || isFinancialLoading || isLoadingMarkets;
 
   if (isGlobalLoading) {
      return (
@@ -51,7 +55,7 @@ export default function AgentDashboard() {
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v28.0 [ST]</p></div>
+              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v29.0 [ST]</p></div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
@@ -70,7 +74,7 @@ export default function AgentDashboard() {
             <Zap className="h-4 w-4" /> رادار العمليات
           </TabsTrigger>
           <TabsTrigger value="financials" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
-            <Settings className="h-4 w-4" /> السجل التاريخي
+            <History className="h-4 w-4" /> السجل التاريخي
           </TabsTrigger>
         </TabsList>
 
@@ -89,7 +93,7 @@ export default function AgentDashboard() {
           </LocalErrorBoundary>
 
           <div className="space-y-3">
-              <RecentOpsList userId={user?.uid} isMaster={isMaster} />
+              <RecentOpsList trips={recent} isLoading={isArchiveLoading} isMaster={isMaster} />
           </div>
 
           <div className="space-y-4">
@@ -98,16 +102,12 @@ export default function AgentDashboard() {
             </h3>
             <ProxyBookingForm prefilledData={filters} />
           </div>
-
-          <div className="pt-4">
-            <AgentLedger isMaster={isMaster} />
-          </div>
         </TabsContent>
 
         <TabsContent value="financials" className="animate-in slide-in-from-left-4 duration-500 m-0">
-          <div className="p-12 text-center text-xs text-muted-foreground bg-muted/5 rounded-[2.5rem] border-2 border-dashed border-primary/10">
-              السجل التاريخي الكامل متاح في قمرة القيادة السيادية.
-          </div>
+          <LocalErrorBoundary fallbackTitle="تعثر الأرشيف التاريخي">
+            <AgentHistoryArchive trips={archive} />
+          </LocalErrorBoundary>
         </TabsContent>
       </Tabs>
     </div>
