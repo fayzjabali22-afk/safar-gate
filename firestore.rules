@@ -8,19 +8,28 @@ service cloud.firestore {
     }
 
     function isMaster() {
-      return isSignedIn() && request.auth.token.email == 'fayz@safar.com';
+      // [DIAMOND-CHECK]: السيادة المطلقة للقائد فايز (بالبريد والمعرف الرقمي)
+      return isSignedIn() && (
+        request.auth.token.email == 'fayz@safar.com' || 
+        request.auth.uid == 'fRGNksqyscU6di2rxWumL6ocGbY2'
+      );
     }
 
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function hasRole(role) {
+      return isSignedIn() && request.auth.token.role == role;
+    }
+
     // 🚀 [السيادة المطلقة للقائد الأعلى]
+    // أي وثيقة في النظام مفتوحة للقراءة والكتابة للمالك المرجع
     match /{document=**} {
       allow read, write: if isMaster();
     }
 
-    // 👤 [قطاع المستخدمين والوكلاء - الربط الوراثي الشامل]
+    // 👤 [قطاع المستخدمين والوكلاء]
     match /users/{userId} {
       allow read, write: if isOwner(userId) || isMaster();
       
@@ -31,14 +40,13 @@ service cloud.firestore {
 
     // 🛡️ [قطاع الميدان والرحلات]
     match /trips/{tripId} {
-      // [SCR-869] السماح بالبحث في الرحلات المجدولة والعروض المفتوحة
+      // [SCR-870] السماح بقراءة الرحلات المجدولة والعروض لكافة الكوادر المسجلة
       allow read: if isSignedIn() && (
         isMaster() || 
-        resource.data.status in ['Planned', 'Awaiting-Offers'] ||
+        resource.data.status in ['Planned', 'Awaiting-Offers', 'In-Transit'] ||
         resource.data.agentId == request.auth.uid ||
-        resource.data.userId == request.auth.uid ||
         resource.data.carrierId == request.auth.uid ||
-        request.auth.token.role in ['admin', 'owner', 'agent']
+        hasRole('admin') || hasRole('owner') || hasRole('agent')
       );
       
       allow write: if isSignedIn();
@@ -50,30 +58,26 @@ service cloud.firestore {
 
     // 💳 [قطاع الحجوزات]
     match /bookings/{bookingId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isSignedIn() || isMaster();
     }
 
-    // 🏛️ [السجل الإداري والكوادر]
+    // 🏛️ [السجل الإداري والمالي]
     match /staff_registry/{id} {
       allow read, write: if isSignedIn();
     }
 
     match /admin_logs/{id} {
-      allow read, write: if isMaster() || (isSignedIn() && request.auth.token.isAdmin == true);
+      allow read, write: if isMaster() || hasRole('admin') || hasRole('owner');
     }
 
-    // 📊 [الإحصائيات والبيانات العامة]
+    match /pricing_rules/{id} {
+      allow read: if true;
+      allow write: if isMaster() || hasRole('owner');
+    }
+
+    // 📊 [الإحصائيات]
     match /daily_stats/{id} {
       allow read: if isSignedIn();
-    }
-
-    match /finance_summary/{id} {
-      allow read: if isMaster() || (isSignedIn() && request.auth.token.isAdmin == true);
-    }
-
-    // الأسواق النشطة مفتوحة للقراءة العامة
-    match /activeMarkets/{id} {
-      allow read: if true;
     }
   }
 }
