@@ -13,9 +13,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @component RecentOpsList
- * @description THE REINFORCED PASSIVE LIST (STERILIZED - V2.1 - SCR-865-ST)
- * [PROTOCOL 16]: Dumb UI Island. Zero internal state or side effects.
- * [PROTOCOL 13]: Optimized for PWA high-speed interaction.
+ * @description THE REINFORCED PASSIVE LIST (STERILIZED - V3.0 - SCR-865-ST)
+ * [PROTOCOL 16]: Dumb UI Island. Zero internal state or database logic.
+ * [PROTOCOL 13]: High Contrast PWA interactions.
  */
 
 interface RecentOpsListProps {

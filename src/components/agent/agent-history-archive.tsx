@@ -18,11 +18,12 @@ interface AgentHistoryArchiveProps {
  * @component AgentHistoryArchive
  * @description THE REINFORCED ARCHIVE ISLAND (STERILIZED - V1.1 - SCR-865-ST)
  * [PROTOCOL 16]: Diamond Sterilized. Presentational logic only.
- * [PROTOCOL 88]: Scollable area enforced to protect layout context.
+ * [PROTOCOL 13]: Optimized for PWA high-speed interaction.
  */
 export function AgentHistoryArchive({ trips }: AgentHistoryArchiveProps) {
   const locale = useLocale();
 
+  // [PROTOCOL 16]: Pure rendering logic for status
   const renderStatus = useCallback((status: string) => {
     switch(status) {
         case 'Confirmed':
@@ -34,14 +35,6 @@ export function AgentHistoryArchive({ trips }: AgentHistoryArchiveProps) {
             return <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[8px] font-black">جارية</Badge>;
     }
   }, []);
-
-  const sortedTrips = useMemo(() => {
-    return [...trips].sort((a, b) => {
-        const aDate = new Date(a.createdAt?.toDate ? a.createdAt.toDate() : a.createdAt || 0).getTime();
-        const bDate = new Date(b.createdAt?.toDate ? b.createdAt.toDate() : b.createdAt || 0).getTime();
-        return bDate - aDate;
-    });
-  }, [trips]);
 
   if (trips.length === 0) {
     return (
@@ -60,7 +53,7 @@ export function AgentHistoryArchive({ trips }: AgentHistoryArchiveProps) {
         </CardHeader>
         <CardContent className="p-0">
             <div className="divide-y divide-primary/5 max-h-[450px] overflow-y-auto no-scrollbar">
-                {sortedTrips.map(trip => (
+                {trips.map(trip => (
                     <div key={trip.id} className="p-4 flex items-center justify-between hover:bg-primary/5 transition-colors group">
                         <div className="flex items-center gap-3">
                             <div className="text-right">

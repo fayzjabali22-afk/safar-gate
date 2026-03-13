@@ -47,7 +47,7 @@ export default function AgentDashboard() {
      );
   }
 
-  // [PROTOCOL 16]: Deriving metrics purely for the view
+  // [PROTOCOL 16]: Deriving metrics purely for the view (SSOT)
   const achievementMetrics = {
     target: profile?.agentTarget || 50,
     current: counts.success || profile?.currentBalance || 0,
