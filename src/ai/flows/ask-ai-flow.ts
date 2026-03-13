@@ -11,6 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { doc, getDoc } from 'firebase/firestore';
 import { serverFirestore } from '@/firebase/server';
+import { AGENT_SOVEREIGN_PROMPT } from '@/lib/agent-sovereign-prompt'; // [CMD-AI-001] Injected
 
 
 // تعريف نوع السياق الجديد بدقة
@@ -64,13 +65,15 @@ const askAiFlow = ai.defineFlow(
 
         // 2. Dynamic Context Injection (الحقن السياقي)
         const userRole = input.context.role === 'carrier' ? 'ناقل (سائق)' : 
-                         input.context.role === 'traveler' ? 'مسافر' : 'زائر';
+                         input.context.role === 'traveler' ? 'مسافر' : 
+                         input.context.role === 'agent' ? 'وكيل سيادي' : 'زائر';
         
         const pageContext = input.context.path.includes('/carrier') ? 'لوحة تحكم الناقل' :
+                            input.context.path.includes('/agent') ? 'سحاب الوكيل' :
                             input.context.path.includes('/dashboard') ? 'لوحة المسافر' : 'الصفحة العامة';
 
         // 3. The Master Prompt
-        const systemPrompt = `
+        let systemPrompt = `
           أنت المساعد الذكي الرسمي لنظام "سفريات".
           
           [بيانات المستخدم الحالي]:
@@ -87,6 +90,11 @@ const askAiFlow = ai.defineFlow(
           4. كن لطيفاً ومهنياً.
           5. أجب باللغة العربية دائماً.
         `;
+
+        // [CMD-AI-001] الحقن السيادي للوكيل
+        if (input.context.role === 'agent') {
+            systemPrompt = `${AGENT_SOVEREIGN_PROMPT}\n\n${systemPrompt}`;
+        }
 
         // 4. Low-Cost Execution (Gemini Flash)
         const { text } = await ai.generate({
