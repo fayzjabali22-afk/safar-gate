@@ -11,7 +11,8 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { doc, getDoc } from 'firebase/firestore';
 import { serverFirestore } from '@/firebase/server';
-import { AGENT_SOVEREIGN_PROMPT } from '@/lib/agent-sovereign-prompt'; // [CMD-AI-001] Injected
+import { AGENT_SOVEREIGN_PROMPT } from '@/lib/agent-sovereign-prompt';
+import { TRAVELER_SOVEREIGN_PROMPT, CARRIER_SOVEREIGN_PROMPT, OWNER_SOVEREIGN_PROMPT } from '@/lib/role-prompts';
 
 
 // تعريف نوع السياق الجديد بدقة
@@ -66,43 +67,52 @@ const askAiFlow = ai.defineFlow(
         // 2. Dynamic Context Injection (الحقن السياقي)
         const userRole = input.context.role === 'carrier' ? 'ناقل (سائق)' : 
                          input.context.role === 'traveler' ? 'مسافر' : 
-                         input.context.role === 'agent' ? 'وكيل سيادي' : 'زائر';
+                         input.context.role === 'agent' ? 'وكيل سيادي' : 
+                         (input.context.role === 'owner' || input.context.role === 'admin') ? 'القائد المرجع' : 'زائر';
         
         const pageContext = input.context.path.includes('/carrier') ? 'لوحة تحكم الناقل' :
                             input.context.path.includes('/agent') ? 'سحاب الوكيل' :
+                            input.context.path.includes('/admin') ? 'ديوان القيادة' :
                             input.context.path.includes('/dashboard') ? 'لوحة المسافر' : 'الصفحة العامة';
 
-        // 3. The Master Prompt
-        let systemPrompt = `
+        // 3. Selection of the Sovereign Constitution based on Role
+        let rolePrompt = '';
+        const role = input.context.role?.toLowerCase();
+        
+        if (role === 'agent') rolePrompt = AGENT_SOVEREIGN_PROMPT;
+        else if (role === 'carrier') rolePrompt = CARRIER_SOVEREIGN_PROMPT;
+        else if (role === 'traveler') rolePrompt = TRAVELER_SOVEREIGN_PROMPT;
+        else if (role === 'owner' || role === 'admin') rolePrompt = OWNER_SOVEREIGN_PROMPT;
+
+        // 4. The Master Prompt
+        const systemPrompt = `
           أنت المساعد الذكي الرسمي لنظام "سفريات".
           
           [بيانات المستخدم الحالي]:
           - الصفة: ${userRole}
           - المكان الحالي: ${pageContext}
           
+          [الدستور السيادي للرتبة]:
+          ${rolePrompt}
+          
           [قاعدة المعرفة الحية]:
           ${KNOWLEDGE_BASE}
           
           [التعليمات]:
-          1. أجب بناءً على "بيانات المستخدم الحالي" (مثلاً: لا تشرح للمسافر كيفية تأسيس رحلة).
+          1. أجب بناءً على "بيانات المستخدم الحالي" ودستور رتبته حصراً.
           2. مصدرك الوحيد هو قاعدة المعرفة أعلاه. لا تؤلف معلومات خارجية.
           3. أجب باختصار شديد (لا تتجاوز 3 جمل).
-          4. كن لطيفاً ومهنياً.
-          5. أجب باللغة العربية دائماً.
+          4. كن لطيفاً، مهنياً، وحازماً في إنفاذ الدستور.
+          5. أجب بال language العربية دائماً.
         `;
 
-        // [CMD-AI-001] الحقن السيادي للوكيل
-        if (input.context.role === 'agent') {
-            systemPrompt = `${AGENT_SOVEREIGN_PROMPT}\n\n${systemPrompt}`;
-        }
-
-        // 4. Low-Cost Execution (Gemini Flash)
+        // 5. Low-Cost Execution (Gemini Flash)
         const { text } = await ai.generate({
-          model: 'googleai/gemini-1.5-flash', // النموذج الاقتصادي
+          model: 'googleai/gemini-1.5-flash',
           system: systemPrompt,
           prompt: input.question,
           config: {
-            maxTokens: 300, // حد صارم للتكلفة
+            maxTokens: 300,
           },
         });
         

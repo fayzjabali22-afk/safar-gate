@@ -18,6 +18,12 @@ type Message = {
   content: string;
 };
 
+/**
+ * @component AskAiDialog
+ * @description THE REINFORCED SOVEREIGN COMMUNICATOR (V3.0 - GLOBAL AI)
+ * [V3.0]: Injected Dynamic Role Detection & Path Sniffing.
+ * Protocol 16: Sterilized. Protocol 88: Context Integrity via sniffer.
+ */
 export function AskAiDialog() {
   const t = useTranslations('askAi');
 
@@ -28,7 +34,7 @@ export function AskAiDialog() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const pathname = usePathname();
-  const { profile } = useUserProfile();
+  const { profile, isMaster } = useUserProfile();
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -61,11 +67,13 @@ export function AskAiDialog() {
     setIsLoading(true);
 
     try {
+      // [PROTOCOL 88]: ARTERIAL CONTEXT SNIFFER (Role + Path)
       const { answerText } = await askAi({
         question: userQuestion,
         context: {
           path: pathname,
-          role: profile?.role
+          // Mandatory Role Mapping for Sovereign Brain
+          role: isMaster ? 'owner' : (profile?.role || 'visitor')
         }
       });
 
@@ -95,11 +103,12 @@ export function AskAiDialog() {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-[400px] h-[500px] flex flex-col p-0 gap-0 overflow-hidden">
+      <DialogContent className="sm:max-w-[400px] h-[500px] flex flex-col p-0 gap-0 overflow-hidden rounded-t-[2rem]">
         <DialogHeader className="p-4 bg-muted/50 border-b">
           <DialogTitle className="flex items-center gap-2 text-primary">
             <Bot className="h-5 w-5" />
             <span>{t('title')}</span>
+            {isMaster && <span className="text-[8px] font-black bg-primary/10 px-2 rounded-full border border-primary/20">MASTER_LINK</span>}
           </DialogTitle>
         </DialogHeader>
 
@@ -107,13 +116,17 @@ export function AskAiDialog() {
           <div className="space-y-4">
             {messages.length === 0 && (
               <div className="text-center text-sm text-muted-foreground mt-10 space-y-2">
-                <p>{t('welcome')}</p>
-                <p>
+                <p className="font-black text-foreground">{t('welcome')}</p>
+                <p className="text-xs">
                   {profile?.role === 'carrier'
                     ? t('carrierHelp')
+                    : profile?.role === 'agent'
+                    ? "أهلاً بك أيها الوكيل، أنا مستشارك الميداني المعتمد."
+                    : isMaster
+                    ? "تحياتي سيدي القائد، أنا بانتظار أوامرك التحليلية."
                     : t('travelerHelp')}
                 </p>
-                <p className="text-xs opacity-70">
+                <p className="text-[10px] opacity-70 italic">
                   {t('hint')}
                 </p>
               </div>
@@ -123,13 +136,13 @@ export function AskAiDialog() {
               <div
                 key={m.id}
                 className={cn(
-                  "flex gap-2",
+                  "flex gap-2 animate-in fade-in slide-in-from-bottom-1 duration-300",
                   m.role === 'user' ? "flex-row-reverse" : "flex-row"
                 )}
               >
                 <div
                   className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
+                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0 border border-primary/10",
                     m.role === 'user'
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted"
@@ -137,15 +150,15 @@ export function AskAiDialog() {
                 >
                   {m.role === 'user'
                     ? <User className="h-4 w-4" />
-                    : <Bot className="h-4 w-4" />}
+                    : <Bot className="h-4 w-4 text-primary" />}
                 </div>
 
                 <div
                   className={cn(
-                    "p-3 rounded-lg text-sm max-w-[80%]",
+                    "p-3 rounded-2xl text-sm max-w-[80%] shadow-sm",
                     m.role === 'user'
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted"
+                      ? "bg-primary text-primary-foreground rounded-br-none"
+                      : "bg-muted text-foreground rounded-bl-none"
                   )}
                 >
                   {m.content}
@@ -155,10 +168,10 @@ export function AskAiDialog() {
 
             {isLoading && (
               <div className="flex gap-2">
-                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0">
-                  <Bot className="h-4 w-4" />
+                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 border border-primary/10">
+                  <Bot className="h-4 w-4 animate-pulse text-primary" />
                 </div>
-                <div className="p-3 rounded-lg bg-muted text-sm flex items-center">
+                <div className="p-3 rounded-2xl bg-muted text-sm flex items-center font-bold animate-pulse">
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                   {t('thinking')}
                 </div>
@@ -179,12 +192,13 @@ export function AskAiDialog() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t('placeholder')}
-              className="flex-1"
+              className="flex-1 h-11 bg-muted/20 border-primary/10 rounded-xl font-bold"
               disabled={isLoading}
             />
             <Button
               type="submit"
               size="icon"
+              className="h-11 w-11 rounded-xl shadow-lg"
               disabled={!input.trim() || isLoading}
             >
               <Send className="h-4 w-4" />
