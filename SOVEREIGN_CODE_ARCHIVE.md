@@ -17,7 +17,7 @@
 
 ### [TAB-LOGIC] المنطق والدوال
 *   `src/lib/agent-screen-maps.ts`: كائن استاتيكي يحوي خرائط (قمرة القيادة، الرادار، السحاب).
-*   `src/lib/error-dictionary.ts`: إضافة مفاتيح `AGENT_TARGET_LOCKED` و `PROXY_CAPACITY_MISMATCH`.
+*   `src/lib/error-dictionary.ts`: إضافة مفاتيح `AGENT_CAPACITY_OVERFLOW` و `INCOMPLETE_PASSENGER_PROFILE`.
 *   `src/ai/flows/ask-ai-flow.ts`: دمج استيراد خرائط الوكيل وتفعيل الـ `Screen Sniping` لقطاعه.
 
 ---

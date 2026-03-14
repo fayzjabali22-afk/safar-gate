@@ -34,6 +34,16 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
     description: 'تعذر تحديث عداد الإنجازات.',
     guidance: 'أيها الوكيل، النظام يقوم حالياً بمزامنة بياناتك المالية. يرجى الانتظار لحظات حتى تظهر نتائج رحلاتك الأخيرة في العداد.'
   },
+  'AGENT_CAPACITY_OVERFLOW': {
+    title: 'تجاوز سعة الحافلة',
+    description: 'محاولة حجز ركاب أكثر من المقاعد المتوفرة.',
+    guidance: 'عذراً كابتن، الرحلة المختارة لا تملك مقاعد كافية لهذا العدد. يرجى تقليل عدد الركاب أو البحث عن رحلة أخرى بسعة أكبر عبر الرادار.'
+  },
+  'INCOMPLETE_PASSENGER_PROFILE': {
+    title: 'ملف المسافر ناقص',
+    description: 'بيانات الهوية أو الهاتف مفقودة.',
+    guidance: 'لكي تكتمل العملية السيادية، يجب إدخال اسم المسافر الرباعي ورقم هاتفه بشكل صحيح. يرجى مراجعة الخانات الحمراء.'
+  },
   
   // --- 🚗 Carrier Specific Guidance ---
   'BALANCE_EXHAUSTED': {
@@ -87,9 +97,6 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
   }
 };
 
-/**
- * [CMD-AGT-001] القاموس السيادي الموسع - جلسة الصباح [SCR-860]
- */
 export const ERROR_CODES = {
   ERR_SEATS_SNATCHED: {
     ar: "عذراً، تم حجز المقاعد المتبقية للتو من وكيل آخر في نفس اللحظة.",
@@ -105,15 +112,9 @@ export const ERROR_CODES = {
   }
 };
 
-/**
- * دالة استرجاع الخطأ السيادي (SSOT Error Resolver)
- * [SCR-876] Returns Title, Description, and Human Guidance.
- */
 export function getSovereignError(errorCode: string | undefined | null) {
   if (!errorCode) return SOVEREIGN_ERROR_DICTIONARY['UNKNOWN_ERROR'];
-  
   const cleanCode = errorCode.replace('functions/', '').toUpperCase();
-  
   return SOVEREIGN_ERROR_DICTIONARY[cleanCode] || {
     title: 'توقف سيادي',
     description: `[${cleanCode}] - يرجى مراجعة المدخلات الميدانية.`,
