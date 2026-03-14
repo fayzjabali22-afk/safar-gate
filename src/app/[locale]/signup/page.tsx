@@ -1,1 +1,5 @@
-// 💀 ERADICATED BY SCR-806 V5.1: Abandoned Path. Registration logic unified in /login portal.
+/**
+ * 💀 ERADICATED BY SC-685: Abandoned Path. 
+ * Registration logic unified in /login portal via Protocol 30.
+ */
+export default function EradicatedPage() { return null; }
