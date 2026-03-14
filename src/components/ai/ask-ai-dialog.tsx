@@ -21,9 +21,9 @@ type Message = {
 
 /**
  * @component AskAiDialog
- * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V3.8 - SCR-871)
- * [SCR-871]: Enhanced Resilience. Injected proactive sniffer for role and path.
- * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
+ * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V4.0 - SCR-873)
+ * [SCR-873]: Integrated AI Sweeper Trap for capturing unknown queries silently.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Waste (Local Storage for Orphans).
  */
 export function AskAiDialog() {
   const t = useTranslations('askAi');
@@ -36,7 +36,6 @@ export function AskAiDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  // [PROTOCOL 88]: Stabilize Role Detection
   const currentRole = useMemo(() => isMaster ? 'owner' : (profile?.role || 'visitor'), [isMaster, profile?.role]);
 
   const scrollToBottom = useCallback(() => {
@@ -52,7 +51,6 @@ export function AskAiDialog() {
     if (messages.length > 0) scrollToBottom();
   }, [messages, scrollToBottom]);
 
-  // Reset conversation on close
   useEffect(() => {
     if (!isOpen) {
       setMessages([]);
@@ -61,7 +59,6 @@ export function AskAiDialog() {
     }
   }, [isOpen]);
 
-  // [PROTOCOL 16]: REINFORCED Action Handler (Context Injected)
   const handleSend = useCallback(async () => {
     if (!input.trim() || isLoading) return;
 
@@ -74,7 +71,6 @@ export function AskAiDialog() {
     triggerHaptic('light');
 
     try {
-      // [SSOT-FIX]: Ensured path and role are ALWAYS strings to satisfy Zod
       const { answerText } = await askAi({
         question: userQuestion,
         context: { 
@@ -83,7 +79,32 @@ export function AskAiDialog() {
         }
       });
 
-      setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: answerText }]);
+      let finalAnswer = answerText;
+
+      // [SCR-873]: AI Sweeper Trap (Protocol 88 - Local Storage No DB Spam)
+      if (answerText.includes('[ORPHAN_QUERY]')) {
+          // Clean the hidden code before showing to the user
+          finalAnswer = answerText.replace('[ORPHAN_QUERY]', '').trim();
+          
+          // Silently store the unknown question in the browser for future analysis (Protocol 20)
+          try {
+              if (typeof window !== 'undefined') {
+                  const orphans = JSON.parse(localStorage.getItem('safar_ai_orphans') || '[]');
+                  orphans.push({ 
+                      question: userQuestion, 
+                      path: pathname, 
+                      role: currentRole, 
+                      time: Date.now() 
+                  });
+                  // Keep only last 50 to avoid storage bloat
+                  localStorage.setItem('safar_ai_orphans', JSON.stringify(orphans.slice(-50)));
+              }
+          } catch (e) {
+              console.warn("[Immune System]: Local orphan trap failed silently.");
+          }
+      }
+
+      setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: finalAnswer }]);
       triggerHaptic('success');
     } catch (error: any) {
       console.error("[AI Communication Collapse]:", error);
