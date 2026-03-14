@@ -1,7 +1,7 @@
 /**
  * @file src/lib/traveler-screen-maps.ts
- * @description PROTOCOL 88: Static Screen Manifests for Traveler Sector.
- * [SCR-877]: Human-Centric guidance for booking and tracking.
+ * @description [SCR-877] Static Screen Manifests for Traveler Sector.
+ * Human-Centric guidance for booking, searching, and tracking.
  */
 
 export const TRAVELER_SCREEN_MAPS: Record<string, string> = {
