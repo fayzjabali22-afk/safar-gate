@@ -21,10 +21,9 @@ type Message = {
 
 /**
  * @component AskAiDialog
- * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V5.0)
- * [PROTOCOL 16]: Applied Diamond Sterilization. Wrapped handlers in useCallback.
- * [PROTOCOL 43]: Pure Visual Island. Logic is delegated to askAi flow.
- * [PROTOCOL 88]: Minimal re-renders. Performance Hygiene.
+ * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V6.0 - SCR-884)
+ * [SCR-884]: Time Core Calibration & Anti-Chattiness Protocol.
+ * [PROTOCOL 16]: Diamond Sterilization. [PROTOCOL 88]: Zero-Waste.
  */
 export function AskAiDialog() {
   const t = useTranslations('askAi');
@@ -37,10 +36,8 @@ export function AskAiDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  // [PROTOCOL 16]: Memoized Role derived from SSOT
   const currentRole = useMemo(() => isMaster ? 'owner' : (profile?.role || 'visitor'), [isMaster, profile?.role]);
 
-  // [PROTOCOL 88]: Stabilized effect dependencies
   const scrollToBottom = useCallback(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -54,18 +51,18 @@ export function AskAiDialog() {
     if (messages.length > 0) scrollToBottom();
   }, [messages, scrollToBottom]);
 
-  // Cleanup effect
+  // [SCR-880]: Context Synchronization - Kills old memory on path change
   useEffect(() => {
-    if (!isOpen) {
+    if (isOpen) {
       setMessages([]);
       setInput('');
       setIsLoading(false);
     }
-  }, [isOpen]);
+  }, [isOpen, pathname]);
 
-  // [PROTOCOL 16]: Sterilized Handler with Performance Protection
   const handleSend = useCallback(async () => {
     const questionText = input.trim();
+    // [SCR-884]: Anti-Chattiness Pulse Guard
     if (!questionText || isLoading) return;
 
     const messageId = `msg-${Date.now()}`;
@@ -85,24 +82,30 @@ export function AskAiDialog() {
 
       let finalAnswer = answerText;
 
-      // [PROTOCOL 20]: AI Sweeper Trap (Internal Forensic Logic)
+      // [ORPHAN_QUERY] Detection - Forensic Documentation
       if (answerText.includes('[ORPHAN_QUERY]')) {
           finalAnswer = answerText.replace('[ORPHAN_QUERY]', '').trim();
           try {
               if (typeof window !== 'undefined') {
                   const orphans = JSON.parse(localStorage.getItem('safar_ai_orphans') || '[]');
-                  orphans.push({ question: questionText, path: pathname, role: currentRole, time: Date.now() });
+                  orphans.push({ 
+                    question: questionText, 
+                    path: pathname, 
+                    role: currentRole, 
+                    // [SCR-884]: Time Core Calibration - UTC ISO standard
+                    timestamp: new Date().toISOString() 
+                  });
                   localStorage.setItem('safar_ai_orphans', JSON.stringify(orphans.slice(-50)));
               }
           } catch (e) {
-              console.warn("[Immune System]: Orphan Trap suppressed.");
+              console.warn("[Immune System]: Orphan documentation suppressed.");
           }
       }
 
       setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: finalAnswer }]);
       triggerHaptic('success');
     } catch (error: any) {
-      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، النواة السحابية لا تستجيب حالياً. يرجى المحاولة بعد لحظات." }]);
+      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، واجهتُ صعوبة في الاتصال بالنواة السحابية. يرجى المحاولة بعد لحظات." }]);
       triggerHaptic('heavy');
     } finally {
       setIsLoading(false);
@@ -138,10 +141,10 @@ export function AskAiDialog() {
                     <Bot className="h-8 w-8 text-primary" />
                 </div>
                 <p className="font-black text-foreground">👋 مرحباً بك في القلعة!</p>
-                <p className="text-[10px] font-bold px-6">
-                  {currentRole === 'carrier' ? "أنا مستشارك التقني المعتمد. كيف أساعدك في إدارة أسطولك اليوم؟" : 
-                   currentRole === 'agent' ? "أهلاً بك أيها الوكيل. ماذا تحتاج لإتمام عملياتك الميدانية؟" :
-                   currentRole === 'owner' ? "بانتظار أوامرك سيدي القائد المرجع." : "أهلاً بك، كيف أساعدك في حجز رحلتك الدولية القادمة؟"}
+                <p className="text-[10px] font-bold px-6 text-center">
+                  {currentRole === 'carrier' ? "أنا مرشدك الرحيم، كيف أساعدك في إدارة أسطولك اليوم؟" : 
+                   currentRole === 'agent' ? "أهلاً بك أيها الوكيل الاستراتيجي، ماذا نحتاج لإنجازه الآن؟" :
+                   currentRole === 'owner' ? "بانتظار أوامرك سيدي القائد المرجع الأعلى." : "أهلاً بك، كيف أساعدك في حجز رحلتك الدولية القادمة؟"}
                 </p>
               </div>
             )}

@@ -3,7 +3,7 @@
  * @fileOverview A sterilized AI flow to answer user questions.
  * [PROTOCOL 16]: Diamond Sterilized. Logical isolation, zero noise.
  * [PROTOCOL 43]: Independent Logic Island. Decoupled from UI components.
- * [SCR-876/877/878]: Human-Centric Mentor Persona. Strictly forbids technical jargon.
+ * [SCR-885]: Ghost Command Excision Logic.
  */
 
 import { ai } from '@/ai/genkit';
@@ -16,7 +16,6 @@ import { CARRIER_SCREEN_MAPS } from '@/lib/carrier-screen-maps';
 import { TRAVELER_SCREEN_MAPS } from '@/lib/traveler-screen-maps';
 import { AGENT_SCREEN_MAPS } from '@/lib/agent-screen-maps';
 
-// [PROTOCOL 16]: Centralized logic-less constants
 const FALLBACK_KNOWLEDGE = "دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية.";
 
 const AiContextSchema = z.object({
@@ -54,8 +53,26 @@ const askAiFlow = ai.defineFlow(
   },
   async (input) => {
     try {
+        const roleKey = input.context.role?.toLowerCase() || 'visitor';
+        const exactPath = input.context.path;
+
+        // [SCR-885]: Ghost Command Excision - Early exit for UI descriptions
+        const SOVEREIGN_MAPS: Record<string, Record<string, string>> = {
+          carrier: CARRIER_SCREEN_MAPS,
+          traveler: TRAVELER_SCREEN_MAPS,
+          agent: AGENT_SCREEN_MAPS,
+          visitor: TRAVELER_SCREEN_MAPS
+        };
+
+        const currentMap = SOVEREIGN_MAPS[roleKey];
+        if (currentMap && currentMap[exactPath]) {
+            const isVisualQuery = ["زر", "حقل", "شاشة", "مكان", "كيف"].some(k => input.question.includes(k));
+            if (isVisualQuery) {
+                return { answerText: `بصفتي مرشدك الرحيم، إليك توضيح لهذه الشاشة: ${currentMap[exactPath]}` };
+            }
+        }
+
         let knowledgeBase = FALLBACK_KNOWLEDGE;
-        
         try {
             const kbSnap = await getDoc(doc(serverFirestore, 'system_config', 'knowledge_base'));
             if (kbSnap.exists()) {
@@ -65,7 +82,6 @@ const askAiFlow = ai.defineFlow(
             console.warn("[AI Neural Artery] Knowledge Base inaccessible, using embedded core.");
         }
 
-        // [PROTOCOL 16]: Unified Prompt Dispatcher
         const rolePrompts: Record<string, string> = {
           agent: AGENT_SOVEREIGN_PROMPT,
           carrier: CARRIER_SOVEREIGN_PROMPT,
@@ -75,33 +91,12 @@ const askAiFlow = ai.defineFlow(
           visitor: TRAVELER_SOVEREIGN_PROMPT
         };
 
-        const roleKey = input.context.role?.toLowerCase() || 'visitor';
         const rolePrompt = rolePrompts[roleKey] || TRAVELER_SOVEREIGN_PROMPT;
-
-        let screenContext = "";
-        const exactPath = input.context.path;
-
-        // [SCR-876/877/878]: Sector-Specific Screen Sniping
-        if (roleKey === 'carrier') {
-            const mappedScreenKey = Object.keys(CARRIER_SCREEN_MAPS).find(p => exactPath.includes(p));
-            if (mappedScreenKey) {
-                screenContext = `\n[دليل السلوك البشري للناقل]:\n${CARRIER_SCREEN_MAPS[mappedScreenKey]}`;
-            }
-        } else if (roleKey === 'agent') {
-            const mappedScreenKey = Object.keys(AGENT_SCREEN_MAPS).find(p => exactPath.includes(p));
-            if (mappedScreenKey) {
-                screenContext = `\n[دليل السلوك الاستراتيجي للوكيل]:\n${AGENT_SCREEN_MAPS[mappedScreenKey]}`;
-            }
-        } else if (['traveler', 'visitor'].includes(roleKey)) {
-            const mappedScreenKey = Object.keys(TRAVELER_SCREEN_MAPS).find(p => exactPath.includes(p));
-            if (mappedScreenKey) {
-                screenContext = `\n[دليل السلوك البشري للمسافر]:\n${TRAVELER_SCREEN_MAPS[mappedScreenKey]}`;
-            }
-        }
+        let screenContext = currentMap?.[exactPath] ? `\n[دليل السلوك البشري للشاشة الحالية]:\n${currentMap[exactPath]}` : "";
 
         const systemPrompt = `
           أنت الآن "المرشد الرحيم" والمساعد الذكي الرسمي لنظام "سفريات".
-          [السياق الحالي]: المسار: ${input.context.path} | الرتبة: ${roleKey}
+          [السياق الحالي]: المسار: ${exactPath} | الرتبة: ${roleKey}
           [الدستور الحاكم]: ${rolePrompt}
           [المصدر المعرفي المحدث]: ${knowledgeBase}
           ${screenContext}
@@ -110,8 +105,7 @@ const askAiFlow = ai.defineFlow(
           1. ممنوع منعاً باتاً استخدام أي مصطلحات تقنية (مثل: Zod, Token, Firebase, Code, API).
           2. إذا وقع خطأ، لا تذكر كود الخطأ، بل اشرح للمستخدم "ماذا يفعل الآن" بلهجة مساعدة وودودة.
           3. استخدم العربية دائماً وبصيغة مهنية رحيمة.
-          4. إذا سألك عن زر أو حقل، اشرح له "الفائدة" من استخدامه بناءً على [دليل السلوك البشري للشاشة].
-          5. إذا كان السؤال خارجاً عن المعرفة، أجب بلباقة وضَع الكلمة التالية في النهاية: [ORPHAN_QUERY]
+          4. إذا كان السؤال خارجاً عن المعرفة، أجب بلباقة وضَع الكلمة التالية في النهاية: [ORPHAN_QUERY]
         `;
 
         const { text } = await ai.generate({
@@ -129,7 +123,7 @@ const askAiFlow = ai.defineFlow(
 
     } catch (error: any) {
         console.error('[PROTOCOL 16] AI Mentor Rupture:', error.message);
-        throw new Error("عذراً، واجهتُ صعوبة بسيطة في الاتصال بمركز المعلومات. يرجى المحاولة بعد لحظات.");
+        throw new Error("عذراً، واجهتُ صعوبة في الاتصال بمركز المعلومات. يرجى المحاولة بعد لحظات.");
     }
   }
 );
