@@ -21,9 +21,9 @@ type Message = {
 
 /**
  * @component AskAiDialog
- * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V4.0 - SCR-873)
- * [SCR-873]: Integrated AI Sweeper Trap for capturing unknown queries silently.
- * Protocol 16: Sterilized. Protocol 88: Zero-Waste (Local Storage for Orphans).
+ * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V5.0)
+ * [PROTOCOL 16]: Applied Diamond Sterilization. Wrapped handlers in useCallback.
+ * [PROTOCOL 88]: Minimal re-renders. Performance Hygiene.
  */
 export function AskAiDialog() {
   const t = useTranslations('askAi');
@@ -36,8 +36,10 @@ export function AskAiDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
+  // [PROTOCOL 16]: Memoized Role derived from SSOT
   const currentRole = useMemo(() => isMaster ? 'owner' : (profile?.role || 'visitor'), [isMaster, profile?.role]);
 
+  // [PROTOCOL 88]: Stabilized effect dependencies
   const scrollToBottom = useCallback(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -51,6 +53,7 @@ export function AskAiDialog() {
     if (messages.length > 0) scrollToBottom();
   }, [messages, scrollToBottom]);
 
+  // Cleanup effect
   useEffect(() => {
     if (!isOpen) {
       setMessages([]);
@@ -59,20 +62,20 @@ export function AskAiDialog() {
     }
   }, [isOpen]);
 
+  // [PROTOCOL 16]: Sterilized Handler with Performance Protection
   const handleSend = useCallback(async () => {
-    if (!input.trim() || isLoading) return;
+    const questionText = input.trim();
+    if (!questionText || isLoading) return;
 
-    const userQuestion = input.trim();
     const messageId = `msg-${Date.now()}`;
-
-    setMessages(prev => [...prev, { id: messageId, role: 'user', content: userQuestion }]);
+    setMessages(prev => [...prev, { id: messageId, role: 'user', content: questionText }]);
     setInput('');
     setIsLoading(true);
     triggerHaptic('light');
 
     try {
       const { answerText } = await askAi({
-        question: userQuestion,
+        question: questionText,
         context: { 
           path: String(pathname || '/'), 
           role: String(currentRole) 
@@ -81,34 +84,24 @@ export function AskAiDialog() {
 
       let finalAnswer = answerText;
 
-      // [SCR-873]: AI Sweeper Trap (Protocol 88 - Local Storage No DB Spam)
+      // [PROTOCOL 20]: AI Sweeper Trap (Internal Forensic Logic)
       if (answerText.includes('[ORPHAN_QUERY]')) {
-          // Clean the hidden code before showing to the user
           finalAnswer = answerText.replace('[ORPHAN_QUERY]', '').trim();
-          
-          // Silently store the unknown question in the browser for future analysis (Protocol 20)
           try {
               if (typeof window !== 'undefined') {
                   const orphans = JSON.parse(localStorage.getItem('safar_ai_orphans') || '[]');
-                  orphans.push({ 
-                      question: userQuestion, 
-                      path: pathname, 
-                      role: currentRole, 
-                      time: Date.now() 
-                  });
-                  // Keep only last 50 to avoid storage bloat
+                  orphans.push({ question: questionText, path: pathname, role: currentRole, time: Date.now() });
                   localStorage.setItem('safar_ai_orphans', JSON.stringify(orphans.slice(-50)));
               }
           } catch (e) {
-              console.warn("[Immune System]: Local orphan trap failed silently.");
+              console.warn("[Immune System]: Orphan Trap suppressed.");
           }
       }
 
       setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: finalAnswer }]);
       triggerHaptic('success');
     } catch (error: any) {
-      console.error("[AI Communication Collapse]:", error);
-      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، النواة السحابية لا تستجيب حالياً. يرجى مراجعة مفتاح Gemini أو الاتصال بالدعم." }]);
+      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، النواة السحابية لا تستجيب حالياً. يرجى إعادة المحاولة." }]);
       triggerHaptic('heavy');
     } finally {
       setIsLoading(false);
@@ -144,10 +137,10 @@ export function AskAiDialog() {
                     <Bot className="h-8 w-8 text-primary" />
                 </div>
                 <p className="font-black text-foreground">👋 مرحباً بك في القلعة!</p>
-                <p className="text-[10px] font-bold leading-relaxed px-6">
-                  {currentRole === 'carrier' ? "أنا مستشارك التقني المعتمد. كيف أساعدك في إدارة أسطولك ورحلاتك اليوم؟" : 
-                   currentRole === 'agent' ? "أهلاً بك أيها الوكيل. الرادار والعمليات تحت تصرفك، ماذا تحتاج؟" :
-                   currentRole === 'owner' ? "بانتظار أوامرك التحليلية سيدي القائد المرجع. السيادة لك." : "أهلاً بك في سفريات، كيف أساعدك في حجز رحلتك الدولية القادمة؟"}
+                <p className="text-[10px] font-bold px-6">
+                  {currentRole === 'carrier' ? "أنا مستشارك التقني المعتمد. كيف أساعدك في إدارة أسطولك اليوم؟" : 
+                   currentRole === 'agent' ? "أهلاً بك أيها الوكيل. ماذا تحتاج لإتمام عملياتك الميدانية؟" :
+                   currentRole === 'owner' ? "بانتظار أوامرك سيدي القائد المرجع." : "أهلاً بك، كيف أساعدك في حجز رحلتك الدولية القادمة؟"}
                 </p>
               </div>
             )}
@@ -192,10 +185,10 @@ export function AskAiDialog() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="اكتب استفسارك هنا..."
-              className="flex-1 h-12 bg-muted/20 border-primary/10 rounded-2xl font-bold text-xs shadow-inner"
+              className="flex-1 h-12 bg-muted/20 border-primary/10 rounded-2xl font-bold text-xs"
               disabled={isLoading}
             />
-            <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl shadow-lg active:scale-90 transition-transform" disabled={!input.trim() || isLoading}>
+            <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl shadow-lg" disabled={!input.trim() || isLoading}>
               <Send className="h-4 w-4" />
             </Button>
           </form>

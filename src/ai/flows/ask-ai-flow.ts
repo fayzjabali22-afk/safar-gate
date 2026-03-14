@@ -14,6 +14,9 @@ import { TRAVELER_SOVEREIGN_PROMPT, CARRIER_SOVEREIGN_PROMPT, OWNER_SOVEREIGN_PR
 import { CARRIER_SCREEN_MAPS } from '@/lib/carrier-screen-maps';
 import { TRAVELER_SCREEN_MAPS } from '@/lib/traveler-screen-maps';
 
+// [PROTOCOL 16]: Centralized logic-less constants
+const FALLBACK_KNOWLEDGE = "دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية.";
+
 const AiContextSchema = z.object({
   path: z.string().default('/'),
   role: z.string().optional().default('visitor'),
@@ -30,9 +33,13 @@ const AskAiOutputSchema = z.object({
 });
 export type AskAiOutput = z.infer<typeof AskAiOutputSchema>;
 
+/**
+ * [PROTOCOL 16]: Sterilized wrapper with length guards.
+ */
 export async function askAi(input: AskAiInput): Promise<AskAiOutput> {
-  if (!input.question?.trim()) throw new Error("السؤال فارغ.");
-  if (input.question.length > 250) throw new Error("السؤال طويل جداً.");
+  const cleanQuestion = input.question?.trim();
+  if (!cleanQuestion) throw new Error("السؤال فارغ.");
+  if (cleanQuestion.length > 250) throw new Error("السؤال طويل جداً.");
 
   return askAiFlow(input);
 }
@@ -45,17 +52,18 @@ const askAiFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-        let KNOWLEDGE_BASE = "دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية.";
+        let knowledgeBase = FALLBACK_KNOWLEDGE;
         
         try {
             const kbSnap = await getDoc(doc(serverFirestore, 'system_config', 'knowledge_base'));
             if (kbSnap.exists()) {
-                KNOWLEDGE_BASE = kbSnap.data().content;
+                knowledgeBase = kbSnap.data().content;
             }
         } catch (dbError) {
             console.warn("[AI Neural Artery] Knowledge Base inaccessible, using embedded core.");
         }
 
+        // [PROTOCOL 16]: Unified Prompt Dispatcher
         const rolePrompts: Record<string, string> = {
           agent: AGENT_SOVEREIGN_PROMPT,
           carrier: CARRIER_SOVEREIGN_PROMPT,
@@ -77,7 +85,7 @@ const askAiFlow = ai.defineFlow(
             if (mappedScreenKey) {
                 screenContext = `\n[دليل السلوك البشري للناقل]:\n${CARRIER_SCREEN_MAPS[mappedScreenKey]}`;
             }
-        } else if (roleKey === 'traveler' || roleKey === 'visitor' || roleKey === 'agent') {
+        } else if (['traveler', 'visitor', 'agent'].includes(roleKey)) {
             const mappedScreenKey = Object.keys(TRAVELER_SCREEN_MAPS).find(p => exactPath.includes(p));
             if (mappedScreenKey) {
                 screenContext = `\n[دليل السلوك البشري للمسافر]:\n${TRAVELER_SCREEN_MAPS[mappedScreenKey]}`;
@@ -88,15 +96,15 @@ const askAiFlow = ai.defineFlow(
           أنت الآن "المرشد الرحيم" والمساعد الذكي الرسمي لنظام "سفريات".
           [السياق الحالي]: المسار: ${input.context.path} | الرتبة: ${roleKey}
           [الدستور الحاكم]: ${rolePrompt}
-          [المصدر المعرفي المحدث]: ${KNOWLEDGE_BASE}
+          [المصدر المعرفي المحدث]: ${knowledgeBase}
           ${screenContext}
 
-          [تعليمات صارمة جداً لـ SCR-876/877]:
+          [تعليمات صارمة جداً]:
           1. ممنوع منعاً باتاً استخدام أي مصطلحات تقنية (مثل: Zod, Token, Firebase, Code, API).
           2. إذا وقع خطأ، لا تذكر كود الخطأ، بل اشرح للمستخدم "ماذا يفعل الآن" بلهجة مساعدة وودودة.
-          3. استخدم العربية دائماً وبصيغة مهنية رحيمة. اجعل المستخدم يشعر أنك صديقه الخبير الذي يرى الشاشة معه.
+          3. استخدم العربية دائماً وبصيغة مهنية رحيمة.
           4. إذا سألك عن زر أو حقل، اشرح له "الفائدة" من استخدامه بناءً على [دليل السلوك البشري للشاشة].
-          5. إذا كان السؤال خارجاً عن المعرفة، أجب بلباقة: "هذا استفسار جديد ومهم، سأرفعه لغرفة القيادة فوراً لإعطائك الجواب اليقين." وضَع الكلمة التالية في النهاية: [ORPHAN_QUERY]
+          5. إذا كان السؤال خارجاً عن المعرفة، أجب بلباقة وضَع الكلمة التالية في النهاية: [ORPHAN_QUERY]
         `;
 
         const { text } = await ai.generate({
@@ -113,8 +121,8 @@ const askAiFlow = ai.defineFlow(
         return { answerText: text };
 
     } catch (error: any) {
-        console.error('[SCR-876/877] AI Mentor Rupture:', error.message);
-        throw new Error("عذراً أيها المستخدم، واجهتُ صعوبة بسيطة في الاتصال بمركز المعلومات. يرجى المحاولة بعد لحظات، سأكون بانتظارك.");
+        console.error('[PROTOCOL 16] AI Mentor Rupture:', error.message);
+        throw new Error("عذراً، واجهتُ صعوبة بسيطة في الاتصال بمركز المعلومات. يرجى المحاولة بعد لحظات.");
     }
   }
 );
