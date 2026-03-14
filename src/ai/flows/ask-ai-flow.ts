@@ -2,7 +2,7 @@
 /**
  * @fileOverview A sterilized AI flow to answer user questions.
  * [PROTOCOL 16]: Diamond Sterilized. Logical isolation, zero noise.
- * [SCR-876]: Human-Centric Mentor Persona. Strictly forbids technical jargon.
+ * [SCR-876/877]: Human-Centric Mentor Persona. Strictly forbids technical jargon.
  */
 
 import { ai } from '@/ai/genkit';
@@ -12,6 +12,7 @@ import { serverFirestore } from '@/firebase/server';
 import { AGENT_SOVEREIGN_PROMPT } from '@/lib/agent-sovereign-prompt';
 import { TRAVELER_SOVEREIGN_PROMPT, CARRIER_SOVEREIGN_PROMPT, OWNER_SOVEREIGN_PROMPT } from '@/lib/role-prompts';
 import { CARRIER_SCREEN_MAPS } from '@/lib/carrier-screen-maps';
+import { TRAVELER_SCREEN_MAPS } from '@/lib/traveler-screen-maps';
 
 const AiContextSchema = z.object({
   path: z.string().default('/'),
@@ -68,11 +69,18 @@ const askAiFlow = ai.defineFlow(
         const rolePrompt = rolePrompts[roleKey] || TRAVELER_SOVEREIGN_PROMPT;
 
         let screenContext = "";
+        const exactPath = input.context.path;
+
+        // [SCR-876/877]: Dual-Sector Screen Sniping
         if (roleKey === 'carrier') {
-            const exactPath = input.context.path;
             const mappedScreenKey = Object.keys(CARRIER_SCREEN_MAPS).find(p => exactPath.includes(p));
             if (mappedScreenKey) {
-                screenContext = `\n[دليل السلوك البشري للشاشة الحالية]:\n${CARRIER_SCREEN_MAPS[mappedScreenKey]}`;
+                screenContext = `\n[دليل السلوك البشري للناقل]:\n${CARRIER_SCREEN_MAPS[mappedScreenKey]}`;
+            }
+        } else if (roleKey === 'traveler' || roleKey === 'visitor' || roleKey === 'agent') {
+            const mappedScreenKey = Object.keys(TRAVELER_SCREEN_MAPS).find(p => exactPath.includes(p));
+            if (mappedScreenKey) {
+                screenContext = `\n[دليل السلوك البشري للمسافر]:\n${TRAVELER_SCREEN_MAPS[mappedScreenKey]}`;
             }
         }
 
@@ -83,11 +91,11 @@ const askAiFlow = ai.defineFlow(
           [المصدر المعرفي المحدث]: ${KNOWLEDGE_BASE}
           ${screenContext}
 
-          [تعليمات صارمة جداً لـ SCR-876]:
+          [تعليمات صارمة جداً لـ SCR-876/877]:
           1. ممنوع منعاً باتاً استخدام أي مصطلحات تقنية (مثل: Zod, Token, Firebase, Code, API).
           2. إذا وقع خطأ، لا تذكر كود الخطأ، بل اشرح للمستخدم "ماذا يفعل الآن" بلهجة مساعدة وودودة.
           3. استخدم العربية دائماً وبصيغة مهنية رحيمة. اجعل المستخدم يشعر أنك صديقه الخبير الذي يرى الشاشة معه.
-          4. إذا سألك عن زر، اشرح له "الفائدة" من الضغط عليه بناءً على [دليل السلوك البشري للشاشة].
+          4. إذا سألك عن زر أو حقل، اشرح له "الفائدة" من استخدامه بناءً على [دليل السلوك البشري للشاشة].
           5. إذا كان السؤال خارجاً عن المعرفة، أجب بلباقة: "هذا استفسار جديد ومهم، سأرفعه لغرفة القيادة فوراً لإعطائك الجواب اليقين." وضَع الكلمة التالية في النهاية: [ORPHAN_QUERY]
         `;
 
@@ -105,7 +113,7 @@ const askAiFlow = ai.defineFlow(
         return { answerText: text };
 
     } catch (error: any) {
-        console.error('[SCR-876] AI Mentor Rupture:', error.message);
+        console.error('[SCR-876/877] AI Mentor Rupture:', error.message);
         throw new Error("عذراً أيها المستخدم، واجهتُ صعوبة بسيطة في الاتصال بمركز المعلومات. يرجى المحاولة بعد لحظات، سأكون بانتظارك.");
     }
   }

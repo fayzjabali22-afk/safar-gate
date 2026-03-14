@@ -1,4 +1,4 @@
-// [SCR-876] Sovereign Error Dictionary (Human-Centric Mentor Update)
+// [SCR-876/877] Sovereign Error Dictionary (Human-Centric Mentor Update)
 // Protocol 20: Unified SSOT Messages with Practical Guidance.
 
 export interface ErrorEntry {
@@ -40,6 +40,23 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
     title: 'أنت مشغول برحلة أخرى',
     description: 'تداخل في مواعيد الرحلات النشطة.',
     guidance: 'لديك رحلة جارية الآن في نفس التوقيت. دستور (سفريات) يمنع تشتت الناقل؛ أنهِ رحلتك الحالية أولاً لتتمكن من الانطلاق في المهمة التالية.'
+  },
+
+  // --- 🧳 Traveler Specific Guidance [SCR-877] ---
+  'ACTIVE_BOOKING_EXISTS': {
+    title: 'لديك حجز نشط بالفعل',
+    description: 'خرق قانون الرحلة الواحدة للمسافر.',
+    guidance: 'أيها المسافر، دستور سفريات يمنع تعدد الحجوزات النشطة في وقت واحد. يرجى إتمام رحلتك الحالية أو إلغاؤها قبل محاولة حجز رحلة جديدة.'
+  },
+  'INSUFFICIENT_SEATS': {
+    title: 'المقاعد المتبقية غير كافية',
+    description: 'نفاد المخزون أثناء محاولة الحجز.',
+    guidance: 'عذراً، يبدو أن مسافراً آخر حجز المقاعد الأخيرة قبل قليل. يرجى العودة للرادار والبحث عن رحلة بديلة أو إنشاء طلب خاص لجذب الناقلين.'
+  },
+  'TOKEN_EXPIRED': {
+    title: 'انتهت صلاحية رابط التحقق',
+    description: 'الختم الرقمي لم يعد صالحاً للاستخدام.',
+    guidance: 'أيها المسافر، لقد مر وقت طويل على طلب الحجز. لأمانك، انتهت صلاحية الرابط. يرجى العودة لصفحة الرحلة والضغط على (احجز الآن) مرة أخرى للحصول على ختم جديد.'
   },
 
   // --- 🌐 Global Fallback ---
