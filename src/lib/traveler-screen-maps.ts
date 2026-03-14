@@ -1,6 +1,6 @@
 /**
  * @file src/lib/traveler-screen-maps.ts
- * @description [SCR-877] Static Screen Manifests for Traveler Sector.
+ * @description PROTOCOL 43: Pure Data Island. Static Screen Manifests for Traveler Sector.
  * Human-Centric guidance for booking, searching, and tracking.
  */
 

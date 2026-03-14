@@ -1,6 +1,6 @@
 /**
  * @file src/lib/agent-screen-maps.ts
- * @description [SCR-878] Static Screen Manifests for Agent Sector.
+ * @description PROTOCOL 43: Pure Data Island. Static Screen Manifests for Agent Sector.
  * Strategic guidance for managing passengers and proxy bookings.
  */
 

@@ -23,6 +23,7 @@ type Message = {
  * @component AskAiDialog
  * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V5.0)
  * [PROTOCOL 16]: Applied Diamond Sterilization. Wrapped handlers in useCallback.
+ * [PROTOCOL 43]: Pure Visual Island. Logic is delegated to askAi flow.
  * [PROTOCOL 88]: Minimal re-renders. Performance Hygiene.
  */
 export function AskAiDialog() {
@@ -101,7 +102,7 @@ export function AskAiDialog() {
       setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: finalAnswer }]);
       triggerHaptic('success');
     } catch (error: any) {
-      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، النواة السحابية لا تستجيب حالياً. يرجى إعادة المحاولة." }]);
+      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، النواة السحابية لا تستجيب حالياً. يرجى المحاولة بعد لحظات." }]);
       triggerHaptic('heavy');
     } finally {
       setIsLoading(false);

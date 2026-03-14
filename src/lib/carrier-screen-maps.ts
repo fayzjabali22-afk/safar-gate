@@ -1,11 +1,11 @@
 /**
  * @file src/lib/carrier-screen-maps.ts
- * @description PROTOCOL 88: Static Screen Manifests for Carrier Sector.
- * [SCR-876] Human-Centric Update: Action-oriented guidance descriptions.
+ * @description PROTOCOL 43: Pure Data Island. Static Screen Manifests for Carrier Sector.
+ * Contains only functional descriptions, no logic or UI elements.
  */
 
 export const CARRIER_SCREEN_MAPS: Record<string, string> = {
-  '/carrier/opportunities': "سوق الطلبات: هنا تجد ركاباً يبحثون عن سفر. اضغط (تقديم عرض سعر) لترسل سعرك وشروطك للمسافر مباشرة. استخدم زر (AI) ليساعدك في تحديد سعر منافس يضمن لك الربح وقبول الطلب.",
+  '/carrier/opportunities': "سوق الطلبات: هنا تجد ركاباً يبحثون عن سفر. زر (تقديم عرض سعر) لترسل سعرك وشروطك للمسافر مباشرة. استخدم زر (AI) ليساعدك في تحديد سعر منافس يضمن لك الربح وقبول الطلب.",
   '/carrier/bookings': "صندوق المهام: هنا تظهر الحجوزات التي تنتظر موافقتك. اضغط (قبول) لتبدأ الرحلة رسمياً، أو (رفض) إذا كنت غير متاح. كما تجد طلبات (نقل الركاب) إذا أراد زميل لك تسليمك رحلته لظرف طارئ.",
   '/carrier/trips': "إدارة رحلاتك: هذا هو مركز تحكمك الميداني. استخدم زر (كشف الركاب) لطباعة القائمة الرسمية للحدود. زر (نقل الركاب 🔄) هو (طوق النجاة)؛ استخدمه فقط إذا تعطلت سيارتك لترسل ركابك لزميل آخر وتحمي سمعتك.",
   '/carrier/archive': "السجل التاريخي: هنا مذكرات نجاحك. يمكنك مراجعة كافة رحلاتك السابقة، معرفة أرباحك، وقراءة التقييمات التي تركها لك الركاب لتطوير خدمتك.",

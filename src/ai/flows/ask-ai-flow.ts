@@ -2,6 +2,7 @@
 /**
  * @fileOverview A sterilized AI flow to answer user questions.
  * [PROTOCOL 16]: Diamond Sterilized. Logical isolation, zero noise.
+ * [PROTOCOL 43]: Independent Logic Island. Decoupled from UI components.
  * [SCR-876/877/878]: Human-Centric Mentor Persona. Strictly forbids technical jargon.
  */
 
