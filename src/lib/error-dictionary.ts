@@ -1,36 +1,62 @@
-// [SCR-850] Sovereign Error Dictionary (Protocol 20: Unified SSOT Messages)
+// [SCR-876] Sovereign Error Dictionary (Human-Centric Mentor Update)
+// Protocol 20: Unified SSOT Messages with Practical Guidance.
 
-export const SOVEREIGN_ERROR_DICTIONARY: Record<string, { title: string; description: string }> = {
+export interface ErrorEntry {
+  title: string;
+  description: string;
+  guidance: string; // [SCR-876] New field for human action
+}
+
+export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
   // --- 🛡️ Agent Sector Errors (Proxy Booking) ---
   'MISSING_DATA_OR_PASSENGERS': {
-    title: 'نقص في الهوية السيادية',
-    description: 'توقف سيادي: بيانات مصفوفة الركاب غير مكتملة أو لم يتم توريث المسار من الرادار. يرجى مراجعة إدخالات الهوية.'
+    title: 'بيانات الركاب ناقصة',
+    description: 'توقف سيادي: لم يتم العثور على مصفوفة الركاب الكاملة.',
+    guidance: 'عذراً أيها الوكيل، يبدو أنك نسيت ملء بيانات أحد الركاب أو لم تحدد المسار في الرادار. يرجى التأكد من تعبئة كافة الحقول المطلوبة قبل الضغط على زر الحجز.'
   },
   'UNAUTHORIZED_ACCESS': {
-    title: 'رفض أمني (Protocol 30)',
-    description: 'لا تمتلك الصلاحيات السيادية (ختم الوكيل) لتنفيذ هذا الإجراء في السحابة.'
+    title: 'دخول غير مصرح به',
+    description: 'قواعد الأمان تمنع إتمام هذه العملية للرتبة الحالية.',
+    guidance: 'عذراً، لا تمتلك الصلاحية الكافية لهذا الإجراء. إذا كنت تعتقد أن هذا خطأ، يرجى التواصل مع الإدارة المركزية لتحديث ختمك الرقمي.'
   },
   'PROXY_DUPLICATE_PASSENGER': {
-    title: 'خرق قانون الرحلة الواحدة',
-    description: 'المسافر المُدخل يمتلك حجزاً نشطاً بالفعل. يمنع النظام الحجز المزدوج.'
+    title: 'هذا المسافر محجوز مسبقاً',
+    description: 'خرق قانون الرحلة الواحدة للمسافر.',
+    guidance: 'النظام يشير إلى أن هذا المسافر يمتلك حجزاً نشطاً بالفعل في رحلة أخرى. لا يمكن تكرار الحجز لنفس الشخص في وقت واحد لضمان النزاهة.'
   },
   'PROXY_CAPACITY_MISMATCH': {
-    title: 'تجاوز السعة القصوى',
-    description: 'عدد الركاب في المصفوفة يتجاوز السعة المسموحة لمركبة الكابتن المختار.'
+    title: 'المركبة لا تستوعب الركاب',
+    description: 'عدد الركاب يتجاوز السعة المسموحة للمركبة المختارة.',
+    guidance: 'عدد الركاب الذين أدخلتهم أكبر من المقاعد المتاحة في مركبة الكابتن. يرجى تقليل عدد الركاب أو اختيار كابتن يمتلك حافلة أكبر.'
   },
   
+  // --- 🚗 Carrier Specific Guidance ---
+  'BALANCE_EXHAUSTED': {
+    title: 'رصيد متجر الطاقة نفذ',
+    description: 'لا يمكن قبول رحلات جديدة بدون رصيد اشتراك.',
+    guidance: 'كابتن العزيز، رصيدك الحالي لا يسمح باستقبال رحلات جديدة. يرجى التوجه فوراً لشاشة (المحفظة) وشحن رصيدك لتستمر عروضك بالظهور للركاب.'
+  },
+  'CARRIER_BUSY': {
+    title: 'أنت مشغول برحلة أخرى',
+    description: 'تداخل في مواعيد الرحلات النشطة.',
+    guidance: 'لديك رحلة جارية الآن في نفس التوقيت. دستور (سفريات) يمنع تشتت الناقل؛ أنهِ رحلتك الحالية أولاً لتتمكن من الانطلاق في المهمة التالية.'
+  },
+
   // --- 🌐 Global Fallback ---
   'internal': {
-    title: 'تعثر في النواة السحابية',
-    description: 'حدث خطأ داخلي في معالجة الطلب. تم تسجيل الحادثة في الأرشيف الأمني.'
+    title: 'اضطراب في عقل السحابة',
+    description: 'حدث خطأ داخلي غير متوقع.',
+    guidance: 'حدث خلل فني بسيط في أنظمة جوجل. لا تقلق، بياناتك آمنة. يرجى إغلاق النافذة والمحاولة مرة أخرى بعد ثوانٍ قليلة.'
   },
   'permission-denied': {
-    title: 'رفض الوصول السحابي',
-    description: 'قواعد الأمان تمنع إتمام هذه العملية. يرجى مراجعة الصلاحيات الممنوحة.'
+    title: 'الوصول مرفوض',
+    description: 'قواعد البيانات تمنع القراءة أو الكتابة.',
+    guidance: 'عذراً، نظام الحماية يمنعك من الوصول لهذه البيانات حالياً. تأكد من أنك سجلت دخولك بشكل صحيح.'
   },
   'UNKNOWN_ERROR': {
     title: 'رمز غير معروف',
-    description: 'تم رصد سلوك غير متوقع. يرجى إعادة المحاولة أو التواصل مع الدعم التقني.'
+    description: 'سلوك تقني غير متوقع.',
+    guidance: 'رصدنا حركة غير مفهومة. يرجى تحديث الصفحة، وإذا استمرت المشكلة، أخبرنا عبر الدعم الفني فوراً.'
   }
 };
 
@@ -54,15 +80,16 @@ export const ERROR_CODES = {
 
 /**
  * دالة استرجاع الخطأ السيادي (SSOT Error Resolver)
+ * [SCR-876] Returns Title, Description, and Human Guidance.
  */
 export function getSovereignError(errorCode: string | undefined | null) {
   if (!errorCode) return SOVEREIGN_ERROR_DICTIONARY['UNKNOWN_ERROR'];
   
-  // تنظيف كود الخطأ القادم من Firebase
   const cleanCode = errorCode.replace('functions/', '').toUpperCase();
   
   return SOVEREIGN_ERROR_DICTIONARY[cleanCode] || {
     title: 'توقف سيادي',
-    description: `[${cleanCode}] - يرجى مراجعة المدخلات الميدانية.`
+    description: `[${cleanCode}] - يرجى مراجعة المدخلات الميدانية.`,
+    guidance: 'يرجى مراجعة الخطوة السابقة أو التواصل مع الدعم التقني إذا استمر هذا التوقف.'
   };
 }
