@@ -2,7 +2,7 @@
 /**
  * @fileOverview A sterilized AI flow to answer user questions.
  * [PROTOCOL 16]: Diamond Sterilized. Logical isolation, zero noise.
- * [SCR-876/877]: Human-Centric Mentor Persona. Strictly forbids technical jargon.
+ * [SCR-876/877/878]: Human-Centric Mentor Persona. Strictly forbids technical jargon.
  */
 
 import { ai } from '@/ai/genkit';
@@ -13,6 +13,7 @@ import { AGENT_SOVEREIGN_PROMPT } from '@/lib/agent-sovereign-prompt';
 import { TRAVELER_SOVEREIGN_PROMPT, CARRIER_SOVEREIGN_PROMPT, OWNER_SOVEREIGN_PROMPT } from '@/lib/role-prompts';
 import { CARRIER_SCREEN_MAPS } from '@/lib/carrier-screen-maps';
 import { TRAVELER_SCREEN_MAPS } from '@/lib/traveler-screen-maps';
+import { AGENT_SCREEN_MAPS } from '@/lib/agent-screen-maps';
 
 // [PROTOCOL 16]: Centralized logic-less constants
 const FALLBACK_KNOWLEDGE = "دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية.";
@@ -79,13 +80,18 @@ const askAiFlow = ai.defineFlow(
         let screenContext = "";
         const exactPath = input.context.path;
 
-        // [SCR-876/877]: Dual-Sector Screen Sniping
+        // [SCR-876/877/878]: Sector-Specific Screen Sniping
         if (roleKey === 'carrier') {
             const mappedScreenKey = Object.keys(CARRIER_SCREEN_MAPS).find(p => exactPath.includes(p));
             if (mappedScreenKey) {
                 screenContext = `\n[دليل السلوك البشري للناقل]:\n${CARRIER_SCREEN_MAPS[mappedScreenKey]}`;
             }
-        } else if (['traveler', 'visitor', 'agent'].includes(roleKey)) {
+        } else if (roleKey === 'agent') {
+            const mappedScreenKey = Object.keys(AGENT_SCREEN_MAPS).find(p => exactPath.includes(p));
+            if (mappedScreenKey) {
+                screenContext = `\n[دليل السلوك الاستراتيجي للوكيل]:\n${AGENT_SCREEN_MAPS[mappedScreenKey]}`;
+            }
+        } else if (['traveler', 'visitor'].includes(roleKey)) {
             const mappedScreenKey = Object.keys(TRAVELER_SCREEN_MAPS).find(p => exactPath.includes(p));
             if (mappedScreenKey) {
                 screenContext = `\n[دليل السلوك البشري للمسافر]:\n${TRAVELER_SCREEN_MAPS[mappedScreenKey]}`;

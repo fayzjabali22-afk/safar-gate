@@ -1,4 +1,4 @@
-// [SCR-876/877] Sovereign Error Dictionary (Human-Centric Mentor Update)
+// [SCR-876/877/878] Sovereign Error Dictionary (Human-Centric Mentor Update)
 // Protocol 20: Unified SSOT Messages with Practical Guidance.
 
 export interface ErrorEntry {
@@ -28,6 +28,11 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
     title: 'المركبة لا تستوعب الركاب',
     description: 'عدد الركاب يتجاوز السعة المسموحة للمركبة المختارة.',
     guidance: 'عدد الركاب الذين أدخلتهم أكبر من المقاعد المتاحة في مركبة الكابتن. يرجى تقليل عدد الركاب أو اختيار كابتن يمتلك حافلة أكبر.'
+  },
+  'AGENT_TARGET_LOCKED': {
+    title: 'الهدف مغلق حالياً',
+    description: 'تعذر تحديث عداد الإنجازات.',
+    guidance: 'أيها الوكيل، النظام يقوم حالياً بمزامنة بياناتك المالية. يرجى الانتظار لحظات حتى تظهر نتائج رحلاتك الأخيرة في العداد.'
   },
   
   // --- 🚗 Carrier Specific Guidance ---
