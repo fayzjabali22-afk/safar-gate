@@ -6,9 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V13.0.0)
- * [V13.0.0]: Integrated SCR-890 - Sovereign Time Sweepers (Scheduled Reactors).
- * Protocol 88: Resource Protection & Automatic Ledger Hygiene.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V14.0.0)
+ * [V14.0.0]: Integrated SCR-892 - Stale Trip Archive Reactor.
+ * Protocol 88: Resource Protection & Automatic Fleet Decongestion.
  */
 
 if (!admin.apps.length) {
@@ -148,11 +148,10 @@ export const createProxyBooking = onCall(async (request) => {
     return { success: true, magicLink: `https://safar-gate.com/ticket/${tripRef.id}` };
 });
 
-// --- 🧹 [SCR-890] SOVEREIGN TIME SWEEPERS ---
+// --- 🧹 SOVEREIGN TIME SWEEPERS ---
 
 /**
  * [SCR-890-A] EXPIRED PAYMENT SWEEPER
- * Automatically cancels bookings that failed to pay deposit within 60 minutes.
  */
 export const sweepExpiredBookings = onSchedule("every 15 minutes", async (event) => {
     const now = new Date();
@@ -209,7 +208,6 @@ export const sweepExpiredBookings = onSchedule("every 15 minutes", async (event)
 
 /**
  * [SCR-890-B] NOTIFICATION PURGE REACTOR
- * Automatically deletes notifications older than 30 days.
  */
 export const purgeOldNotifications = onSchedule("every 15 days", async (event) => {
     const now = new Date();
@@ -232,6 +230,86 @@ export const purgeOldNotifications = onSchedule("every 15 days", async (event) =
         console.log(`[Reactor SCR-890-B] Eradicated ${snapshot.size} ancient notifications.`);
     } catch (error: any) {
         console.error("[Reactor SCR-890-B] Critical Rupture:", error);
+    }
+});
+
+/**
+ * [SCR-892] STALE TRIP ARCHIVE REACTOR
+ * Automatically completes trips that have passed their estimated arrival time + 2h buffer.
+ */
+export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) => {
+    const now = new Date();
+    // Protocol 88: Fetch only trips that started at least 2 hours ago
+    const departureThreshold = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+
+    try {
+        const snapshot = await db.collection('trips')
+            .where('status', 'in', ['Planned', 'Pending-Carrier-Confirmation', 'In-Transit'])
+            .where('departureDate', '<=', departureThreshold.toISOString())
+            .get();
+
+        if (snapshot.empty) return;
+
+        const batch = db.batch();
+        let processedCount = 0;
+
+        for (const tripDoc of snapshot.docs) {
+            const tripData = tripDoc.data();
+            const departureDate = new Date(tripData.departureDate);
+            const duration = tripData.estimatedDurationHours || 3;
+            const buffer = 2; 
+            
+            const estimatedArrival = new Date(departureDate.getTime() + (duration + buffer) * 60 * 60 * 1000);
+
+            if (now > estimatedArrival) {
+                // 1. Force Completion
+                batch.update(tripDoc.ref, {
+                    status: 'Completed',
+                    autoCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
+                    completionReason: 'AUTO_STALE_PURGE',
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+
+                // 2. Clear Carrier active state
+                if (tripData.carrierId) {
+                    const carrierRef = db.collection('users').doc(tripData.carrierId);
+                    batch.update(carrierRef, { 
+                        currentActiveTripId: null,
+                        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+
+                // 3. Force Complete associated bookings
+                const bookingsSnap = await db.collection('bookings')
+                    .where('tripId', '==', tripDoc.id)
+                    .where('status', '==', 'Confirmed')
+                    .get();
+                
+                bookingsSnap.docs.forEach(bDoc => {
+                    batch.update(bDoc.ref, { 
+                        status: 'Completed', 
+                        updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+                    });
+                });
+
+                processedCount++;
+            }
+        }
+
+        if (processedCount > 0) {
+            const logRef = db.collection('admin_logs').doc();
+            batch.set(logRef, {
+                action: 'AUTO_TRIP_ARCHIVE',
+                reason: `أرشفة آلية لـ ${processedCount} رحلة عالقة (تجاوزت وقت الوصول)`,
+                adminId: 'SYSTEM_REACTOR_892',
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                snapshot: { count: processedCount }
+            });
+            await batch.commit();
+            console.log(`[Reactor SCR-892] Purged ${processedCount} stale trips.`);
+        }
+    } catch (error: any) {
+        console.error("[Reactor SCR-892] Critical Rupture:", error);
     }
 });
 
