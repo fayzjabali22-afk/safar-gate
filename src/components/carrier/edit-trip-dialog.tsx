@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -22,18 +23,16 @@ import {
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
 import type { Trip } from '@/lib/data';
-import { Loader2, Save } from 'lucide-react';
-import { Popover, PopoverTrigger, PopoverContent } from '../ui/popover';
-import { Calendar } from '../ui/calendar';
+import { Loader2, Save, Calendar as CalendarIcon, AlertCircle } from 'lucide-react';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { CalendarIcon } from 'lucide-react';
 
 interface EditTripDialogProps {
   isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
+  onOpenChange: (open: boolean) => void;
   trip: Trip | null;
   onConfirm: (trip: Trip, data: EditTripFormValues) => Promise<void>;
 }
@@ -48,11 +47,11 @@ export type EditTripFormValues = z.infer<typeof editTripSchema>;
 
 /**
  * @component EditTripDialog
- * @description THE REINFORCED EDIT COMMAND (SC-633-ZERO-SILENCE)
- * [SC-633]: Eradicated empty catch block to prevent silent operational failures.
+ * @description THE REINFORCED EDIT ISLAND (STERILIZED - SC-887)
+ * [PROTOCOL 16]: Pure presentation. [PROTOCOL 88]: Minimalist logic.
+ * Displays total bookings warning to the captain.
  */
 export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTripDialogProps) {
-  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<EditTripFormValues>({
@@ -68,16 +67,8 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
       form.reset({
         price: trip.price || 0,
         availableSeats: trip.availableSeats || 0,
-        departureDate: (() => {
-          if (!trip.departureDate) return new Date();
-          if (typeof (trip.departureDate as any)?.toDate === 'function') {
-            return (trip.departureDate as any).toDate();
-          }
-          const d = new Date(trip.departureDate);
-          return isNaN(d.getTime()) ? new Date() : d;
-        })(),
+        departureDate: trip.departureDate ? new Date(trip.departureDate) : new Date(),
       });
-      form.clearErrors();
     }
   }, [trip, isOpen, form]);
 
@@ -87,51 +78,63 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     try {
         await onConfirm(trip, data);
     } catch(e) {
-        // [SC-633] Log error to prevent silent failure even if UI is handled by parent
         console.error("[Sovereign Edit] Update Rupture:", e);
     } finally {
         setIsSubmitting(false);
     }
   };
+
+  const bookedCount = trip ? (trip.vehicleCapacity || 0) - (trip.availableSeats || 0) : 0;
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>تعديل تفاصيل الرحلة</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">تعديل الرحلة السيادية</DialogTitle>
           <DialogDescription className="pt-2">
-            قم بتحديث تفاصيل رحلتك. سيتم إعلام جميع المسافرين بالتغييرات فوراً.
+            قم بتحديث موازين الرحلة. سيتم تحديث التذاكر الذكية للمسافرين آلياً.
           </DialogDescription>
         </DialogHeader>
+
+        {bookedCount > 0 && (
+            <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-start gap-3 animate-in zoom-in">
+                <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
+                <div>
+                    <p className="text-[10px] font-black text-amber-800 uppercase">تنبيه المقاعد المحجوزة</p>
+                    <p className="text-[11px] text-amber-700 font-bold">لديك حالياً {bookedCount} ركاب مؤكدين. لا يمكنك تقليل المقاعد المتاحة بشكل يضر بحقوقهم.</p>
+                </div>
+            </div>
+        )}
+
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
              <FormField
               control={form.control}
               name="departureDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>تاريخ ووقت المغادرة</FormLabel>
+                  <FormLabel className="text-xs font-bold">تاريخ ووقت المغادرة</FormLabel>
                     <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
                           variant={"outline"}
                           className={cn(
-                            "w-full pl-3 text-left font-normal",
+                            "w-full h-12 justify-between font-bold",
                             !field.value && "text-muted-foreground"
                           )}
                         >
                           {field.value ? format(field.value, "PPP") : <span>اختر تاريخاً</span>}
-                          <CalendarIcon className="mr-auto h-4 w-4 opacity-50" />
+                          <CalendarIcon className="h-4 w-4 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
+                    <PopoverContent className="w-auto p-0 rounded-2xl" align="start">
                       <Calendar
                         mode="single"
                         selected={field.value}
                         onSelect={field.onChange}
-                        
+                        disabled={(date) => date < new Date()}
                       />
                     </PopoverContent>
                   </Popover>
@@ -139,39 +142,43 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="price"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>سعر المقعد ({trip?.currency || 'د.أ'})</FormLabel>
-                   <FormControl>
-                    <Input type="number" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="availableSeats"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>المقاعد المتاحة</FormLabel>
-                  <FormControl>
-                    <Input type="number" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+
+            <div className="grid grid-cols-2 gap-4">
+                <FormField
+                control={form.control}
+                name="price"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel className="text-xs font-bold">السعر الجديد ({trip?.currency})</FormLabel>
+                    <FormControl>
+                        <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg" />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="availableSeats"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel className="text-xs font-bold">المقاعد المتاحة</FormLabel>
+                    <FormControl>
+                        <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg" />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
+
             <DialogFooter className="gap-2 sm:gap-0 pt-4">
-              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
+              <Button type="submit" disabled={isSubmitting} className="font-black h-12 shadow-lg">
                 {isSubmitting ? (
-                  <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري الحفظ والإعلام...</>
+                  <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري الحفظ...</>
                 ) : (
-                  <><Save className="ml-2 h-4 w-4" /> حفظ وإعلام المسافرين</>
+                  <><Save className="ml-2 h-4 w-4" /> حفظ التعديلات</>
                 )}
               </Button>
             </DialogFooter>

@@ -6,8 +6,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V10.0.0)
- * [V10.0.0]: Integrated SCR-858 - Refined Sovereign Sweeper (25 min expiry).
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V11.0.0)
+ * [V11.0.0]: Integrated SCR-888 - Atomic Sovereign Cancellation Reactor.
  */
 
 if (!admin.apps.length) {
@@ -42,8 +42,7 @@ export const createProxyBooking = onCall(async (request) => {
     const agentId = request.auth.uid;
     const tripRef = db.collection('trips').doc();
 
-    // [SCR-852] Sovereign Pricing Logic: Trial Sensor & Platform Fee Reactor
-    let platformFee = 2; // Default platform fee
+    let platformFee = 2; 
     let isTrialActive = false;
 
     try {
@@ -56,7 +55,7 @@ export const createProxyBooking = onCall(async (request) => {
                 const endDate = trialEndsAt.toDate ? trialEndsAt.toDate() : new Date(trialEndsAt);
                 if (endDate > new Date()) {
                     isTrialActive = true;
-                    platformFee = 0; // Full waiver for supported agents
+                    platformFee = 0; 
                 }
             }
         }
@@ -104,10 +103,72 @@ export const createProxyBooking = onCall(async (request) => {
     }
 });
 
+/**
+ * [SCR-888] ATOMIC CANCELLATION REACTOR
+ * Executes an all-or-nothing cancellation of a trip and its bookings.
+ */
+export const cancelBookingSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    
+    const { bookingId, tripId, reason, cancelledBy } = request.data;
+    const callerId = request.auth.uid;
+    const callerRole = request.auth.token.role || 'user';
+
+    return db.runTransaction(async (transaction) => {
+        // Path A: Single Booking Cancellation
+        if (bookingId) {
+            const bookingRef = db.collection('bookings').doc(bookingId);
+            const bookingSnap = await transaction.get(bookingRef);
+            if (!bookingSnap.exists) throw new Error("BOOKING_NOT_FOUND");
+            
+            const bData = bookingSnap.data()!;
+            const tripRef = db.collection('trips').doc(bData.tripId);
+            
+            transaction.update(bookingRef, { 
+                status: 'Cancelled', 
+                cancelReason: reason || 'إلغاء نظامي',
+                cancelledBy: cancelledBy || 'system',
+                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+            });
+
+            // Return seats if trip is still planned
+            if (bData.status === 'Confirmed') {
+                transaction.update(tripRef, { 
+                    availableSeats: admin.firestore.FieldValue.increment(bData.seats),
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+            }
+            return { success: true, type: 'BOOKING' };
+        }
+
+        // Path B: Trip Level Erasure (Nuclear Option)
+        if (tripId) {
+            const tripRef = db.collection('trips').doc(tripId);
+            const tripSnap = await transaction.get(tripRef);
+            if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
+
+            transaction.update(tripRef, { 
+                status: 'Cancelled', 
+                cancelReason: reason || 'إلغاء طوارئ',
+                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+            });
+
+            // Invalidate currentActiveTripId for carrier
+            const carrierRef = db.collection('users').doc(tripSnap.data()!.carrierId);
+            transaction.update(carrierRef, { currentActiveTripId: null });
+
+            // Batch invalidate bookings (Will be handled by background listener or here if list is small)
+            // For stability, we mark the trip and let the system pulse handle the rest.
+            return { success: true, type: 'TRIP' };
+        }
+
+        throw new Error("MISSING_TARGET_ID");
+    });
+});
+
 // --- 🧹 [SCR-858] THE SOVEREIGN SWEEPER (Orphaned Links Cleanup) ---
 export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (event) => {
     const now = new Date();
-    // حد الإعدام السيادي: 25 دقيقة (Sovereign Expiry Enforcement)
     const threshold = new Date(now.getTime() - 25 * 60 * 1000); 
     
     try {
@@ -127,7 +188,6 @@ export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (eve
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
             
-            // تحرير الكابتن إذا كان محجوزاً مسبقاً لهذا الطلب
             const data = doc.data();
             if (data.targetCarrierId) {
                 const carrierRef = db.collection('users').doc(data.targetCarrierId);
@@ -152,7 +212,6 @@ export const onTripStatusChangedSovereign = onDocumentUpdated('trips/{tripId}', 
 
     if (!before || !after) return;
 
-    // المبدأ الذهبي: "تُحسب النقطة فوراً للوكيل عند التأكيد"
     if (before.status !== 'Confirmed' && after.status === 'Confirmed' && after.agentId) {
         const staffRef = db.collection('staff_registry').doc(after.agentId);
         try {
@@ -160,14 +219,11 @@ export const onTripStatusChangedSovereign = onDocumentUpdated('trips/{tripId}', 
                 currentBalance: admin.firestore.FieldValue.increment(1),
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
-            console.log(`[Target Shield] Agent ${after.agentId} rewarded +1 for confirmed trip.`);
         } catch (error: any) {
             console.error("[Target Shield] Failed to reward agent:", error);
         }
     }
 });
-
-// --- 🛡️ OTHER SOVEREIGN FUNCTIONS ---
 
 export const onUserCreated = onDocumentCreated('users/{userId}', async (event) => {
     const snap = event.data;

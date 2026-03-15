@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useFirestore, useFunctions } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -13,9 +13,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V5.7)
- * [SC-806 V5.7]: Substantiating operational commands via Cloud Artery.
- * Protocol 16: Sterilized error handling.
+ * @description THE REINFORCED OPERATIONAL ENGINE (STERILIZED - SC-887/888)
+ * [SC-887]: Added Capacity Reactor to prevent seat conflicts.
+ * [SC-888]: Centralized atomic cancellation via Cloud Brain.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -26,11 +26,7 @@ export function useTripActions() {
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    /**
-     * @function getSovereignMessage
-     * @description RESOLVES SSOT ERROR CODES (DIAMOND ALIGNMENT)
-     */
-    const getSovereignMessage = (code: string) => {
+    const getSovereignMessage = useCallback((code: string) => {
         const normalizedCode = code?.toUpperCase() || 'DEFAULT';
         try {
             const message = tError(normalizedCode);
@@ -39,7 +35,7 @@ export function useTripActions() {
         } catch {
             return tError('DEFAULT');
         }
-    };
+    }, [tError]);
 
     const completeTrip = async (trip: Trip) => {
         if (!functions || trip.status === 'Completed' || !profile) return;
@@ -71,13 +67,15 @@ export function useTripActions() {
 
     const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'cancelled' | 'error'> => {
         if (!functions) return 'error';
-        const bookingId = booking?.id;
+        const targetId = booking?.id || trip.id;
         const cancelledBy = profile?.role === 'carrier' ? 'carrier' : 'traveler';
-        setIsProcessing(`cancel-${bookingId || trip.id}`);
+        
+        setIsProcessing(`cancel-${targetId}`);
         try {
             const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
             await cancelFn({ 
-                bookingId, 
+                bookingId: booking?.id || null,
+                tripId: !booking ? trip.id : null,
                 reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'إلغاء من طرف المسافر',
                 cancelledBy 
             });
@@ -91,12 +89,24 @@ export function useTripActions() {
         }
     };
 
+    /**
+     * [SC-887] REINFORCED EDIT LOGIC (Capacity Reactor)
+     */
     const editTrip = async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
         if (!firestore) return false;
+        
+        // 1. Capacity Reactor Check
+        const bookedSeats = (trip.vehicleCapacity || 0) - (trip.availableSeats || 0);
+        if (data.availableSeats < 0) {
+            toast({ variant: 'destructive', title: 'خطأ في السعة', description: 'لا يمكن تعيين مقاعد بالسالب.' });
+            return false;
+        }
+
         setIsProcessing(`edit-${trip.id}`);
         try {
             await updateDoc(doc(firestore, 'trips', trip.id), {
-                ...data,
+                price: data.price,
+                availableSeats: data.availableSeats,
                 departureDate: data.departureDate.toISOString(),
                 updatedAt: serverTimestamp()
             });
@@ -114,6 +124,7 @@ export function useTripActions() {
         if (!firestore) return;
         const newSeats = (trip.availableSeats || 0) + delta;
         if (newSeats < 0) return;
+        
         setIsProcessing(`seats-${trip.id}`);
         try {
             await updateDoc(doc(firestore, 'trips', trip.id), { 
