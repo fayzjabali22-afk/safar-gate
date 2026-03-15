@@ -13,10 +13,10 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SC-889-FIX)
- * [SC-889-FIX]: TRUE CAPACITY REACTOR. Queries live bookings to prevent seat drift.
- * Protocol 16: Logic-Only Artery. Protocol 88: Standardized Non-Blocking Mutations.
- * [SECTION]: RED ZONE (Backend Logic Only).
+ * @description THE STERILIZED OPERATIONAL ENGINE (DIAMOND - SCR-890)
+ * [PROTOCOL 16]: Sterilized handlers via useCallback. Eradicated dead code.
+ * [PROTOCOL 88]: Zero-Waste atomic operations.
+ * [SECTION]: RED ZONE (Logic Artery).
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -27,6 +27,7 @@ export function useTripActions() {
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
+    // [PROTOCOL 16]: Memoized Error Resolver (SSOT)
     const getSovereignMessage = useCallback((code: string) => {
         const normalizedCode = code?.toUpperCase() || 'DEFAULT';
         try {
@@ -38,7 +39,8 @@ export function useTripActions() {
         }
     }, [tError]);
 
-    const completeTrip = async (trip: Trip) => {
+    // [PROTOCOL 88]: Memoized Operations to prevent UI chatter
+    const completeTrip = useCallback(async (trip: Trip) => {
         if (!functions || trip.status === 'Completed' || !profile) return;
         setIsProcessing(`complete-${trip.id}`);
         
@@ -53,9 +55,9 @@ export function useTripActions() {
             .finally(() => {
                 setIsProcessing(null);
             });
-    };
+    }, [functions, profile, toast, t, getSovereignMessage]);
 
-    const travelerConfirmArrival = async (tripId: string) => {
+    const travelerConfirmArrival = useCallback(async (tripId: string) => {
         if (!functions) return;
         setIsProcessing(`traveler-confirm-${tripId}`);
         
@@ -70,13 +72,9 @@ export function useTripActions() {
             .finally(() => {
                 setIsProcessing(null);
             });
-    };
+    }, [functions, toast, t, getSovereignMessage]);
 
-    /**
-     * [SC-889-FIX] ATOMIC CANCELLATION REACTOR
-     * Non-blocking call to Cloud Function for forensic withdrawal.
-     */
-    const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'initiated' | 'error'> => {
+    const cancelTrip = useCallback(async (trip: Trip, booking?: Booking): Promise<'initiated' | 'error'> => {
         if (!functions) return 'error';
         const targetId = booking?.id || trip.id;
         const cancelledBy = profile?.role || 'system';
@@ -94,7 +92,6 @@ export function useTripActions() {
             toast({ title: t('common.success') });
         })
         .catch((error: any) => {
-            console.error("[Sovereign Cancellation] Rupture:", error);
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
         })
         .finally(() => {
@@ -102,19 +99,15 @@ export function useTripActions() {
         });
 
         return 'initiated';
-    };
+    }, [functions, profile?.role, toast, t, getSovereignMessage]);
 
-    /**
-     * [SC-889-FIX] THE TRUE CAPACITY REACTOR
-     * Verifies seat integrity by querying the database before allowing updates.
-     */
-    const editTrip = async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
+    const editTrip = useCallback(async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
         if (!firestore || !profile) return false;
         
         setIsProcessing(`edit-${trip.id}`);
         
         try {
-            // 1. [FORENSIC PULSE]: Query confirmed bookings to get the truth from the source
+            // [FORENSIC PULSE]: SSOT Query
             const bookingsQuery = query(
                 collection(firestore, 'bookings'),
                 where('tripId', '==', trip.id),
@@ -124,30 +117,27 @@ export function useTripActions() {
             const bookingsSnap = await getDocs(bookingsQuery);
             const bookedSeats = bookingsSnap.docs.reduce((acc, doc) => acc + (doc.data().seats || 0), 0);
             
-            // 2. [CAPACITY SHIELD]: Verify that the NEW available seats don't violate booked reality
+            // [CAPACITY SHIELD]: Hardened Check
             const totalRequiredCapacity = bookedSeats + data.availableSeats;
             
             if (totalRequiredCapacity > (trip.vehicleCapacity || 0)) {
                 toast({ 
                     variant: 'destructive', 
                     title: 'تجاوز سعة المركبة', 
-                    description: `لا يمكن توفير ${data.availableSeats} مقاعد إضافية. يوجد ${bookedSeats} مقاعد محجوزة فعلياً من أصل ${trip.vehicleCapacity}.` 
+                    description: `لا يمكن توفير ${data.availableSeats} مقاعد إضافية. يوجد ${bookedSeats} مقاعد محجوزة فعلياً.` 
                 });
                 setIsProcessing(null);
                 return false;
             }
 
-            // 3. [NON-BLOCKING PULSE]: Commit the update with forensic stamps
             const tripRef = doc(firestore, 'trips', trip.id);
-            updateDoc(tripRef, {
+            await updateDoc(tripRef, {
                 price: data.price,
                 availableSeats: data.availableSeats,
                 departureDate: data.departureDate.toISOString(),
                 updatedAt: serverTimestamp(),
                 lastModifiedBy: profile.id,
                 actingRole: profile.role
-            }).catch((err) => {
-                toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(err.message) });
             });
 
             toast({ title: t('common.success') });
@@ -159,9 +149,9 @@ export function useTripActions() {
             setIsProcessing(null);
             return false;
         }
-    };
+    }, [firestore, profile, toast, t, getSovereignMessage]);
 
-    const changeSeats = async (trip: Trip, delta: number) => {
+    const changeSeats = useCallback(async (trip: Trip, delta: number) => {
         if (!firestore) return;
         const newSeats = (trip.availableSeats || 0) + delta;
         if (newSeats < 0) return;
@@ -179,7 +169,7 @@ export function useTripActions() {
         .finally(() => {
             setIsProcessing(null);
         });
-    };
+    }, [firestore, toast, t, getSovereignMessage]);
 
     return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip, changeSeats };
 }

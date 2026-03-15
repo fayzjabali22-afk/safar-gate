@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from 'react';
@@ -7,16 +8,15 @@ import type { Trip } from '@/lib/data';
 
 /**
  * @hook useAgentArchive
- * @description THE REINFORCED UNIFIED ARTERY (STERILIZED - V5.0 - AGENT-SECTOR-CLOSURE)
- * [PROTOCOL 88]: Unified SSOT for Recent Ops, Archive, and Achievement Metrics.
- * [SSOT]: Derives all counts from a single Firebase pulse to prevent Ghost Twins.
- * Protocol 16: Diamond Sterilization.
+ * @description THE STERILIZED AGENT ARTERY (V6.0 - SCR-890)
+ * [PROTOCOL 88]: Unified SSOT with heavy useMemo for performance.
+ * [PROTOCOL 16]: Sterilized derivation of field metrics.
  */
 export function useAgentArchive() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  // [PROTOCOL 88]: Sovereign Artery Query - One Pulse for All
+  // [PROTOCOL 88]: Sovereign Artery Query - Memoized Pulse
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -29,7 +29,7 @@ export function useAgentArchive() {
 
   const { data: allTrips, isLoading } = useCollection<Trip>(tripsQuery);
 
-  // [PROTOCOL 16]: Sterilized Data Stratification & Achievement Reactor
+  // [PROTOCOL 16]: Memoized High-Performance Metrics Reactor
   const result = useMemo(() => {
     if (!allTrips) {
       return { 
@@ -39,21 +39,18 @@ export function useAgentArchive() {
       };
     }
 
-    // Recent: First 5 for quick-action displays
+    // 1. Data Stratification
     const recent = allTrips.slice(0, 5);
-    
-    // Archive: Full list for the history archive
     const archive = [...allTrips];
     
-    // Achievement Metrics (Success Count for Target Tracking)
-    // [SSOT]: Live derivation from actual historical data to ensure 100% sync
-    const successCount = allTrips.filter(t => 
-      t.status === 'Confirmed' || t.status === 'Completed'
-    ).length;
-    
-    const failedCount = allTrips.filter(t => 
-      t.status === 'Cancelled'
-    ).length;
+    // 2. [SSOT]: Single-Pass Aggregation
+    let successCount = 0;
+    let failedCount = 0;
+
+    for (const t of allTrips) {
+        if (t.status === 'Confirmed' || t.status === 'Completed') successCount++;
+        else if (t.status === 'Cancelled') failedCount++;
+    }
 
     return { 
       recent, 
