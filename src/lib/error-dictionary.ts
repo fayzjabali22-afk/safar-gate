@@ -2,6 +2,7 @@
  * @file src/lib/error-dictionary.ts
  * @description PROTOCOL 43: The Sovereign Error & Guidance Constitution (SSOT).
  * Strictly maps error codes to human-centric actionable guidance.
+ * [SC-905]: Injected getErrorMessage helper to enforce Protocol 20 (Anti-Silent Errors).
  */
 
 export interface ErrorEntry {
@@ -72,8 +73,24 @@ export const ERROR_CODES = {
   }
 };
 
+/**
+ * Resolves an error code to its Sovereign Constitution entry.
+ */
 export function getSovereignError(errorCode: string | undefined | null) {
   if (!errorCode) return SOVEREIGN_ERROR_DICTIONARY['DEFAULT'];
-  const cleanCode = errorCode.replace('functions/', '').toUpperCase();
+  const cleanCode = errorCode.toString().replace('functions/', '').toUpperCase();
   return SOVEREIGN_ERROR_DICTIONARY[cleanCode] || SOVEREIGN_ERROR_DICTIONARY['DEFAULT'];
+}
+
+/**
+ * Returns a human-readable error title based on the error code.
+ * Used to fulfill Protocol 20 (Anti-Silent Errors).
+ */
+export function getErrorMessage(error: any, fallback: string): string {
+  if (!error) return fallback;
+  const code = typeof error === 'string' ? error : (error.code || error.message);
+  const entry = getSovereignError(code);
+  // If we got the default and it's just 'Sovereign Stop', prioritize fallback if specific
+  if (entry === SOVEREIGN_ERROR_DICTIONARY['DEFAULT'] && fallback) return fallback;
+  return entry.title;
 }

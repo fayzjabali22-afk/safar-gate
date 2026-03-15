@@ -23,9 +23,12 @@ import { HeroTicket } from '@/components/history/hero-ticket';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
+// [P20] Sovereign Immune System: Importing the official error dictionary
+import { getErrorMessage } from '@/lib/error-dictionary'; 
+
 /**
  * @component AwaitingOffersWrapper
- * @description THE ARTERIAL MATCHER (RECTIFIED - SC-904)
+ * @description THE ARTERIAL MATCHER (RECTIFIED & STERILIZED)
  */
 function AwaitingOffersWrapper({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) {
     const firestore = useFirestore();
@@ -43,7 +46,7 @@ function AwaitingOffersWrapper({ trip, onClick, onWithdraw }: { trip: Trip, onCl
             where('departureDate', '>=', tripDateDay),
             limit(10)
         );
-    }, [firestore, trip?.id]);
+    }, [firestore, trip?.id, trip?.origin, trip?.destination, trip?.departureDate]);
 
     const { data: matches } = useCollection(radarQuery);
 
@@ -87,8 +90,8 @@ const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onPrivateChat, onGrou
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED OPS ROOM (RECTIFIED - SC-904)
- * Purged double comments and redundant logic blocks.
+ * @description THE REINFORCED OPS ROOM (P20 ENFORCED)
+ * [SC-905]: Rectified silent catch blocks to ensure criminal error visibility.
  */
 export default function HistoryPage() {
     const { toast } = useToast();
@@ -163,8 +166,10 @@ export default function HistoryPage() {
             });
             toast({ title: "تم قبول العرض بنجاح! 🎉" });
             setView('list');
-        } catch (e) {
-            toast({ variant: "destructive", title: "فشل قبول العرض" });
+        } catch (error: any) {
+            // [P20] Criminalizing empty catch
+            const errorMessage = getErrorMessage(error, "فشل قبول العرض");
+            toast({ variant: "destructive", title: errorMessage });
         } finally {
             setIsProcessing(false);
         }
@@ -178,8 +183,10 @@ export default function HistoryPage() {
             await updateDoc(bookingRef, { status: 'Confirmed', updatedAt: serverTimestamp() });
             toast({ title: "تم تأكيد الحجز!" });
             setIsPaymentDialogOpen(false);
-        } catch {
-            toast({ variant: "destructive", title: "فشل الدفع" });
+        } catch (error: any) {
+            // [P20] Criminalizing empty catch
+            const errorMessage = getErrorMessage(error, "فشل الدفع");
+            toast({ variant: "destructive", title: errorMessage });
         } finally {
             setIsConfirmingPayment(false);
         }
@@ -194,8 +201,10 @@ export default function HistoryPage() {
             toast({ title: 'تم إلغاء الحجز بنجاح ✅' });
             setIsCancellationDialogOpen(false);
             setItemToCancel(null);
-        } catch (e) {
-            toast({ variant: 'destructive', title: 'فشل الإلغاء' });
+        } catch (error: any) {
+            // [P20] Criminalizing empty catch
+            const errorMessage = getErrorMessage(error, "فشل الإلغاء");
+            toast({ variant: 'destructive', title: errorMessage });
         } finally {
             setIsCancelling(false);
         }
@@ -208,8 +217,10 @@ export default function HistoryPage() {
             await deleteDoc(doc(firestore, 'trips', tripId));
             await updateDoc(doc(firestore, 'users', user.uid), { activeIntentId: null });
             toast({ title: "تم سحب الطلب بنجاح" });
-        } catch {
-            toast({ variant: "destructive", title: "فشل سحب الطلب" });
+        } catch (error: any) {
+            // [P20] Criminalizing empty catch
+            const errorMessage = getErrorMessage(error, "فشل سحب الطلب");
+            toast({ variant: "destructive", title: errorMessage });
         }
     };
 
@@ -219,7 +230,7 @@ export default function HistoryPage() {
         <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
             <div className="w-full p-4 space-y-6 pb-24" dir="rtl">
                 <Card className="bg-card/50 border-primary/20 shadow-xl overflow-hidden relative">
-                    <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
+                    <div className="absolute top-0 right-0 w-1 h-full bg-primary" />
                     <CardHeader className="bg-muted/30">
                         <div className="flex justify-between items-center">
                             <div>
