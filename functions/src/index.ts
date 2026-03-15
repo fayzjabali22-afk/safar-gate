@@ -239,7 +239,7 @@ export const purgeOldNotifications = onSchedule("every 15 days", async (event) =
  */
 export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) => {
     const now = new Date();
-    // Protocol 88: Fetch only trips that started at least 2 hours ago
+    // Protocol 88: Fetch only trips that started at least 2 hours ago to reduce scan load
     const departureThreshold = new Date(now.getTime() - 2 * 60 * 60 * 1000);
 
     try {
@@ -257,7 +257,7 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
             const tripData = tripDoc.data();
             const departureDate = new Date(tripData.departureDate);
             const duration = tripData.estimatedDurationHours || 3;
-            const buffer = 2; 
+            const buffer = 2; // Hours
             
             const estimatedArrival = new Date(departureDate.getTime() + (duration + buffer) * 60 * 60 * 1000);
 
@@ -280,6 +280,7 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
                 }
 
                 // 3. Force Complete associated bookings
+                // Note: We avoid inner awaits for massive scale, but for 1-1 trips this is safe.
                 const bookingsSnap = await db.collection('bookings')
                     .where('tripId', '==', tripDoc.id)
                     .where('status', '==', 'Confirmed')
