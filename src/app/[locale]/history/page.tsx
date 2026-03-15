@@ -193,7 +193,7 @@ export default function HistoryPage() {
     if (!itemToCancel) return;
     setIsCancelling(true);
     const res = await cancelTrip(itemToCancel.trip, itemToCancel.booking);
-    if (res === 'cancelled') {
+    if (res === 'initiated') {
         setIsCancellationDialogOpen(false);
         setItemToCancel(null);
     }
@@ -203,13 +203,12 @@ export default function HistoryPage() {
   /**
    * [SC-888/889] SOFT PURGE ENFORCEMENT
    * No longer uses deleteDoc. Calls the Atomic Reactor to archive the request properly.
-   * This ensures the record is kept in 'Cancelled' status for audit and history.
    */
   const handleWithdrawRequest = async (tripId: string) => {
     if (!confirm('هل أنت متأكد من رغبتك في سحب هذا الطلب من السوق؟')) return;
     setIsProcessing(true);
     const res = await cancelTrip({ id: tripId } as Trip);
-    if (res === 'cancelled') {
+    if (res === 'initiated') {
         toast({ title: "تم سحب الطلب وتوثيقه بنجاح ✅" });
     }
     setIsProcessing(false);

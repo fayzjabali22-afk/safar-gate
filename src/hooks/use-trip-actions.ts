@@ -125,7 +125,6 @@ export function useTripActions() {
             const bookedSeats = bookingsSnap.docs.reduce((acc, doc) => acc + (doc.data().seats || 0), 0);
             
             // 2. [CAPACITY SHIELD]: Verify that the NEW available seats don't violate booked reality
-            // The constraint is: (Booked + NewAvailable) cannot exceed the vehicle's structural capacity
             const totalRequiredCapacity = bookedSeats + data.availableSeats;
             
             if (totalRequiredCapacity > (trip.vehicleCapacity || 0)) {
