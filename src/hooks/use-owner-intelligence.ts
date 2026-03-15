@@ -2,10 +2,10 @@
 
 /**
  * @hook useOwnerIntelligence
- * @description THE REINFORCED SOVEREIGN ARTERY [SCR-900 - PROTOCOL 43]
- * Single Source of Truth (SSOT) for the Owner Cockpit.
- * Centralizes counters, atomic sniping, and forensic log decoding.
- * Protocol 16: Pure logic, zero UI leaks. Protocol 88: Resource Protected.
+ * @description THE REINFORCED SOVEREIGN ARTERY [SCR-902 - DIAMOND STERILIZED]
+ * Protocol 16: Eradicating Double Echo Syndrome via internal Artery Cache.
+ * Protocol 43: Structural Independence. SSOT for Owner Cockpit operations.
+ * Protocol 88: Resource Protected (1 Read per Pulse, 1 Read per Snipe).
  */
 
 import { useMemoFirebase, useDoc, useFirestore } from '@/firebase';
@@ -28,12 +28,15 @@ export interface ForensicLog {
     message: string;
 }
 
+// [PROTOCOL 16]: Internal Artery Cache to prevent "Double Echo" fetches
+const snipeCache = new Map<string, any>();
+
 export function useOwnerIntelligence() {
     const firestore = useFirestore();
     const [isSearching, setIsSearching] = useState(false);
     const [searchResult, setSearchResult] = useState<any>(null);
 
-    // [SSOT]: Reactive pulse for global counters
+    // [SSOT]: Single-Point Reactive pulse for global counters
     const counterRef = useMemoFirebase(() => {
         if (!firestore) return null;
         return doc(firestore, 'system_config', 'counters');
@@ -43,14 +46,23 @@ export function useOwnerIntelligence() {
 
     /**
      * @function snipeTarget
-     * @description Atomic Snipe Logic (P43: Logic Isolated)
+     * @description Atomic Snipe Logic with Artery Cache Integration (P16/P88)
      */
     const snipeTarget = useCallback(async (qStr: string) => {
         if (!qStr || !firestore) return null;
+
+        // 1. Check Artery Cache first (Zero Network Cost)
+        if (snipeCache.has(qStr)) {
+            const cachedData = snipeCache.get(qStr);
+            setSearchResult(cachedData);
+            return { success: true, data: cachedData };
+        }
+
         setIsSearching(true);
         setSearchResult(null);
 
         try {
+            // Intelligent Artery Routing (Prefix Analysis)
             let collectionName = '';
             if (qStr.startsWith('T-') || qStr.startsWith('C-') || qStr.startsWith('A-')) collectionName = 'users';
             else if (qStr.startsWith('TRP-')) collectionName = 'trips';
@@ -65,6 +77,10 @@ export function useOwnerIntelligence() {
                 return { success: false, error: 'NOT_FOUND' };
             } else {
                 const data = { id: snap.docs[0].id, type: collectionName, ...snap.docs[0].data() };
+                
+                // [P16]: Weld to Cache to prevent future redundant reads
+                snipeCache.set(qStr, data);
+                
                 setSearchResult(data);
                 return { success: true, data };
             }
@@ -76,8 +92,8 @@ export function useOwnerIntelligence() {
     }, [firestore]);
 
     /**
-     * @function decodeForensicArchive
-     * @description Parses compressed chat blobs (P16: Sterilized Utility)
+     * @function forensicTimeline
+     * @description Pure Logical Reactor: Parses forensic blobs into readable streams (P16)
      */
     const forensicTimeline = useMemo((): ForensicLog[] => {
         const rawArchive = searchResult?.chatArchive || searchResult?.tripChatArchive;
@@ -99,7 +115,9 @@ export function useOwnerIntelligence() {
             });
     }, [searchResult]);
 
-    const clearSnipe = useCallback(() => setSearchResult(null), []);
+    const clearSnipe = useCallback(() => {
+        setSearchResult(null);
+    }, []);
 
     return { 
         counters, 

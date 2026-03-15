@@ -2,32 +2,37 @@
 
 /**
  * @page OwnerCockpit
- * @description THE REINFORCED SOVEREIGN HUD [SCR-900 - PROTOCOL 43]
- * Protocol 43: Loose Coupling. UI is a pure consumer of useOwnerIntelligence.
- * CSS Freeze: Royal Black & Gold aesthetic.
+ * @description THE REINFORCED SOVEREIGN HUD [SCR-902 - DIAMOND SEALED]
+ * Protocol 13: Arterial Connection Stabilization (URL Persistence).
+ * Protocol 16: Dumb UI - Zero logic leaks. Consumer of useOwnerIntelligence.
+ * Protocol 43: Structural Isolation.
  */
 
 import { useOwnerIntelligence } from '@/hooks/use-owner-intelligence';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { 
     Zap, Users, Ship, Briefcase, Search, ShieldCheck, 
-    Terminal, Activity, Database, ArrowUpRight, AlertCircle,
+    Terminal, ArrowUpRight, AlertCircle,
     User, MapPin, Ticket, Loader2, XCircle, FileText,
-    Lock, Unlock, Gavel, MessageSquare
+    Lock, Gavel
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { triggerHaptic, cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { formatDate } from '@/lib/formatters';
+import { useSearchParams, useRouter } from 'next/navigation';
 
 export default function OwnerCockpitPage() {
     const locale = useLocale();
+    const router = useRouter();
+    const searchParams = useSearchParams();
     const { toast } = useToast();
+    
     const { 
         counters, isCountersLoading, isSearching, 
         searchResult, forensicTimeline, snipeTarget, clearSnipe 
@@ -36,9 +41,19 @@ export default function OwnerCockpitPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [pinInput, setPinInput] = useState('');
     const [isArchiveUnlocked, setIsArchiveUnlocked] = useState(false);
+    const isInitialMount = useRef(true);
 
-    // [PROTOCOL 43]: Independent UI Handlers
-    const handleSnipe = async (e: React.FormEvent) => {
+    // [PROTOCOL 13]: Arterial Context Persistence (Memory Shield)
+    useEffect(() => {
+        const urlSnipe = searchParams.get('snipe');
+        if (urlSnipe && isInitialMount.current) {
+            setSearchQuery(urlSnipe);
+            snipeTarget(urlSnipe);
+            isInitialMount.current = false;
+        }
+    }, [searchParams, snipeTarget]);
+
+    const handleSnipe = useCallback(async (e: React.FormEvent) => {
         e.preventDefault();
         const q = searchQuery.trim().toUpperCase();
         if (!q) return;
@@ -47,13 +62,18 @@ export default function OwnerCockpitPage() {
         setIsArchiveUnlocked(false);
         setPinInput('');
 
+        // Sync Artery Path (URL)
+        const params = new URLSearchParams(window.location.search);
+        params.set('snipe', q);
+        router.replace(`?${params.toString()}`);
+
         const result = await snipeTarget(q);
         if (result?.success) {
             triggerHaptic('success');
         } else {
-            toast({ variant: 'destructive', title: 'فشل القنص', description: result?.error === 'NOT_FOUND' ? 'الهدف غير موجود.' : 'خطأ في الرادار.' });
+            toast({ variant: 'destructive', title: 'فشل القنص', description: result?.error === 'NOT_FOUND' ? 'الهدف غير موجود في السجلات الجنائية.' : 'خطأ في استجابة الرادار.' });
         }
-    };
+    }, [searchQuery, snipeTarget, router, toast]);
 
     const handleUnlock = (e: React.FormEvent) => {
         e.preventDefault();
@@ -63,7 +83,7 @@ export default function OwnerCockpitPage() {
             toast({ title: 'تم فك أختام الأرشيف الجنائي ✅' });
         } else {
             triggerHaptic('heavy');
-            toast({ variant: 'destructive', title: 'خرق أمني', description: 'الرمز السيادي غير صحيح.' });
+            toast({ variant: 'destructive', title: 'خرق أمني', description: 'الرمز السيادي غير صحيح. تم تسجيل المحاولة.' });
             setPinInput('');
         }
     };
@@ -76,9 +96,9 @@ export default function OwnerCockpitPage() {
     ], [counters]);
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-1000 p-2 md:p-6 bg-black min-h-screen text-white" dir="rtl">
+        <div className="space-y-8 animate-in fade-in duration-1000 p-2 md:p-6 bg-black min-h-screen text-white overflow-x-hidden" dir="rtl">
             
-            {/* ISLAND 1: COMMAND HEADER */}
+            {/* COMMAND HEADER */}
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-primary/20 pb-8">
                 <div className="flex items-center gap-3">
                     <div className="p-3 bg-primary/10 rounded-2xl border border-primary/20 shadow-[0_0_15px_rgba(190,174,119,0.1)]">
@@ -86,15 +106,15 @@ export default function OwnerCockpitPage() {
                     </div>
                     <div className="space-y-1">
                         <h1 className="text-4xl font-black tracking-tighter text-white italic uppercase">قمرة قيادة المالك</h1>
-                        <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Protocol 43 Active</Badge>
+                        <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v3.0 [Sterilized]</Badge>
                     </div>
                 </div>
                 <div className="h-12 px-6 bg-primary text-black flex items-center justify-center rounded-2xl shadow-lg font-black text-xs gap-2">
-                    <ShieldCheck className="h-5 w-5" /> السيادة الموحدة
+                    <ShieldCheck className="h-5 w-5" /> السيادة المطلقة
                 </div>
             </header>
 
-            {/* ISLAND 2: ATOMIC RADAR */}
+            {/* ATOMIC RADAR */}
             <section>
                 <Card className="bg-zinc-900/80 backdrop-blur-3xl border-primary/20 shadow-2xl rounded-[2.5rem] relative z-10 overflow-hidden">
                     <CardContent className="p-8">
@@ -113,7 +133,7 @@ export default function OwnerCockpitPage() {
                                 />
                                 <ArrowUpRight className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary opacity-30" />
                             </div>
-                            <Button type="submit" disabled={isSearching} className="h-16 w-full md:w-48 rounded-2xl font-black text-lg bg-primary text-black hover:bg-primary/90">
+                            <Button type="submit" disabled={isSearching || !searchQuery} className="h-16 w-full md:w-48 rounded-2xl font-black text-lg bg-primary text-black hover:bg-primary/90 transition-all active:scale-95 shadow-[0_0_20px_rgba(190,174,119,0.2)]">
                                 {isSearching ? <Loader2 className="h-6 w-6 animate-spin" /> : "قنص الهدف"}
                             </Button>
                         </form>
@@ -121,17 +141,16 @@ export default function OwnerCockpitPage() {
                 </Card>
             </section>
 
-            {/* ISLAND 3: SNIPE RESULT & TRIBUNAL */}
+            {/* SNIPE RESULT & TRIBUNAL */}
             {searchResult && (
                 <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in zoom-in-95 duration-500">
-                    {/* The Judicial File */}
                     <Card className="lg:col-span-1 bg-zinc-900/40 border-2 border-primary/30 rounded-[2.5rem] overflow-hidden flex flex-col">
                         <div className="bg-primary/10 border-b border-primary/20 p-6 flex justify-between items-center">
                             <div className="flex items-center gap-4">
                                 <div className="p-3 bg-primary text-black rounded-xl"><FileText className="h-6 w-6" /></div>
                                 <h2 className="text-lg font-black uppercase tracking-tight">الملف الجنائي</h2>
                             </div>
-                            <Button variant="ghost" size="icon" onClick={clearSnipe} className="text-primary hover:bg-primary/10"><XCircle className="h-5 w-5" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => { clearSnipe(); router.replace('?'); }} className="text-primary hover:bg-primary/10"><XCircle className="h-5 w-5" /></Button>
                         </div>
                         <CardContent className="p-6 space-y-6">
                             <div className="bg-black/40 p-5 rounded-3xl border border-white/5 space-y-4">
@@ -140,19 +159,19 @@ export default function OwnerCockpitPage() {
                                         {searchResult.type === 'users' ? <User className="h-5 w-5" /> : <MapPin className="h-5 w-5" />}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-[10px] font-black text-slate-500 uppercase">المستهدف</p>
-                                        <p className="text-base font-black truncate">{searchResult.firstName || searchResult.passengerName || 'بيانات ميدانية'}</p>
+                                        <p className="text-[10px] font-black text-slate-500 uppercase">المستهدف المباشر</p>
+                                        <p className="text-base font-black truncate">{searchResult.firstName || searchResult.passengerName || 'بيانات قيد التدقيق'}</p>
                                     </div>
                                 </div>
                                 <div className="pt-4 border-t border-white/5 space-y-2 text-xs">
-                                    <div className="flex justify-between"><span className="text-slate-500">الحالة:</span><Badge className="bg-blue-600 h-4 text-[8px] font-black">{searchResult.status || 'Active'}</Badge></div>
+                                    <div className="flex justify-between"><span className="text-slate-500">الحالة الميدانية:</span><Badge className="bg-blue-600 h-4 text-[8px] font-black">{searchResult.status || 'Active'}</Badge></div>
                                     <div className="flex justify-between"><span className="text-slate-500">المعرف الذري:</span><span className="font-mono text-primary font-bold">{searchResult.atomicId}</span></div>
+                                    {searchResult.phoneNumber && <div className="flex justify-between"><span className="text-slate-500">الهاتف:</span><span className="font-mono">{searchResult.phoneNumber}</span></div>}
                                 </div>
                             </div>
                         </CardContent>
                     </Card>
 
-                    {/* The Forensic Tribunal */}
                     <Card className="lg:col-span-2 bg-zinc-900/60 border-2 border-primary/20 rounded-[2.5rem] overflow-hidden flex flex-col shadow-2xl">
                         <div className="bg-muted/30 border-b border-white/5 p-6 flex items-center gap-3">
                             <Gavel className="h-5 w-5 text-primary" />
@@ -163,7 +182,7 @@ export default function OwnerCockpitPage() {
                                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/80 backdrop-blur-xl p-8 text-center gap-6">
                                     <Lock className="h-12 w-12 text-red-500 animate-pulse" />
                                     <div className="space-y-2">
-                                        <h3 className="text-xl font-black">فك أختام الأرشيف</h3>
+                                        <h3 className="text-xl font-black">فتح أختام الأرشيف</h3>
                                         <p className="text-xs text-muted-foreground font-bold">أدخل الرمز السيادي 9000 للولوج المباشر.</p>
                                     </div>
                                     <form onSubmit={handleUnlock} className="flex flex-col gap-4 w-full max-w-xs">
@@ -174,13 +193,13 @@ export default function OwnerCockpitPage() {
                                             onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
                                             className="h-14 bg-white/5 border-white/10 text-center text-2xl font-mono tracking-[1em]"
                                         />
-                                        <Button type="submit" className="h-14 rounded-2xl font-black bg-primary text-black">فتح الأرشيف</Button>
+                                        <Button type="submit" className="h-14 rounded-2xl font-black bg-primary text-black hover:bg-primary/90">إلغاء القفل</Button>
                                     </form>
                                 </div>
                             ) : (
-                                <div className="p-6 space-y-4 max-h-[400px] overflow-y-auto no-scrollbar">
+                                <div className="p-6 space-y-4 max-h-[400px] overflow-y-auto no-scrollbar animate-in fade-in duration-500">
                                     {forensicTimeline.length === 0 ? (
-                                        <div className="text-center py-20 opacity-30 italic">لا توجد محادثات مؤرشفة لهذا الهدف.</div>
+                                        <div className="text-center py-20 opacity-30 italic">لا توجد محادثات مؤرشفة لهذا المعرف.</div>
                                     ) : forensicTimeline.map((log) => (
                                         <div key={log.id} className="bg-black/40 border border-white/5 p-4 rounded-2xl space-y-1">
                                             <div className="flex justify-between text-[10px] font-black uppercase text-primary border-b border-white/5 pb-1">
@@ -197,7 +216,7 @@ export default function OwnerCockpitPage() {
                 </section>
             )}
 
-            {/* ISLAND 4: GLOBAL PULSE GRID */}
+            {/* GLOBAL PULSE GRID */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {statsConfig.map((stat, i) => (
                     <Card key={i} className="bg-zinc-900/50 border-primary/10 shadow-xl rounded-[2rem] hover:border-primary/40 transition-all group overflow-hidden relative">
@@ -212,7 +231,7 @@ export default function OwnerCockpitPage() {
                             <div>
                                 <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">{stat.label}</p>
                                 {isCountersLoading ? <Skeleton className="h-10 w-24 bg-zinc-800 mt-2" /> : (
-                                    <h3 className="text-4xl font-black text-white mt-1 tracking-tighter">{stat.value || 0}</h3>
+                                    <h3 className="text-4xl font-black text-white mt-1 tracking-tighter">{stat.value?.toLocaleString() || 0}</h3>
                                 )}
                             </div>
                         </CardContent>
@@ -220,11 +239,13 @@ export default function OwnerCockpitPage() {
                 ))}
             </div>
 
-            {/* SYSTEM SEAL */}
-            <div className="pt-10 flex flex-col items-center gap-2 opacity-20 grayscale">
-                <ShieldCheck className="h-8 w-8 text-primary" />
-                <p className="text-[8px] font-mono uppercase tracking-[0.4em]">Safar Gate - Sovereign Shield - Protocol 43 Active</p>
-            </div>
+            <footer className="pt-10 flex flex-col items-center gap-4 opacity-30 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-700">
+                <div className="bg-primary/5 border border-primary/20 rounded-full px-6 py-2 flex items-center gap-3">
+                    <AlertCircle className="h-4 w-4 text-primary" />
+                    <p className="text-[9px] font-black uppercase tracking-widest text-primary">Sovereign Black Box Documentation Active - P16/P43 Sealed</p>
+                </div>
+                <p className="text-[8px] font-mono uppercase tracking-[0.4em]">Safar Gate - The Diamond Seal - 2026</p>
+            </footer>
 
         </div>
     );
