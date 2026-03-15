@@ -401,6 +401,107 @@ export const archiveTripChatSovereign = onDocumentUpdated('trips/{tripId}', asyn
     }
 });
 
+// --- 🧬 [SCR-895] ATOMIC ID REACTORS (SOVEREIGN NAMING CONVENTION) ---
+
+/**
+ * Helper function: Securely generates the next Atomic ID using a Firestore Transaction.
+ * Protocol 88: Zero Race-Conditions, minimal reads.
+ */
+async function getNextAtomicId(counterName: string, prefix: string, padding: number): Promise<string> {
+    const counterRef = db.collection('system_config').doc('counters');
+    return db.runTransaction(async (t) => {
+        const doc = await t.get(counterRef);
+        let current = 0;
+        if (doc.exists) {
+            current = doc.data()?.[counterName] || 0;
+        }
+        const next = current + 1;
+        t.set(counterRef, { [counterName]: next }, { merge: true });
+        return `${prefix}${String(next).padStart(padding, '0')}`;
+    });
+}
+
+/**
+ * Trigger: Assigns Atomic ID to new Users based on their role.
+ */
+export const generateUserAtomicId = onDocumentCreated('users/{userId}', async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data();
+    
+    // Skip if already assigned (prevents infinite loops or overwrites)
+    if (data.atomicId) return;
+
+    const role = data.role || 'traveler';
+    let prefix = 'T-26-';
+    let counterName = 'travelersCount';
+    
+    if (role === 'carrier') { prefix = 'C-26-'; counterName = 'carriersCount'; }
+    else if (role === 'agent') { prefix = 'A-26-'; counterName = 'agentsCount'; }
+
+    try {
+        const newId = await getNextAtomicId(counterName, prefix, 4);
+        await snap.ref.update({ atomicId: newId });
+        console.log(`[Atomic Forge] Assigned ${newId} to User ${event.params.userId}`);
+    } catch (error: any) {
+        console.error(`[Atomic Forge Rupture] Failed to assign ID to User ${event.params.userId}:`, error);
+    }
+});
+
+/**
+ * Trigger: Assigns Atomic ID to new Trips.
+ */
+export const generateTripAtomicId = onDocumentCreated('trips/{tripId}', async (event) => {
+    const snap = event.data;
+    if (!snap || snap.data().atomicId) return;
+
+    try {
+        const newId = await getNextAtomicId('tripsCount', 'TRP-', 5);
+        await snap.ref.update({ atomicId: newId });
+        console.log(`[Atomic Forge] Assigned ${newId} to Trip ${event.params.tripId}`);
+    } catch (error: any) {
+        console.error(`[Atomic Forge Rupture] Failed to assign ID to Trip:`, error);
+    }
+});
+
+/**
+ * Trigger: Assigns Atomic ID to new Bookings.
+ */
+export const generateBookingAtomicId = onDocumentCreated('bookings/{bookingId}', async (event) => {
+    const snap = event.data;
+    if (!snap || snap.data().atomicId) return;
+
+    try {
+        const newId = await getNextAtomicId('bookingsCount', 'BKG-', 5);
+        await snap.ref.update({ atomicId: newId });
+        console.log(`[Atomic Forge] Assigned ${newId} to Booking ${event.params.bookingId}`);
+    } catch (error: any) {
+        console.error(`[Atomic Forge Rupture] Failed to assign ID to Booking:`, error);
+    }
+});
+
+/**
+ * [ONE-TIME SCRIPT] Backfills Atomic IDs for legacy data.
+ */
+export const backfillAtomicIdsSovereign = onCall(async (request) => {
+    if (!request.auth || !['owner', 'admin'].includes(request.auth.token.role)) {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    }
+
+    let processedCount = 0;
+    try {
+        const tripsSnap = await db.collection('trips').where('atomicId', '==', null).limit(100).get();
+        for (const tripDoc of tripsSnap.docs) {
+            const newId = await getNextAtomicId('tripsCount', 'TRP-', 5);
+            await tripDoc.ref.update({ atomicId: newId });
+            processedCount++;
+        }
+        return { success: true, message: `Successfully backfilled ${processedCount} records.` };
+    } catch (error: any) {
+        throw new HttpsError('internal', `Backfill Failed: ${error.message}`);
+    }
+});
+
 // --- 🛡️ [SCR-856] AGENT REWARD REACTOR ---
 export const onTripStatusChangedSovereign = onDocumentUpdated('trips/{tripId}', async (event) => {
     const before = event.data?.before.data();
