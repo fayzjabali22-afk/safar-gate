@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -49,6 +50,7 @@ export function MyTripsList({ trips, isLoading, onEdit, carrierProfile }: MyTrip
   const { isProcessing, completeTrip, cancelTrip, changeSeats } = useTripActions();
 
   const handleAttemptCancel = (trip: Trip) => {
+      // قانون التمرير السيادي: يمنع الإلغاء إذا وجد ركاب (يجب التمرير لزميل)
       if (trip.bookingIds && trip.bookingIds.length > 0) {
           setShowTransferBlockingAlert(true);
           return;

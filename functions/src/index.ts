@@ -112,7 +112,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
     
     const { bookingId, tripId, reason, cancelledBy } = request.data;
     const callerId = request.auth.uid;
-    const callerRole = request.auth.token.role || 'user';
 
     return db.runTransaction(async (transaction) => {
         // Path A: Single Booking Cancellation
@@ -132,7 +131,7 @@ export const cancelBookingSovereign = onCall(async (request) => {
             });
 
             // Return seats if trip is still planned
-            if (bData.status === 'Confirmed') {
+            if (bData.status === 'Confirmed' || bData.status === 'Pending-Payment') {
                 transaction.update(tripRef, { 
                     availableSeats: admin.firestore.FieldValue.increment(bData.seats),
                     updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -157,8 +156,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
             const carrierRef = db.collection('users').doc(tripSnap.data()!.carrierId);
             transaction.update(carrierRef, { currentActiveTripId: null });
 
-            // Batch invalidate bookings (Will be handled by background listener or here if list is small)
-            // For stability, we mark the trip and let the system pulse handle the rest.
             return { success: true, type: 'TRIP' };
         }
 

@@ -68,7 +68,7 @@ export function useTripActions() {
     const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'cancelled' | 'error'> => {
         if (!functions) return 'error';
         const targetId = booking?.id || trip.id;
-        const cancelledBy = profile?.role === 'carrier' ? 'carrier' : 'traveler';
+        const cancelledBy = profile?.role === 'carrier' ? 'carrier' : (profile?.role === 'agent' ? 'agent' : 'traveler');
         
         setIsProcessing(`cancel-${targetId}`);
         try {
@@ -76,7 +76,7 @@ export function useTripActions() {
             await cancelFn({ 
                 bookingId: booking?.id || null,
                 tripId: !booking ? trip.id : null,
-                reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'إلغاء من طرف المسافر',
+                reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'إلغاء طوارئ سيادي',
                 cancelledBy 
             });
             toast({ title: t('common.success') });
@@ -97,6 +97,9 @@ export function useTripActions() {
         
         // 1. Capacity Reactor Check
         const bookedSeats = (trip.vehicleCapacity || 0) - (trip.availableSeats || 0);
+        
+        // منع تقليل المقاعد المتاحة بحيث يصبح المجموع (محجوز + متاح) أقل من السعة الأصلية بطريقة تضر الركاب
+        // أو بشكل أبسط: لا يمكن أن يكون المتاح أقل من صفر، ولا يمكن تقليله إذا كان سيؤدي لفائض ركاب وهمي
         if (data.availableSeats < 0) {
             toast({ variant: 'destructive', title: 'خطأ في السعة', description: 'لا يمكن تعيين مقاعد بالسالب.' });
             return false;
