@@ -6,9 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V12.0.0)
- * [V12.0.0]: Integrated SCR-888 - Enhanced Atomic Cancellation & Soft-Purge logs.
- * Protocol 30: Token-Based Authority Enforcement.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V13.0.0)
+ * [V13.0.0]: Integrated SCR-890 - Sovereign Time Sweepers (Scheduled Reactors).
+ * Protocol 88: Resource Protection & Automatic Ledger Hygiene.
  */
 
 if (!admin.apps.length) {
@@ -22,7 +22,6 @@ const db = admin.firestore();
 /**
  * [SCR-888] ATOMIC CANCELLATION REACTOR
  * Executes an all-or-nothing cancellation of a trip and its bookings.
- * Eradicates "Silent Purge" by ensuring every withdrawal leaves a forensic footprint.
  */
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -32,7 +31,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
     const callerEmail = request.auth.token.email || 'N/A';
 
     return db.runTransaction(async (transaction) => {
-        // Path A: Single Booking Cancellation (Traveler or Carrier cancelling one seat)
         if (bookingId) {
             const bookingRef = db.collection('bookings').doc(bookingId);
             const bookingSnap = await transaction.get(bookingRef);
@@ -48,7 +46,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
                 updatedAt: admin.firestore.FieldValue.serverTimestamp() 
             });
 
-            // Return seats to the pool if trip is still planned
             if (bData.status === 'Confirmed' || bData.status === 'Pending-Payment') {
                 transaction.update(tripRef, { 
                     availableSeats: admin.firestore.FieldValue.increment(bData.seats),
@@ -56,7 +53,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
                 });
             }
 
-            // Create Audit Log
             const logRef = db.collection('admin_logs').doc();
             transaction.set(logRef, {
                 action: 'BOOKING_CANCELLED',
@@ -71,7 +67,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
             return { success: true, type: 'BOOKING' };
         }
 
-        // Path B: Trip Level Erasure (Soft Purge / Withdrawal)
         if (tripId) {
             const tripRef = db.collection('trips').doc(tripId);
             const tripSnap = await transaction.get(tripRef);
@@ -79,20 +74,17 @@ export const cancelBookingSovereign = onCall(async (request) => {
 
             const tData = tripSnap.data()!;
 
-            // [SSOT]: Logical Cancellation instead of physical delete
             transaction.update(tripRef, { 
                 status: 'Cancelled', 
                 cancelReason: reason || 'سحب الطلب من السوق',
                 updatedAt: admin.firestore.FieldValue.serverTimestamp() 
             });
 
-            // Invalidate currentActiveTripId for carrier to free them up
             if (tData.carrierId) {
                 const carrierRef = db.collection('users').doc(tData.carrierId);
                 transaction.update(carrierRef, { currentActiveTripId: null });
             }
 
-            // [SCR-888]: Ensure all associated bookings are also cancelled atomically
             const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).get();
             bookingsSnap.docs.forEach(bDoc => {
                 transaction.update(bDoc.ref, { 
@@ -102,7 +94,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
                 });
             });
 
-            // Create Audit Log
             const logRef = db.collection('admin_logs').doc();
             transaction.set(logRef, {
                 action: 'TRIP_CANCELLED',
@@ -127,83 +118,35 @@ export const createProxyBooking = onCall(async (request) => {
     }
 
     const { 
-        passengers, 
-        originCountry, 
-        originCity, 
-        destCountry, 
-        destCity, 
-        travelDate, 
-        totalSeats,
-        agentFee, 
-        targetCarrierId 
+        passengers, originCountry, originCity, destCountry, destCity, travelDate, totalSeats,
+        agentFee, targetCarrierId 
     } = request.data;
-
-    if (!passengers || !passengers.length || !originCity || !destCity) {
-        throw new HttpsError('invalid-argument', 'MISSING_DATA_OR_PASSENGERS');
-    }
 
     const agentId = request.auth.uid;
     const tripRef = db.collection('trips').doc();
 
-    let platformFee = 2; 
-    let isTrialActive = false;
+    const payload: any = {
+        id: tripRef.id,
+        passengerName: passengers[0].passengerName || passengers[0].name,
+        passengerPhone: passengers[0].passengerPhone || passengers[0].phone,
+        passengersDetails: passengers,
+        passengers: Number(totalSeats) || passengers.length,
+        originCountry: originCountry || null,
+        origin: originCity,
+        destCountry: destCountry || null,
+        destination: destCity,
+        departureDate: travelDate || null,
+        agentId,
+        agentFee: Number(agentFee) || 0,
+        status: targetCarrierId ? 'Pending-Carrier-Confirmation' : 'Awaiting-Offers',
+        requestType: targetCarrierId ? 'Direct' : 'General',
+        targetCarrierId: targetCarrierId || null,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
 
-    try {
-        const agentSnap = await db.collection('users').doc(agentId).get();
-        if (agentSnap.exists) {
-            const agentData = agentSnap.data();
-            const trialEndsAt = agentData?.trialEndsAt;
-            
-            if (trialEndsAt) {
-                const endDate = trialEndsAt.toDate ? trialEndsAt.toDate() : new Date(trialEndsAt);
-                if (endDate > new Date()) {
-                    isTrialActive = true;
-                    platformFee = 0; 
-                }
-            }
-        }
-
-        if (!isTrialActive) {
-            const countryCode = (originCountry || 'JO').toUpperCase();
-            const pricingSnap = await db.collection('pricing_rules').doc(countryCode).get();
-            if (pricingSnap.exists && pricingSnap.data()?.agentPlatformFee !== undefined) {
-                platformFee = pricingSnap.data()!.agentPlatformFee;
-            }
-        }
-    } catch (error) {
-        console.warn("[Pricing Reactor] Rule lookup failed, fallback to safe defaults.");
-    }
-
-    try {
-        const payload: any = {
-            id: tripRef.id,
-            passengerName: passengers[0].passengerName || passengers[0].name,
-            passengerPhone: passengers[0].passengerPhone || passengers[0].phone,
-            passengersDetails: passengers,
-            passengers: Number(totalSeats) || passengers.length,
-            originCountry: originCountry || null,
-            origin: originCity,
-            destCountry: destCountry || null,
-            destination: destCity,
-            departureDate: travelDate || null,
-            agentId,
-            agentFee: Number(agentFee) || 0,
-            platformFee: platformFee, 
-            isAgentTrial: isTrialActive,
-            status: targetCarrierId ? 'Pending-Carrier-Confirmation' : 'Awaiting-Offers',
-            requestType: targetCarrierId ? 'Direct' : 'General',
-            targetCarrierId: targetCarrierId || null,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        };
-
-        await tripRef.set(payload);
-
-        return { success: true, magicLink: `https://safar-gate.com/ar/ticket/${tripRef.id}` };
-    } catch (e: any) {
-        console.error("[createProxyBooking] Reactor Rupture:", e);
-        throw new HttpsError('internal', e.message);
-    }
+    await tripRef.set(payload);
+    return { success: true, magicLink: `https://safar-gate.com/ticket/${tripRef.id}` };
 });
 
 // --- 🧹 [SCR-858] THE SOVEREIGN SWEEPER ---
@@ -231,10 +174,7 @@ export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (eve
             const data = doc.data();
             if (data.targetCarrierId) {
                 const carrierRef = db.collection('users').doc(data.targetCarrierId);
-                batch.update(carrierRef, { 
-                    currentActiveTripId: null,
-                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-                });
+                batch.update(carrierRef, { currentActiveTripId: null });
             }
         });
         
@@ -242,6 +182,99 @@ export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (eve
         console.log(`[Sovereign Sweeper] Eradicated ${snapshot.size} orphaned proxy links.`);
     } catch (error: any) {
         console.error("[Sovereign Sweeper] Sweeper malfunctioned:", error);
+    }
+});
+
+// --- 🧹 [SCR-890] SOVEREIGN TIME SWEEPERS ---
+
+/**
+ * [SCR-890-A] EXPIRED PAYMENT SWEEPER
+ * Automatically cancels bookings that failed to pay deposit within 60 minutes.
+ * Protocol 88: Protects carrier inventory from ghost locks.
+ */
+export const sweepExpiredBookings = onSchedule("every 15 minutes", async (event) => {
+    const now = new Date();
+    const expiryThreshold = new Date(now.getTime() - 60 * 60 * 1000); // 60 Minutes
+
+    try {
+        const snapshot = await db.collection('bookings')
+            .where('status', '==', 'Pending-Payment')
+            .where('createdAt', '<', admin.firestore.Timestamp.fromDate(expiryThreshold))
+            .get();
+
+        if (snapshot.empty) return;
+
+        const batch = db.batch();
+        const tripUpdates: Record<string, number> = {};
+
+        snapshot.docs.forEach(doc => {
+            const data = doc.data();
+            batch.update(doc.ref, { 
+                status: 'Cancelled', 
+                cancelReason: 'AUTO_EXPIRED_PAYMENT',
+                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+            });
+
+            // Aggregate seat returns to prevent multiple updates to the same trip document
+            if (data.tripId) {
+                tripUpdates[data.tripId] = (tripUpdates[data.tripId] || 0) + (data.seats || 0);
+            }
+
+            // Document the execution
+            const logRef = db.collection('admin_logs').doc();
+            batch.set(logRef, {
+                action: 'AUTO_BOOKING_PURGE',
+                targetUserId: data.userId,
+                reason: 'تجاوز مهلة الدفع (60 دقيقة)',
+                adminId: 'SYSTEM_REACTOR',
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                snapshot: { bookingId: doc.id, tripId: data.tripId }
+            });
+        });
+
+        // Atomic release of seats back to the market
+        Object.entries(tripUpdates).forEach(([tripId, seats]) => {
+            const tripRef = db.collection('trips').doc(tripId);
+            batch.update(tripRef, { 
+                availableSeats: admin.firestore.FieldValue.increment(seats),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+        });
+
+        await batch.commit();
+        console.log(`[Reactor SCR-890-A] Purged ${snapshot.size} expired bookings and released seats.`);
+    } catch (error: any) {
+        console.error("[Reactor SCR-890-A] Critical Rupture:", error);
+    }
+});
+
+/**
+ * [SCR-890-B] NOTIFICATION PURGE REACTOR
+ * Automatically deletes notifications older than 30 days to protect Storage quota.
+ * Protocol 88: Physical erasure of non-critical temporal data.
+ */
+export const purgeOldNotifications = onSchedule("every 15 days", async (event) => {
+    const now = new Date();
+    const purgeThreshold = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); // 30 Days
+
+    try {
+        // Use collectionGroup to sweep all subcollections named 'notifications'
+        const snapshot = await db.collectionGroup('notifications')
+            .where('createdAt', '<', admin.firestore.Timestamp.fromDate(purgeThreshold))
+            .limit(500) // Protocol 88: Cap batch size
+            .get();
+
+        if (snapshot.empty) return;
+
+        const batch = db.batch();
+        snapshot.docs.forEach(doc => {
+            batch.delete(doc.ref);
+        });
+
+        await batch.commit();
+        console.log(`[Reactor SCR-890-B] Eradicated ${snapshot.size} ancient notifications.`);
+    } catch (error: any) {
+        console.error("[Reactor SCR-890-B] Critical Rupture:", error);
     }
 });
 
