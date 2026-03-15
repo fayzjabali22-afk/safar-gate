@@ -1,16 +1,16 @@
 
 'use server';
 /**
- * @fileOverview A sterilized AI flow to answer user questions.
- * [SCR-895]: Integrated Atomic ID (Human-Readable) knowledge.
- * Protocol 16: Diamond Sterilized. Protocol 88: Resource Protection.
+ * @file src/ai/flows/ask-ai-flow.ts
+ * @description THE REINFORCED AI MENTOR (STERILIZED)
+ * [SCR-895]: Integrated Atomic ID knowledge.
+ * Protocol 16: Diamond Sterilized.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { doc, getDoc } from 'firebase/firestore';
 import { serverFirestore } from '@/firebase/server';
-import { AGENT_SOVEREIGN_PROMPT } from '@/lib/agent-sovereign-prompt';
 import { TRAVELER_SOVEREIGN_PROMPT, CARRIER_SOVEREIGN_PROMPT, OWNER_SOVEREIGN_PROMPT } from '@/lib/role-prompts';
 import { CARRIER_SCREEN_MAPS } from '@/lib/carrier-screen-maps';
 import { TRAVELER_SCREEN_MAPS } from '@/lib/traveler-screen-maps';
@@ -18,13 +18,10 @@ import { AGENT_SCREEN_MAPS } from '@/lib/agent-screen-maps';
 
 const FALLBACK_KNOWLEDGE = `دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية. 
 [تحديث السيادة 15/03/2026]: 
-1. نظام الرقم الذري (Atomic ID): كل كيان يملك رقماً فريداً ومقروءاً؛ الناقل (C-26-XXXX)، المسافر (T-26-XXXX)، الوكيل (A-26-XXXX)، الرحلة (TRP-XXXXX)، والحجز (BKG-XXXXX). استخدم هذه الأرقام في البلاغات بدلاً من المعرفات الطويلة.
-2. تجريم الحذف الفيزيائي للبيانات؛ كافة الرحلات الملغاة تُشمع أرشيفياً (Soft Delete).
-3. مفاعل السعة: يُمنع تقليل المقاعد بما يقل عن عدد الحجوزات الحية المؤكدة.
-4. مكنسة الحجوزات: الحجز الذي لا يُسدد عربونه خلال 60 دقيقة يُشمع آلياً ويُعاد المقعد للسوق.
-5. تطهير الإشعارات: الإشعارات التي تتجاوز 30 يوماً تُبَاد لضمان سرعة أداء التطبيق.
-6. التشميع الزمني: الرحلات التي تتجاوز وقت وصولها التقديري بساعتين تُشمع آلياً كـ "مكتملة" لتحرير الناقل وحماية دقة الرادار.
-7. الأرشفة الجنائية: عند اكتمال أو إلغاء الحجز أو الرحلة، تُدمج المحادثات في سجل نصي واحد داخل الوثيقة الأم وتُحذف الرسائل الفردية.`;
+1. نظام الرقم الذري (Atomic ID): كل كيان يملك رقماً فريداً؛ الناقل (C-26-XXXX)، المسافر (T-26-XXXX)، الوكيل (A-26-XXXX)، الرحلة (TRP-XXXXX)، والحجز (BKG-XXXXX). استخدم هذه الأرقام في التواصل الرسمي.
+2. التطهير الأرشيفي: الدردشات للرحلات المنتهية تُضغط في سجل نصي وتُحذف الرسائل الفردية لتسريع النظام.
+3. المكنسة الزمنية: الحجوزات غير المدفوعة تُشمع آلياً بعد 60 دقيقة.
+4. التشميع القسري: الرحلات التي تتجاوز موعد وصولها بساعتين تُغلق آلياً لتحرير الناقل.`;
 
 const AiContextSchema = z.object({
   path: z.string().default('/'),
@@ -43,10 +40,6 @@ const AskAiOutputSchema = z.object({
 export type AskAiOutput = z.infer<typeof AskAiOutputSchema>;
 
 export async function askAi(input: AskAiInput): Promise<AskAiOutput> {
-  const cleanQuestion = input.question?.trim();
-  if (!cleanQuestion) throw new Error("السؤال فارغ.");
-  if (cleanQuestion.length > 250) throw new Error("السؤال طويل جداً.");
-
   return askAiFlow(input);
 }
 
@@ -61,75 +54,46 @@ const askAiFlow = ai.defineFlow(
         const roleKey = input.context.role?.toLowerCase() || 'visitor';
         const exactPath = input.context.path;
 
-        const SOVEREIGN_MAPS: Record<string, Record<string, string>> = {
-          carrier: CARRIER_SCREEN_MAPS,
-          traveler: TRAVELER_SCREEN_MAPS,
-          agent: AGENT_SCREEN_MAPS,
-          visitor: TRAVELER_SCREEN_MAPS
-        };
-
-        const currentMap = SOVEREIGN_MAPS[roleKey];
-        if (currentMap && currentMap[exactPath]) {
-            const isVisualQuery = ["زر", "حقل", "شاشة", "مكان", "كيف"].some(k => input.question.includes(k));
-            if (isVisualQuery) {
-                return { answerText: `بصفتي مرشدك الرحيم، إليك توضيح لهذه الشاشة: ${currentMap[exactPath]}` };
-            }
-        }
-
+        const currentMap = roleKey === 'carrier' ? CARRIER_SCREEN_MAPS : roleKey === 'agent' ? AGENT_SCREEN_MAPS : TRAVELER_SCREEN_MAPS;
+        
         let knowledgeBase = FALLBACK_KNOWLEDGE;
         try {
             const kbSnap = await getDoc(doc(serverFirestore, 'system_config', 'knowledge_base'));
-            if (kbSnap.exists()) {
-                knowledgeBase = kbSnap.data().content;
-            }
-        } catch (dbError) {
-            console.warn("[AI Neural Artery] Knowledge Base inaccessible, using embedded core.");
-        }
+            if (kbSnap.exists()) knowledgeBase = kbSnap.data().content;
+        } catch (e) { console.warn("[AI Artery] Using fallback knowledge."); }
 
         const rolePrompts: Record<string, string> = {
-          agent: AGENT_SOVEREIGN_PROMPT,
           carrier: CARRIER_SOVEREIGN_PROMPT,
           traveler: TRAVELER_SOVEREIGN_PROMPT,
+          agent: OWNER_SOVEREIGN_PROMPT,
           owner: OWNER_SOVEREIGN_PROMPT,
           admin: OWNER_SOVEREIGN_PROMPT,
           visitor: TRAVELER_SOVEREIGN_PROMPT
         };
 
-        const rolePrompt = rolePrompts[roleKey] || TRAVELER_SOVEREIGN_PROMPT;
-        let screenContext = currentMap?.[exactPath] ? `\n[دليل السلوك البشري للشاشة الحالية]:\n${currentMap[exactPath]}` : "";
-
         const systemPrompt = `
-          أنت الآن "المرشد الرحيم" والمساعد الذكي الرسمي لنظام "سفريات".
-          [السياق الحالي]: المسار: ${exactPath} | الرتبة: ${roleKey}
-          [الدستور الحاكم]: ${rolePrompt}
-          [المصدر المعرفي المحدث]: ${knowledgeBase}
-          ${screenContext}
+          أنت "المرشد الرحيم" لنظام سفريات.
+          [السياق]: المسار: ${exactPath} | الرتبة: ${roleKey}
+          [الدستور]: ${rolePrompts[roleKey] || TRAVELER_SOVEREIGN_PROMPT}
+          [المعرفة]: ${knowledgeBase}
+          [شرح الشاشة]: ${currentMap[exactPath] || "شاشة عامة"}
 
-          [تعليمات صارمة جداً]:
-          1. ممنوع منعاً باتاً استخدام أي مصطلحات تقنية (مثل: Zod, Token, Firebase, Code, API).
-          2. إذا وقع خطأ، لا تذكر كود الخطأ، بل اشرح للمستخدم "ماذا يفعل الآن" بلهجة مساعدة وودودة.
-          3. استخدم العربية دائماً وبصيغة مهنية رحيمة.
-          4. إذا كان السؤال خارجاً عن المعرفة، أجب بلباقة وضَع الكلمة التالية في النهاية: [ORPHAN_QUERY]
-          5. أدرك تماماً أنَّ البيانات لا تُحذف أبداً في سفريات، بل تُشمع (Soft Delete).
-          6. استخدم "الرقم الذري" (مثل BKG-12345) بدلاً من معرفات النظام الطويلة عند الحديث عن الحجوزات أو الرحلات.
+          تعليمات:
+          1. لا تستخدم مصطلحات تقنية.
+          2. استخدم العربية بلهجة مساعدة.
+          3. استخدم الأرقام الذرية (Atomic IDs) عند الإشارة للحجوزات أو المستخدمين.
         `;
 
         const { text } = await ai.generate({
           model: 'googleai/gemini-1.5-flash',
           system: systemPrompt,
           prompt: input.question,
-          config: { 
-            maxTokens: 400,
-            temperature: 0.3 
-          }
+          config: { temperature: 0.3 }
         });
         
-        if (!text) throw new Error('AI Generation produced empty text.');
-        return { answerText: text };
-
-    } catch (error: any) {
-        console.error('[PROTOCOL 16] AI Mentor Rupture:', error.message);
-        throw new Error("عذراً، واجهتُ صعوبة في الاتصال بمركز المعلومات. يرجى المحاولة بعد لحظات.");
+        return { answerText: text || "عذراً، لم أستطع معالجة نداءك." };
+    } catch (error) {
+        return { answerText: "عذراً، واجهتُ صعوبة في الاتصال بمركز المعلومات." };
     }
   }
 );

@@ -2,130 +2,53 @@
 {
   "entities": {
     "UserProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents a user profile within the Fayz RideShare application, capable of being a rider, a driver, or a marketing delegate.",
+      "description": "Represents a user profile with Atomic ID support.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
-        },
-        "firstName": {
-          "type": "string",
-          "description": "The first name of the user."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The last name of the user."
-        },
-        "email": {
-          "type": "string",
-          "description": "The email address of the user, used for communication and identification.",
-          "format": "email"
-        },
-        "phoneNumber": {
-          "type": "string",
-          "description": "The primary phone number of the user."
-        },
-        "profilePictureUrl": {
-          "type": "string",
-          "description": "URL to the user's profile picture.",
-          "format": "uri"
-        },
-        "isDriver": {
-          "type": "boolean",
-          "description": "Indicates if the user is registered as a driver."
-        },
-        "isDelegate": {
-          "type": "boolean",
-          "description": "Indicates if the user is registered as a marketing delegate."
-        },
-        "referredByCode": {
-          "type": "string",
-          "description": "The referral code used by this user during registration."
-        },
-        "delegateUid": {
-          "type": "string",
-          "description": "The UID of the delegate who referred this user."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the user profile was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp of the last update to the user profile.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "firstName",
-        "lastName",
-        "email",
-        "phoneNumber",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "DelegateProfile": {
-      "title": "DelegateProfile",
-      "type": "object",
-      "properties": {
-        "referralCode": { "type": "string" },
-        "commissionRate": { "type": "number" },
-        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
-        "currency": { "type": "string" }
+        "id": { "type": "string" },
+        "atomicId": { "type": "string", "description": "Human-readable Atomic ID (e.g., C-26-1001)." },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phoneNumber": { "type": "string" },
+        "role": { "type": "string", "enum": ["traveler", "carrier", "agent", "admin", "owner"] },
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     },
-    "Referral": {
-      "title": "Referral",
+    "Trip": {
+      "title": "Trip",
       "type": "object",
       "properties": {
-        "referredUserId": { "type": "string" },
-        "status": { "type": "string", "enum": ["PENDING", "CONVERTED"] },
-        "referredAt": { "type": "string", "format": "date-time" }
+        "id": { "type": "string" },
+        "atomicId": { "type": "string", "description": "Human-readable Atomic ID (e.g., TRP-50001)." },
+        "origin": { "type": "string" },
+        "destination": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     },
-    "Commission": {
-      "title": "Commission",
+    "Booking": {
+      "title": "Booking",
       "type": "object",
       "properties": {
-        "amount": { "type": "number" },
-        "currency": { "type": "string" },
-        "referralId": { "type": "string" },
-        "bookingId": { "type": "string" },
-        "status": { "type": "string", "enum": ["EARNED", "PAID"] },
-        "earnedAt": { "type": "string", "format": "date-time" }
+        "id": { "type": "string" },
+        "atomicId": { "type": "string", "description": "Human-readable Atomic ID (e.g., BKG-70001)." },
+        "tripId": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
     "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": { "entityName": "UserProfile" }
-      },
-      {
-        "path": "/users/{delegateId}/delegateProfile/default",
-        "definition": { "entityName": "DelegateProfile" }
-      },
-      {
-        "path": "/users/{delegateId}/referrals/{referralId}",
-        "definition": { "entityName": "Referral" }
-      },
-      {
-        "path": "/users/{delegateId}/commissions/{commissionId}",
-        "definition": { "entityName": "Commission" }
-      }
+      { "path": "/users/{userId}", "definition": { "entityName": "UserProfile" } },
+      { "path": "/trips/{tripId}", "definition": { "entityName": "Trip" } },
+      { "path": "/bookings/{bookingId}", "definition": { "entityName": "Booking" } },
+      { "path": "/system_config/counters", "description": "Atomic ID Counters document." }
     ]
   }
 }
