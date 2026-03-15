@@ -13,9 +13,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SCR-892)
- * [SCR-892]: Applied Protocol 16 Sterilization. Unified function wrapping.
- * Protocol 88: Standardized Non-Blocking Mutations via useCallback.
+ * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SCR-894)
+ * [PROTOCOL 16]: Applied Diamond Sterilization. Unified function wrapping.
+ * [PROTOCOL 88]: Standardized Non-Blocking Mutations via useCallback.
  */
 export function useTripActions() {
     const firestore = useFirestore();

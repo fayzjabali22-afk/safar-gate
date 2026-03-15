@@ -6,9 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V17.0.0)
- * [V17.0.0]: Injected Trip Group Chat Archive Reactor [SCR-894]. 
- * Protocol 88: Resource Protection & Organic Data Cleanup.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V17.5.0)
+ * [V17.5.0]: Applied Diamond Sterilization to all reactors. 
+ * Protocol 88: Resource Protection & Atomic Data Cleanup.
  */
 
 if (!admin.apps.length) {
@@ -235,7 +235,6 @@ export const purgeOldNotifications = onSchedule("every 15 days", async (event) =
 
 /**
  * [SCR-892] STALE TRIP ARCHIVE REACTOR (STERILIZED)
- * Automatically completes trips that have passed their estimated arrival time + 2h buffer.
  */
 export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) => {
     const now = new Date();
@@ -296,13 +295,13 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
             const logRef = db.collection('admin_logs').doc();
             batch.set(logRef, {
                 action: 'AUTO_TRIP_ARCHIVE',
-                reason: `أرشفة آلية لـ ${processedCount} رحلة عالقة (تجاوزت وقت الوصول)`,
+                reason: `أرشفة آلية لـ ${processedCount} رحلة عالقة`,
                 adminId: 'SYSTEM_REACTOR_892',
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
                 snapshot: { count: processedCount }
             });
             await batch.commit();
-            console.log(`[Reactor SCR-892] Sterilized and Purged ${processedCount} stale trips.`);
+            console.log(`[Reactor SCR-892] Purged ${processedCount} stale trips.`);
         }
     } catch (error: any) {
         console.error("[Reactor SCR-892] Critical Rupture:", error);
@@ -310,9 +309,7 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
 });
 
 /**
- * [SCR-893] CHAT ARCHIVE REACTOR (FORENSIC CLEANUP)
- * Triggered when a booking is closed (Completed/Cancelled).
- * Compresses chat messages into a single string and purges individual documents.
+ * [SCR-893] BOOKING CHAT ARCHIVE REACTOR (FORENSIC CLEANUP)
  */
 export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingId}', async (event) => {
     const before = event.data?.before.data();
@@ -320,7 +317,6 @@ export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingI
 
     if (!before || !after) return;
 
-    // Wake-up condition: status transitioned to Completed or Cancelled
     const wasClosed = ['Completed', 'Cancelled'].includes(before.status);
     const isClosed = ['Completed', 'Cancelled'].includes(after.status);
 
@@ -328,7 +324,6 @@ export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingI
         const bookingId = event.params.bookingId;
         
         try {
-            // [PROTOCOL 88]: Sovereign Forensic Extraction
             const messagesRef = db.collection('chats').doc(bookingId).collection('messages').orderBy('timestamp', 'asc');
             const snapshot = await messagesRef.get();
 
@@ -341,11 +336,9 @@ export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingI
                 const m = doc.data();
                 const time = m.timestamp?.toDate ? m.timestamp.toDate().toISOString() : 'N/A';
                 archiveText += `[${time}] ${m.senderName}: ${m.content}\n`;
-                // [RULE OF ERADICATION]: Purge individual message document
                 batch.delete(doc.ref);
             });
 
-            // [ATOMIC SHIELD]: Update booking with archive and purge messages in one pulse
             batch.update(event.data?.after.ref!, { 
                 chatArchive: archiveText,
                 chatArchivedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -353,7 +346,7 @@ export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingI
             });
 
             await batch.commit();
-            console.log(`[Reactor SCR-893] Forensic Archive Complete for Booking ${bookingId}. Purged ${snapshot.size} messages.`);
+            console.log(`[Reactor SCR-893] Forensic Archive Complete for Booking ${bookingId}.`);
             
         } catch (error: any) {
             console.error(`[Reactor SCR-893] Rupture during Chat Archive:`, error);
@@ -363,8 +356,6 @@ export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingI
 
 /**
  * [SCR-894] TRIP GROUP CHAT ARCHIVE REACTOR (FORENSIC CLEANUP)
- * Triggered when a trip is closed (Completed/Cancelled).
- * Compresses group chat messages into a single string and purges individual documents.
  */
 export const archiveTripChatSovereign = onDocumentUpdated('trips/{tripId}', async (event) => {
     const before = event.data?.before.data();
@@ -372,7 +363,6 @@ export const archiveTripChatSovereign = onDocumentUpdated('trips/{tripId}', asyn
 
     if (!before || !after) return;
 
-    // Wake-up condition: Trip status transitioned to Completed or Cancelled
     const wasClosed = ['Completed', 'Cancelled'].includes(before.status);
     const isClosed = ['Completed', 'Cancelled'].includes(after.status);
 
@@ -380,7 +370,6 @@ export const archiveTripChatSovereign = onDocumentUpdated('trips/{tripId}', asyn
         const tripId = event.params.tripId;
 
         try {
-            // [PROTOCOL 88]: Sovereign Forensic Extraction for Group Chat (using tripId as chatId)
             const messagesRef = db.collection('chats').doc(tripId).collection('messages').orderBy('timestamp', 'asc');
             const snapshot = await messagesRef.get();
 
@@ -394,12 +383,9 @@ export const archiveTripChatSovereign = onDocumentUpdated('trips/{tripId}', asyn
                 const time = m.timestamp?.toDate ? m.timestamp.toDate().toISOString() : 'N/A';
                 const sender = m.senderName || m.senderId || 'Unknown';
                 archiveText += `[${time}] ${sender}: ${m.content}\n`;
-                
-                // [RULE OF ERADICATION]: Purge individual message document
                 batch.delete(doc.ref);
             });
 
-            // [ATOMIC SHIELD]: Update trip with archive and purge messages in one pulse
             batch.update(event.data?.after.ref!, {
                 tripChatArchive: archiveText,
                 tripChatArchivedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -407,7 +393,7 @@ export const archiveTripChatSovereign = onDocumentUpdated('trips/{tripId}', asyn
             });
 
             await batch.commit();
-            console.log(`[Reactor SCR-894] Forensic Group Chat Archive Complete for Trip ${tripId}. Purged ${snapshot.size} messages.`);
+            console.log(`[Reactor SCR-894] Forensic Group Chat Archive Complete for Trip ${tripId}.`);
 
         } catch (error: any) {
             console.error(`[Reactor SCR-894] Rupture during Trip Group Chat Archive:`, error);

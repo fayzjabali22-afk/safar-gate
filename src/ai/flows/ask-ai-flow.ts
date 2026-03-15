@@ -2,8 +2,8 @@
 'use server';
 /**
  * @fileOverview A sterilized AI flow to answer user questions.
- * [SCR-894]: Integrated Trip Group Chat Archive awareness.
- * Protocol 16: Diamond Sterilized.
+ * [SCR-894-FINAL]: Integrated Trip & Booking Chat Archive awareness.
+ * Protocol 16: Diamond Sterilized. Protocol 88: Resource Protection.
  */
 
 import { ai } from '@/ai/genkit';
