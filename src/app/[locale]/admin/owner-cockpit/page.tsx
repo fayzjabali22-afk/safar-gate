@@ -261,7 +261,7 @@ export default function OwnerCockpitPage() {
                                     </div>
                                     <div className="space-y-2">
                                         <h3 className="text-xl font-black text-white">فك أختام الأرشيف</h3>
-                                        <p className="text-xs text-muted-foreground font-bold max-w-xs mx-auto">هذا القطاع يحتوي على سجلات المحادثات المؤرشفة. يتطلب الولوج إدخال الرمز السيادي الموحد.</p>
+                                        <p className="text-xs text-muted-foreground font-bold max-w-xs mx-auto">هذا قطاع يحتوي على سجلات المحادثات المؤرشفة. يتطلب الولوج إدخال الرمز السيادي الموحد.</p>
                                     </div>
                                     <form onSubmit={handleUnlockArchive} className="flex flex-col gap-4 w-full max-w-xs">
                                         <Input 
