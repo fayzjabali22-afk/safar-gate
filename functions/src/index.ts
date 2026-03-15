@@ -6,10 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V20.0 - SCR-895-FINAL)
- * [SCR-892]: Stale Trip Auto-Archive Reactor.
- * [SCR-893/894]: Forensic Chat Archiving (Atomic Compression).
- * [SCR-895]: Atomic ID Forge (C-26, T-26, TRP, BKG).
+ * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V21.0 - SCR-897-COCKPIT)
+ * [SCR-895/897]: Atomic ID Forge & Backfill Reactor.
+ * [SCR-893/894]: Forensic Chat Archiving.
  * Protocol 16: Sterilized. Protocol 88: Resource Protected.
  */
 
@@ -74,6 +73,36 @@ export const generateBookingAtomicId = onDocumentCreated('bookings/{bookingId}',
     } catch (e) { console.error(`[Atomic Forge] Booking Rupture:`, e); }
 });
 
+/**
+ * [SCR-897] UTILITY: Backfills Atomic IDs for legacy entities.
+ * Restored to the core for operational stability.
+ */
+export const backfillAtomicIdsSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    
+    const userSnap = await db.collection('users').doc(request.auth.uid).get();
+    const role = userSnap.data()?.role;
+    const email = request.auth.token.email?.toLowerCase();
+
+    if (role !== 'owner' && email !== 'fayz@safar.com') {
+        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    }
+
+    let processed = 0;
+    try {
+        // Backfill Trips
+        const tripsSnap = await db.collection('trips').where('atomicId', '==', null).limit(100).get();
+        for (const doc of tripsSnap.docs) {
+            const newId = await getNextAtomicId('tripsCount', 'TRP-', 5);
+            await doc.ref.update({ atomicId: newId });
+            processed++;
+        }
+        return { success: true, processed };
+    } catch (e: any) {
+        throw new HttpsError('internal', e.message);
+    }
+});
+
 // --- 🚀 SECTION 2: OPERATIONAL REACTORS (FIELD COMMAND) ---
 
 export const cancelBookingSovereign = onCall(async (request) => {
@@ -115,7 +144,6 @@ export const cancelBookingSovereign = onCall(async (request) => {
 
 export const archiveStaleTrips = onSchedule("every 60 minutes", async () => {
     const now = new Date();
-    // Protocol 88: Filter only active trips to prevent massive reads
     const snapshot = await db.collection('trips').where('status', 'in', ['Planned', 'In-Transit']).get();
     
     if (snapshot.empty) return;
@@ -133,7 +161,6 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async () => {
                 autoCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
                 completionReason: 'AUTO_STALE_PURGE'
             });
-            // Free the carrier immediately
             if (data.carrierId) {
                 batch.update(db.collection('users').doc(data.carrierId), { currentActiveTripId: null });
             }
@@ -144,9 +171,6 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async () => {
 
 // --- 🎞️ SECTION 4: ARCHIVAL REACTORS (FORENSIC COMPRESSION) ---
 
-/**
- * Compresses chat messages into a single text log and purges individual documents.
- */
 async function compressChatLogs(chatId: string, parentRef: admin.firestore.DocumentReference, fieldName: string) {
     const messages = await db.collection('chats').doc(chatId).collection('messages').orderBy('timestamp', 'asc').get();
     if (messages.empty) return;
@@ -157,7 +181,7 @@ async function compressChatLogs(chatId: string, parentRef: admin.firestore.Docum
         const d = m.data();
         const time = d.timestamp?.toDate ? d.timestamp.toDate().toISOString() : 'N/A';
         log += `[${time}] ${d.senderName || 'System'}: ${d.content}\n`;
-        batch.delete(m.ref); // Rule of Eradication
+        batch.delete(m.ref);
     });
 
     batch.update(parentRef, { 
