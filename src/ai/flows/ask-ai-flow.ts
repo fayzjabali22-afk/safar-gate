@@ -1,9 +1,11 @@
+
 'use server';
 /**
  * @fileOverview A sterilized AI flow to answer user questions.
  * [PROTOCOL 16]: Diamond Sterilized. Logical isolation, zero noise.
  * [PROTOCOL 43]: Independent Logic Island. Decoupled from UI components.
  * [SCR-885]: Ghost Command Excision Logic.
+ * [SCR-889-FIX]: Injected Soft-Delete & Capacity Reactor awareness.
  */
 
 import { ai } from '@/ai/genkit';
@@ -16,7 +18,9 @@ import { CARRIER_SCREEN_MAPS } from '@/lib/carrier-screen-maps';
 import { TRAVELER_SCREEN_MAPS } from '@/lib/traveler-screen-maps';
 import { AGENT_SCREEN_MAPS } from '@/lib/agent-screen-maps';
 
-const FALLBACK_KNOWLEDGE = "دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية.";
+const FALLBACK_KNOWLEDGE = `دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية. 
+[تحديث السيادة 15/03/2026]: تم تجريم الحذف الفيزيائي للبيانات. كافة الرحلات الملغاة يتم تشميعها أرشيفياً (Soft Delete) لحماية السجل الجنائي. 
+[مفاعل السعة]: يُمنع تقليل المقاعد بما يقل عن عدد الحجوزات الحية المؤكدة.`;
 
 const AiContextSchema = z.object({
   path: z.string().default('/'),
@@ -56,7 +60,6 @@ const askAiFlow = ai.defineFlow(
         const roleKey = input.context.role?.toLowerCase() || 'visitor';
         const exactPath = input.context.path;
 
-        // [SCR-885]: Ghost Command Excision - Early exit for UI descriptions
         const SOVEREIGN_MAPS: Record<string, Record<string, string>> = {
           carrier: CARRIER_SCREEN_MAPS,
           traveler: TRAVELER_SCREEN_MAPS,
@@ -106,6 +109,8 @@ const askAiFlow = ai.defineFlow(
           2. إذا وقع خطأ، لا تذكر كود الخطأ، بل اشرح للمستخدم "ماذا يفعل الآن" بلهجة مساعدة وودودة.
           3. استخدم العربية دائماً وبصيغة مهنية رحيمة.
           4. إذا كان السؤال خارجاً عن المعرفة، أجب بلباقة وضَع الكلمة التالية في النهاية: [ORPHAN_QUERY]
+          5. أدرك تماماً أنَّ البيانات لا تُحذف أبداً في سفريات، بل تُشمع (Soft Delete).
+          6. أدرك أنَّ تعديل المقاعد محمي بـ "مفاعل السعة" الذي يمنع تقليلها بما يضر الركاب الحاليين.
         `;
 
         const { text } = await ai.generate({

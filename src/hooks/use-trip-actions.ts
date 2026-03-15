@@ -114,7 +114,7 @@ export function useTripActions() {
         setIsProcessing(`edit-${trip.id}`);
         
         try {
-            // 1. [FORENSIC PULSE]: Query confirmed bookings to get the truth
+            // 1. [FORENSIC PULSE]: Query confirmed bookings to get the truth from the source
             const bookingsQuery = query(
                 collection(firestore, 'bookings'),
                 where('tripId', '==', trip.id),
@@ -124,7 +124,8 @@ export function useTripActions() {
             const bookingsSnap = await getDocs(bookingsQuery);
             const bookedSeats = bookingsSnap.docs.reduce((acc, doc) => acc + (doc.data().seats || 0), 0);
             
-            // 2. [CAPACITY SHIELD]: Verify the new requested availability
+            // 2. [CAPACITY SHIELD]: Verify that the NEW available seats don't violate booked reality
+            // The constraint is: (Booked + NewAvailable) cannot exceed the vehicle's structural capacity
             const totalRequiredCapacity = bookedSeats + data.availableSeats;
             
             if (totalRequiredCapacity > (trip.vehicleCapacity || 0)) {
