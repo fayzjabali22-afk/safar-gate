@@ -91,9 +91,9 @@ export default function OwnerCockpitPage() {
                                     <ArrowUpRight className="h-4 w-4 text-primary" />
                                 </div>
                             </div>
-                            <Button type="submit" className="h-16 w-full md:w-48 rounded-2xl font-black text-lg gap-2 shadow-xl shadow-primary/10 bg-primary text-black hover:bg-primary/90 transition-all">
+                            <button type="submit" className="h-16 w-full md:w-48 rounded-2xl font-black text-lg gap-2 shadow-xl shadow-primary/10 bg-primary text-black hover:bg-primary/90 transition-all">
                                 قنص الهدف
-                            </Button>
+                            </button>
                         </form>
                     </CardContent>
                 </Card>
