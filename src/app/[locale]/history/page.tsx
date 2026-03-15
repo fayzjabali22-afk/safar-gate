@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -11,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking, UserProfile } from '@/lib/data';
 import { PackageOpen, LayoutGrid, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { doc, serverTimestamp, collection, query, where, runTransaction, increment, deleteDoc, limit } from 'firebase/firestore';
+import { doc, serverTimestamp, collection, query, where, runTransaction, increment, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { OfferDecisionRoom } from '@/components/offer-decision-room';
 import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
@@ -22,6 +23,7 @@ import { PendingPaymentCard, PendingConfirmationCard, AwaitingOffersCard } from 
 import { HeroTicket } from '@/components/history/hero-ticket';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
+import { useTripActions } from '@/hooks/use-trip-actions';
 
 /**
  * @component AwaitingOffersWrapper
@@ -103,7 +105,7 @@ const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onChat }: any) => {
 /**
  * @page HistoryPage
  * @description THE REINFORCED OPS ROOM (SC-806 V2.6)
- * Enforced useMemoFirebase for queries to ensure zero redundant reads.
+ * [SC-888]: Eradicated deleteDoc in favor of Atomic Cancellation Reactor.
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -114,6 +116,7 @@ export default function HistoryPage() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { cancelTrip } = useTripActions();
 
   const showDecisionRoom = searchParams.get('view') === 'decision';
 
@@ -187,30 +190,28 @@ export default function HistoryPage() {
   };
 
   const handleConfirmCancellation = async () => {
-    if (!functions || !itemToCancel) return;
+    if (!itemToCancel) return;
     setIsCancelling(true);
-    try {
-        const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
-        await cancelFn({ bookingId: itemToCancel.booking.id, cancelledBy: 'traveler' });
-        toast({ title: 'تم إلغاء الحجز سيادياً' });
+    const res = await cancelTrip(itemToCancel.trip, itemToCancel.booking);
+    if (res === 'cancelled') {
         setIsCancellationDialogOpen(false);
         setItemToCancel(null);
-    } catch (e: any) {
-        toast({ variant: 'destructive', title: 'فشل الإلغاء' });
-    } finally {
-        setIsCancelling(false);
     }
+    setIsCancelling(false);
   };
 
+  /**
+   * [SCR-888] SOFT PURGE ENFORCEMENT
+   * No longer uses deleteDoc. Calls the Atomic Reactor to archive the request.
+   */
   const handleWithdrawRequest = async (tripId: string) => {
-    if (!firestore) return;
     if (!confirm('هل أنت متأكد من رغبتك في سحب هذا الطلب من السوق؟')) return;
-    try {
-        await deleteDoc(doc(firestore, 'trips', tripId));
-        toast({ title: "تم سحب الطلب بنجاح ✅" });
-    } catch {
-        toast({ variant: "destructive", title: "فشل سحب الطلب" });
+    setIsProcessing(true);
+    const res = await cancelTrip({ id: tripId } as Trip);
+    if (res === 'cancelled') {
+        toast({ title: "تم سحب الطلب وتوثيقه بنجاح ✅" });
     }
+    setIsProcessing(false);
   };
 
   const isLoading = isUserLoading || isProfileLoading;

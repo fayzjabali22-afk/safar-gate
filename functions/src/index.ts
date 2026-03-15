@@ -6,8 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V11.0.0)
- * [V11.0.0]: Integrated SCR-888 - Atomic Sovereign Cancellation Reactor.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V12.0.0)
+ * [V12.0.0]: Integrated SCR-888 - Enhanced Atomic Cancellation & Soft-Purge logs.
+ * Protocol 30: Token-Based Authority Enforcement.
  */
 
 if (!admin.apps.length) {
@@ -17,6 +18,108 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 
 // --- 🚀 FIELD OPERATIONS ---
+
+/**
+ * [SCR-888] ATOMIC CANCELLATION REACTOR
+ * Executes an all-or-nothing cancellation of a trip and its bookings.
+ * Eradicates "Silent Purge" by ensuring every withdrawal leaves a forensic footprint.
+ */
+export const cancelBookingSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    
+    const { bookingId, tripId, reason, cancelledBy } = request.data;
+    const callerId = request.auth.uid;
+    const callerEmail = request.auth.token.email || 'N/A';
+
+    return db.runTransaction(async (transaction) => {
+        // Path A: Single Booking Cancellation (Traveler or Carrier cancelling one seat)
+        if (bookingId) {
+            const bookingRef = db.collection('bookings').doc(bookingId);
+            const bookingSnap = await transaction.get(bookingRef);
+            if (!bookingSnap.exists) throw new Error("BOOKING_NOT_FOUND");
+            
+            const bData = bookingSnap.data()!;
+            const tripRef = db.collection('trips').doc(bData.tripId);
+            
+            transaction.update(bookingRef, { 
+                status: 'Cancelled', 
+                cancelReason: reason || 'إلغاء نظامي',
+                cancelledBy: cancelledBy || 'system',
+                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+            });
+
+            // Return seats to the pool if trip is still planned
+            if (bData.status === 'Confirmed' || bData.status === 'Pending-Payment') {
+                transaction.update(tripRef, { 
+                    availableSeats: admin.firestore.FieldValue.increment(bData.seats),
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+            }
+
+            // Create Audit Log
+            const logRef = db.collection('admin_logs').doc();
+            transaction.set(logRef, {
+                action: 'BOOKING_CANCELLED',
+                targetUserId: bData.userId,
+                reason: reason || 'إلغاء حجز',
+                adminId: callerId,
+                adminEmail: callerEmail,
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                snapshot: { bookingId, tripId: bData.tripId }
+            });
+
+            return { success: true, type: 'BOOKING' };
+        }
+
+        // Path B: Trip Level Erasure (Soft Purge / Withdrawal)
+        if (tripId) {
+            const tripRef = db.collection('trips').doc(tripId);
+            const tripSnap = await transaction.get(tripRef);
+            if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
+
+            const tData = tripSnap.data()!;
+
+            // [SSOT]: Logical Cancellation instead of physical delete
+            transaction.update(tripRef, { 
+                status: 'Cancelled', 
+                cancelReason: reason || 'سحب الطلب من السوق',
+                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+            });
+
+            // Invalidate currentActiveTripId for carrier to free them up
+            if (tData.carrierId) {
+                const carrierRef = db.collection('users').doc(tData.carrierId);
+                transaction.update(carrierRef, { currentActiveTripId: null });
+            }
+
+            // [SCR-888]: Ensure all associated bookings are also cancelled atomically
+            const bookingsSnap = await db.collection('bookings').where('tripId', '==', tripId).get();
+            bookingsSnap.docs.forEach(bDoc => {
+                transaction.update(bDoc.ref, { 
+                    status: 'Cancelled', 
+                    cancelReason: 'إلغاء الرحلة الأم',
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp() 
+                });
+            });
+
+            // Create Audit Log
+            const logRef = db.collection('admin_logs').doc();
+            transaction.set(logRef, {
+                action: 'TRIP_CANCELLED',
+                targetUserId: tData.carrierId || tData.userId,
+                reason: reason || 'سحب/إلغاء رحلة',
+                adminId: callerId,
+                adminEmail: callerEmail,
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                snapshot: { tripId }
+            });
+
+            return { success: true, type: 'TRIP' };
+        }
+
+        throw new Error("MISSING_TARGET_ID");
+    });
+});
 
 export const createProxyBooking = onCall(async (request) => {
     if (!request.auth || !['agent', 'owner', 'admin'].includes(request.auth.token.role)) {
@@ -103,67 +206,7 @@ export const createProxyBooking = onCall(async (request) => {
     }
 });
 
-/**
- * [SCR-888] ATOMIC CANCELLATION REACTOR
- * Executes an all-or-nothing cancellation of a trip and its bookings.
- */
-export const cancelBookingSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    
-    const { bookingId, tripId, reason, cancelledBy } = request.data;
-    const callerId = request.auth.uid;
-
-    return db.runTransaction(async (transaction) => {
-        // Path A: Single Booking Cancellation
-        if (bookingId) {
-            const bookingRef = db.collection('bookings').doc(bookingId);
-            const bookingSnap = await transaction.get(bookingRef);
-            if (!bookingSnap.exists) throw new Error("BOOKING_NOT_FOUND");
-            
-            const bData = bookingSnap.data()!;
-            const tripRef = db.collection('trips').doc(bData.tripId);
-            
-            transaction.update(bookingRef, { 
-                status: 'Cancelled', 
-                cancelReason: reason || 'إلغاء نظامي',
-                cancelledBy: cancelledBy || 'system',
-                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
-            });
-
-            // Return seats if trip is still planned
-            if (bData.status === 'Confirmed' || bData.status === 'Pending-Payment') {
-                transaction.update(tripRef, { 
-                    availableSeats: admin.firestore.FieldValue.increment(bData.seats),
-                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-                });
-            }
-            return { success: true, type: 'BOOKING' };
-        }
-
-        // Path B: Trip Level Erasure (Nuclear Option)
-        if (tripId) {
-            const tripRef = db.collection('trips').doc(tripId);
-            const tripSnap = await transaction.get(tripRef);
-            if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
-
-            transaction.update(tripRef, { 
-                status: 'Cancelled', 
-                cancelReason: reason || 'إلغاء طوارئ',
-                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
-            });
-
-            // Invalidate currentActiveTripId for carrier
-            const carrierRef = db.collection('users').doc(tripSnap.data()!.carrierId);
-            transaction.update(carrierRef, { currentActiveTripId: null });
-
-            return { success: true, type: 'TRIP' };
-        }
-
-        throw new Error("MISSING_TARGET_ID");
-    });
-});
-
-// --- 🧹 [SCR-858] THE SOVEREIGN SWEEPER (Orphaned Links Cleanup) ---
+// --- 🧹 [SCR-858] THE SOVEREIGN SWEEPER ---
 export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (event) => {
     const now = new Date();
     const threshold = new Date(now.getTime() - 25 * 60 * 1000); 
@@ -202,7 +245,7 @@ export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (eve
     }
 });
 
-// --- 🛡️ [SCR-856] IMMEDIATE TARGET SHIELD (Agent Reward Reactor) ---
+// --- 🛡️ [SCR-856] AGENT REWARD REACTOR ---
 export const onTripStatusChangedSovereign = onDocumentUpdated('trips/{tripId}', async (event) => {
     const before = event.data?.before.data();
     const after = event.data?.after.data();
@@ -213,7 +256,7 @@ export const onTripStatusChangedSovereign = onDocumentUpdated('trips/{tripId}', 
         const staffRef = db.collection('staff_registry').doc(after.agentId);
         try {
             await staffRef.update({
-                currentBalance: admin.firestore.FieldValue.increment(1),
+                currentBalance: admin.FieldValue.increment(1),
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             });
         } catch (error: any) {

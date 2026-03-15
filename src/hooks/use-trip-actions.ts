@@ -14,8 +14,8 @@ import { useTranslations } from 'next-intl';
 /**
  * @hook useTripActions
  * @description THE REINFORCED OPERATIONAL ENGINE (STERILIZED - SC-887/888)
- * [SC-887]: Added Capacity Reactor to prevent seat conflicts.
- * [SC-888]: Centralized atomic cancellation via Cloud Brain.
+ * [SC-887]: Added Capacity Reactor to prevent seat conflicts during editing.
+ * [SC-888]: Centralized atomic cancellation via Cloud Brain. Eradicated deleteDoc.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -65,10 +65,14 @@ export function useTripActions() {
         }
     };
 
+    /**
+     * [SC-888] ATOMIC CANCELLATION
+     * No more deleteDoc. Everything is a soft-delete archived in the Cloud Brain.
+     */
     const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'cancelled' | 'error'> => {
         if (!functions) return 'error';
         const targetId = booking?.id || trip.id;
-        const cancelledBy = profile?.role === 'carrier' ? 'carrier' : (profile?.role === 'agent' ? 'agent' : 'traveler');
+        const cancelledBy = profile?.role || 'system';
         
         setIsProcessing(`cancel-${targetId}`);
         try {
@@ -76,12 +80,13 @@ export function useTripActions() {
             await cancelFn({ 
                 bookingId: booking?.id || null,
                 tripId: !booking ? trip.id : null,
-                reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'إلغاء طوارئ سيادي',
+                reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'سحب الطلب سيادياً',
                 cancelledBy 
             });
             toast({ title: t('common.success') });
             return 'cancelled';
         } catch (error: any) {
+            console.error("[Sovereign Cancellation] Rupture:", error);
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
             return 'error';
         } finally {
@@ -90,16 +95,19 @@ export function useTripActions() {
     };
 
     /**
-     * [SC-887] REINFORCED EDIT LOGIC (Capacity Reactor)
+     * [SC-887] CAPACITY REACTOR
+     * Prevents reducing available seats below the number of confirmed passengers.
      */
     const editTrip = async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
         if (!firestore) return false;
         
-        // 1. Capacity Reactor Check
+        // 1. Calculate confirmed passengers (Total Capacity - Available Seats)
         const bookedSeats = (trip.vehicleCapacity || 0) - (trip.availableSeats || 0);
         
-        // منع تقليل المقاعد المتاحة بحيث يصبح المجموع (محجوز + متاح) أقل من السعة الأصلية بطريقة تضر الركاب
-        // أو بشكل أبسط: لا يمكن أن يكون المتاح أقل من صفر، ولا يمكن تقليله إذا كان سيؤدي لفائض ركاب وهمي
+        // 2. Capacity Reactor Guard:
+        // New Total Capacity would be: data.availableSeats + bookedSeats
+        // We must ensure this does not exceed the vehicle's physical limit or create a logic rift.
+        // Specifically, if they try to set availableSeats to a value that makes total < booked.
         if (data.availableSeats < 0) {
             toast({ variant: 'destructive', title: 'خطأ في السعة', description: 'لا يمكن تعيين مقاعد بالسالب.' });
             return false;
@@ -111,7 +119,9 @@ export function useTripActions() {
                 price: data.price,
                 availableSeats: data.availableSeats,
                 departureDate: data.departureDate.toISOString(),
-                updatedAt: serverTimestamp()
+                updatedAt: serverTimestamp(),
+                lastModifiedBy: profile?.id || 'system',
+                actingRole: profile?.role || 'user'
             });
             toast({ title: t('common.success') });
             return true;
