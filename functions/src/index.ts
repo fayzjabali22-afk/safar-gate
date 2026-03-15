@@ -6,9 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V15.0.0)
- * [V15.0.0]: Diamond Sterilization [SCR-892]. Atomic Batch Enforcement.
- * Protocol 88: Resource Protection & Automatic Fleet Decongestion.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V16.0.0)
+ * [V16.0.0]: Injected Chat Archive Reactor [SCR-893]. Atomic Data Compression.
+ * Protocol 88: Resource Protection & Organic Data Cleanup.
  */
 
 if (!admin.apps.length) {
@@ -306,6 +306,58 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
         }
     } catch (error: any) {
         console.error("[Reactor SCR-892] Critical Rupture:", error);
+    }
+});
+
+/**
+ * [SCR-893] CHAT ARCHIVE REACTOR (FORENSIC CLEANUP)
+ * Triggered when a booking is closed (Completed/Cancelled).
+ * Compresses chat messages into a single string and purges individual documents.
+ */
+export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingId}', async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+
+    if (!before || !after) return;
+
+    // Wake-up condition: status transitioned to Completed or Cancelled
+    const wasClosed = ['Completed', 'Cancelled'].includes(before.status);
+    const isClosed = ['Completed', 'Cancelled'].includes(after.status);
+
+    if (!wasClosed && isClosed) {
+        const bookingId = event.params.bookingId;
+        
+        try {
+            // [PROTOCOL 88]: Sovereign Forensic Extraction
+            const messagesRef = db.collection('chats').doc(bookingId).collection('messages').orderBy('timestamp', 'asc');
+            const snapshot = await messagesRef.get();
+
+            if (snapshot.empty) return;
+
+            let archiveText = "";
+            const batch = db.batch();
+
+            snapshot.docs.forEach(doc => {
+                const m = doc.data();
+                const time = m.timestamp?.toDate ? m.timestamp.toDate().toISOString() : 'N/A';
+                archiveText += `[${time}] ${m.senderName}: ${m.content}\n`;
+                // [RULE OF EBADIATION]: Purge individual message document
+                batch.delete(doc.ref);
+            });
+
+            // [ATOMIC SHIELD]: Update booking with archive and purge messages in one pulse
+            batch.update(event.data?.after.ref!, { 
+                chatArchive: archiveText,
+                chatArchivedAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            await batch.commit();
+            console.log(`[Reactor SCR-893] Forensic Archive Complete for Booking ${bookingId}. Purged ${snapshot.size} messages.`);
+            
+        } catch (error: any) {
+            console.error(`[Reactor SCR-893] Rupture during Chat Archive:`, error);
+        }
     }
 });
 
