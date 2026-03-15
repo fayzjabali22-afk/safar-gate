@@ -1,23 +1,23 @@
+
 'use client';
 
 /**
  * @page OwnerCockpit
- * @description THE SOVEREIGN HUD (STERILIZED - V1.5 - SCR-897)
+ * @description THE SOVEREIGN HUD (STERILIZED - V2.0 - SCR-897)
  * The tactical command center for the Owner.
  * Protocol 13: Sovereign Visuals (Gold & Black).
- * Protocol 88: Fed by reactive useOwnerIntelligence artery.
+ * Protocol 88: Zero-Waste Reactive HUD.
  */
 
 import { useOwnerIntelligence } from '@/hooks/use-owner-intelligence';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
     Zap, Users, Ship, Briefcase, Search, ShieldCheck, 
-    RefreshCw, Terminal, Activity, Database, AlertCircle, ArrowUpRight
+    Terminal, Activity, Database, ArrowUpRight, AlertCircle
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { triggerHaptic, cn } from '@/lib/utils';
 
@@ -30,16 +30,16 @@ export default function OwnerCockpitPage() {
         e.preventDefault();
         if (!searchQuery) return;
         triggerHaptic('light');
-        // Logic for SCR-898 Forensic Search will be injected here.
+        // Logic for Forensic Snipe will be injected in SCR-898
         console.log(`[Atomic Radar] Snipping target: ${searchQuery}`);
     }, [searchQuery]);
 
-    const stats = [
+    const stats = useMemo(() => [
         { label: 'المنتسبون', value: counters?.travelersCount, icon: Users, color: 'text-blue-400', prefix: 'T-26' },
         { label: 'النواقل', value: counters?.carriersCount, icon: Ship, color: 'text-amber-400', prefix: 'C-26' },
         { label: 'الوكلاء', value: counters?.agentsCount, icon: Briefcase, color: 'text-emerald-400', prefix: 'A-26' },
         { label: 'الرحلات', value: counters?.tripsCount, icon: Zap, color: 'text-purple-400', prefix: 'TRP' },
-    ];
+    ], [counters]);
 
     return (
         <div className="space-y-8 animate-in fade-in duration-1000 p-2 md:p-6 bg-black min-h-screen" dir="rtl">
@@ -54,18 +54,16 @@ export default function OwnerCockpitPage() {
                         <div>
                             <h1 className="text-4xl font-black tracking-tighter text-white uppercase italic">قمرة قيادة المالك</h1>
                             <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v1.5</Badge>
-                                <span className="text-[10px] font-bold text-slate-500 italic">النخاع الاستراتيجي للقلعة</span>
+                                <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v2.0</Badge>
+                                <span className="text-[10px] font-bold text-slate-500 italic">الرؤية الشاملة لليقين المطلق</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <div className="h-12 px-6 bg-primary text-black flex items-center justify-center rounded-2xl shadow-[0_0_20px_rgba(190,174,119,0.3)] font-black text-xs gap-2">
-                        <ShieldCheck className="h-5 w-5" />
-                        السيادة مفعلة
-                    </div>
+                <div className="h-12 px-6 bg-primary text-black flex items-center justify-center rounded-2xl shadow-[0_0_20px_rgba(190,174,119,0.3)] font-black text-xs gap-2">
+                    <ShieldCheck className="h-5 w-5" />
+                    السيادة مفعلة
                 </div>
             </header>
 
@@ -91,7 +89,7 @@ export default function OwnerCockpitPage() {
                                     <ArrowUpRight className="h-4 w-4 text-primary" />
                                 </div>
                             </div>
-                            <button type="submit" className="h-16 w-full md:w-48 rounded-2xl font-black text-lg gap-2 shadow-xl shadow-primary/10 bg-primary text-black hover:bg-primary/90 transition-all">
+                            <button type="submit" className="h-16 w-full md:w-48 rounded-2xl font-black text-lg gap-2 shadow-xl shadow-primary/10 bg-primary text-black hover:bg-primary/90 transition-all active:scale-95">
                                 قنص الهدف
                             </button>
                         </form>
@@ -139,7 +137,7 @@ export default function OwnerCockpitPage() {
                         <div className="space-y-4 opacity-20 grayscale filter">
                             <Database className="h-20 w-20 mx-auto text-primary" />
                             <p className="text-xs font-bold max-w-xs mx-auto text-white leading-relaxed">
-                                محرك الرؤية الشاملة يحلل البيانات الميدانية. سيتم حقن المخططات البيانية في النبضة القادمة.
+                                محرك الرؤية الشاملة يحلل البيانات الميدانية عبر الترقيم الذري. النبض مستقر والحقيقة مجردة.
                             </p>
                         </div>
                     </CardContent>
@@ -153,7 +151,7 @@ export default function OwnerCockpitPage() {
                     <div className="space-y-2">
                         <h4 className="text-lg font-black text-primary uppercase italic tracking-widest">ميثاق المالك</h4>
                         <p className="text-[10px] text-slate-400 leading-relaxed font-bold">
-                            أنت ترى الآن "الحقيقة المجردة" للنظام. كل رقم هنا موثق سحابياً بذرية مطلقة. تلاعب الموظفين مستحيل، والخطأ البشري معدوم.
+                            أنت ترى الآن "الحقيقة المجردة" للنظام. كل رقم هنا موثق سحابياً بذرية مطلقة. تلاعب الموظفين مستحيل، والخطأ البشري معدوم بفضل العدادات الذرية.
                         </p>
                     </div>
                     <div className="w-full h-px bg-white/5" />

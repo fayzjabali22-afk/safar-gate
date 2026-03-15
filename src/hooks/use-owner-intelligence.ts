@@ -1,10 +1,11 @@
+
 'use client';
 
 /**
  * @file src/hooks/use-owner-intelligence.ts
  * @description THE REINFORCED SOVEREIGN ARTERY [SCR-897-STERILIZED]
  * Single Source of Truth (SSOT) for the Owner Cockpit.
- * Protocol 88: Zero-Waste Real-time Sync using system provided hooks.
+ * Protocol 88: Zero-Waste Real-time Sync via useDoc.
  * Protocol 16: Diamond Sterilized. Zero local state redundancy.
  */
 
@@ -29,16 +30,12 @@ export function useOwnerIntelligence() {
         return doc(firestore, 'system_config', 'counters');
     }, [firestore]);
 
-    // [SSOT]: Use system real-time hook for reactive HUD updates with zero manual useEffect overhead
+    // [SSOT]: Reactive pulse sensor. Automatically updates HUD on data change.
     const { data: counters, isLoading, error } = useDoc<SovereignCounters>(counterRef);
 
     return { 
         counters, 
         isLoading, 
-        error: error ? 'تعذر قراءة النبض السيادي. تحقق من صلاحيات الخزينة.' : null,
-        refreshPulse: () => { 
-            // The hook is already reactive via onSnapshot inside useDoc.
-            // No manual refresh needed, but we keep the interface for HUD consistency.
-        }
+        error: error ? 'تعذر قراءة النبض السيادي. تحقق من صلاحيات الخزينة.' : null
     };
 }
