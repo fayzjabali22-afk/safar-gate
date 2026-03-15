@@ -1,19 +1,21 @@
+
 'use client';
 
 /**
  * @page OwnerCockpit
- * @description THE SOVEREIGN HUD (STERILIZED - V2.0 - SCR-897)
- * The tactical command center for the Owner.
+ * @description THE SOVEREIGN HUD (STERILIZED - V3.0 - SCR-898)
+ * [SCR-898]: Activated Atomic Radar Snipe.
  * Protocol 13: Sovereign Visuals (Gold & Black).
- * Protocol 16: Performance Hygiene - Memoized handlers, Dumb UI.
- * Protocol 88: Zero-Waste Reactive HUD.
+ * Protocol 16: Performance Hygiene - Memoized handlers.
+ * Protocol 88: Smart Routing to prevent resource waste.
  */
 
 import { useOwnerIntelligence } from '@/hooks/use-owner-intelligence';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
     Zap, Users, Ship, Briefcase, Search, ShieldCheck, 
-    Terminal, Activity, Database, ArrowUpRight, AlertCircle
+    Terminal, Activity, Database, ArrowUpRight, AlertCircle,
+    User, MapPin, Ticket, Clock, Loader2, XCircle, FileText
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -21,21 +23,70 @@ import { useState, useCallback, useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { triggerHaptic, cn } from '@/lib/utils';
+import { useFirestore } from '@/firebase';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { getCityName } from '@/lib/constants';
+import { useLocale } from 'next-intl';
+import { formatDate } from '@/lib/formatters';
 
 export default function OwnerCockpitPage() {
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const locale = useLocale();
     const { counters, isLoading } = useOwnerIntelligence();
+    
     const [searchQuery, setSearchQuery] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
+    const [searchResult, setSearchResult] = useState<any>(null);
 
-    // [PROTOCOL 16]: Memoized search handler
-    const handleSearch = useCallback((e: React.FormEvent) => {
+    // [PROTOCOL 88]: Smart Routing & Atomic Snipe Logic
+    const handleSearch = useCallback(async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!searchQuery) return;
+        const queryStr = searchQuery.trim().toUpperCase();
+        if (!queryStr || !firestore) return;
+        
+        setIsSearching(true);
+        setSearchResult(null);
         triggerHaptic('light');
-        // Logic for Forensic Snipe will be injected in SCR-898
-        console.log(`[Atomic Radar] Snipping target: ${searchQuery}`);
-    }, [searchQuery]);
 
-    // [PROTOCOL 16]: Data mapping isolated from rendering
+        try {
+            // [ARTERY ROUTING]: Identify target collection by prefix
+            let collectionName = '';
+            if (queryStr.startsWith('T-') || queryStr.startsWith('C-') || queryStr.startsWith('A-')) {
+                collectionName = 'users';
+            } else if (queryStr.startsWith('TRP-')) {
+                collectionName = 'trips';
+            } else if (queryStr.startsWith('BKG-')) {
+                collectionName = 'bookings';
+            }
+
+            if (!collectionName) {
+                throw new Error("تنسيق الرقم الذري غير معترف به جنائياً.");
+            }
+
+            // [PROTOCOL 88]: Single point query using the Atomic ID index
+            const q = query(collection(firestore, collectionName), where('atomicId', '==', queryStr), limit(1));
+            const snap = await getDocs(q);
+
+            if (snap.empty) {
+                toast({ variant: 'destructive', title: 'خارج نطاق التغطية', description: 'الهدف غير موجود في السجل الحالي.' });
+            } else {
+                setSearchResult({ 
+                    id: snap.docs[0].id, 
+                    type: collectionName,
+                    ...snap.docs[0].data() 
+                });
+                triggerHaptic('success');
+            }
+        } catch (err: any) {
+            console.error('[Radar Rupture]:', err);
+            toast({ variant: 'destructive', title: 'خلل في الرادار', description: err.message });
+        } finally {
+            setIsSearching(false);
+        }
+    }, [searchQuery, firestore, toast]);
+
     const stats = useMemo(() => [
         { label: 'المنتسبون', value: counters?.travelersCount, icon: Users, color: 'text-blue-400', prefix: 'T-26' },
         { label: 'النواقل', value: counters?.carriersCount, icon: Ship, color: 'text-amber-400', prefix: 'C-26' },
@@ -56,7 +107,7 @@ export default function OwnerCockpitPage() {
                         <div>
                             <h1 className="text-4xl font-black tracking-tighter text-white uppercase italic">قمرة قيادة المالك</h1>
                             <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v2.0</Badge>
+                                <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v3.0</Badge>
                                 <span className="text-[10px] font-bold text-slate-500 italic">الرؤية الشاملة لليقين المطلق</span>
                             </div>
                         </div>
@@ -84,20 +135,79 @@ export default function OwnerCockpitPage() {
                                     placeholder="أدخل الرقم الذري للهوية أو الرحلة (مثال: BKG-77123)..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
-                                    className="h-16 bg-black/50 border-primary/30 rounded-2xl text-xl font-mono text-center tracking-[0.2em] focus:ring-primary/50 text-white"
+                                    className="h-16 bg-black/50 border-primary/30 rounded-2xl text-xl font-mono text-center tracking-[0.2em] focus:ring-primary/50 text-white placeholder:opacity-20"
+                                    disabled={isSearching}
                                 />
                                 <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none opacity-30">
                                     <span className="text-[8px] font-black uppercase tracking-widest text-primary">Sovereign Snipe</span>
                                     <ArrowUpRight className="h-4 w-4 text-primary" />
                                 </div>
                             </div>
-                            <Button type="submit" className="h-16 w-full md:w-48 rounded-2xl font-black text-lg gap-2 shadow-xl shadow-primary/10 bg-primary text-black hover:bg-primary/90 transition-all active:scale-95">
-                                قنص الهدف
+                            <Button type="submit" disabled={isSearching || !searchQuery} className="h-16 w-full md:w-48 rounded-2xl font-black text-lg gap-2 shadow-xl shadow-primary/10 bg-primary text-black hover:bg-primary/90 transition-all active:scale-95">
+                                {isSearching ? <Loader2 className="h-6 w-6 animate-spin" /> : "قنص الهدف"}
                             </Button>
                         </form>
                     </CardContent>
                 </Card>
             </section>
+
+            {/* --- SNIPE RESULT: THE JUDICIAL CARD --- */}
+            {searchResult && (
+                <section className="animate-in zoom-in-95 slide-in-from-top-4 duration-500">
+                    <Card className="bg-zinc-900/40 border-2 border-primary/30 rounded-[2.5rem] overflow-hidden shadow-[0_0_30px_rgba(190,174,119,0.15)]">
+                        <div className="bg-primary/10 border-b border-primary/20 p-6 flex justify-between items-center">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 bg-primary text-black rounded-xl"><FileText className="h-6 w-6" /></div>
+                                <div>
+                                    <h2 className="text-2xl font-black tracking-tight uppercase">الملف الجنائي للهدف</h2>
+                                    <p className="text-xs font-mono text-primary font-bold">Reference: {searchResult.atomicId}</p>
+                                </div>
+                            </div>
+                            <Button variant="ghost" size="icon" onClick={() => setSearchResult(null)} className="text-primary hover:bg-primary/10"><XCircle className="h-6 w-6" /></Button>
+                        </div>
+                        <CardContent className="p-8 grid md:grid-cols-3 gap-8">
+                            {/* Target Overview */}
+                            <div className="space-y-4">
+                                <div className="bg-black/40 p-6 rounded-3xl border border-white/5 space-y-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-12 w-12 bg-zinc-800 rounded-full flex items-center justify-center border border-white/10 text-primary">
+                                            {searchResult.type === 'users' ? <User className="h-6 w-6" /> : searchResult.type === 'trips' ? <MapPin className="h-6 w-6" /> : <Ticket className="h-6 w-6" />}
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-black text-slate-500 uppercase">الكيان المستهدف</p>
+                                            <p className="text-lg font-black">{searchResult.firstName || searchResult.passengerName || 'بيانات ميدانية'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="pt-4 border-t border-white/5 space-y-2">
+                                        <div className="flex justify-between text-xs"><span className="text-slate-500">الدور:</span><span className="font-bold text-primary uppercase">{searchResult.role || searchResult.status}</span></div>
+                                        <div className="flex justify-between text-xs"><span className="text-slate-500">القطاع:</span><span className="font-bold">{searchResult.operatingCountry || 'دولي'}</span></div>
+                                        <div className="flex justify-between text-xs"><span className="text-slate-500">التوقيت:</span><span className="font-mono">{formatDate(searchResult.createdAt, 'dd/MM/yyyy', locale)}</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Operational Data */}
+                            <div className="md:col-span-2 bg-black/20 rounded-3xl border border-white/5 p-6 flex flex-col justify-center">
+                                {searchResult.type === 'users' ? (
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <div className="space-y-1"><p className="text-[10px] text-slate-500 uppercase font-black">رقم التواصل</p><p className="text-xl font-mono" dir="ltr">{searchResult.phoneNumber || 'N/A'}</p></div>
+                                        <div className="space-y-1"><p className="text-[10px] text-slate-500 uppercase font-black">البريد الإلكتروني</p><p className="text-sm font-bold text-primary">{searchResult.email || 'N/A'}</p></div>
+                                        <div className="space-y-1"><p className="text-[10px] text-slate-500 uppercase font-black">الرصيد / المحفظة</p><p className="text-2xl font-black">{searchResult.walletBalance || 0} JOD</p></div>
+                                        <div className="space-y-1"><p className="text-[10px] text-slate-500 uppercase font-black">حالة الختم</p><Badge className={cn("font-black", searchResult.isDeactivated ? "bg-red-600" : "bg-emerald-600")}>{searchResult.isDeactivated ? 'BANNED' : 'SECURE'}</Badge></div>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <div className="space-y-1"><p className="text-[10px] text-slate-500 uppercase font-black">المسار</p><p className="text-xl font-black">{getCityName(searchResult.origin, locale)} ➝ {getCityName(searchResult.destination, locale)}</p></div>
+                                        <div className="space-y-1"><p className="text-[10px] text-slate-500 uppercase font-black">تاريخ الرحلة</p><p className="text-lg font-bold text-primary">{formatDate(searchResult.departureDate, 'PPPP', locale)}</p></div>
+                                        <div className="space-y-1"><p className="text-[10px] text-slate-500 uppercase font-black">المقاعد / الركاب</p><p className="text-2xl font-black">{searchResult.seats || searchResult.availableSeats} مقعد</p></div>
+                                        <div className="space-y-1"><p className="text-[10px] text-slate-500 uppercase font-black">الحالة التشغيلية</p><Badge className="bg-blue-600 font-black uppercase">{searchResult.status}</Badge></div>
+                                    </div>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </section>
+            )}
 
             {/* --- THE SOVEREIGN GRID --- */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
