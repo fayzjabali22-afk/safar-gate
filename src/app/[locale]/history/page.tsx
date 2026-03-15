@@ -105,7 +105,7 @@ const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onChat }: any) => {
 /**
  * @page HistoryPage
  * @description THE REINFORCED OPS ROOM (SC-806 V2.6)
- * [SC-888]: Eradicated deleteDoc in favor of Atomic Cancellation Reactor.
+ * [SC-888/889]: Eradicated deleteDoc in favor of Atomic Cancellation Reactor (Soft Delete).
  */
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -201,8 +201,9 @@ export default function HistoryPage() {
   };
 
   /**
-   * [SCR-888] SOFT PURGE ENFORCEMENT
-   * No longer uses deleteDoc. Calls the Atomic Reactor to archive the request.
+   * [SC-888/889] SOFT PURGE ENFORCEMENT
+   * No longer uses deleteDoc. Calls the Atomic Reactor to archive the request properly.
+   * This ensures the record is kept in 'Cancelled' status for audit and history.
    */
   const handleWithdrawRequest = async (tripId: string) => {
     if (!confirm('هل أنت متأكد من رغبتك في سحب هذا الطلب من السوق؟')) return;

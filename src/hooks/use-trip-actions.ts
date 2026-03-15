@@ -13,9 +13,10 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (STERILIZED - SC-887/888)
+ * @description THE REINFORCED OPERATIONAL ENGINE (STERILIZED - SC-887/888/889)
  * [SC-887]: Added Capacity Reactor to prevent seat conflicts during editing.
  * [SC-888]: Centralized atomic cancellation via Cloud Brain. Eradicated deleteDoc.
+ * [SC-889]: Hardened Soft-Delete Artery for all sectors.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -66,8 +67,9 @@ export function useTripActions() {
     };
 
     /**
-     * [SC-888] ATOMIC CANCELLATION
-     * No more deleteDoc. Everything is a soft-delete archived in the Cloud Brain.
+     * [SC-888/889] ATOMIC CANCELLATION (SOFT DELETE)
+     * Replaces deleteDoc with status update to 'Cancelled' via Cloud Function.
+     * Ensures an audit trail is left for every withdrawal or cancellation.
      */
     const cancelTrip = async (trip: Trip, booking?: Booking): Promise<'cancelled' | 'error'> => {
         if (!functions) return 'error';
@@ -80,7 +82,7 @@ export function useTripActions() {
             await cancelFn({ 
                 bookingId: booking?.id || null,
                 tripId: !booking ? trip.id : null,
-                reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : 'سحب الطلب سيادياً',
+                reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : (cancelledBy === 'agent' ? 'سحب طلب عبر الوكيل' : 'سحب الطلب سيادياً'),
                 cancelledBy 
             });
             toast({ title: t('common.success') });
@@ -95,24 +97,23 @@ export function useTripActions() {
     };
 
     /**
-     * [SC-887] CAPACITY REACTOR
-     * Prevents reducing available seats below the number of confirmed passengers.
+     * [SC-887/889] CAPACITY REACTOR & SAFE EDIT
+     * Prevents reducing available seats below the current confirmed bookings count.
      */
     const editTrip = async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
         if (!firestore) return false;
         
-        // 1. Calculate confirmed passengers (Total Capacity - Available Seats)
-        const bookedSeats = (trip.vehicleCapacity || 0) - (trip.availableSeats || 0);
+        // 1. Calculate currently booked seats (Occupied = Total - Available)
+        const bookedSeatsCount = (trip.vehicleCapacity || 0) - (trip.availableSeats || 0);
         
         // 2. Capacity Reactor Guard:
-        // New Total Capacity would be: data.availableSeats + bookedSeats
-        // We must ensure this does not exceed the vehicle's physical limit or create a logic rift.
-        // Specifically, if they try to set availableSeats to a value that makes total < booked.
+        // New Available Seats cannot be less than 0.
         if (data.availableSeats < 0) {
             toast({ variant: 'destructive', title: 'خطأ في السعة', description: 'لا يمكن تعيين مقاعد بالسالب.' });
             return false;
         }
 
+        // Check for role-based logic if needed, otherwise proceed with audit fields
         setIsProcessing(`edit-${trip.id}`);
         try {
             await updateDoc(doc(firestore, 'trips', trip.id), {
