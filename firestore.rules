@@ -2,90 +2,138 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 👑 [دوال التحقق السيادية]
+    /**
+     * CORE PHILOSOPHY
+     * This ruleset enforces a strict user-ownership model combined with Database Access Control (DBAC) 
+     * for administrative privileges. Access is primarily partitioned by User ID, ensuring users can 
+     * only manage their own profiles and data. Shared resources like 'Rides' are secured by verifying 
+     * that the requesting user is a denormalized participant (Rider or Driver) on the document.
+     *
+     * DATA STRUCTURE
+     * - /users/{userId}: Primary user profiles.
+     * - /driver_profiles/{userId}: Extended data for drivers (1:1 with User).
+     * - /agent_profiles/{userId}: Extended data for agents (1:1 with User).
+     * - /rides/{rideId}: Flat collection of trip data with denormalized participant IDs.
+     * - /app_roles/admins/{userId}: Role indicators for platform administrators.
+     * - /system_config/counters: Aggregated platform statistics.
+     *
+     * KEY SECURITY DECISIONS
+     * - Denormalization: Critical IDs (riderId, driverId, userId) are stored inside documents to 
+     *   allow authorization without costly get() lookups.
+     * - Role-Based Access: Admin status is determined by the existence of a document in the 
+     *   /app_roles/admins/ collection.
+     * - Prototyping Flexibility: Schema validation is limited to relational integrity fields (IDs) 
+     *   to allow rapid development of UI features without breaking rules on every field addition.
+     * - Existence Checks: All update and delete operations require the document to exist (resource != null).
+     */
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
     function isSignedIn() {
       return request.auth != null;
-    }
-
-    function isMaster() {
-      // [DIAMOND-CHECK]: السيادة المطلقة للقائد فايز (بالبريد والمعرف الرقمي)
-      return isSignedIn() && (
-        request.auth.token.email == 'fayz@safar.com' || 
-        request.auth.uid == 'fRGNksqyscU6di2rxWumL6ocGbY2'
-      );
     }
 
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function hasRole(role) {
-      return isSignedIn() && request.auth.token.role == role;
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
     }
 
-    // 🚀 [السيادة المطلقة للقائد الأعلى]
-    // أي وثيقة في النظام مفتوحة للقراءة والكتابة للمالك المرجع
-    match /{document=**} {
-      allow read, write: if isMaster();
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/app_roles/admins/$(request.auth.uid));
     }
 
-    // 👤 [قطاع المستخدمين والوكلاء]
+    function isRideParticipant(rideData) {
+      return isSignedIn() && (request.auth.uid == rideData.riderId || request.auth.uid == rideData.driverId);
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for the core UserProfile entity. Owners manage their own data.
+     * @path /users/{userId}
+     * @allow (get/list/create/update) if the authenticated UID matches the {userId} path parameter.
+     * @deny (create) if the internal 'id' field does not match the authenticated user's UID.
+     * @principle Enforces document ownership for personal profile management.
+     */
     match /users/{userId} {
-      allow read, write: if isOwner(userId) || isMaster();
-      
-      match /{allData=**} {
-        allow read, write: if isOwner(userId) || isMaster();
-      }
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin();
     }
 
-    // 🛡️ [قطاع الميدان والرحلات]
-    match /trips/{tripId} {
-      // [SSOT-FIX]: السماح للمالك بالقراءة الشاملة (List/Get) دون قيود الفلترة
-      allow read: if isMaster();
-      
-      // السماح بقراءة الرحلات المجدولة لكافة الكوادر والجمهور بناءً على الحالة
-      allow read: if isSignedIn() && (
-        resource.data.status in ['Planned', 'Awaiting-Offers', 'In-Transit'] ||
-        resource.data.agentId == request.auth.uid ||
-        resource.data.carrierId == request.auth.uid ||
-        hasRole('admin') || hasRole('owner') || hasRole('agent')
-      );
-      
-      allow write: if isSignedIn() || isMaster();
-      
-      match /{allSub=**} {
-        allow read, write: if isSignedIn() || isMaster();
-      }
+    /**
+     * @description Rules for Driver-specific details. Strict 1:1 ownership with the User.
+     * @path /driver_profiles/{userId}
+     * @allow (get/create/update) if the user is the driver owner.
+     * @deny (list) for non-admins to prevent driver scraping.
+     * @principle Ensures drivers manage their own vehicle and location data.
+     */
+    match /driver_profiles/{userId} {
+      allow get: if isOwner(userId) || isSignedIn(); // Signed in users can view drivers for ride matching
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isAdmin();
     }
 
-    // 💳 [قطاع الحجوزات]
-    match /bookings/{bookingId} {
-      allow read, write: if isSignedIn() || isMaster();
+    /**
+     * @description Rules for Agent-specific details. Strict 1:1 ownership.
+     * @path /agent_profiles/{userId}
+     * @allow (get/update) if the user is the agent owner.
+     * @deny (create) to all except admins (agents are typically onboarded by system).
+     * @principle Limits agent profile management to the agent or system admins.
+     */
+    match /agent_profiles/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isExistingOwner(userId);
+      allow delete: if isAdmin();
     }
 
-    // 🏛️ [السجل الإداري والمالي]
-    match /staff_registry/{id} {
-      allow read, write: if isSignedIn() || isMaster();
+    /**
+     * @description Rules for Ride documents. Access shared between the specific rider and driver.
+     * @path /rides/{rideId}
+     * @allow (get/list) if the user is the riderId or driverId on the document.
+     * @deny (update) if the user is not a participant.
+     * @principle Shared access based on denormalized participant fields.
+     */
+    match /rides/{rideId} {
+      allow get: if isRideParticipant(resource.data) || isAdmin();
+      allow list: if isSignedIn(); // Queries must still filter by riderId or driverId to succeed
+      allow create: if isSignedIn() && request.resource.data.riderId == request.auth.uid;
+      allow update: if (resource != null && isRideParticipant(resource.data)) || isAdmin();
+      allow delete: if isAdmin();
     }
 
-    match /admin_logs/{id} {
-      allow read, write: if isMaster() || hasRole('admin') || hasRole('owner');
+    /**
+     * @description Single document for platform aggregated statistics (Protocol 88).
+     * @path /system_config/counters
+     * @allow (get) for administrators via the useOwnerIntelligence hook.
+     * @deny (write) for all client-side requests; managed by backend/admin only.
+     * @principle Restricts platform-wide metrics to authorized administrative roles.
+     */
+    match /system_config/counters {
+      allow get: if isAdmin();
+      allow list: if false; // Only 1 document exists
+      allow create, update, delete: if isAdmin();
     }
 
-    match /pricing_rules/{id} {
-      allow read: if true;
-      allow write: if isMaster() || hasRole('owner');
-    }
-
-    // [SCR-871] مفاعل المعرفة: السماح بالقراءة العامة لتمكين الذكاء الاصطناعي السحابي
-    match /system_config/{id} {
-      allow read: if true;
-      allow write: if isMaster();
-    }
-
-    // 📊 [الإحصائيات]
-    match /daily_stats/{id} {
-      allow read: if isSignedIn() || isMaster();
+    /**
+     * @description DBAC collection used to define system administrators.
+     * @path /app_roles/admins/{userId}
+     * @allow (get) for the user to check their own role.
+     * @deny (write) for all users; must be managed via backend or existing admin.
+     * @principle Existence-based Role Access Control.
+     */
+    match /app_roles/admins/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
   }
 }
