@@ -31,7 +31,7 @@ import { useRouter } from 'next/navigation';
 import { ShieldAlert, Trash2, Upload } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { useTranslations } from 'next-intl'; 
+import { useTranslations } from 'next-intl';
 import { useLocale } from 'next-intl';
 
 const profileFormSchema = z.object({
@@ -48,10 +48,10 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
  * @description THE REINFORCED IDENTITY ROOM (SC-626-SSOT)
  */
 export default function ProfilePage() {
-  const t = useTranslations('Profile'); 
+  const t = useTranslations('Profile');
   const locale = useLocale();
   const isRTL = locale === 'ar';
-  
+
   const { toast } = useToast();
   const { user } = useUser();
   const auth = useAuth();
@@ -136,10 +136,10 @@ export default function ProfilePage() {
   return (
     <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
       <div className={`max-w-4xl mx-auto space-y-8 w-full`} dir={isRTL ? 'rtl' : 'ltr'}>
-        
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onUserSubmit)} className="space-y-8">
-            
+
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle className="font-headline">{t('identitySettings')}</CardTitle>
@@ -177,10 +177,10 @@ export default function ProfilePage() {
           </CardHeader>
           <CardContent><p>{t('dangerZoneWarning')}</p></CardContent>
           <CardFooter>
-              <Button variant="destructive" onClick={() => setIsDeleteConfirmOpen(true)}>
-                  <Trash2 className="ml-2 h-4 w-4" />
-                  {t('deleteAccount')}
-              </Button>
+            <Button variant="destructive" onClick={() => setIsDeleteConfirmOpen(true)}>
+              <Trash2 className="ml-2 h-4 w-4" />
+              {t('deleteAccount')}
+            </Button>
           </CardFooter>
         </Card>
       </div>

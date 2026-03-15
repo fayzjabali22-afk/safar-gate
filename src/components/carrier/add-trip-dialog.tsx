@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -5,64 +6,34 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { collection, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
-import { 
-  Loader2, 
-  Send, 
-  Clock, 
-  PlaneTakeoff, 
-  PlaneLanding, 
-  Settings, 
-  MapPin, 
-  Calendar as CalendarIcon 
+import { collection, serverTimestamp, doc, updateDoc, addDoc } from 'firebase/firestore';
+import {
+  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon
 } from 'lucide-react';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
 import { getCityName } from '@/lib/constants';
 import { combineDateAndTime } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
-
-/**
- * @file src/components/carrier/add-trip-dialog.tsx
- * @description THE CENTRAL SOVEREIGN TRIP CREATOR (STERILIZED - SC-714)
- * [SC-714]: Enforced SSOT for Active Markets. Sterilized city resolution.
- * Protocol 16: Diamond Sterilization. Protocol 88: Resource Protection.
- */
+import { useRouter } from '@/i18n/routing';
 
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
@@ -74,7 +45,7 @@ const addTripSchema = z.object({
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
   meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
-  estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إجبارية لضمان تحرير المسار آلياً'),
+  estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إجبارية'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
 });
 
@@ -90,10 +61,11 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const firestore = useFirestore();
   const { user } = useUser();
   const { profile } = useUserProfile();
+  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const locale = useLocale();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
-  
+
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
 
@@ -115,7 +87,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     if (isOpen && profile) {
       if (profile.jurisdiction?.origin) setOriginCountry(profile.jurisdiction.origin);
       if (profile.jurisdiction?.destination) setDestinationCountry(profile.jurisdiction.destination);
-      
       form.reset({
         origin: '',
         destination: '',
@@ -152,6 +123,18 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
+    // ✅ تحقق من اكتمال الـ profile
+    if (profile.isPartial || !profile.vehicleType || !profile.vehicleCapacity) {
+      toast({
+        variant: 'destructive',
+        title: 'الملف الشخصي غير مكتمل ⚠️',
+        description: 'يجب إكمال بيانات المركبة في ملفك الشخصي أولاً.',
+      });
+      onOpenChange(false);
+      router.push('/carrier/profile');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const combinedDepartureDateTime = combineDateAndTime(data.departureDate, data.departureTime);
@@ -174,20 +157,29 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       };
       delete (tripData as any).departureTime;
 
-      const newTripRef = await addDocumentNonBlocking(collection(firestore, 'trips'), tripData);
-      
-      if (newTripRef) {
-          await updateDoc(doc(firestore, 'users', user.uid), {
-            currentActiveTripId: newTripRef.id,
-            updatedAt: serverTimestamp(),
-          });
+      // ✅ addDoc بدل addDocumentNonBlocking — بيرمي error لو فشل
+      const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
+
+      // ✅ updateDoc في try/catch منفصل
+      try {
+        await updateDoc(doc(firestore, 'users', user.uid), {
+          currentActiveTripId: newTripRef.id,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (updateError) {
+        console.warn('[AddTrip] Could not update currentActiveTripId:', updateError);
       }
 
       toast({ title: 'تمت إضافة الرحلة بنجاح! ✅' });
       onOpenChange(false);
       form.reset();
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'فشل الإضافة' });
+    } catch (error: any) {
+      console.error('[AddTrip] Failed:', error?.code, error?.message, error);
+      toast({
+        variant: 'destructive',
+        title: 'فشل الإضافة',
+        description: error?.message || 'تحقق من صلاحيات Firestore.',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -226,7 +218,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                       </FormControl>
                       <FormMessage />
                     </FormItem>
-                  )}/>
+                  )} />
                 </div>
                 <div className='space-y-2'>
                   <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
@@ -252,7 +244,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                       </FormControl>
                       <FormMessage />
                     </FormItem>
-                  )}/>
+                  )} />
                 </div>
               </CardContent>
             </Card>
@@ -260,7 +252,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
             <Accordion type="single" collapsible className="w-full" defaultValue='details'>
               <AccordionItem value="details" className="border rounded-lg bg-muted/30">
                 <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
-                  <div className='flex items-center gap-2'><Settings className='h-4 w-4'/>التفاصيل والوقت</div>
+                  <div className='flex items-center gap-2'><Settings className='h-4 w-4' />التفاصيل والوقت</div>
                 </AccordionTrigger>
                 <AccordionContent className="p-4 pt-0 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -275,22 +267,22 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                         </FormControl>
                         <FormMessage />
                       </FormItem>
-                    )}/>
+                    )} />
                     <FormField control={form.control} name="departureTime" render={({ field }) => (
                       <FormItem className="flex flex-col"><FormLabel>وقت المغادرة</FormLabel><FormControl><Input type="time" className="bg-card" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}/>
+                    )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField control={form.control} name="availableSeats" render={({ field }) => (
                       <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}/>
+                    )} />
                     <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                      <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold"/>مدة الرحلة التقديرية (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><p className="text-[10px] text-muted-foreground">سيراها المسافر على تذكرته كعهد بالوصول.</p><FormMessage /></FormItem>
-                    )}/>
+                      <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold" />مدة الرحلة التقديرية (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><p className="text-[10px] text-muted-foreground">سيراها المسافر على تذكرته كعهد بالوصول.</p><FormMessage /></FormItem>
+                    )} />
                   </div>
                   <FormField control={form.control} name="meetingPoint" render={({ field }) => (
-                    <FormItem><FormLabel className='flex items-center gap-1'><MapPin className="h-4 w-4"/>نقطة التجمع</FormLabel><FormControl><Input className="bg-card" placeholder="أدخل مكان اللقاء" {...field} /></FormControl><FormMessage /></FormItem>
-                  )}/>
+                    <FormItem><FormLabel className='flex items-center gap-1'><MapPin className="h-4 w-4" />نقطة التجمع</FormLabel><FormControl><Input className="bg-card" placeholder="أدخل مكان اللقاء" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
                 </AccordionContent>
               </AccordionItem>
             </Accordion>

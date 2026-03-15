@@ -84,40 +84,40 @@ export function TripCardBase({
 
         {/* المركبة والمقاعد */}
         {!isCarrierView && (
-        <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-dashed border-muted-foreground/20">
-          <div className="flex items-center gap-3">
-            {vehicleAction}
-            <div>
-              <p className="text-xs font-bold text-muted-foreground">
-                {t("vehicle")}
-              </p>
-              <p className="text-sm font-medium">
-                {trip.vehicleCategory === "bus" ? t("bus") : t("car")}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("type")}: {trip.vehicleType}
+          <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-dashed border-muted-foreground/20">
+            <div className="flex items-center gap-3">
+              {vehicleAction}
+              <div>
+                <p className="text-xs font-bold text-muted-foreground">
+                  {t("vehicle")}
+                </p>
+                <p className="text-sm font-medium">
+                  {trip.vehicleCategory === "bus" ? t("bus") : t("car")}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t("type")}: {trip.vehicleType}
+                </p>
+              </div>
+            </div>
+
+            <div
+              className={cn(
+                "px-3 py-1.5 rounded text-center min-w-[80px]",
+                isFull
+                  ? "bg-red-100 text-red-700"
+                  : "bg-green-100 text-green-700",
+              )}
+            >
+              <p className="text-xs font-bold">{t("available")}</p>
+              <p className="text-lg font-black font-mono leading-none mt-0.5">
+                {trip.availableSeats}
+                <span className="text-[10px] opacity-60">
+                  {" / "}
+                  {trip.vehicleCapacity || "?"}
+                </span>
               </p>
             </div>
           </div>
-
-          <div
-            className={cn(
-              "px-3 py-1.5 rounded text-center min-w-[80px]",
-              isFull
-                ? "bg-red-100 text-red-700"
-                : "bg-green-100 text-green-700",
-            )}
-          >
-            <p className="text-xs font-bold">{t("available")}</p>
-            <p className="text-lg font-black font-mono leading-none mt-0.5">
-              {trip.availableSeats}
-              <span className="text-[10px] opacity-60">
-                {" / "}
-                {trip.vehicleCapacity || "?"}
-              </span>
-            </p>
-          </div>
-        </div>
         )}
 
         {/* تفاصيل إضافية */}
@@ -134,10 +134,10 @@ export function TripCardBase({
           </div>
 
           {!isCarrierView && (
-          <div>
-            <p className="text-xs text-muted-foreground">{t("carrier")}</p>
-            <p className="font-semibold">{trip.carrierName}</p>
-          </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{t("carrier")}</p>
+              <p className="font-semibold">{trip.carrierName}</p>
+            </div>
           )}
 
           <div>
@@ -157,25 +157,6 @@ export function TripCardBase({
             <p className="text-xs text-muted-foreground">{t("bagsPerSeat")}</p>
             <p className="font-semibold">{trip.bagsPerSeat}</p>
           </div>
-          {/* <div>
-            <p className="text-xs text-muted-foreground">
-              {t('meetingPoint')}
-            </p>
-            <p className="font-semibold">
-              {trip.meetingPoint || t('notSpecified')}
-            </p>
-            {trip.meetingPointLink && (
-              <a
-                href={trip.meetingPointLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 mt-1 text-xs text-blue-600 hover:underline font-medium"
-              >
-                <MapPin className="h-3 w-3" />
-                عرض على الخريطة
-              </a>
-            )}
-          </div> */}
           <div className="col-span-2">
             <div className="p-3 rounded-lg bg-muted/30 border border-dashed border-muted-foreground/20 flex items-start gap-3">
               <div className="mt-0.5">

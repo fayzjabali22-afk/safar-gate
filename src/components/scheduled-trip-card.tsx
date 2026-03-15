@@ -166,7 +166,7 @@ export function ScheduledTripCard({
   }, [carrierProfile]);
 
   const handleBookClick = () => {
-    if (onBookNow) setIsBookingSheetOpen(true);
+    setIsBookingSheetOpen(true);
   };
 
   const handleSheetConfirm = () => {
@@ -174,10 +174,72 @@ export function ScheduledTripCard({
     setIsEmailDialogOpen(true);
   };
 
+  // const handleEmailConfirmed = async (email: string) => {
+  //   if (!firestore) return;
+  //   setIsSendingEmail(true);
+  //   try {
+  //     const tokenDoc = await addDoc(collection(firestore, 'booking_tokens'), {
+  //       email,
+  //       tripId: trip.id,
+  //       carrierId: trip.carrierId,
+  //       seatCount: 1,
+  //       status: 'pending',
+  //       createdAt: serverTimestamp(),
+  //       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+  //     });
+
+  //     const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  //     const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDoc.id}`;
+
+  //     await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+  //       method: 'POST',
+  //       headers: { 'Content-Type': 'application/json' },
+  //       body: JSON.stringify({
+  //         service_id: 'service_uwp1oi3',
+  //         template_id: 'template_gsa0ofn',
+  //         user_id: 'v4uANy5gK0AVyX0by',
+  //         template_params: {
+  //           to_email: email,
+  //           trip_origin: trip.origin || '--',
+  //           trip_destination: trip.destination || '--',
+  //           carrier_name: trip.carrierName || '--',
+  //           ticket_price: `${trip.price} ${trip.currency}`,
+  //           deposit_amount: `${((trip.price ?? 0) * ((trip.depositPercentage ?? 0) / 100)).toFixed(2)}`,
+  //           total_due: `${trip.price} ${trip.currency}`,
+  //           departure_time: trip.departureDate || '--',
+  //           meeting_point: trip.meetingPoint || '--',
+  //           confirm_url: confirmUrl,
+  //         },
+  //       }),
+  //     });
+
+  //     setConfirmedEmail(email);
+  //     setIsEmailDialogOpen(false);
+  //     // if (onBookNow) await onBookNow(trip);
+
+  //     toast({
+  //       title: 'تم إرسال رسالة التحقق! ✉️',
+  //       description: `تحقق من بريدك ${email} واضغط على "استكمال الحجز"`,
+  //       duration: 8000,
+  //     });
+  //   } catch (error) {
+  //     console.error('Email error:', error);
+  //     toast({ variant: 'destructive', title: 'فشل إرسال الإيميل', description: 'تحقق من الإيميل وحاول مرة أخرى' });
+  //   } finally {
+  //     setIsSendingEmail(false);
+  //   }
+  // };
   const handleEmailConfirmed = async (email: string) => {
     if (!firestore) return;
     setIsSendingEmail(true);
+
+    // 1. أولاً جرب إرسال الإيميل — لو فشل ما نحفظش التوكن
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+
+    let tokenDocId: string | null = null;
+
     try {
+      // 2. احفظ التوكن أولاً
       const tokenDoc = await addDoc(collection(firestore, 'booking_tokens'), {
         email,
         tripId: trip.id,
@@ -187,11 +249,12 @@ export function ScheduledTripCard({
         createdAt: serverTimestamp(),
         expiresAt: new Date(Date.now() + 30 * 60 * 1000),
       });
+      tokenDocId = tokenDoc.id;
 
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDoc.id}`;
+      const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
 
-      await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      // 3. ابعت الإيميل
+      const emailRes = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -213,23 +276,47 @@ export function ScheduledTripCard({
         }),
       });
 
+      if (!emailRes.ok) {
+        // ✅ لو الإيميل فشل، وضّح للمستخدم الرابط مباشرة
+        throw new Error(`EmailJS error: ${emailRes.status}`);
+      }
+
       setConfirmedEmail(email);
       setIsEmailDialogOpen(false);
-      if (onBookNow) await onBookNow(trip);
-
       toast({
         title: 'تم إرسال رسالة التحقق! ✉️',
         description: `تحقق من بريدك ${email} واضغط على "استكمال الحجز"`,
         duration: 8000,
       });
-    } catch (error) {
+
+    } catch (error: any) {
       console.error('Email error:', error);
-      toast({ variant: 'destructive', title: 'فشل إرسال الإيميل', description: 'تحقق من الإيميل وحاول مرة أخرى' });
+
+      // ✅ لو التوكن اتحفظ بس الإيميل فشل، وضّح الرابط مباشرة
+      if (tokenDocId) {
+        const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
+        toast({
+          title: 'فشل إرسال الإيميل ⚠️',
+          description: `يمكنك استكمال الحجز مباشرة من هذا الرابط`,
+          duration: 15000,
+          action: (
+            <Button size="sm" onClick={() => window.open(confirmUrl, '_blank')}>
+              استكمل الحجز
+            </Button>
+          ),
+        });
+        setIsEmailDialogOpen(false);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'فشل إرسال الإيميل',
+          description: 'تحقق من الإيميل وحاول مرة أخرى'
+        });
+      }
     } finally {
       setIsSendingEmail(false);
     }
   };
-
   const hasSeats = trip.availableSeats && trip.availableSeats > 0;
 
   return (

@@ -1,7 +1,9 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { AppLayout } from '@/components/app-layout';
+import CarrierLayout from '@/app/[locale]/carrier/layout';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, doc, updateDoc } from 'firebase/firestore';
 import type { Chat, Trip } from '@/lib/data';
@@ -60,6 +62,14 @@ const ChatListItem = ({ chat, onClick }: { chat: Chat, onClick: () => void }) =>
  * @description THE REINFORCED CHAT HUB (SC-806 V2.6)
  * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
+
+function ConditionalLayout({ children, profile, user, isEngaged, engagementType }: any) {
+  if (profile?.role === 'carrier') {
+    return <CarrierLayout>{children}</CarrierLayout>;
+  }
+  return <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>{children}</AppLayout>;
+}
+
 export default function ChatsPage() {
   const t = useTranslations('chatsPage');
   const { user, isUserLoading } = useUser();
@@ -90,10 +100,10 @@ export default function ChatsPage() {
 
   const handleChatClick = (chat: Chat) => {
     if (firestore && user && (chat.unreadCounts?.[user.uid] ?? 0) > 0) {
-        const chatRef = doc(firestore, 'chats', chat.id);
-        updateDoc(chatRef, {
-            [`unreadCounts.${user.uid}`]: 0
-        });
+      const chatRef = doc(firestore, 'chats', chat.id);
+      updateDoc(chatRef, {
+        [`unreadCounts.${user.uid}`]: 0
+      });
     }
     setSelectedChat(chat);
     setIsChatOpen(true);
@@ -130,7 +140,7 @@ export default function ChatsPage() {
   };
 
   return (
-    <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
+    <ConditionalLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
       <div className="container mx-auto max-w-3xl p-4 space-y-6">
         <Card className="bg-card border-primary/50">
           <CardHeader>
@@ -140,6 +150,35 @@ export default function ChatsPage() {
         </Card>
         {renderContent()}
       </div>
+      {/* {selectedChat && (
+        <ChatDialog
+          isOpen={isChatOpen}
+          onOpenChange={setIsChatOpen}
+          trip={selectedChat.isGroupChat ? { id: selectedChat.id } as Trip : undefined}
+          bookingId={!selectedChat.isGroupChat ? selectedChat.id : undefined}
+          otherPartyName={!selectedChat.isGroupChat ? t('carrier') : undefined}
+          chatType={selectedChat.isGroupChat ? "group" : "private"}
+        />
+      )} */}
+      {/* دردشة خاصة
+      {selectedChat && (
+        <ChatDialog
+          isOpen={isChatOpen}
+          onOpenChange={setIsChatOpen}
+          bookingId={!selectedChat.isGroupChat ? selectedChat.id : undefined}
+          otherPartyName={!selectedChat.isGroupChat ? t('carrier') : undefined}
+          chatType='private' />
+      )}
+
+      {/* ✅ دردشة الرحلة الجماعية */}
+      {/* {selectedChat && (
+        <ChatDialog
+          isOpen={isChatOpen}
+          onOpenChange={setIsChatOpen}
+          bookingId={!selectedChat.isGroupChat ? selectedChat.id : undefined}
+          otherPartyName={!selectedChat.isGroupChat ? t('carrier') : undefined}
+          chatType='group' />
+      )} */}
       {selectedChat && (
         <ChatDialog
           isOpen={isChatOpen}
@@ -147,8 +186,11 @@ export default function ChatsPage() {
           trip={selectedChat.isGroupChat ? { id: selectedChat.id } as Trip : undefined}
           bookingId={!selectedChat.isGroupChat ? selectedChat.id : undefined}
           otherPartyName={!selectedChat.isGroupChat ? t('carrier') : undefined}
+        // chatType={selectedChat.isGroupChat ? "group" : "private"}
+
         />
       )}
-    </AppLayout>
+
+    </ConditionalLayout>
   );
 }

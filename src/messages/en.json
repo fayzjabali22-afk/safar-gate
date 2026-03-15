@@ -48,7 +48,8 @@
     "NOT_TARGET_CARRIER": "This request is assigned to another carrier.",
     "MANIFEST_FAILED": "Failed to generate the passenger list. Please try again later.",
     "SYSTEM_OVERRIDE": "Operation suspended by system for protection.",
-    "DEFAULT": "An unexpected error occurred. Please try again."
+    "DEFAULT": "An unexpected error occurred. Please try again.",
+    "INTERNAL": "Unexpected error occurred"
   },
   "nav": {
     "home": "Home",
@@ -118,7 +119,8 @@
     "bookingRejected": "Booking Rejected ❌",
     "operationFailed": "Operation Failed",
     "tripUpdated": "Trip Updated",
-    "tripUpdatedDesc": "Changes to your trip have been saved."
+    "tripUpdatedDesc": "Changes to your trip have been saved.",
+    "reservationsForYourClients": "Reservations for your clients"
   },
   "traveler": {
     "title": "traveler",
@@ -244,6 +246,7 @@
     "all": "All",
     "car": "Car",
     "bus": "Bus",
+    "backToDashboard": "Return to Control Panel",
     "noTripsExact": "No exact matches found",
     "noTripsExpanded": "No results even with expanded search",
     "tryFlexible": "We couldn't find an exact match. Try flexible search or create a request.",
