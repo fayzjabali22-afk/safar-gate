@@ -13,10 +13,10 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE STERILIZED OPERATIONAL ENGINE (DIAMOND - SCR-890)
- * [PROTOCOL 16]: Sterilized handlers via useCallback. Eradicated dead code.
- * [PROTOCOL 88]: Zero-Waste atomic operations.
- * [SECTION]: RED ZONE (Logic Artery).
+ * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SC-889-FIX)
+ * [SC-889-FIX]: TRUE CAPACITY REACTOR. Queries live bookings to prevent seat drift.
+ * Protocol 16: Sterilized. Protocol 88: Standardized Non-Blocking Mutations.
+ * [SECTION]: RED ZONE (Backend Logic Only).
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -39,7 +39,7 @@ export function useTripActions() {
         }
     }, [tError]);
 
-    // [PROTOCOL 88]: Memoized Operations to prevent UI chatter
+    // [PROTOCOL 88]: Standardized Non-Blocking Wrappers
     const completeTrip = useCallback(async (trip: Trip) => {
         if (!functions || trip.status === 'Completed' || !profile) return;
         setIsProcessing(`complete-${trip.id}`);
@@ -101,13 +101,17 @@ export function useTripActions() {
         return 'initiated';
     }, [functions, profile?.role, toast, t, getSovereignMessage]);
 
+    /**
+     * [SC-889-FIX] THE TRUE CAPACITY REACTOR
+     * Verifies seat integrity by querying the database before allowing updates.
+     */
     const editTrip = useCallback(async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
         if (!firestore || !profile) return false;
         
         setIsProcessing(`edit-${trip.id}`);
         
         try {
-            // [FORENSIC PULSE]: SSOT Query
+            // 1. [FORENSIC PULSE]: Query confirmed bookings to get the truth from the source
             const bookingsQuery = query(
                 collection(firestore, 'bookings'),
                 where('tripId', '==', trip.id),
@@ -117,7 +121,7 @@ export function useTripActions() {
             const bookingsSnap = await getDocs(bookingsQuery);
             const bookedSeats = bookingsSnap.docs.reduce((acc, doc) => acc + (doc.data().seats || 0), 0);
             
-            // [CAPACITY SHIELD]: Hardened Check
+            // 2. [CAPACITY SHIELD]: Hardened Check
             const totalRequiredCapacity = bookedSeats + data.availableSeats;
             
             if (totalRequiredCapacity > (trip.vehicleCapacity || 0)) {
