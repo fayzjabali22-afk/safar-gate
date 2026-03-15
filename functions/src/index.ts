@@ -6,9 +6,11 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V18.0)
- * [SCR-895]: Integrated Atomic ID Forge with Transaction Protection.
- * Protocol 16: Diamond Sterilization. Protocol 88: Resource Protection.
+ * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V20.0 - SCR-895-FINAL)
+ * [SCR-892]: Stale Trip Auto-Archive Reactor.
+ * [SCR-893/894]: Forensic Chat Archiving (Atomic Compression).
+ * [SCR-895]: Atomic ID Forge (C-26, T-26, TRP, BKG).
+ * Protocol 16: Sterilized. Protocol 88: Resource Protected.
  */
 
 if (!admin.apps.length) {
@@ -17,11 +19,10 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 
-// --- 🧬 [SCR-895] ATOMIC ID FORGE (SOVEREIGN NAMING CONVENTION) ---
+// --- 🧬 SECTION 1: THE ATOMIC ID FORGE (IDENTITY GENOME) ---
 
 /**
- * Securely generates the next Atomic ID using a Firestore Transaction.
- * Protocol 88: Zero Race-Conditions, minimal reads.
+ * Generates a unique, sequential Atomic ID using Firestore Transactions.
  */
 async function getNextAtomicId(counterName: string, prefix: string, padding: number): Promise<string> {
     const counterRef = db.collection('system_config').doc('counters');
@@ -37,14 +38,10 @@ async function getNextAtomicId(counterName: string, prefix: string, padding: num
     });
 }
 
-/**
- * Trigger: Assigns Atomic ID to new Users based on their role.
- */
 export const generateUserAtomicId = onDocumentCreated('users/{userId}', async (event) => {
     const snap = event.data;
-    if (!snap) return;
+    if (!snap || snap.data().atomicId) return;
     const data = snap.data();
-    if (data.atomicId) return;
 
     const role = data.role || 'traveler';
     let prefix = 'T-26-';
@@ -56,42 +53,28 @@ export const generateUserAtomicId = onDocumentCreated('users/{userId}', async (e
     try {
         const newId = await getNextAtomicId(counterName, prefix, 4);
         await snap.ref.update({ atomicId: newId });
-    } catch (error) {
-        console.error(`[Atomic Forge Rupture] User ${event.params.userId}:`, error);
-    }
+    } catch (e) { console.error(`[Atomic Forge] User Rupture:`, e); }
 });
 
-/**
- * Trigger: Assigns Atomic ID to new Trips.
- */
 export const generateTripAtomicId = onDocumentCreated('trips/{tripId}', async (event) => {
     const snap = event.data;
     if (!snap || snap.data().atomicId) return;
-
     try {
         const newId = await getNextAtomicId('tripsCount', 'TRP-', 5);
         await snap.ref.update({ atomicId: newId });
-    } catch (error) {
-        console.error(`[Atomic Forge Rupture] Trip ${event.params.tripId}:`, error);
-    }
+    } catch (e) { console.error(`[Atomic Forge] Trip Rupture:`, e); }
 });
 
-/**
- * Trigger: Assigns Atomic ID to new Bookings.
- */
 export const generateBookingAtomicId = onDocumentCreated('bookings/{bookingId}', async (event) => {
     const snap = event.data;
     if (!snap || snap.data().atomicId) return;
-
     try {
         const newId = await getNextAtomicId('bookingsCount', 'BKG-', 5);
         await snap.ref.update({ atomicId: newId });
-    } catch (error) {
-        console.error(`[Atomic Forge Rupture] Booking ${event.params.bookingId}:`, error);
-    }
+    } catch (e) { console.error(`[Atomic Forge] Booking Rupture:`, e); }
 });
 
-// --- 🚀 FIELD OPERATIONS ---
+// --- 🚀 SECTION 2: OPERATIONAL REACTORS (FIELD COMMAND) ---
 
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -104,19 +87,16 @@ export const cancelBookingSovereign = onCall(async (request) => {
             if (!bookingSnap.exists) throw new Error("BOOKING_NOT_FOUND");
             
             const bData = bookingSnap.data()!;
-            const tripRef = db.collection('trips').doc(bData.tripId);
-            
             transaction.update(bookingRef, { 
                 status: 'Cancelled', 
-                cancelReason: reason || 'إلغاء نظامي',
+                cancelReason: reason || 'إلغاء سيادي',
                 cancelledBy: cancelledBy || 'system',
                 updatedAt: admin.firestore.FieldValue.serverTimestamp() 
             });
 
-            if (bData.status === 'Confirmed' || bData.status === 'Pending-Payment') {
-                transaction.update(tripRef, { 
-                    availableSeats: admin.firestore.FieldValue.increment(bData.seats),
-                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            if (['Confirmed', 'Pending-Payment'].includes(bData.status)) {
+                transaction.update(db.collection('trips').doc(bData.tripId), { 
+                    availableSeats: admin.firestore.FieldValue.increment(bData.seats || 1)
                 });
             }
             return { success: true };
@@ -124,119 +104,83 @@ export const cancelBookingSovereign = onCall(async (request) => {
 
         if (tripId) {
             const tripRef = db.collection('trips').doc(tripId);
-            const tripSnap = await transaction.get(tripRef);
-            if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
-
-            transaction.update(tripRef, { 
-                status: 'Cancelled', 
-                cancelReason: reason || 'سحب الطلب',
-                updatedAt: admin.firestore.FieldValue.serverTimestamp() 
-            });
+            transaction.update(tripRef, { status: 'Cancelled', cancelReason: reason || 'سحب الطلب' });
             return { success: true };
         }
-        throw new Error("MISSING_ID");
+        throw new Error("MISSING_DATA");
     });
 });
 
-export const createProxyBooking = onCall(async (request) => {
-    if (!request.auth || !['agent', 'owner', 'admin'].includes(request.auth.token.role)) {
-        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
-    }
-    const { passengers, originCity, destCity, travelDate, totalSeats } = request.data;
-    const tripRef = db.collection('trips').doc();
-
-    await tripRef.set({
-        id: tripRef.id,
-        passengerName: passengers[0].passengerName,
-        passengerPhone: passengers[0].passengerPhone,
-        passengersDetails: passengers,
-        passengers: Number(totalSeats),
-        origin: originCity,
-        destination: destCity,
-        departureDate: travelDate,
-        agentId: request.auth.uid,
-        status: 'Awaiting-Offers',
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-    return { success: true, magicLink: `https://safar-gate.com/ticket/${tripRef.id}` };
-});
-
-// --- 🧹 TIME SWEEPERS ---
-
-export const sweepExpiredBookings = onSchedule("every 15 minutes", async () => {
-    const expiryThreshold = new Date(Date.now() - 60 * 60 * 1000); 
-    const snapshot = await db.collection('bookings')
-        .where('status', '==', 'Pending-Payment')
-        .where('createdAt', '<', admin.firestore.Timestamp.fromDate(expiryThreshold))
-        .get();
-
-    if (snapshot.empty) return;
-    const batch = db.batch();
-    snapshot.docs.forEach(doc => {
-        batch.update(doc.ref, { status: 'Cancelled', cancelReason: 'AUTO_EXPIRED', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    });
-    await batch.commit();
-});
-
-export const purgeOldNotifications = onSchedule("every 15 days", async () => {
-    const purgeThreshold = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); 
-    const snapshot = await db.collectionGroup('notifications').where('createdAt', '<', admin.firestore.Timestamp.fromDate(purgeThreshold)).limit(500).get();
-    const batch = db.batch();
-    snapshot.docs.forEach(doc => batch.delete(doc.ref));
-    await batch.commit();
-});
+// --- 🧹 SECTION 3: TIME SWEEPERS (CRON GHOSTS) ---
 
 export const archiveStaleTrips = onSchedule("every 60 minutes", async () => {
     const now = new Date();
+    // Protocol 88: Filter only active trips to prevent massive reads
     const snapshot = await db.collection('trips').where('status', 'in', ['Planned', 'In-Transit']).get();
+    
+    if (snapshot.empty) return;
     const batch = db.batch();
+
     snapshot.docs.forEach(doc => {
         const data = doc.data();
-        const arrival = new Date(new Date(data.departureDate).getTime() + ((data.estimatedDurationHours || 3) + 2) * 3600000);
-        if (now > arrival) {
-            batch.update(doc.ref, { status: 'Completed', autoCompletedAt: admin.firestore.FieldValue.serverTimestamp(), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        const departure = new Date(data.departureDate);
+        const duration = data.estimatedDurationHours || 3;
+        const arrivalPlusBuffer = new Date(departure.getTime() + (duration + 2) * 3600000);
+
+        if (now > arrivalPlusBuffer) {
+            batch.update(doc.ref, { 
+                status: 'Completed', 
+                autoCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
+                completionReason: 'AUTO_STALE_PURGE'
+            });
+            // Free the carrier immediately
+            if (data.carrierId) {
+                batch.update(db.collection('users').doc(data.carrierId), { currentActiveTripId: null });
+            }
         }
     });
     await batch.commit();
 });
 
-export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingId}', async (event) => {
-    const after = event.data?.after.data();
-    const before = event.data?.before.data();
-    if (!after || !before || before.status === after.status) return;
-    if (!['Completed', 'Cancelled'].includes(after.status)) return;
+// --- 🎞️ SECTION 4: ARCHIVAL REACTORS (FORENSIC COMPRESSION) ---
 
-    const messages = await db.collection('chats').doc(event.params.bookingId).collection('messages').orderBy('timestamp', 'asc').get();
+/**
+ * Compresses chat messages into a single text log and purges individual documents.
+ */
+async function compressChatLogs(chatId: string, parentRef: admin.firestore.DocumentReference, fieldName: string) {
+    const messages = await db.collection('chats').doc(chatId).collection('messages').orderBy('timestamp', 'asc').get();
     if (messages.empty) return;
 
     let log = "";
     const batch = db.batch();
     messages.docs.forEach(m => {
         const d = m.data();
-        log += `[${d.timestamp?.toDate().toISOString()}] ${d.senderName}: ${d.content}\n`;
-        batch.delete(m.ref);
+        const time = d.timestamp?.toDate ? d.timestamp.toDate().toISOString() : 'N/A';
+        log += `[${time}] ${d.senderName || 'System'}: ${d.content}\n`;
+        batch.delete(m.ref); // Rule of Eradication
     });
-    batch.update(event.data?.after.ref!, { chatArchive: log, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+
+    batch.update(parentRef, { 
+        [fieldName]: log, 
+        [`${fieldName}At`]: admin.firestore.FieldValue.serverTimestamp() 
+    });
     await batch.commit();
+}
+
+export const archiveBookingChatSovereign = onDocumentUpdated('bookings/{bookingId}', async (event) => {
+    const after = event.data?.after.data();
+    const before = event.data?.before.data();
+    if (!after || !before || before.status === after.status) return;
+    if (['Completed', 'Cancelled'].includes(after.status)) {
+        await compressChatLogs(event.params.bookingId, event.data?.after.ref!, 'chatArchive');
+    }
 });
 
 export const archiveTripChatSovereign = onDocumentUpdated('trips/{tripId}', async (event) => {
     const after = event.data?.after.data();
     const before = event.data?.before.data();
     if (!after || !before || before.status === after.status) return;
-    if (!['Completed', 'Cancelled'].includes(after.status)) return;
-
-    const messages = await db.collection('chats').doc(event.params.tripId).collection('messages').orderBy('timestamp', 'asc').get();
-    if (messages.empty) return;
-
-    let log = "";
-    const batch = db.batch();
-    messages.docs.forEach(m => {
-        const d = m.data();
-        log += `[${d.timestamp?.toDate().toISOString()}] ${d.senderName}: ${d.content}\n`;
-        batch.delete(m.ref);
-    });
-    batch.update(event.data?.after.ref!, { tripChatArchive: log, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    await batch.commit();
+    if (['Completed', 'Cancelled'].includes(after.status)) {
+        await compressChatLogs(event.params.tripId, event.data?.after.ref!, 'tripChatArchive');
+    }
 });

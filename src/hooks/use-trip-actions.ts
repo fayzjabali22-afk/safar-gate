@@ -13,9 +13,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SCR-894)
- * [PROTOCOL 16]: Applied Diamond Sterilization. Unified function wrapping.
- * [PROTOCOL 88]: Standardized Non-Blocking Mutations via useCallback.
+ * @description THE DIAMOND STERILIZED OPERATIONAL ENGINE (V10.0 - SCR-895)
+ * [PROTOCOL 16]: Sterilized handlers via Consistently Consumed useCallback.
+ * [PROTOCOL 88]: Zero-Waste logic for seat management and edits.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -26,129 +26,99 @@ export function useTripActions() {
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    // [PROTOCOL 16]: Memoized Sovereign Helper
-    const getSovereignMessage = useCallback((code: string) => {
-        const normalizedCode = code?.toUpperCase() || 'DEFAULT';
-        try {
-            const message = tError(normalizedCode);
-            return message === normalizedCode ? tError('DEFAULT') : message;
-        } catch {
-            return tError('DEFAULT');
-        }
+    // [PROTOCOL 16]: Unified Error Resolver
+    const resolveSovereignError = useCallback((message: string) => {
+        const code = message?.toUpperCase() || 'DEFAULT';
+        return tError(code) || tError('DEFAULT');
     }, [tError]);
 
     const completeTrip = useCallback(async (trip: Trip) => {
-        if (!functions || trip.status === 'Completed' || !profile) return;
+        if (!functions || !profile || isProcessing) return;
         setIsProcessing(`complete-${trip.id}`);
         
-        const completeFn = httpsCallable(functions, 'confirmArrivalSovereign');
-        completeFn({ tripId: trip.id })
-            .then(() => toast({ title: t('common.success') }))
-            .catch((error: any) => {
-                toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
-            })
-            .finally(() => setIsProcessing(null));
-    }, [functions, profile, toast, t, getSovereignMessage]);
-
-    const travelerConfirmArrival = useCallback(async (tripId: string) => {
-        if (!functions) return;
-        setIsProcessing(`traveler-confirm-${tripId}`);
-        
-        const confirmFn = httpsCallable(functions, 'confirmArrivalSovereign');
-        confirmFn({ tripId })
-            .then(() => toast({ title: t('common.success') }))
-            .catch((error: any) => {
-                toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
-            })
-            .finally(() => setIsProcessing(null));
-    }, [functions, toast, t, getSovereignMessage]);
+        try {
+            const completeFn = httpsCallable(functions, 'confirmArrivalSovereign');
+            await completeFn({ tripId: trip.id });
+            toast({ title: t('common.success') });
+        } catch (error: any) {
+            toast({ variant: "destructive", title: t('common.error'), description: resolveSovereignError(error.message) });
+        } finally {
+            setIsProcessing(null);
+        }
+    }, [functions, profile, isProcessing, t, resolveSovereignError, toast]);
 
     const cancelTrip = useCallback(async (trip: Trip, booking?: Booking): Promise<'initiated' | 'error'> => {
-        if (!functions) return 'error';
+        if (!functions || isProcessing) return 'error';
         const targetId = booking?.id || trip.id;
-        const cancelledBy = profile?.role || 'system';
-        
         setIsProcessing(`cancel-${targetId}`);
         
-        const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
-        cancelFn({ 
-            bookingId: booking?.id || null,
-            tripId: !booking ? trip.id : null,
-            reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : (cancelledBy === 'agent' ? 'سحب طلب عبر الوكيل' : 'سحب الطلب سيادياً'),
-            cancelledBy 
-        })
-        .then(() => toast({ title: t('common.success') }))
-        .catch((error: any) => {
-            toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
-        })
-        .finally(() => setIsProcessing(null));
-
-        return 'initiated';
-    }, [functions, profile?.role, toast, t, getSovereignMessage]);
+        try {
+            const cancelFn = httpsCallable(functions, 'cancelBookingSovereign');
+            await cancelFn({ 
+                bookingId: booking?.id || null,
+                tripId: !booking ? trip.id : null,
+                reason: profile?.role === 'carrier' ? 'إلغاء من طرف الناقل' : 'سحب الطلب سيادياً',
+                cancelledBy: profile?.role || 'system'
+            });
+            toast({ title: t('common.success') });
+            return 'initiated';
+        } catch (error: any) {
+            toast({ variant: "destructive", title: t('common.error'), description: resolveSovereignError(error.message) });
+            return 'error';
+        } finally {
+            setIsProcessing(null);
+        }
+    }, [functions, profile?.role, isProcessing, t, resolveSovereignError, toast]);
 
     const editTrip = useCallback(async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
-        if (!firestore || !profile) return false;
+        if (!firestore || !profile || isProcessing) return false;
         setIsProcessing(`edit-${trip.id}`);
         
         try {
-            const bookingsQuery = query(
-                collection(firestore, 'bookings'),
-                where('tripId', '==', trip.id),
-                where('status', 'in', ['Confirmed', 'Pending-Payment'])
-            );
+            // [PROTOCOL 88]: Validate capacity locally before firing update
+            const bookingsQ = query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Confirmed', 'Pending-Payment']));
+            const snap = await getDocs(bookingsQ);
+            const booked = snap.docs.reduce((acc, d) => acc + (d.data().seats || 0), 0);
             
-            const bookingsSnap = await getDocs(bookingsQuery);
-            const bookedSeats = bookingsSnap.docs.reduce((acc, doc) => acc + (doc.data().seats || 0), 0);
-            
-            if ((bookedSeats + data.availableSeats) > (trip.vehicleCapacity || 0)) {
-                toast({ 
-                    variant: 'destructive', 
-                    title: 'تجاوز سعة المركبة', 
-                    description: `لا يمكن توفير ${data.availableSeats} مقاعد إضافية. يوجد ${bookedSeats} مقاعد محجوزة فعلياً.` 
-                });
-                setIsProcessing(null);
+            if ((booked + data.availableSeats) > (trip.vehicleCapacity || 0)) {
+                toast({ variant: 'destructive', title: 'تجاوز السعة', description: `لديك ${booked} مقاعد محجوزة فعلياً.` });
                 return false;
             }
 
-            const tripRef = doc(firestore, 'trips', trip.id);
-            await updateDoc(tripRef, {
+            await updateDoc(doc(firestore, 'trips', trip.id), {
                 price: data.price,
                 availableSeats: data.availableSeats,
                 departureDate: data.departureDate.toISOString(),
-                updatedAt: serverTimestamp(),
-                lastModifiedBy: profile.id,
-                actingRole: profile.role
+                updatedAt: serverTimestamp()
             });
 
             toast({ title: t('common.success') });
-            setIsProcessing(null);
             return true;
         } catch (error: any) {
-            toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
-            setIsProcessing(null);
+            toast({ variant: "destructive", title: t('common.error'), description: resolveSovereignError(error.message) });
             return false;
+        } finally {
+            setIsProcessing(null);
         }
-    }, [firestore, profile, toast, t, getSovereignMessage]);
+    }, [firestore, profile, isProcessing, t, resolveSovereignError, toast]);
 
     const changeSeats = useCallback(async (trip: Trip, delta: number) => {
-        if (!firestore) return;
-        const newSeats = (trip.availableSeats || 0) + delta;
-        if (newSeats < 0) return;
+        if (!firestore || isProcessing) return;
+        const next = (trip.availableSeats || 0) + delta;
+        if (next < 0) return;
         
         setIsProcessing(`seats-${trip.id}`);
-        
-        const tripRef = doc(firestore, 'trips', trip.id);
-        updateDoc(tripRef, { 
-            availableSeats: newSeats,
-            updatedAt: serverTimestamp() 
-        })
-        .catch((error: any) => {
-            toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
-        })
-        .finally(() => {
+        try {
+            await updateDoc(doc(firestore, 'trips', trip.id), { 
+                availableSeats: next,
+                updatedAt: serverTimestamp() 
+            });
+        } catch (error: any) {
+            toast({ variant: "destructive", title: t('common.error'), description: resolveSovereignError(error.message) });
+        } finally {
             setIsProcessing(null);
-        });
-    }, [firestore, toast, t, getSovereignMessage]);
+        }
+    }, [firestore, isProcessing, t, resolveSovereignError, toast]);
 
-    return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip, changeSeats };
+    return { isProcessing, completeTrip, cancelTrip, editTrip, changeSeats };
 }
