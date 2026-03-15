@@ -3,9 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-806 V9.0)
-     * [SC-806]: Enforced Master Override & Comprehensive Sector Coverage.
-     * Protocol 30: Dictatorship of the Token & Judicial Review.
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-806 V10.0)
+     * Enforced Master Override & Global Sector Coverage.
+     * Protocol 30: Dictatorship of the Token & Judicial Immunity.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -14,8 +14,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // [SC-806] MASTER IMMUNITY: Absolute access for the Sovereign Email
     function isMaster() {
-      return isSignedIn() && request.auth.token.email == "fayz@safar.com";
+      return isSignedIn() && 
+             request.auth.token.email.lower() == "fayz@safar.com";
     }
 
     function isAdmin() {
@@ -103,14 +105,6 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    match /staff_ledger/{entryId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /staff_timesheets/{tsId} {
-      allow read, write: if isAdmin();
-    }
-
     match /transferRequests/{reqId} {
       allow get, list: if isAdmin() || (resource != null && (resource.data.fromCarrierId == request.auth.uid || resource.data.toCarrierId == request.auth.uid));
       allow create: if isSignedIn();
@@ -121,11 +115,6 @@ service cloud.firestore {
     match /system_config/{configId} {
       allow get: if isSignedIn();
       allow list, write: if isAdmin();
-    }
-
-    match /daily_stats/{statId} {
-      allow read: if isAdmin();
-      allow write: if false; // Managed by Cloud Functions
     }
 
     match /app_roles/admins/{userId} {
