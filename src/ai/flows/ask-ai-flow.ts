@@ -2,10 +2,8 @@
 'use server';
 /**
  * @fileOverview A sterilized AI flow to answer user questions.
- * [PROTOCOL 16]: Diamond Sterilized. Logical isolation, zero noise.
- * [PROTOCOL 43]: Independent Logic Island. Decoupled from UI components.
- * [SCR-885]: Ghost Command Excision Logic.
- * [SCR-889-FIX]: Injected Soft-Delete & Capacity Reactor awareness.
+ * [SCR-890]: Updated Knowledge Base with Automatic Purge rules.
+ * Protocol 16: Diamond Sterilized.
  */
 
 import { ai } from '@/ai/genkit';
@@ -19,8 +17,11 @@ import { TRAVELER_SCREEN_MAPS } from '@/lib/traveler-screen-maps';
 import { AGENT_SCREEN_MAPS } from '@/lib/agent-screen-maps';
 
 const FALLBACK_KNOWLEDGE = `دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية. 
-[تحديث السيادة 15/03/2026]: تم تجريم الحذف الفيزيائي للبيانات. كافة الرحلات الملغاة يتم تشميعها أرشيفياً (Soft Delete) لحماية السجل الجنائي. 
-[مفاعل السعة]: يُمنع تقليل المقاعد بما يقل عن عدد الحجوزات الحية المؤكدة.`;
+[تحديث السيادة 15/03/2026]: 
+1. تجريم الحذف الفيزيائي للبيانات؛ كافة الرحلات الملغاة تُشمع أرشيفياً (Soft Delete).
+2. مفاعل السعة: يُمنع تقليل المقاعد بما يقل عن عدد الحجوزات الحية المؤكدة.
+3. مكنسة الحجوزات: الحجز الذي لا يُسدد عربونه خلال 60 دقيقة يُشمع آلياً ويُعاد المقعد للسوق.
+4. تطهير الإشعارات: الإشعارات التي تتجاوز 30 يوماً تُبَاد لضمان سرعة أداء التطبيق.`;
 
 const AiContextSchema = z.object({
   path: z.string().default('/'),
@@ -38,9 +39,6 @@ const AskAiOutputSchema = z.object({
 });
 export type AskAiOutput = z.infer<typeof AskAiOutputSchema>;
 
-/**
- * [PROTOCOL 16]: Sterilized wrapper with length guards.
- */
 export async function askAi(input: AskAiInput): Promise<AskAiOutput> {
   const cleanQuestion = input.question?.trim();
   if (!cleanQuestion) throw new Error("السؤال فارغ.");
@@ -110,7 +108,7 @@ const askAiFlow = ai.defineFlow(
           3. استخدم العربية دائماً وبصيغة مهنية رحيمة.
           4. إذا كان السؤال خارجاً عن المعرفة، أجب بلباقة وضَع الكلمة التالية في النهاية: [ORPHAN_QUERY]
           5. أدرك تماماً أنَّ البيانات لا تُحذف أبداً في سفريات، بل تُشمع (Soft Delete).
-          6. أدرك أنَّ تعديل المقاعد محمي بـ "مفاعل السعة" الذي يمنع تقليلها بما يضر الركاب الحاليين.
+          6. أدرك أنَّ الحجوزات غير المدفوعة تُسحب آلياً بعد 60 دقيقة لتحرير المقاعد.
         `;
 
         const { text } = await ai.generate({

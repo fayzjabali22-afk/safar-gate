@@ -21,7 +21,6 @@ const db = admin.firestore();
 
 /**
  * [SCR-888] ATOMIC CANCELLATION REACTOR
- * Executes an all-or-nothing cancellation of a trip and its bookings.
  */
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -149,52 +148,15 @@ export const createProxyBooking = onCall(async (request) => {
     return { success: true, magicLink: `https://safar-gate.com/ticket/${tripRef.id}` };
 });
 
-// --- 🧹 [SCR-858] THE SOVEREIGN SWEEPER ---
-export const sweepOrphanedProxyLinks = onSchedule("every 15 minutes", async (event) => {
-    const now = new Date();
-    const threshold = new Date(now.getTime() - 25 * 60 * 1000); 
-    
-    try {
-        const snapshot = await db.collection('trips')
-            .where('agentId', '!=', null)
-            .where('status', 'in', ['Awaiting-Offers', 'Pending-Carrier-Confirmation'])
-            .where('createdAt', '<', admin.firestore.Timestamp.fromDate(threshold))
-            .get();
-
-        if (snapshot.empty) return;
-
-        const batch = db.batch();
-        snapshot.docs.forEach(doc => {
-            batch.update(doc.ref, { 
-                status: 'Cancelled', 
-                cancelReason: 'EXPIRED_AGENT_LINK',
-                updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-            
-            const data = doc.data();
-            if (data.targetCarrierId) {
-                const carrierRef = db.collection('users').doc(data.targetCarrierId);
-                batch.update(carrierRef, { currentActiveTripId: null });
-            }
-        });
-        
-        await batch.commit();
-        console.log(`[Sovereign Sweeper] Eradicated ${snapshot.size} orphaned proxy links.`);
-    } catch (error: any) {
-        console.error("[Sovereign Sweeper] Sweeper malfunctioned:", error);
-    }
-});
-
 // --- 🧹 [SCR-890] SOVEREIGN TIME SWEEPERS ---
 
 /**
  * [SCR-890-A] EXPIRED PAYMENT SWEEPER
  * Automatically cancels bookings that failed to pay deposit within 60 minutes.
- * Protocol 88: Protects carrier inventory from ghost locks.
  */
 export const sweepExpiredBookings = onSchedule("every 15 minutes", async (event) => {
     const now = new Date();
-    const expiryThreshold = new Date(now.getTime() - 60 * 60 * 1000); // 60 Minutes
+    const expiryThreshold = new Date(now.getTime() - 60 * 60 * 1000); 
 
     try {
         const snapshot = await db.collection('bookings')
@@ -215,12 +177,10 @@ export const sweepExpiredBookings = onSchedule("every 15 minutes", async (event)
                 updatedAt: admin.firestore.FieldValue.serverTimestamp() 
             });
 
-            // Aggregate seat returns to prevent multiple updates to the same trip document
             if (data.tripId) {
                 tripUpdates[data.tripId] = (tripUpdates[data.tripId] || 0) + (data.seats || 0);
             }
 
-            // Document the execution
             const logRef = db.collection('admin_logs').doc();
             batch.set(logRef, {
                 action: 'AUTO_BOOKING_PURGE',
@@ -232,7 +192,6 @@ export const sweepExpiredBookings = onSchedule("every 15 minutes", async (event)
             });
         });
 
-        // Atomic release of seats back to the market
         Object.entries(tripUpdates).forEach(([tripId, seats]) => {
             const tripRef = db.collection('trips').doc(tripId);
             batch.update(tripRef, { 
@@ -242,7 +201,7 @@ export const sweepExpiredBookings = onSchedule("every 15 minutes", async (event)
         });
 
         await batch.commit();
-        console.log(`[Reactor SCR-890-A] Purged ${snapshot.size} expired bookings and released seats.`);
+        console.log(`[Reactor SCR-890-A] Purged ${snapshot.size} expired bookings.`);
     } catch (error: any) {
         console.error("[Reactor SCR-890-A] Critical Rupture:", error);
     }
@@ -250,18 +209,16 @@ export const sweepExpiredBookings = onSchedule("every 15 minutes", async (event)
 
 /**
  * [SCR-890-B] NOTIFICATION PURGE REACTOR
- * Automatically deletes notifications older than 30 days to protect Storage quota.
- * Protocol 88: Physical erasure of non-critical temporal data.
+ * Automatically deletes notifications older than 30 days.
  */
 export const purgeOldNotifications = onSchedule("every 15 days", async (event) => {
     const now = new Date();
-    const purgeThreshold = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); // 30 Days
+    const purgeThreshold = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); 
 
     try {
-        // Use collectionGroup to sweep all subcollections named 'notifications'
         const snapshot = await db.collectionGroup('notifications')
             .where('createdAt', '<', admin.firestore.Timestamp.fromDate(purgeThreshold))
-            .limit(500) // Protocol 88: Cap batch size
+            .limit(500) 
             .get();
 
         if (snapshot.empty) return;

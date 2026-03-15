@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useCallback } from 'react';
@@ -13,8 +14,8 @@ import { useTranslations } from 'next-intl';
 /**
  * @hook useTripActions
  * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SC-890)
- * [SCR-890]: Applied Protocol 16 (Diamond Sterilization). 
- * All exports wrapped in useCallback to prevent child re-renders (Protocol 88).
+ * [SCR-890]: Applied Protocol 16. All exports wrapped in useCallback.
+ * Protocol 88: Standardized Non-Blocking Mutations.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -25,7 +26,6 @@ export function useTripActions() {
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    // [SSOT]: Centralized error resolver
     const getSovereignMessage = useCallback((code: string) => {
         const normalizedCode = code?.toUpperCase() || 'DEFAULT';
         try {

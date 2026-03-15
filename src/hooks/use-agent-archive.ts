@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from 'react';
@@ -7,7 +8,7 @@ import type { Trip } from '@/lib/data';
 
 /**
  * @hook useAgentArchive
- * @description THE STERILIZED AGENT ARTERY (REINFORCED - SC-890)
+ * @description THE STERILIZED AGENT ARTERY (REINFORCED - SCR-890)
  * [PROTOCOL 16]: Diamond Sterilization. 
  * Heavy memoization of derived results to ensure Protocol 88 compliance.
  */
