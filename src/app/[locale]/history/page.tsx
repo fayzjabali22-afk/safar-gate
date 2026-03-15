@@ -9,9 +9,9 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { useUser, useFirestore, useCollection, useFunctions, useDoc, useMemoFirebase } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Offer, Booking, UserProfile } from '@/lib/data';
-import { PackageOpen, LayoutGrid, ArrowRight, ShieldCheck } from 'lucide-react';
+import { PackageOpen, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { doc, serverTimestamp, collection, query, where, runTransaction, increment, deleteDoc, limit, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, collection, query, where, runTransaction, limit, updateDoc, deleteDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { OfferDecisionRoom } from '@/components/offer-decision-room';
 import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
@@ -25,7 +25,7 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @component AwaitingOffersWrapper
- * @description THE ARTERIAL MATCHER [SC-903-STERILIZED]
+ * @description THE ARTERIAL MATCHER (RECTIFIED - SC-904)
  */
 function AwaitingOffersWrapper({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) {
     const firestore = useFirestore();
@@ -46,8 +46,6 @@ function AwaitingOffersWrapper({ trip, onClick, onWithdraw }: { trip: Trip, onCl
     }, [firestore, trip?.id]);
 
     const { data: matches } = useCollection(radarQuery);
-
-    if (!trip?.id) return <Skeleton className="h-32 w-full rounded-lg" />;
 
     return (
         <AwaitingOffersCard
@@ -89,7 +87,8 @@ const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onPrivateChat, onGrou
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED OPS ROOM (SC-903-STERILIZED)
+ * @description THE REINFORCED OPS ROOM (RECTIFIED - SC-904)
+ * Purged double comments and redundant logic blocks.
  */
 export default function HistoryPage() {
     const { toast } = useToast();
@@ -136,12 +135,32 @@ export default function HistoryPage() {
                 const tripRef = doc(firestore, 'trips', trip.id);
                 const offerRef = doc(firestore, 'trips', trip.id, 'offers', offer.id);
                 const bookingRef = doc(collection(firestore, 'bookings'));
-                transaction.update(tripRef, { status: 'Pending-Carrier-Confirmation', carrierId: offer.carrierId, price: offer.price, currency: offer.currency, acceptedOfferId: offer.id, updatedAt: serverTimestamp() });
+                
+                transaction.update(tripRef, { 
+                    status: 'Pending-Carrier-Confirmation', 
+                    carrierId: offer.carrierId, 
+                    price: offer.price, 
+                    currency: offer.currency, 
+                    acceptedOfferId: offer.id, 
+                    updatedAt: serverTimestamp() 
+                });
+                
                 transaction.update(offerRef, { status: 'Accepted' });
-                transaction.set(bookingRef, { id: bookingRef.id, tripId: trip.id, userId: user.uid, carrierId: offer.carrierId, seats: trip.passengers || 1, status: 'Pending-Carrier-Confirmation', totalPrice: offer.price, currency: offer.currency, passengersDetails: trip.passengersDetails || [], createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+                
+                transaction.set(bookingRef, { 
+                    id: bookingRef.id, 
+                    tripId: trip.id, 
+                    userId: user.uid, 
+                    carrierId: offer.carrierId, 
+                    seats: trip.passengers || 1, 
+                    status: 'Pending-Carrier-Confirmation', 
+                    totalPrice: offer.price, 
+                    currency: offer.currency, 
+                    passengersDetails: trip.passengersDetails || [], 
+                    createdAt: serverTimestamp(), 
+                    updatedAt: serverTimestamp() 
+                });
             });
-            const userRef = doc(firestore, 'users', user.uid);
-            await updateDoc(userRef, { activeIntentId: null, activeBookingId: null });
             toast({ title: "تم قبول العرض بنجاح! 🎉" });
             setView('list');
         } catch (e) {
@@ -156,7 +175,7 @@ export default function HistoryPage() {
         setIsConfirmingPayment(true);
         try {
             const bookingRef = doc(firestore, 'bookings', selectedBookingForPayment.id);
-            await updateDoc(bookingRef, { status: 'Confirmed', updatedAt: serverTimestamp(), consentTimestamp: serverTimestamp() });
+            await updateDoc(bookingRef, { status: 'Confirmed', updatedAt: serverTimestamp() });
             toast({ title: "تم تأكيد الحجز!" });
             setIsPaymentDialogOpen(false);
         } catch {
@@ -212,7 +231,7 @@ export default function HistoryPage() {
                             </div>
                             {!isEngaged && !showDecisionRoom && (
                                 <Button variant="outline" size="sm" onClick={() => router.push('/dashboard')} className="font-black gap-2">
-                                    <LayoutGrid className="h-4 w-4" /> العودة للساحة
+                                    <ArrowRight className="h-4 w-4" /> العودة للساحة
                                 </Button>
                             )}
                             {showDecisionRoom && (
