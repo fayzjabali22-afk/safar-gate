@@ -1,15 +1,15 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, getDoc, updateDoc, collection, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, collection, serverTimestamp, writeBatch, arrayUnion, increment, setDoc } from 'firebase/firestore';
 import { Loader2, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BookingDialog } from '@/components/booking-dialog';
 import type { Trip, PassengerDetails } from '@/lib/data';
 import { useLocale, useTranslations } from 'next-intl';
-
 /**
  * @file src/app/[locale]/confirm-booking/page.tsx
  * @description THE STERILIZED BOOKING CONFIRMATION (REINFORCED - SC-806 V5.2)
@@ -95,6 +95,8 @@ export default function ConfirmBookingPage() {
       const batch = writeBatch(firestore);
       const bookingRef = doc(collection(firestore, 'bookings'));
       const tokenRef = doc(firestore, 'booking_tokens', token);
+      const tripRef = doc(firestore, 'trips', trip.id);
+      const notificationRef = doc(collection(firestore, 'notifications'));
 
       const bookingData = {
         id: bookingRef.id,
@@ -111,15 +113,50 @@ export default function ConfirmBookingPage() {
         updatedAt: serverTimestamp(),
       };
 
-      // [SC-806] ATOMIC CONSUMPTION: Booking + Token Update
+      // 1. إنشاء الحجز
       batch.set(bookingRef, bookingData);
-      batch.update(tokenRef, {
-        status: 'used',
-        usedAt: serverTimestamp(),
+
+      // 2. تعليم التوكن كمستخدم
+      batch.update(tokenRef, { status: 'used', usedAt: serverTimestamp() });
+
+      // 3. تقليل المقاعد وإضافة الـ booking للـ trip
+      batch.update(tripRef, {
+        availableSeats: increment(-passengers.length),
+        bookingIds: arrayUnion(bookingRef.id),
+        updatedAt: serverTimestamp(),
       });
 
-      await batch.commit();
+      // 4. ✅ تحديث user profile بـ activeBookingId عشان الـ history page يشوف الحجز
+      if (user?.uid) {
+        const userRef = doc(firestore, 'users', user.uid);
+        batch.update(userRef, {
+          activeBookingId: bookingRef.id,
+          updatedAt: serverTimestamp(),
+        });
+      }
 
+      // 5. إرسال إشعار للناقل
+      if (trip.carrierId) {
+        batch.set(notificationRef, {
+          userId: trip.carrierId,
+          title: 'طلب حجز جديد 🎫',
+          message: `مسافر يطلب حجز ${passengers.length} مقعد من ${trip.origin} إلى ${trip.destination}`,
+          type: 'new_booking_request',
+          isRead: false,
+          link: `/${locale}/carrier/bookings`,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+      try {
+        const groupChatRef = doc(firestore, 'chats', trip.id);
+        await setDoc(groupChatRef, {
+          participants: arrayUnion(user?.uid),
+        }, { merge: true });
+      } catch (e) {
+        console.warn('Could not join group chat:', e);
+      }
       setIsDialogOpen(false);
       setStatus('success');
     } catch (err) {
@@ -132,7 +169,7 @@ export default function ConfirmBookingPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-background" dir="rtl">
-      
+
       {status === 'loading' && (
         <div className="text-center space-y-4">
           <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />

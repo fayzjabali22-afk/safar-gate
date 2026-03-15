@@ -1,8 +1,7 @@
 'use client';
 
-import { useFirestore, useCollection, useMemoFirebase, useFunctions } from '@/firebase';
-import { collection, query, orderBy, limit, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, limit, doc, writeBatch, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Terminal, Database, ShieldAlert, Cpu, Wrench, CheckCircle2, Loader2, WifiOff, ShieldCheck, Lock, Eye, RotateCcw, FileText, History } from 'lucide-react';
@@ -24,13 +23,12 @@ import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @page DevCenterPage
- * @description THE REINFORCED BLACK BOX TERMINAL (PATCHED - SC-279 V6.3 - VETO ERADICATED)
- * [SC-279 PATCH]: Eradicated Silent Veto by removing profile dependency from resolution logic.
- * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
+ * @description THE REINFORCED BLACK BOX TERMINAL (UPGRADED - SC-806 V4.8 - ATOMIC ARCHIVE)
+ * [SC-806 V4.8]: Injected Atomic Resolution (writeBatch) & Archive Detail View.
+ * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads (In-memory Count).
  */
 export default function DevCenterPage() {
   const firestore = useFirestore();
-  const functions = useFunctions();
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -81,51 +79,58 @@ export default function DevCenterPage() {
   const resolvedCrashes = useMemo(() => crashes?.filter((c: any) => c.status === 'resolved') || [], [crashes]);
   const totalCount = crashes?.length || 0;
 
-  // [SC-279 PATCH]: ATOMIC REPAIR EXECUTION (Silent Veto Eradicated)
+  // [SCR-806 V4.8]: ATOMIC RESOLUTION (writeBatch Enforcement)
   const handleResolveSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // 1. إعدام الإرجاع الصامت وتفعيل الشفافية الجنائية
-    if (!selectedCrash) {
-        toast({ variant: 'destructive', title: 'خطأ', description: 'لم يتم تحديد العطل من الصندوق الأسود.' });
-        return;
-    }
-    if (!functions) {
-        toast({ variant: 'destructive', title: 'فقدان الاتصال', description: 'النخاع السحابي غير متصل حالياً.' });
-        return;
-    }
-    if (isProcessing) return;
+    if (!firestore || !selectedCrash || !profile || isProcessing) return;
     
     setIsProcessing(true);
     try {
-      const repairFn = httpsCallable(functions, 'repairSystemRupture');
-      await repairFn({
-        crashId: selectedCrash.id,
-        resolveNote: resolveNote
+      const batch = writeBatch(firestore);
+      const crashRef = doc(firestore, 'fatal_crashes', selectedCrash.id);
+      const logRef = doc(collection(firestore, 'admin_logs'));
+
+      // Update Black Box Genome
+      batch.update(crashRef, {
+        status: 'resolved',
+        resolveNote: resolveNote,
+        resolvedAt: serverTimestamp(),
+        resolvedBy: profile.email || 'SYSTEM'
       });
 
-      triggerHaptic('success');
-      toast({ title: 'تم الإنفاذ والتوثيق السيادي بنجاح ✅' });
+      // Judicial Fusion: Log to Admin Logs
+      batch.set(logRef, {
+        action: 'SYSTEM_REPAIR',
+        reason: `تم إغلاق العطل [${selectedCrash.context || 'Unknown Kernel'}]. ملاحظة المبرمج: ${resolveNote}`,
+        targetUserId: 'SYSTEM_KERNEL',
+        adminId: profile.id || 'admin',
+        adminEmail: profile.email || 'developer@safar.com',
+        timestamp: serverTimestamp(),
+        snapshot: { crashId: selectedCrash.id, severity: selectedCrash.severity || 'FATAL' }
+      });
+
+      await batch.commit();
+
+      toast({ title: 'تم التوثيق السيادي الذري ✅' });
       setResolveDialogOpen(false);
       setResolveNote('');
     } catch (error: any) {
-      console.error("[Atomic Repair] Cloud Rupture:", error);
-      toast({ variant: 'destructive', title: 'فشل الإنفاذ السحابي', description: error.message || 'تم رفض العملية من السيرفر.' });
+      toast({ variant: 'destructive', title: 'فشل التوثيق', description: error.message });
     } finally {
       setIsProcessing(false);
     }
-  }, [functions, selectedCrash, resolveNote, isProcessing, toast]);
+  }, [firestore, selectedCrash, profile, resolveNote, isProcessing, toast]);
 
   // [SCR-806 V4.8]: RE-OPEN LOGIC
   const handleReopen = async (crashId: string) => {
-    if (!firestore || isProcessing) return;
+    if (!firestore || !profile || isProcessing) return;
     setIsProcessing(true);
     try {
       const crashRef = doc(firestore, 'fatal_crashes', crashId);
       await updateDoc(crashRef, {
         status: 'active',
         reopenedAt: serverTimestamp(),
-        reopenedBy: 'DEVELOPER_OVERRIDE'
+        reopenedBy: profile.email || 'SYSTEM'
       });
       toast({ title: 'تم إعادة فتح العطل للمراقبة 🔓' });
     } catch (error: any) {
@@ -158,7 +163,7 @@ export default function DevCenterPage() {
             <Terminal className="h-8 w-8 text-primary animate-pulse" />
             Terminal: Sovereign Monitoring
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SC-279 PATCHED].</p>
+          <p className="text-muted-foreground text-sm mt-1">مركز الرصد الاستخباراتي ودورة حياة الأعطال [SCR-806 V4.8].</p>
         </div>
         
         <div className="flex items-center gap-2">
@@ -340,13 +345,13 @@ export default function DevCenterPage() {
         </Tabs>
       )}
 
-      {/* RESOLUTION DIALOG (Atomic Cloud Fix - SC-279) */}
+      {/* RESOLUTION DIALOG (writeBatch) */}
       <Dialog open={resolveDialogOpen} onOpenChange={setResolveDialogOpen}>
         <DialogContent className="sm:max-w-md bg-black border-2 border-primary/30" dir="rtl">
           <form onSubmit={handleResolveSubmit}>
             <DialogHeader className="text-right border-b border-white/10 pb-4">
               <DialogTitle className="text-xl font-black text-primary font-mono flex items-center gap-2"><Wrench className="h-5 w-5" /> Execute Atomic Repair</DialogTitle>
-              <DialogDescription className="text-xs font-mono text-muted-foreground mt-2 text-right">سيتم إغلاق العطل وتوثيقه في ديوان العدالة عبر النخاع السحابي المباشر.</DialogDescription>
+              <DialogDescription className="text-xs font-mono text-muted-foreground mt-2 text-right">سيتم إغلاق العطل وتوثيقه في ديوان العدالة في نبضة سحابية واحدة.</DialogDescription>
             </DialogHeader>
             <div className="py-6 space-y-4 text-right">
               <div className="bg-red-500/10 p-3 rounded border border-red-500/20 text-[10px] font-mono text-red-400 uppercase tracking-widest">TARGET: {selectedCrash?.context}</div>

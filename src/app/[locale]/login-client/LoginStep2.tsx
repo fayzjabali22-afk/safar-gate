@@ -83,12 +83,12 @@ export default function LoginStep2() {
     >
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
-           <div  className="flex justify-center">
-                                        <div className="cursor-pointer hover:scale-110 transition-transform duration-300">
-                                          <Logo />
-                                        </div>
-                                    </div>
-          
+          <div className="flex justify-center">
+            <div className="cursor-pointer hover:scale-110 transition-transform duration-300">
+              <Logo />
+            </div>
+          </div>
+
           <h2 className="text-3xl font-bold tracking-tight">
             {t('common.appName')}
           </h2>
@@ -99,8 +99,11 @@ export default function LoginStep2() {
 
         <div className="space-y-6 bg-card p-6 rounded-xl border shadow-sm">
           <div className="space-y-4">
+
+
+
             {/* الاسم الرباعي */}
-            <div className="space-y-2">
+            <div className="space-y-2 ">
               <Label>{t('auth.name')}</Label>
               <Input
                 placeholder={t('auth.name')}
@@ -115,7 +118,7 @@ export default function LoginStep2() {
             </div>
 
             {/* عرض الدور */}
-            <div className="border rounded-lg p-4 text-center flex flex-col items-center gap-2 bg-primary/10 border-primary">
+            {/* <div className="border rounded-lg p-4 text-center flex flex-col items-center gap-2 bg-primary/10 border-primary">
               {formData.role === "carrier" ? (
                 <>
                   <Ship className="h-8 w-8 text-primary" />
@@ -127,7 +130,7 @@ export default function LoginStep2() {
                   <span className="font-bold">{t('traveler.title')}</span>
                 </>
               )}
-            </div>
+            </div> */}
 
             {/* موافقة الشروط */}
             <div className="flex items-center gap-2">
@@ -190,7 +193,7 @@ export default function LoginStep2() {
               onClick={handleRegisterWrapper}
               disabled={loading || !formData.firstName || !formData.agreed}
             >
-              {loading ? <Loader2 className="animate-spin" /> : t('auth.signup')}
+              {loading ? <Loader2 className="animate-spin" /> : t('auth.login')}
             </Button>
 
             {/* زر العودة */}

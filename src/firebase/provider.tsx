@@ -1,19 +1,11 @@
-
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
-import { Functions } from 'firebase/functions';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
-
-/**
- * @file src/firebase/provider.tsx
- * @description THE REINFORCED SOVEREIGN IDENTITY & MEMOIZATION HUB (STERILIZED - V6.8)
- * [V6.8]: Eradicated Object Mutation. Enforced WeakSet for frozen Firestore objects.
- * Protocol 16: Diamond Sterilization. Protocol 88: Zero Redundant Work.
- */
+import { Functions, getFunctions } from 'firebase/functions';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -23,23 +15,27 @@ interface FirebaseProviderProps {
   functions: Functions;
 }
 
+// Internal state for user authentication
 interface UserAuthState {
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
 
+// Combined state for the Firebase context
 export interface FirebaseContextState {
-  areServicesAvailable: boolean;
+  areServicesAvailable: boolean; // True if core services (app, firestore, auth instance) are provided
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
-  auth: Auth | null;
+  auth: Auth | null; // The Auth service instance
   functions: Functions | null;
+  // User authentication state
   user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
+  isUserLoading: boolean; // True during initial auth check
+  userError: Error | null; // Error from auth listener
 }
 
+// Return type for useFirebase()
 export interface FirebaseServicesAndUser {
   firebaseApp: FirebaseApp;
   firestore: Firestore;
@@ -50,17 +46,19 @@ export interface FirebaseServicesAndUser {
   userError: Error | null;
 }
 
+// Return type for useUser() - specific to user auth state
 export interface UserHookResult { 
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
 
+// React Context
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
-// [PROTOCOL 16]: Sovereign WeakSet Registry - No mutation allowed on frozen SDK objects.
-const memoizedRegistry = new WeakSet();
-
+/**
+ * FirebaseProvider manages and provides Firebase services and user authentication state.
+ */
 export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   children,
   firebaseApp,
@@ -70,24 +68,33 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 }) => {
   const [userAuthState, setUserAuthState] = useState<UserAuthState>({
     user: null,
-    isUserLoading: true,
+    isUserLoading: true, // Start loading until first auth event
     userError: null,
   });
 
+  // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
     if (!auth) { 
-      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service missing.") });
+      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
       return;
     }
 
+    setUserAuthState({ user: null, isUserLoading: true, userError: null }); // Reset on auth instance change
+
     const unsubscribe = onAuthStateChanged(
       auth,
-      (firebaseUser) => setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null }),
-      (error) => setUserAuthState({ user: null, isUserLoading: false, userError: error })
+      (firebaseUser) => { // Auth state determined
+        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+      },
+      (error) => { // Auth listener error
+        console.error("FirebaseProvider: onAuthStateChanged error:", error);
+        setUserAuthState({ user: null, isUserLoading: false, userError: error });
+      }
     );
-    return () => unsubscribe();
-  }, [auth]);
+    return () => unsubscribe(); // Cleanup
+  }, [auth]); // Depends on the auth instance
 
+  // Memoize the context value
   const contextValue = useMemo((): FirebaseContextState => {
     const servicesAvailable = !!(firebaseApp && firestore && auth && functions);
     return {
@@ -110,44 +117,73 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   );
 };
 
+/**
+ * Hook to access core Firebase services and user authentication state.
+ */
 export const useFirebase = (): FirebaseServicesAndUser => {
   const context = useContext(FirebaseContext);
-  if (!context || !context.areServicesAvailable) {
-    throw new Error('Firebase core services not available. Protocol 20 Rupture.');
+
+  if (context === undefined) {
+    throw new Error('useFirebase must be used within a FirebaseProvider.');
   }
+
+  if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth || !context.functions) {
+    throw new Error('Firebase core services not available. Check FirebaseProvider props.');
+  }
+
   return {
-    firebaseApp: context.firebaseApp!,
-    firestore: context.firestore!,
-    auth: context.auth!,
-    functions: context.functions!,
+    firebaseApp: context.firebaseApp,
+    firestore: context.firestore,
+    auth: context.auth,
+    functions: context.functions,
     user: context.user,
     isUserLoading: context.isUserLoading,
     userError: context.userError,
   };
 };
 
-export const useAuth = () => useFirebase().auth;
-export const useFirestore = () => useFirebase().firestore;
-export const useFunctions = () => useFirebase().functions;
-export const useFirebaseApp = () => useFirebase().firebaseApp;
-export const useUser = () => {
-  const { user, isUserLoading, userError } = useFirebase();
-  return { user, isUserLoading, userError };
+/** Hook to access Firebase Auth instance. */
+export const useAuth = (): Auth => {
+  const { auth } = useFirebase();
+  return auth;
 };
 
-/**
- * [SC-806 V6.8]: Sterilized Memoization
- * Registers object in WeakSet to prove stability to the Pulse Reactors.
+/** Hook to access Firestore instance. */
+export const useFirestore = (): Firestore => {
+  const { firestore } = useFirebase();
+  return firestore;
+};
+
+/** 
+ * Hook to access Firebase Functions instance. 
+ * [SC-806] FIXED: Safe retrieval from context to prevent TypeError.
  */
-export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
+export const useFunctions = (): Functions => {
+  const { functions } = useFirebase();
+  return functions;
+};
+
+/** Hook to access Firebase App instance. */
+export const useFirebaseApp = (): FirebaseApp => {
+  const { firebaseApp } = useFirebase();
+  return firebaseApp;
+};
+
+type MemoFirebase <T> = T & {__memo?: boolean};
+
+export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | (MemoFirebase<T>) {
   const memoized = useMemo(factory, deps);
-  if (typeof memoized === 'object' && memoized !== null) {
-    memoizedRegistry.add(memoized);
-  }
+  
+  if(typeof memoized !== 'object' || memoized === null) return memoized;
+  (memoized as MemoFirebase<T>).__memo = true;
+  
   return memoized;
 }
 
-export function isMemoized(obj: any): boolean {
-  if (typeof obj !== 'object' || obj === null) return true;
-  return memoizedRegistry.has(obj);
-}
+/**
+ * Hook specifically for accessing the authenticated user's state.
+ */
+export const useUser = (): UserHookResult => { 
+  const { user, isUserLoading, userError } = useFirebase(); 
+  return { user, isUserLoading, userError };
+};

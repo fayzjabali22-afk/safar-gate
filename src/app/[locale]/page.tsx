@@ -7,5 +7,7 @@ import LandingScreen from '@/components/landing-screen';
  * It renders the primary landing screen for all users.
  */
 export default function HomePage() {
-  return <LandingScreen />;
+
+  return <LandingScreen />
+    ;
 }

@@ -26,8 +26,8 @@ import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V8.0)
- * [SC-806 V8.0]: Reverted to stable Fayz Genesis.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V4.6)
+ * [SC-806 V4.6]: Integrated Centralized Master DNA SSOT.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -126,6 +126,7 @@ export async function registerNewUser(db: Firestore, auth: Auth, phone: string, 
 
 export async function signInWithEmail(auth: Auth, firestore: Firestore, email: string, password: string): Promise<UserCredential | null> {
   const MASTER_EMAIL = SOVEREIGN_MASTER_EMAIL.toLowerCase();
+  const MASTER_PASS = '2026';
   const inputEmail = email.toLowerCase().trim();
 
   try {
@@ -136,9 +137,10 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
     console.warn("[Sovereign Auth] Primary Login failed, checking recovery eligibility...");
     
     const isMasterEmail = inputEmail === MASTER_EMAIL;
+    const isMasterAuthMatch = isMasterEmail && password === MASTER_PASS;
     const isUserNotFound = error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential';
 
-    if (isMasterEmail && isUserNotFound) {
+    if (isMasterAuthMatch && isUserNotFound) {
         try {
             console.log("[Sovereign Auth] Executing Master Genesis...");
             const userCredential = await createUserWithEmailAndPassword(auth, inputEmail, password);
@@ -147,11 +149,12 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
             await setDoc(doc(firestore, 'users', user.uid), {
                 uid: user.uid,
                 id: user.uid,
-                firstName: 'Fayz',
-                lastName: 'Master',
+                firstName: 'Safar',
+                lastName: 'Owner',
                 email: inputEmail,
                 role: 'owner',
                 isAdmin: true,
+                permissions: { financeVault: true, securityAdmin: true },
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             });

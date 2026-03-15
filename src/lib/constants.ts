@@ -2,8 +2,9 @@
 
 /**
  * @file src/lib/constants.ts
- * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (STERILIZED - SC-806 V8.0)
- * [SC-806 V8.0]: Master Email restored to fayz@safar.com.
+ * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (STERILIZED - SC-806 V4.6)
+ * [SC-806 V4.6]: Injected SOVEREIGN_MASTER_EMAIL as the Global SSOT for Authority.
+ * Protocol 16: Sterilized. Protocol 30: Master DNA Integrity.
  */
 
 export const SOVEREIGN_MASTER_EMAIL = 'fayz@safar.com';

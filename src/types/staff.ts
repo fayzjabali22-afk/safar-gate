@@ -1,11 +1,11 @@
+
 import { z } from 'zod';
-import { Shield, MessageSquare, Activity, Share2, Banknote, ShieldCheck, History, Target, Gift, Zap } from 'lucide-react';
+import { Shield, MessageSquare, Activity, Share2, Banknote, Lock, ShieldCheck, History } from 'lucide-react';
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V7.0 - STERILIZED]
- * [SC-806 V7.0]: Diamond Sterilization. Unified financial icons and schemas.
- * [SC-701]: Agent Financial Genome Injection.
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V3.3 - FUSED]
+ * [SC-806 V3.3]: Unified Labels. Security Admin fused into Judicial Artery.
  */
 
 // مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات - SSOT)
@@ -39,19 +39,13 @@ export const StaffSchema = z.object({
   permissions: StaffPermissionsSchema,
   
   // [SC-806] Sovereign Role Hierarchy
-  role: z.enum(['admin', 'owner', 'moderator', 'support', 'operations_manager', 'developer', 'agent']).default('support'),
+  role: z.enum(['admin', 'owner', 'moderator', 'support', 'operations_manager', 'developer']).default('support'),
   
   // [SC-806] Operational & Financial Genome
   workType: z.enum(['office', 'remote', 'hybrid']).default('office'),
   paymentSystem: z.enum(['monthly', 'hourly', 'commission']).default('monthly'),
-  baseSalary: z.coerce.number().min(0).optional().default(0),
-  hourlyRate: z.coerce.number().min(0).optional().default(0),
-  
-  // [SC-701] Agent Financial Genome
-  agentTarget: z.coerce.number().min(0).optional().default(0),
-  agentBonus: z.coerce.number().min(0).optional().default(0),
-  commissionRate: z.coerce.number().min(0).optional().default(0),
-
+  baseSalary: z.coerce.number().min(0).optional(),
+  hourlyRate: z.coerce.number().min(0).optional(),
   currency: z.string().default('JOD'),
   startDate: z.any().optional(),
 
@@ -63,12 +57,6 @@ export const StaffSchema = z.object({
   tempPassword: z.string().optional(),
   authUid: z.string().optional(), 
   isFirstLogin: z.boolean().default(true),
-  
-  // Stats
-  currentBalance: z.number().default(0),
-  lifetimeEarnings: z.number().default(0),
-  advancesBalance: z.number().default(0),
-  pendingHours: z.number().default(0),
 });
 
 export type Staff = z.infer<typeof StaffSchema> & { id: string };

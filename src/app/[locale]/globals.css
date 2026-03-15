@@ -31,15 +31,15 @@
     --border: 46 36% 61%; /* Golden border */
     --input: 0 0% 14%;
     --ring: 46 36% 61%;
-    
+
     --turquoise: 180 30% 55%; /* NEW COLOR */
-    
+
     --chart-1: 45 74% 49%;
     --chart-2: 350 20% 40%;
     --chart-3: 210 40% 58%;
     --chart-4: 30 100% 50%;
     --chart-5: 280 65% 60%;
-    
+
     --radius: 0.5rem;
   }
 
@@ -71,7 +71,7 @@
     --border: 46 36% 61%; /* Golden border */
     --input: 0 0% 14%;
     --ring: 46 36% 61%;
-    
+
     --turquoise: 180 30% 55%; /* NEW COLOR */
   }
 }
@@ -80,9 +80,10 @@
   * {
     @apply border-border;
   }
-  html, body {
+  html,
+  body {
     @apply bg-background text-foreground;
-    font-family: 'Tajawal', sans-serif;
+    font-family: "Tajawal", sans-serif;
     overflow-x: hidden;
   }
 }
@@ -119,7 +120,14 @@
   }
 
   /* Universal element purge for printing */
-  header, footer, nav, button, .no-print, [role="dialog"] > button, .fixed, .absolute {
+  header,
+  footer,
+  nav,
+  button,
+  .no-print,
+  [role="dialog"] > button,
+  .fixed,
+  .absolute {
     display: none !important;
   }
 
@@ -128,14 +136,15 @@
     border-collapse: collapse !important;
     width: 100% !important;
   }
-  
-  th, td {
+
+  th,
+  td {
     border: 1px solid #000 !important;
     padding: 8px !important;
     text-align: right !important;
     color: black !important;
   }
-  
+
   th {
     background-color: #f2f2f2 !important;
     -webkit-print-color-adjust: exact;
@@ -162,4 +171,104 @@
     max-width: none !important;
     transform: none !important;
   }
+}
+.PhoneInputCountrySelect option {
+  background-color: #211f1c;
+  color: white;
+}
+/* .PhoneInput {
+  display: flex;
+  align-items: stretch;
+}
+
+.PhoneInputCountry {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+}
+
+.PhoneInputCountryIcon {
+  width: 22px;
+  height: 16px;
+} */
+/* .PhoneInputCountry {
+  padding: 0 12px;
+  border-right: 1px solid #e5e7eb;
+}
+
+.PhoneInputCountryIcon {
+  width: 24px;
+  padding-right: 2px;
+  height: 16px;
+}
+
+.PhoneInputInput {
+  border: none;
+} */
+input:where([type="text"]),
+input:where(:not([type])),
+input:where([type="email"]),
+input:where([type="url"]),
+input:where([type="password"]),
+input:where([type="number"]),
+input:where([type="date"]),
+input:where([type="datetime-local"]),
+input:where([type="month"]),
+input:where([type="search"]),
+input:where([type="tel"]),
+input:where([type="time"]),
+input:where([type="week"]),
+select:where([multiple]),
+textarea,
+select {
+  border-width: 0px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 1px;
+  background-color: transparent;
+  width: 35%;
+}
+/* .PhoneInput {
+  position: relative;
+}
+.PhoneInputCountry {
+  display: flex;
+  align-items: center;
+  gap: 3;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  top: 0;
+  z-index: 99;
+} */
+.PhoneInput {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  /* width: 100%; */
+
+  /* background-color: aqua; */
+}
+
+.PhoneInputCountry {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  width: 25%;
+  /* background-color: brown; */
+  border-right: 1px solid #e5e7eb;
+  position: static; /* مهم */
+}
+
+.PhoneInputCountryIcon {
+  width: 22px;
+  height: 16px;
+}
+
+.PhoneInputInput {
+  flex: 1;
+  border: none;
+  /* width: 75%; */
+  /* background-color: red; */
+  background: #211f1c;
 }

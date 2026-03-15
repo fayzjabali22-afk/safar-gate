@@ -6,15 +6,14 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SC-812)
- * [SC-812]: PURGE BLACK HOLES - Prioritized Agent Zone Enforcement to prevent Traveler Redirection.
- * Protocol 30: Dictatorship of the Token.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (DIAMOND IMMUNITY - SC-806 V4.6)
+ * [SC-806 V4.6]: Integrated Centralized Master DNA for session validation.
  */
 
 const intlMiddleware = createMiddleware(routing);
 
 export default function middleware(request: NextRequest) {
-  const { pathname, search } = request.url ? new URL(request.url) : { pathname: '/', search: '' };
+  const { pathname, search } = request.nextUrl;
   const session = request.cookies.get('__session')?.value;
 
   if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
@@ -27,15 +26,14 @@ export default function middleware(request: NextRequest) {
 
   const isAdminZone = pathWithoutLocale.startsWith('/admin');
   const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
-  
-  // Arterial Path Whitelist
-  const isProtectedRoute = isAdminZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile', '/agent'].some(p => pathWithoutLocale.startsWith(p));
+  const isProtectedRoute = isAdminZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
 
   if (!session) {
     if (isProtectedRoute && !isLoginRoute) {
       const targetLogin = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
       const loginUrl = new URL(targetLogin, request.url);
-      loginUrl.searchParams.set('returnTo', pathname + search);
+      const fullPath = pathname + search;
+      loginUrl.searchParams.set('returnTo', fullPath);
       return NextResponse.redirect(loginUrl);
     }
     return intlMiddleware(request);
@@ -43,9 +41,9 @@ export default function middleware(request: NextRequest) {
 
   try {
     const payload = decodeJwt(session);
-    const role = (payload.role as string || '').toLowerCase();
+    const role = payload.role as string | undefined;
     const email = (payload.email as string || '').toLowerCase().trim();
-    const isDeactivated = !!payload.isDeactivated;
+    const isDeactivated = payload.isDeactivated as boolean | undefined;
 
     if (isDeactivated) {
       const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
@@ -53,41 +51,31 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // --- 🛡️ DOMAIN 1: AGENT CLOUD [SC-812 - HIGH PRIORITY LOCK] ---
-    // [PROTOCOL 30]: Injected magnetic lock for Agents to prevent falling into Traveler trap
-    if (role === 'agent') {
-      const isAllowedAgentPath = pathWithoutLocale.startsWith('/agent') || 
-                               pathWithoutLocale.startsWith('/chats') || 
-                               pathWithoutLocale.startsWith('/profile');
-      
-      if (!isAllowedAgentPath) {
-        return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
-      }
-      return intlMiddleware(request);
-    }
-
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
-    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
+    const isAdminAllowed = isRootOwner || ['owner', 'admin', 'moderator', 'support', 'operations_manager', 'developer'].includes(role || '');
 
-    // --- 🛡️ DOMAIN 2: ADMIN CITADEL ---
     if (isAdminZone) {
       if (!isAdminAllowed) {
-        return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+        const fallback = role === 'carrier' ? `/${locale}/carrier` : `/${locale}/dashboard`;
+        return NextResponse.redirect(new URL(fallback, request.url));
       }
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
     }
 
-    // --- 🚗 DOMAIN 3: OPERATIONS ---
-    if (role === 'carrier' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/dashboard'))) {
-      return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+    if (role === 'carrier') {
+      if (pathWithoutLocale.startsWith('/dashboard') || isLoginRoute) {
+        return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+      }
     } 
-    
-    if (role === 'traveler' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/carrier'))) {
-      return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+    else if (role === 'traveler') {
+      if (pathWithoutLocale.startsWith('/carrier') || isLoginRoute) {
+        return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+      }
     }
 
   } catch (error) {
+    console.error("[Sovereign Middleware] JWT Rupture:", error);
     const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
     response.cookies.delete('__session');
     return response;

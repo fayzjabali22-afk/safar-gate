@@ -1,6 +1,5 @@
-
 'use client';
-import { useCallback, useMemo, useEffect, useState } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -42,13 +41,14 @@ import StaffRegistryHub from '../staff/staff-registry-hub';
 
 /**
  * @page JudicialHubPage (Sovereign Artery)
- * @description THE REINFORCED JUDICIAL HUB (STERILIZED - V6.8)
- * [V6.8]: Unified SSOT for logs and staff. Enforced Protocol 16.
+ * @description THE REINFORCED JUDICIAL HUB (DIAMOND STERILIZED - SC-806 V3.4)
+ * [SC-806 V3.4]: Eradicated Ghost Twins. Linked to staff-registry-hub for SSOT.
+ * Protocol 16: Sterilized. Protocol 88: Zero Redundant Reads.
  */
 
 interface AdminLog {
     id: string;
-    action: 'FREEZE' | 'UNFREEZE' | 'PRICING_UPDATE' | 'HR_ACTION' | 'MARKET_OPENED' | 'VAULT_ACCESS_GRANTED' | 'VAULT_ACCESS_DENIED' | 'SYSTEM_REPAIR' | 'BROADCAST';
+    action: 'FREEZE' | 'UNFREEZE' | 'PRICING_UPDATE' | 'HR_ACTION' | 'MARKET_OPENED' | 'VAULT_ACCESS_GRANTED' | 'VAULT_ACCESS_DENIED';
     freezeType?: 'financial' | 'behavioral' | 'security';
     reason: string;
     targetUserId: string;
@@ -68,8 +68,6 @@ const getActionBadge = (log: AdminLog) => {
           return <Badge className="bg-green-100 text-green-800 border-green-200 gap-1 font-black"><Shield className="h-3 w-3"/> فك الحظر</Badge>;
       case 'VAULT_ACCESS_GRANTED':
           return <Badge variant="secondary" className="bg-slate-900 text-white gap-1"><ShieldAlert className="h-3 w-3"/> وصول للخزنة</Badge>;
-      case 'SYSTEM_REPAIR':
-          return <Badge className="bg-emerald-500 text-white gap-1 font-black">🛠️ إصلاح سيادي</Badge>;
       default:
           return <Badge variant="outline">{log.action}</Badge>;
   }
@@ -87,26 +85,34 @@ export default function JudicialHubPage() {
   const categoryFilter = searchParams.get('cat') || 'ALL';
   const searchTerm = searchParams.get('q') || '';
 
-  const updateUrlParams = useCallback((updates: Record<string, string | null>) => {
+  // [PROTOCOL 55]: Arterial Context Persistence
+  const handleTabChange = useCallback((val: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    Object.entries(updates).forEach(([k, v]) => {
-        if (v === null || v === 'ALL') params.delete(k);
-        else params.set(k, v);
-    });
+    params.set('tab', val);
     router.replace(`${pathname}?${params.toString()}`);
   }, [router, pathname, searchParams]);
 
-  // [PROTOCOL 88]: Sovereign Log Query - Memoized & Optimized
+  const setCategoryFilter = useCallback((val: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (val === 'ALL') params.delete('cat');
+    else params.set('cat', val);
+    router.replace(`${pathname}?${params.toString()}`);
+  }, [router, pathname, searchParams]);
+
+  const setSearchTerm = useCallback((val: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!val) params.delete('q');
+    else params.set('q', val);
+    router.replace(`${pathname}?${params.toString()}`);
+  }, [router, pathname, searchParams]);
+
   const logsQuery = useMemoFirebase(() => {
     if (!firestore || !isAdmin || activeTab !== 'logs') return null;
     
-    const constraints: any[] = [];
-    if (categoryFilter === 'FIELD_MGMT') constraints.push(where('action', 'in', ['FREEZE', 'UNFREEZE']));
-    else if (categoryFilter === 'FINANCE') constraints.push(where('action', 'in', ['PRICING_UPDATE', 'MARKET_OPENED']));
-    else if (categoryFilter === 'SECURITY') constraints.push(where('action', 'in', ['VAULT_ACCESS_GRANTED', 'VAULT_ACCESS_DENIED', 'SYSTEM_REPAIR']));
-
-    constraints.push(orderBy('timestamp', 'desc'));
-    constraints.push(limit(150));
+    const constraints: any[] = [orderBy('timestamp', 'desc'), limit(150)];
+    if (categoryFilter === 'FIELD_MGMT') constraints.unshift(where('action', 'in', ['FREEZE', 'UNFREEZE']));
+    else if (categoryFilter === 'FINANCE') constraints.unshift(where('action', 'in', ['PRICING_UPDATE', 'MARKET_OPENED']));
+    else if (categoryFilter === 'SECURITY') constraints.unshift(where('action', 'in', ['VAULT_ACCESS_GRANTED', 'VAULT_ACCESS_DENIED']));
 
     return query(collection(firestore, 'admin_logs'), ...constraints);
   }, [firestore, isAdmin, categoryFilter, activeTab]);
@@ -133,16 +139,16 @@ export default function JudicialHubPage() {
             <History className="h-8 w-8 text-primary" />
             ديوان العدالة والسجل القانوني
           </h1>
-          <p className="text-slate-500 text-sm mt-1 font-bold">المركز الموحد لتوثيق الحقيقة وتتبع الأثر الجنائي [Sterilized].</p>
+          <p className="text-slate-500 text-sm mt-1 font-bold">المركز الموحد لتوثيق الهوية وتتبع الأثر الجنائي للكوادر [SCR-806 V3.4].</p>
         </div>
       </header>
 
-      <Tabs value={activeTab} onValueChange={(v) => updateUrlParams({ tab: v })} className="w-full">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-2 h-14 bg-white border border-slate-200 p-1 rounded-xl shadow-sm mb-6">
-          <TabsTrigger value="logs" className="font-black gap-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-white">
+          <TabsTrigger value="logs" className="font-black gap-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
             <Activity className="h-4 w-4" /> رادار الرقابة الجنائية
           </TabsTrigger>
-          <TabsTrigger value="staff" className="font-black gap-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-white">
+          <TabsTrigger value="staff" className="font-black gap-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
             <Shield className="h-4 w-4" /> السجل المدني والوظيفي
           </TabsTrigger>
         </TabsList>
@@ -153,12 +159,12 @@ export default function JudicialHubPage() {
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="text-right">
                     <CardTitle className="flex items-center justify-start gap-3 text-lg font-black text-slate-900">سجل القرارات السيادية</CardTitle>
-                    <CardDescription className="text-xs font-bold text-slate-500">توثيق تاريخي جزيئي لكافة الإجراءات.</CardDescription>
+                    <CardDescription className="text-xs font-bold text-slate-500">توثيق تاريخي جزيئي لكافة الإجراءات المتخذة.</CardDescription>
                 </div>
                 
                 <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm w-full md:w-auto">
                     <Filter className="h-4 w-4 text-primary mr-2" />
-                    <Select value={categoryFilter} onValueChange={(v) => updateUrlParams({ cat: v })}>
+                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
                         <SelectTrigger className="w-full md:w-[220px] border-0 focus:ring-0 font-black text-xs h-9">
                             <SelectValue placeholder="توجيه التفتيش" />
                         </SelectTrigger>
@@ -166,7 +172,7 @@ export default function JudicialHubPage() {
                             <SelectItem value="ALL" className="font-bold text-right">🌍 السجل العام</SelectItem>
                             <SelectItem value="FIELD_MGMT" className="font-black text-emerald-600 text-right">🛡️ إدارة الميدان</SelectItem>
                             <SelectItem value="FINANCE" className="font-black text-blue-600 text-right">🏦 المالية</SelectItem>
-                            <SelectItem value="SECURITY" className="font-black text-slate-900 text-right">🔑 الأمان والبرمجة</SelectItem>
+                            <SelectItem value="SECURITY" className="font-black text-slate-900 text-right">🔑 الأمان</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -178,10 +184,10 @@ export default function JudicialHubPage() {
                   <div className="flex-1 relative">
                       <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                       <Input 
-                        placeholder="بحث استخباري (UID, بريد, سبب)..." 
+                        placeholder="بحث استخباري..." 
                         className="pr-10 h-11 bg-white border-slate-200 font-bold"
                         value={searchTerm}
-                        onChange={(e) => updateUrlParams({ q: e.target.value })}
+                        onChange={(e) => setSearchTerm(e.target.value)}
                       />
                   </div>
               </div>
@@ -203,7 +209,7 @@ export default function JudicialHubPage() {
                             <TableRow key={i}><TableCell colSpan={5}><Skeleton className="h-10 w-full" /></TableCell></TableRow>
                         ))
                     ) : logs.length === 0 ? (
-                        <TableRow><TableCell colSpan={5} className="text-center h-48 opacity-30 font-bold text-slate-900">لا توجد سجلات جنائية في هذا النطاق.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={5} className="text-center h-48 opacity-30 font-bold text-slate-900">لا توجد سجلات.</TableCell></TableRow>
                     ) : (
                         logs.map(log => (
                             <Dialog key={log.id}>
@@ -228,11 +234,11 @@ export default function JudicialHubPage() {
                                     </DialogHeader>
                                     <div className="space-y-6 py-4 text-right">
                                         <div className="bg-primary/5 p-5 rounded-2xl border border-primary/20">
-                                            <h4 className="text-xs font-black text-primary mb-2">الحيثيات الجنائية</h4>
+                                            <h4 className="text-xs font-black text-primary mb-2">الحيثيات</h4>
                                             <p className="text-sm leading-relaxed font-bold text-slate-800">{log.reason}</p>
                                         </div>
                                         {log.snapshot && (
-                                            <div className="bg-slate-900 p-5 rounded-2xl overflow-x-auto ltr shadow-inner">
+                                            <div className="bg-slate-900 p-5 rounded-2xl overflow-x-auto ltr">
                                                 <pre className="text-[11px] text-emerald-400 font-mono">
                                                     {JSON.stringify(log.snapshot, null, 2)}
                                                 </pre>
