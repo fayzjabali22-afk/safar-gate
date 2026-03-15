@@ -1,450 +1,60 @@
 {
   "entities": {
     "UserProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
+      "description": "Represents any user (Traveler, Carrier, Agent, Admin, Owner).",
       "type": "object",
-      "description": "Represents a user within the Fayz RideShare application, capable of acting as a rider, driver, or agent.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email address of the user.",
-          "format": "email"
-        },
-        "firstName": {
-          "type": "string",
-          "description": "First name of the user."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "Last name of the user."
-        },
-        "phoneNumber": {
-          "type": "string",
-          "description": "Phone number of the user."
-        },
-        "role": {
-          "type": "string",
-          "description": "The primary role of the user within the system (e.g., 'rider', 'driver', 'agent')."
-        },
-        "profilePictureUrl": {
-          "type": "string",
-          "description": "URL to the user's profile picture.",
-          "format": "uri"
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the user profile was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the user profile was last updated.",
-          "format": "date-time"
-        },
-        "driverDetailsId": {
-          "type": "string",
-          "description": "Reference to the DriverDetails entity if the user is registered as a driver. (Relationship: UserProfile 1:1 DriverDetails)"
-        },
-        "agentDetailsId": {
-          "type": "string",
-          "description": "Reference to the AgentDetails entity if the user is registered as an agent. (Relationship: UserProfile 1:1 AgentDetails)"
-        },
-        "ridePreferences": {
-          "type": "array",
-          "description": "An array of strings representing user's specific ride preferences (e.g., 'quiet_ride', 'pet_friendly', 'wheelchair_accessible').",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "email",
-        "firstName",
-        "lastName",
-        "phoneNumber",
-        "role",
-        "createdAt",
-        "updatedAt"
-      ]
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "role": { "type": "string", "enum": ["traveler", "carrier", "agent", "admin", "owner"] },
+        "atomicId": { "type": "string", "description": "Sequential ID like C-26-0001" },
+        "isActive": { "type": "boolean" },
+        "isDeactivated": { "type": "boolean" }
+      }
     },
-    "DriverDetails": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "DriverDetails",
+    "Trip": {
+      "title": "Trip",
+      "description": "A scheduled trip or a traveler request.",
       "type": "object",
-      "description": "Contains specific details about a user who acts as a driver.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the DriverDetails entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the UserProfile entity that this driver details belongs to. (Relationship: UserProfile 1:1 DriverDetails)"
-        },
-        "vehicleMake": {
-          "type": "string",
-          "description": "Make of the driver's vehicle."
-        },
-        "vehicleModel": {
-          "type": "string",
-          "description": "Model of the driver's vehicle."
-        },
-        "vehicleYear": {
-          "type": "number",
-          "description": "Manufacturing year of the driver's vehicle."
-        },
-        "licensePlate": {
-          "type": "string",
-          "description": "License plate number of the vehicle."
-        },
-        "driverLicenseNumber": {
-          "type": "string",
-          "description": "Driver's license number."
-        },
-        "vehicleColor": {
-          "type": "string",
-          "description": "Color of the driver's vehicle."
-        },
-        "capacity": {
-          "type": "number",
-          "description": "Maximum passenger capacity of the vehicle."
-        },
-        "isAvailable": {
-          "type": "boolean",
-          "description": "Indicates if the driver is currently available for rides."
-        },
-        "currentLatitude": {
-          "type": "number",
-          "description": "Current latitude of the driver's location for real-time tracking."
-        },
-        "currentLongitude": {
-          "type": "number",
-          "description": "Current longitude of the driver's location for real-time tracking."
-        },
-        "lastLocationUpdate": {
-          "type": "string",
-          "description": "Timestamp of the last known location update for the driver.",
-          "format": "date-time"
-        },
-        "rating": {
-          "type": "number",
-          "description": "Average rating of the driver from past rides."
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "vehicleMake",
-        "vehicleModel",
-        "vehicleYear",
-        "licensePlate",
-        "driverLicenseNumber",
-        "vehicleColor",
-        "capacity",
-        "isAvailable",
-        "currentLatitude",
-        "currentLongitude",
-        "lastLocationUpdate"
-      ]
+        "id": { "type": "string" },
+        "origin": { "type": "string" },
+        "destination": { "type": "string" },
+        "departureDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string" },
+        "carrierId": { "type": "string" },
+        "atomicId": { "type": "string" }
+      }
     },
-    "Ride": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Ride",
+    "PricingRule": {
+      "title": "PricingRule",
+      "description": "Geographic pricing and fee configurations.",
       "type": "object",
-      "description": "Represents a single ride request or completed trip between a rider and a driver.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Ride entity."
-        },
-        "riderId": {
-          "type": "string",
-          "description": "Reference to the UserProfile entity of the rider. (Relationship: UserProfile 1:N Ride)"
-        },
-        "driverId": {
-          "type": "string",
-          "description": "Reference to the DriverDetails entity of the assigned driver. Null if no driver is assigned. (Relationship: DriverDetails 1:N Ride)"
-        },
-        "originLatitude": {
-          "type": "number",
-          "description": "Latitude of the ride's starting point."
-        },
-        "originLongitude": {
-          "type": "number",
-          "description": "Longitude of the ride's starting point."
-        },
-        "originAddress": {
-          "type": "string",
-          "description": "Formatted address of the ride's starting point."
-        },
-        "destinationLatitude": {
-          "type": "number",
-          "description": "Latitude of the ride's destination point."
-        },
-        "destinationLongitude": {
-          "type": "number",
-          "description": "Longitude of the ride's destination point."
-        },
-        "destinationAddress": {
-          "type": "string",
-          "description": "Formatted address of the ride's destination point."
-        },
-        "requestedAt": {
-          "type": "string",
-          "description": "Timestamp when the ride was requested.",
-          "format": "date-time"
-        },
-        "acceptedAt": {
-          "type": "string",
-          "description": "Timestamp when the ride was accepted by a driver.",
-          "format": "date-time"
-        },
-        "startedAt": {
-          "type": "string",
-          "description": "Timestamp when the ride officially started.",
-          "format": "date-time"
-        },
-        "endedAt": {
-          "type": "string",
-          "description": "Timestamp when the ride officially ended.",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string",
-          "description": "Current status of the ride (e.g., 'pending', 'accepted', 'en-route', 'completed', 'cancelled', 'driver_arrived')."
-        },
-        "fareEstimate": {
-          "type": "number",
-          "description": "Estimated fare for the ride."
-        },
-        "actualFare": {
-          "type": "number",
-          "description": "Actual fare charged for the ride after completion."
-        },
-        "distanceKm": {
-          "type": "number",
-          "description": "Total distance of the ride in kilometers."
-        },
-        "durationMinutes": {
-          "type": "number",
-          "description": "Total duration of the ride in minutes."
-        },
-        "paymentStatus": {
-          "type": "string",
-          "description": "Status of the ride payment (e.g., 'unpaid', 'paid', 'failed')."
-        },
-        "riderRating": {
-          "type": "number",
-          "description": "Rating given by the driver to the rider (1-5)."
-        },
-        "driverRating": {
-          "type": "number",
-          "description": "Rating given by the rider to the driver (1-5)."
-        }
-      },
-      "required": [
-        "id",
-        "riderId",
-        "originLatitude",
-        "originLongitude",
-        "originAddress",
-        "destinationLatitude",
-        "destinationLongitude",
-        "destinationAddress",
-        "requestedAt",
-        "status",
-        "fareEstimate",
-        "paymentStatus"
-      ]
-    },
-    "AgentDetails": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "AgentDetails",
-      "type": "object",
-      "description": "Contains specific details about a user who acts as an administrative agent.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the AgentDetails entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the UserProfile entity that this agent details belongs to. (Relationship: UserProfile 1:1 AgentDetails)"
-        },
-        "employeeId": {
-          "type": "string",
-          "description": "Employee ID for the agent."
-        },
-        "department": {
-          "type": "string",
-          "description": "Department the agent belongs to (e.g., 'Support', 'Operations')."
-        },
-        "accessLevel": {
-          "type": "string",
-          "description": "Level of access or permissions granted to the agent (e.g., 'read_only', 'full_access', 'support_tier_1')."
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "employeeId",
-        "department",
-        "accessLevel"
-      ]
-    },
-    "SystemCounters": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "SystemCounters",
-      "type": "object",
-      "description": "Stores aggregated statistical counters for the entire platform, typically for administrative dashboards.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the SystemCounters entity (expected to be a fixed value like 'counters')."
-        },
-        "travelersCount": {
-          "type": "number",
-          "description": "Total number of registered travelers (riders) on the platform."
-        },
-        "carriersCount": {
-          "type": "number",
-          "description": "Total number of registered carriers (drivers) on the platform."
-        },
-        "agentsCount": {
-          "type": "number",
-          "description": "Total number of registered agents on the platform."
-        },
-        "tripsCount": {
-          "type": "number",
-          "description": "Total number of completed rides (trips) on the platform."
-        },
-        "bookingsCount": {
-          "type": "number",
-          "description": "Total number of ride requests or bookings made on the platform."
-        },
-        "lastUpdated": {
-          "type": "string",
-          "description": "Timestamp when these counter values were last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "travelersCount",
-        "carriersCount",
-        "agentsCount",
-        "tripsCount",
-        "bookingsCount",
-        "lastUpdated"
-      ]
+        "id": { "type": "string", "description": "Country Code like JO" },
+        "countryName": { "type": "string" },
+        "currency": { "type": "string" },
+        "carrierSubscriptionFee": { "type": "number" },
+        "travelerCommissionFee": { "type": "number" },
+        "isActive": { "type": "boolean" }
+      }
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous", "google.com"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores individual user profiles. Access is restricted to the user themselves, or authorized agents/administrators. The `id` field within the document is expected to match the `userId` in the path for direct ownership checks.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user, corresponding to `request.auth.uid`."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/driver_profiles/{userId}",
-        "definition": {
-          "entityName": "DriverDetails",
-          "schema": {
-            "$ref": "#/backend/entities/DriverDetails"
-          },
-          "description": "Contains specific details for users registered as drivers. The document ID matches the `userId` for a strict 1:1 relationship with a `UserProfile`. Includes denormalized `userId` field for authorization independence, allowing drivers to manage their own profile and for real-time location updates.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who is a driver, corresponding to `request.auth.uid`."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/agent_profiles/{userId}",
-        "definition": {
-          "entityName": "AgentDetails",
-          "schema": {
-            "$ref": "#/backend/entities/AgentDetails"
-          },
-          "description": "Contains specific details for users registered as administrative agents. The document ID matches the `userId`. Includes denormalized `userId` field for authorization independence, allowing agents to manage their own profile.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who is an agent, corresponding to `request.auth.uid`."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/rides/{rideId}",
-        "definition": {
-          "entityName": "Ride",
-          "schema": {
-            "$ref": "#/backend/entities/Ride"
-          },
-          "description": "Stores individual ride requests and completed trips. Each document includes denormalized `riderId` and `driverId` (if assigned) fields for authorization independence, enabling direct rule checks for both participants without `get()` operations. This structure supports efficient listing for riders, drivers, and agents.",
-          "params": [
-            {
-              "name": "rideId",
-              "description": "The unique identifier of the ride."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/system_config/counters",
-        "definition": {
-          "entityName": "SystemCounters",
-          "schema": {
-            "$ref": "#/backend/entities/SystemCounters"
-          },
-          "description": "A single document storing aggregated platform-wide counters (e.g., total travelers, drivers, rides). This document is the Single Source of Truth for owner/admin dashboards, accessed by trusted backend services for updates and by authorized administrators for reads. This path is explicitly defined by the `useOwnerIntelligence` hook.",
-          "params": []
-        }
-      },
-      {
-        "path": "/app_roles/admins/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "A collection for Database Access Control (DBAC) to define system administrators. The existence of a document at `/app_roles/admins/{userId}` grants administrative privileges to that `userId`. This collection leverages a minimal `UserProfile` schema, where only the existence of the document (matching the authenticated user's ID) is sufficient to confirm administrator role. Used for simple existence checks in security rules to authorize access to sensitive data or functions (e.g., `system_config/counters`).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who possesses administrative privileges, corresponding to `request.auth.uid`."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure is designed following the core principles of Authorization Independence, Structural Segregation, and DBAC, ensuring security, scalability, and debuggability for Fayz RideShare. \n\n**Authorization Independence via Denormalization:**\n- For `rides/{rideId}`: Each `Ride` document includes denormalized `riderId` and `driverId` fields. This is critical for authorization rules, allowing checks like `request.auth.uid == resource.data.riderId` or `request.auth.uid == resource.data.driverId` without requiring expensive and complex `get()` operations on parent or related documents. This ensures atomic write operations (e.g., creating a ride and assigning a driver) can be authorized efficiently.\n- For `driver_profiles/{userId}` and `agent_profiles/{userId}`: The `userId` is explicitly stored within the `DriverDetails` and `AgentDetails` documents respectively, matching the document ID. This allows direct ownership checks (`request.auth.uid == resource.data.userId`) for managing their own profiles.\n- For `users/{userId}`: The `UserProfile` document's `id` field is expected to match the `userId` in the path, providing a direct link for ownership authorization.\n\n**QAPs (Rules are not Filters) Support:**\n- **Segregation of Concerns:** Collections like `/users`, `/driver_profiles`, `/agent_profiles`, and `/rides` are top-level or clearly segregated. This allows security rules to define clear, distinct access patterns for each type of data without mixing different security postures.\n- For `rides/{rideId}`: The inclusion of `riderId` and `driverId` directly in the `Ride` document enables secure `list` operations for both riders and drivers. A rider can efficiently query for all `rides` where `riderId == request.auth.uid`, and a driver for `driverId == request.auth.uid`. Rules can then enforce that only the respective `riderId` or `driverId` can read/write their associated rides, supporting robust filtering in queries.\n- For `driver_profiles/{userId}`: This collection enables drivers to update their real-time location and availability. Security rules can permit drivers to write to their own documents, and potentially allow anonymous reads or queries on specific fields (e.g., `isAvailable`, `currentLatitude`, `currentLongitude`) for ride matching purposes, while restricting other sensitive fields to the driver or agents.\n- For `system_config/counters`: This single document, read by the `useOwnerIntelligence` hook, requires explicit authorization for 'owner' or 'admin' roles. Access will be granted based on DBAC (Database Access Control) using a dedicated `/app_roles/admins/{userId}` collection, which supports QAPs for administrative listing of roles, and allows rules to check `exists(/databases/$(database)/documents/app_roles/admins/$(request.auth.uid))` without filtering issues.\n\n**DBAC (Database Access Control):**\n- Global roles (e.g., 'admin', 'owner') are implemented using the 'Existence over Content' principle with the `/app_roles/admins/{userId}` collection. The presence of a document at this path signifies an administrative role for the `userId`. This makes security rules simple and highly performant, as they only need to check for the existence of a document (`exists()`) rather than querying document content or traversing hierarchies.\n\nOverall, this structure provides a robust foundation for secure and scalable Firestore operations, adhering strictly to the mandated design principles."
+    "/users/{userId}": { "schema": { "$ref": "#/backend/entities/UserProfile" }, "description": "Global user registry." },
+    "/pricing_rules/{countryId}": { "schema": { "$ref": "#/backend/entities/PricingRule" }, "description": "Geographic fee control." },
+    "/trips/{tripId}": { "schema": { "$ref": "#/backend/entities/Trip" }, "description": "Trip and Request inventory." },
+    "/bookings/{bookingId}": { "schema": "object", "description": "Confirmed reservations." },
+    "/chats/{chatId}": { "schema": "object", "description": "Sovereign communication rooms." },
+    "/admin_logs/{logId}": { "schema": "object", "description": "Judicial audit log." },
+    "/fatal_crashes/{crashId}": { "schema": "object", "description": "Black box system failures." },
+    "/system_config/counters": { "schema": "object", "description": "Platform-wide atomic counters." }
   }
 }
