@@ -6,7 +6,7 @@ import {
   Home, Users, CircleUser, Menu, ShieldCheck, LogOut, 
   Coins, Loader2, Briefcase, Banknote, 
   Shield, Zap, MessageSquare, Globe, Code,
-  History
+  History, Terminal
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -22,14 +22,12 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V6.8)
- * [SC-UI-911]: Vertical scrolling restored via overflow-y-auto.
- * [V6.8]: Sterilized Sidebar Distress Pulse. Protocol 88: Zero redundant renders.
- * [SCR-814]: Injected Dev-only quick access button for Master role to preview Agent dashboard.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V6.9)
+ * [SCR-897]: Injected Owner Cockpit link for top-tier authority.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
-  const { profile, checkPermission, isLoading: isProfileLoading } = useUserProfile();
+  const { profile, checkPermission, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const auth = useAuth();
   const firestore = useFirestore();
   const locale = useLocale();
@@ -49,19 +47,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const { data: activeCrashes } = useCollection(activeCrashesQuery);
   const hasActiveCrashes = useMemo(() => activeCrashes && activeCrashes.length > 0, [activeCrashes]);
 
-  const isSovereignCommander = useMemo(() => {
-    return auth?.currentUser?.email?.toLowerCase() === 'fayz@safar.com';
-  }, [auth?.currentUser?.email]);
-
   const isOwner = useMemo(() => {
-    return isSovereignCommander || profile?.role === 'owner';
-  }, [isSovereignCommander, profile?.role]);
+    return isMaster || profile?.role === 'owner';
+  }, [isMaster, profile?.role]);
 
   const navLinks = useMemo(() => {
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
     ];
     
+    // [SCR-897] INJECTED: THE OWNER COCKPIT (THE HUB OF SOVEREIGNTY)
+    if (isOwner) links.push({ href: "/admin/owner-cockpit", label: "قمرة قيادة المالك", icon: Terminal });
+
     if (isOwner || checkPermission('fieldControl')) links.push({ href: "/admin/field", label: "رادار الميدان", icon: Shield });
     if (isOwner || checkPermission('liveMonitoring')) links.push({ href: "/admin/monitoring", label: "محرك النبض", icon: Zap });
     if (isOwner || checkPermission('sovereignComm')) links.push({ href: "/admin/communication", label: "التواصل السيادي", icon: MessageSquare });
@@ -85,7 +82,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   if (!mounted) return null;
   if (pathname.includes('/admin/login')) return <>{children}</>;
 
-  if (!isSovereignCommander && (isAdminLoading || isProfileLoading)) {
+  if (!isMaster && (isAdminLoading || isProfileLoading)) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   }
 
@@ -148,7 +145,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </nav>
               </SheetContent>
             </Sheet>
-            <h1 className="text-lg font-black tracking-widest text-foreground/90 uppercase hidden lg:block">العمليات المركزية | <span className="text-primary font-mono text-sm uppercase">{isSovereignCommander ? 'MASTER' : (profile?.role || 'ADMIN')}</span></h1>
+            <h1 className="text-lg font-black tracking-widest text-foreground/90 uppercase hidden lg:block">العمليات المركزية | <span className="text-primary font-mono text-sm uppercase">{isMaster ? 'MASTER' : (profile?.role || 'ADMIN')}</span></h1>
           </div>
           <AdminSearchBar />
           <DropdownMenu>
@@ -165,17 +162,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </DropdownMenu>
         </header>
         <main className="flex-1 p-4 md:p-6 bg-background/30 overflow-y-auto overflow-x-hidden h-full">{children}</main>
-        
-        {/* TODO: HAMZA - REMOVE THIS BUTTON AFTER DEV [SCR-814] */}
-        {isSovereignCommander && (
-          <Link 
-            href="/agent" 
-            className="fixed bottom-6 left-6 z-[60] bg-orange-600 hover:bg-orange-700 text-white p-4 rounded-full shadow-2xl flex items-center gap-2 animate-bounce transition-all hover:scale-110 active:scale-95"
-          >
-            <ShieldCheck className="h-5 w-5" />
-            <span className="font-black text-[10px] uppercase tracking-tighter">🕵️ الدخول كوكيل (للتطوير)</span>
-          </Link>
-        )}
       </div>
     </div>
   );
