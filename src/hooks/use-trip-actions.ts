@@ -13,9 +13,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SC-890)
- * [SCR-890]: Applied Protocol 16. All exports wrapped in useCallback.
- * Protocol 88: Standardized Non-Blocking Mutations.
+ * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SCR-892)
+ * [SCR-892]: Applied Protocol 16 Sterilization. Unified function wrapping.
+ * Protocol 88: Standardized Non-Blocking Mutations via useCallback.
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -26,6 +26,7 @@ export function useTripActions() {
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
+    // [PROTOCOL 16]: Memoized Sovereign Helper
     const getSovereignMessage = useCallback((code: string) => {
         const normalizedCode = code?.toUpperCase() || 'DEFAULT';
         try {
@@ -144,7 +145,9 @@ export function useTripActions() {
         .catch((error: any) => {
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
         })
-        .finally(() => setIsProcessing(null));
+        .finally(() => {
+            setIsProcessing(null);
+        });
     }, [firestore, toast, t, getSovereignMessage]);
 
     return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip, changeSeats };

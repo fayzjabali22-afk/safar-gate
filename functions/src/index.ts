@@ -6,8 +6,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V14.0.0)
- * [V14.0.0]: Integrated SCR-892 - Stale Trip Archive Reactor.
+ * @description THE REINFORCED SOVEREIGN BRAIN (STERILIZED - V15.0.0)
+ * [V15.0.0]: Diamond Sterilization [SCR-892]. Atomic Batch Enforcement.
  * Protocol 88: Resource Protection & Automatic Fleet Decongestion.
  */
 
@@ -234,12 +234,11 @@ export const purgeOldNotifications = onSchedule("every 15 days", async (event) =
 });
 
 /**
- * [SCR-892] STALE TRIP ARCHIVE REACTOR
+ * [SCR-892] STALE TRIP ARCHIVE REACTOR (STERILIZED)
  * Automatically completes trips that have passed their estimated arrival time + 2h buffer.
  */
 export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) => {
     const now = new Date();
-    // Protocol 88: Fetch only trips that started at least 2 hours ago to reduce scan load
     const departureThreshold = new Date(now.getTime() - 2 * 60 * 60 * 1000);
 
     try {
@@ -262,7 +261,6 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
             const estimatedArrival = new Date(departureDate.getTime() + (duration + buffer) * 60 * 60 * 1000);
 
             if (now > estimatedArrival) {
-                // 1. Force Completion
                 batch.update(tripDoc.ref, {
                     status: 'Completed',
                     autoCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -270,7 +268,6 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
                     updatedAt: admin.firestore.FieldValue.serverTimestamp()
                 });
 
-                // 2. Clear Carrier active state
                 if (tripData.carrierId) {
                     const carrierRef = db.collection('users').doc(tripData.carrierId);
                     batch.update(carrierRef, { 
@@ -279,8 +276,6 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
                     });
                 }
 
-                // 3. Force Complete associated bookings
-                // Note: We avoid inner awaits for massive scale, but for 1-1 trips this is safe.
                 const bookingsSnap = await db.collection('bookings')
                     .where('tripId', '==', tripDoc.id)
                     .where('status', '==', 'Confirmed')
@@ -307,7 +302,7 @@ export const archiveStaleTrips = onSchedule("every 60 minutes", async (event) =>
                 snapshot: { count: processedCount }
             });
             await batch.commit();
-            console.log(`[Reactor SCR-892] Purged ${processedCount} stale trips.`);
+            console.log(`[Reactor SCR-892] Sterilized and Purged ${processedCount} stale trips.`);
         }
     } catch (error: any) {
         console.error("[Reactor SCR-892] Critical Rupture:", error);
