@@ -1,16 +1,15 @@
-
 'use client';
 
 /**
  * @file src/hooks/use-owner-intelligence.ts
- * @description THE SOVEREIGN ARTERY [SCR-897]
+ * @description THE REINFORCED SOVEREIGN ARTERY [SCR-897-STERILIZED]
  * Single Source of Truth (SSOT) for the Owner Cockpit.
- * Protocol 88: Zero-Waste Aggregation (1 Read for all platform stats).
+ * Protocol 88: Zero-Waste Real-time Sync using system provided hooks.
+ * Protocol 16: Diamond Sterilized. Zero local state redundancy.
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { useMemoFirebase, useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export interface SovereignCounters {
     travelersCount: number;
@@ -23,46 +22,20 @@ export interface SovereignCounters {
 
 export function useOwnerIntelligence() {
     const firestore = useFirestore();
-    const [counters, setCounters] = useState<SovereignCounters | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
 
-    const fetchPulse = useCallback(async () => {
-        if (!firestore) return;
-        setIsLoading(true);
-        setError(null);
-        try {
-            const counterRef = doc(firestore, 'system_config', 'counters');
-            const snap = await getDoc(counterRef);
-            
-            if (snap.exists()) {
-                setCounters(snap.data() as SovereignCounters);
-            } else {
-                // Forensic Fallback: Initialize if missing
-                setCounters({
-                    travelersCount: 0,
-                    carriersCount: 0,
-                    agentsCount: 0,
-                    tripsCount: 0,
-                    bookingsCount: 0,
-                });
-            }
-        } catch (err: any) {
-            console.error('[Sovereign Artery Rupture]:', err);
-            setError('تعذر قراءة النبض السيادي. تحقق من صلاحيات الخزينة.');
-        } finally {
-            setIsLoading(false);
-        }
+    // [PROTOCOL 88]: Stabilize reference to the aggregated pulse document
+    const counterRef = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return doc(firestore, 'system_config', 'counters');
     }, [firestore]);
 
-    useEffect(() => {
-        fetchPulse();
-    }, [fetchPulse]);
+    // [SSOT]: Use system real-time hook for reactive HUD updates with zero manual useEffect overhead
+    const { data: counters, isLoading, error } = useDoc<SovereignCounters>(counterRef);
 
     return { 
         counters, 
         isLoading, 
-        error, 
-        refreshPulse: fetchPulse 
+        error: error ? 'تعذر قراءة النبض السيادي. تحقق من صلاحيات الخزينة.' : null,
+        refreshPulse: () => { /* Reactive by nature, no-op or manual trigger if needed */ }
     };
 }

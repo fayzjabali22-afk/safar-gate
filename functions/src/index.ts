@@ -84,6 +84,7 @@ export const backfillAtomicIdsSovereign = onCall(async (request) => {
     const role = userSnap.data()?.role;
     const email = request.auth.token.email?.toLowerCase();
 
+    // Protocol 30: Absolute Authority Check
     if (role !== 'owner' && email !== 'fayz@safar.com') {
         throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
     }

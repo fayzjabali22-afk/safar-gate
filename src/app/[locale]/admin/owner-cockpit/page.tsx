@@ -1,12 +1,12 @@
-
 'use client';
 
 /**
  * @page OwnerCockpit
- * @description THE SOVEREIGN HUD (STERILIZED - V1.0 - SCR-897)
+ * @description THE SOVEREIGN HUD (STERILIZED - V1.1 - SCR-897)
  * The tactical command center for the Owner.
  * Protocol 13: Sovereign Visuals (Gold & Black).
- * Protocol 88: Fed by useOwnerIntelligence.
+ * Protocol 88: Fed by reactive Artery. 
+ * Protocol 16: Diamond Sterilized UI.
  */
 
 import { useOwnerIntelligence } from '@/hooks/use-owner-intelligence';
@@ -20,22 +20,24 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { triggerHaptic, cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function OwnerCockpitPage() {
-    const { counters, isLoading, refreshPulse } = useOwnerIntelligence();
+    const { counters, isLoading } = useOwnerIntelligence();
     const [searchQuery, setSearchQuery] = useState('');
 
-    const handleSearch = (e: React.FormEvent) => {
+    // [PROTOCOL 16]: Memoized handler to prevent re-renders
+    const handleSearch = useCallback((e: React.FormEvent) => {
         e.preventDefault();
         if (!searchQuery) return;
         triggerHaptic('light');
+        // Logic will be injected in SCR-898: Forensic Search Resolver
         console.log(`[Atomic Radar] Snipping target: ${searchQuery}`);
-        // Future: Direct navigation to judicial files via Atomic ID
-    };
+    }, [searchQuery]);
 
+    // [PROTOCOL 16]: Static data definition outside render if possible, or memoized
     const stats = [
         { label: 'المنتسبون', value: counters?.travelersCount, icon: Users, color: 'text-blue-400', prefix: 'T-26' },
         { label: 'النواقل', value: counters?.carriersCount, icon: Ship, color: 'text-amber-400', prefix: 'C-26' },
@@ -56,7 +58,7 @@ export default function OwnerCockpitPage() {
                         <div>
                             <h1 className="text-4xl font-black tracking-tighter text-foreground uppercase italic">قمرة قيادة المالك</h1>
                             <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v1.0</Badge>
+                                <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v1.1</Badge>
                                 <span className="text-[10px] font-bold text-muted-foreground italic">النخاع الاستراتيجي للقلعة</span>
                             </div>
                         </div>
@@ -64,15 +66,6 @@ export default function OwnerCockpitPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => { triggerHaptic('success'); refreshPulse(); }}
-                        className="h-12 border-primary/20 bg-background hover:bg-primary/5 font-black gap-2 px-6 rounded-2xl"
-                    >
-                        <RefreshCw className={cn("h-4 w-4 text-primary", isLoading && "animate-spin")} />
-                        تحديث النبض
-                    </Button>
                     <div className="h-12 px-6 bg-primary text-black flex items-center justify-center rounded-2xl shadow-[0_0_20px_rgba(190,174,119,0.3)] font-black text-xs gap-2">
                         <ShieldCheck className="h-5 w-5" />
                         السيادة مفعلة
@@ -128,7 +121,7 @@ export default function OwnerCockpitPage() {
                                     <Skeleton className="h-10 w-24 bg-muted mt-2" />
                                 ) : (
                                     <h3 className="text-4xl font-black text-foreground mt-1 tracking-tighter">
-                                        {stat.value?.toLocaleString()}
+                                        {stat.value?.toLocaleString() || 0}
                                     </h3>
                                 )}
                             </div>
