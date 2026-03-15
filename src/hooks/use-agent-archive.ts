@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from 'react';
@@ -8,15 +7,15 @@ import type { Trip } from '@/lib/data';
 
 /**
  * @hook useAgentArchive
- * @description THE STERILIZED AGENT ARTERY (V6.0 - SCR-890)
- * [PROTOCOL 88]: Unified SSOT with heavy useMemo for performance.
- * [PROTOCOL 16]: Sterilized derivation of field metrics.
+ * @description THE STERILIZED AGENT ARTERY (REINFORCED - SC-890)
+ * [PROTOCOL 16]: Diamond Sterilization. 
+ * Heavy memoization of derived results to ensure Protocol 88 compliance.
  */
 export function useAgentArchive() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  // [PROTOCOL 88]: Sovereign Artery Query - Memoized Pulse
+  // [PROTOCOL 88]: Sovereign Artery Query - Stable Pulse
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -29,7 +28,7 @@ export function useAgentArchive() {
 
   const { data: allTrips, isLoading } = useCollection<Trip>(tripsQuery);
 
-  // [PROTOCOL 16]: Memoized High-Performance Metrics Reactor
+  // [PROTOCOL 16/88]: Atomic Aggregator - Memoized calculation
   const result = useMemo(() => {
     if (!allTrips) {
       return { 
@@ -39,11 +38,9 @@ export function useAgentArchive() {
       };
     }
 
-    // 1. Data Stratification
     const recent = allTrips.slice(0, 5);
     const archive = [...allTrips];
     
-    // 2. [SSOT]: Single-Pass Aggregation
     let successCount = 0;
     let failedCount = 0;
 

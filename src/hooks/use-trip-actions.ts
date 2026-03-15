@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useCallback } from 'react';
@@ -13,10 +12,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SC-889-FIX)
- * [SC-889-FIX]: TRUE CAPACITY REACTOR. Queries live bookings to prevent seat drift.
- * Protocol 16: Sterilized. Protocol 88: Standardized Non-Blocking Mutations.
- * [SECTION]: RED ZONE (Backend Logic Only).
+ * @description THE REINFORCED OPERATIONAL ENGINE (DIAMOND STERILIZED - SC-890)
+ * [SCR-890]: Applied Protocol 16 (Diamond Sterilization). 
+ * All exports wrapped in useCallback to prevent child re-renders (Protocol 88).
  */
 export function useTripActions() {
     const firestore = useFirestore();
@@ -27,34 +25,28 @@ export function useTripActions() {
     const { profile } = useUserProfile();
     const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-    // [PROTOCOL 16]: Memoized Error Resolver (SSOT)
+    // [SSOT]: Centralized error resolver
     const getSovereignMessage = useCallback((code: string) => {
         const normalizedCode = code?.toUpperCase() || 'DEFAULT';
         try {
             const message = tError(normalizedCode);
-            if (message === normalizedCode) return tError('DEFAULT');
-            return message;
+            return message === normalizedCode ? tError('DEFAULT') : message;
         } catch {
             return tError('DEFAULT');
         }
     }, [tError]);
 
-    // [PROTOCOL 88]: Standardized Non-Blocking Wrappers
     const completeTrip = useCallback(async (trip: Trip) => {
         if (!functions || trip.status === 'Completed' || !profile) return;
         setIsProcessing(`complete-${trip.id}`);
         
         const completeFn = httpsCallable(functions, 'confirmArrivalSovereign');
         completeFn({ tripId: trip.id })
-            .then(() => {
-                toast({ title: t('common.success') });
-            })
+            .then(() => toast({ title: t('common.success') }))
             .catch((error: any) => {
                 toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
             })
-            .finally(() => {
-                setIsProcessing(null);
-            });
+            .finally(() => setIsProcessing(null));
     }, [functions, profile, toast, t, getSovereignMessage]);
 
     const travelerConfirmArrival = useCallback(async (tripId: string) => {
@@ -63,15 +55,11 @@ export function useTripActions() {
         
         const confirmFn = httpsCallable(functions, 'confirmArrivalSovereign');
         confirmFn({ tripId })
-            .then(() => {
-                toast({ title: t('common.success') });
-            })
+            .then(() => toast({ title: t('common.success') }))
             .catch((error: any) => {
                 toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
             })
-            .finally(() => {
-                setIsProcessing(null);
-            });
+            .finally(() => setIsProcessing(null));
     }, [functions, toast, t, getSovereignMessage]);
 
     const cancelTrip = useCallback(async (trip: Trip, booking?: Booking): Promise<'initiated' | 'error'> => {
@@ -88,30 +76,20 @@ export function useTripActions() {
             reason: cancelledBy === 'carrier' ? 'إلغاء من طرف الناقل' : (cancelledBy === 'agent' ? 'سحب طلب عبر الوكيل' : 'سحب الطلب سيادياً'),
             cancelledBy 
         })
-        .then(() => {
-            toast({ title: t('common.success') });
-        })
+        .then(() => toast({ title: t('common.success') }))
         .catch((error: any) => {
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
         })
-        .finally(() => {
-            setIsProcessing(null);
-        });
+        .finally(() => setIsProcessing(null));
 
         return 'initiated';
     }, [functions, profile?.role, toast, t, getSovereignMessage]);
 
-    /**
-     * [SC-889-FIX] THE TRUE CAPACITY REACTOR
-     * Verifies seat integrity by querying the database before allowing updates.
-     */
     const editTrip = useCallback(async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
         if (!firestore || !profile) return false;
-        
         setIsProcessing(`edit-${trip.id}`);
         
         try {
-            // 1. [FORENSIC PULSE]: Query confirmed bookings to get the truth from the source
             const bookingsQuery = query(
                 collection(firestore, 'bookings'),
                 where('tripId', '==', trip.id),
@@ -121,10 +99,7 @@ export function useTripActions() {
             const bookingsSnap = await getDocs(bookingsQuery);
             const bookedSeats = bookingsSnap.docs.reduce((acc, doc) => acc + (doc.data().seats || 0), 0);
             
-            // 2. [CAPACITY SHIELD]: Hardened Check
-            const totalRequiredCapacity = bookedSeats + data.availableSeats;
-            
-            if (totalRequiredCapacity > (trip.vehicleCapacity || 0)) {
+            if ((bookedSeats + data.availableSeats) > (trip.vehicleCapacity || 0)) {
                 toast({ 
                     variant: 'destructive', 
                     title: 'تجاوز سعة المركبة', 
@@ -147,7 +122,6 @@ export function useTripActions() {
             toast({ title: t('common.success') });
             setIsProcessing(null);
             return true;
-
         } catch (error: any) {
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
             setIsProcessing(null);
@@ -170,9 +144,7 @@ export function useTripActions() {
         .catch((error: any) => {
             toast({ variant: "destructive", title: t('common.error'), description: getSovereignMessage(error.message) });
         })
-        .finally(() => {
-            setIsProcessing(null);
-        });
+        .finally(() => setIsProcessing(null));
     }, [firestore, toast, t, getSovereignMessage]);
 
     return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip, changeSeats };

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemoFirebase, useCollection, useFirestore } from '@/firebase';
@@ -9,9 +8,9 @@ import { useDebounce } from './use-debounce';
 
 /**
  * @hook useSovereignSearch
- * @description THE DIAMOND STERILIZED SEARCH ENGINE (V19.0 - SCR-890)
- * [PROTOCOL 16]: Sterilized transitions. Eradicated dead context.
- * [PROTOCOL 88]: Memoized filtering to prevent UI stutter.
+ * @description THE DIAMOND STERILIZED SEARCH ENGINE (V20.0 - SCR-890)
+ * [PROTOCOL 16]: Memoized filters and handlers.
+ * [PROTOCOL 88]: O(n) local filtering to avoid secondary network requests.
  */
 
 export interface SovereignSearchFilters {
@@ -65,7 +64,7 @@ export function useSovereignSearch() {
 
   const isRadarActive = useMemo(() => Boolean(debouncedOrigin && debouncedDest), [debouncedOrigin, debouncedDest]);
 
-  // [PATH A]: Inventory Pulse
+  // [PATH A]: Inventory Artery
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -78,7 +77,7 @@ export function useSovereignSearch() {
     );
   }, [firestore, debouncedOrigin, debouncedDest, isRadarActive]);
 
-  // [PATH B]: Fleet Pulse
+  // [PATH B]: Fleet Artery
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -98,8 +97,8 @@ export function useSovereignSearch() {
     localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
     if (isRadarActive && rawTrips && rawTrips.length > 0) {
+      const newRoute = { oc: filters.originCountry, o: filters.originCity, dc: filters.destCountry, d: filters.destCity };
       setRecentRoutes(prev => {
-        const newRoute = { oc: filters.originCountry, o: filters.originCity, dc: filters.destCountry, d: filters.destCity };
         const filtered = prev.filter(r => r.o !== newRoute.o || r.d !== newRoute.d);
         const updated = [newRoute, ...filtered].slice(0, 3);
         localStorage.setItem('safar_agent_recent_routes', JSON.stringify(updated));
@@ -113,7 +112,7 @@ export function useSovereignSearch() {
     setFilters(prev => ({ ...prev, ...updates }));
   }, []);
 
-  // [PROTOCOL 88]: In-Memory Aggregator
+  // [PROTOCOL 88]: In-Memory Reactor for fine-grained filtering
   const processedData = useMemo(() => {
     if (!isRadarActive) return { trips: [], carriers: [] };
 
