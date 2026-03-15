@@ -36,6 +36,9 @@ export function useOwnerIntelligence() {
         counters, 
         isLoading, 
         error: error ? 'تعذر قراءة النبض السيادي. تحقق من صلاحيات الخزينة.' : null,
-        refreshPulse: () => { /* Reactive by nature, no-op or manual trigger if needed */ }
+        refreshPulse: () => { 
+            // The hook is already reactive via onSnapshot inside useDoc.
+            // No manual refresh needed, but we keep the interface for HUD consistency.
+        }
     };
 }
