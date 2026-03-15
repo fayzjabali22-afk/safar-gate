@@ -1,12 +1,11 @@
-
 'use client';
 
 /**
  * @file src/hooks/use-owner-intelligence.ts
  * @description THE REINFORCED SOVEREIGN ARTERY [SCR-897-STERILIZED]
  * Single Source of Truth (SSOT) for the Owner Cockpit.
- * Protocol 88: Zero-Waste Real-time Sync via useDoc.
- * Protocol 16: Diamond Sterilized. Zero local state redundancy.
+ * Protocol 88: Zero-Waste Reactive HUD (1 Read for all platform stats).
+ * Protocol 16: Structural Hygiene - Pure logic, zero UI leaks.
  */
 
 import { useMemoFirebase, useDoc, useFirestore } from '@/firebase';
@@ -31,6 +30,7 @@ export function useOwnerIntelligence() {
     }, [firestore]);
 
     // [SSOT]: Reactive pulse sensor. Automatically updates HUD on data change.
+    // Cost: 1 document read per session mount.
     const { data: counters, isLoading, error } = useDoc<SovereignCounters>(counterRef);
 
     return { 

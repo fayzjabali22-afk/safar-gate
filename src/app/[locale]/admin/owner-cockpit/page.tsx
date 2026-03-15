@@ -1,4 +1,3 @@
-
 'use client';
 
 /**
@@ -6,6 +5,7 @@
  * @description THE SOVEREIGN HUD (STERILIZED - V2.0 - SCR-897)
  * The tactical command center for the Owner.
  * Protocol 13: Sovereign Visuals (Gold & Black).
+ * Protocol 16: Performance Hygiene - Memoized handlers, Dumb UI.
  * Protocol 88: Zero-Waste Reactive HUD.
  */
 
@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { useState, useCallback, useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 import { triggerHaptic, cn } from '@/lib/utils';
 
 export default function OwnerCockpitPage() {
@@ -34,6 +35,7 @@ export default function OwnerCockpitPage() {
         console.log(`[Atomic Radar] Snipping target: ${searchQuery}`);
     }, [searchQuery]);
 
+    // [PROTOCOL 16]: Data mapping isolated from rendering
     const stats = useMemo(() => [
         { label: 'المنتسبون', value: counters?.travelersCount, icon: Users, color: 'text-blue-400', prefix: 'T-26' },
         { label: 'النواقل', value: counters?.carriersCount, icon: Ship, color: 'text-amber-400', prefix: 'C-26' },
@@ -42,7 +44,7 @@ export default function OwnerCockpitPage() {
     ], [counters]);
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-1000 p-2 md:p-6 bg-black min-h-screen" dir="rtl">
+        <div className="space-y-8 animate-in fade-in duration-1000 p-2 md:p-6 bg-black min-h-screen text-white" dir="rtl">
             
             {/* --- COMMAND HEADER --- */}
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-primary/20 pb-8">
@@ -89,9 +91,9 @@ export default function OwnerCockpitPage() {
                                     <ArrowUpRight className="h-4 w-4 text-primary" />
                                 </div>
                             </div>
-                            <button type="submit" className="h-16 w-full md:w-48 rounded-2xl font-black text-lg gap-2 shadow-xl shadow-primary/10 bg-primary text-black hover:bg-primary/90 transition-all active:scale-95">
+                            <Button type="submit" className="h-16 w-full md:w-48 rounded-2xl font-black text-lg gap-2 shadow-xl shadow-primary/10 bg-primary text-black hover:bg-primary/90 transition-all active:scale-95">
                                 قنص الهدف
-                            </button>
+                            </Button>
                         </form>
                     </CardContent>
                 </Card>
