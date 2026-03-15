@@ -4,6 +4,7 @@
  * @description THE REINFORCED AI MENTOR (STERILIZED)
  * [SCR-899]: Integrated Forensic Tribunal & Chat Archiving awareness.
  * [SCR-906]: Injected Atomic Fission awareness for the Operations Room.
+ * [SCR-907]: FIXED: Corrected import path for agent-screen-maps.
  * Protocol 16: Diamond Sterilized.
  */
 
