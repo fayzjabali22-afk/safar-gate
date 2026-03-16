@@ -15,9 +15,9 @@ import { useMemo, useEffect } from 'react';
 
 /**
  * @page SmartTicketPage
- * @description THE REINFORCED NEURAL HUB (STERILIZED - V13.0 - SCR-914)
- * [V13.0]: Injected Sovereign Pulse Sensor to track magic link views.
- * Protocol 16: Sterilized. Protocol 88: Zero-Waste Write (Once per session).
+ * @description THE REINFORCED NEURAL HUB (STERILIZED - V14.0 - SCR-916)
+ * [V14.0]: Injected SCR-916: Lazy Fetching & Live Radar Integration.
+ * Protocol 88: Resource Protection (Zero-Waste Query).
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -25,26 +25,19 @@ export default function SmartTicketPage() {
   const firestore = useFirestore();
   const router = useRouter();
   
-  // [SCR-914] Sovereign Pulse Sensor: Renders only once per session to protect quota
+  // [SCR-914] Sovereign Pulse Sensor: Renders only once per session
   useEffect(() => {
     if (!firestore || !tripId) return;
 
     const transmitViewPulse = async () => {
       const storageKey = `safar_ticket_viewed_${tripId}`;
-      
-      // Protocol 88: Anti-Chattiness Shield - Check session storage first
       if (typeof window !== 'undefined' && sessionStorage.getItem(storageKey)) return;
 
       try {
         const tripRef = doc(firestore, 'trips', tripId);
-        // Atomic update of the view pulse field only
-        await updateDoc(tripRef, {
-          viewedAt: serverTimestamp()
-        });
-        // Seal the session to prevent redundant writes
+        await updateDoc(tripRef, { viewedAt: serverTimestamp() });
         sessionStorage.setItem(storageKey, 'true');
       } catch (error) {
-        // Protocol 20: Silence tracking errors to avoid disrupting traveler UX
         console.warn("[Pulse Sensor] Transmission silenced.");
       }
     };
@@ -60,15 +53,18 @@ export default function SmartTicketPage() {
 
   const { data: trip, isLoading: isTripLoading } = useDoc<Trip>(tripRef);
 
-  // [PROTOCOL 88]: Atomic Booking Linkage (limit 1 for zero waste)
+  // [SCR-916] Protocol 88: Sovereign Lazy Fetching (Zero-Waste Query)
+  // Logic: Do NOT query bookings if trip is still awaiting offers.
   const bookingQuery = useMemoFirebase(() => {
     if (!firestore || !tripId) return null;
+    if (trip?.status === 'Awaiting-Offers') return null;
+
     return query(
       collection(firestore, 'bookings'),
       where('tripId', '==', tripId),
       limit(1)
     );
-  }, [firestore, tripId]);
+  }, [firestore, tripId, trip?.status]);
 
   const { data: bookingList, isLoading: isLoadingBooking } = useCollection<Booking>(bookingQuery);
   const booking = useMemo(() => bookingList?.[0] || null, [bookingList]);
@@ -102,7 +98,6 @@ export default function SmartTicketPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center w-full pb-32 overscroll-none" dir="rtl">
       
-      {/* [SSOT ENFORCED]: Header handles the progress tracker centrally */}
       <div className="w-full max-w-md mx-auto sticky top-0 z-50">
          <TicketHeader tripId={tripId} carrierId={trip.carrierId} tripStatus={trip.status} />
       </div>
@@ -125,7 +120,7 @@ export default function SmartTicketPage() {
                     </div>
                 </div>
             ) : (
-                /* [PROTOCOL 43]: Extracted Independent Waiting State */
+                /* [SCR-916]: Live Radar waiting state */
                 <ProxyWaitingState trip={trip} />
             )}
           </LocalErrorBoundary>

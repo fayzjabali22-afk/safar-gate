@@ -1,33 +1,56 @@
 'use client';
 
-import { MapPin, Loader2, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { MapPin, Loader2, ShieldCheck, Radar, Clock } from 'lucide-react';
 import type { Trip } from '@/lib/data';
+import { Card, CardContent } from '@/components/ui/card';
 
 /**
  * @component ProxyWaitingState
- * @description THE REINFORCED WAITING ISLAND (STERILIZED - V1.0 - SCR-830)
- * [PROTOCOL 43]: Independent presentational component.
- * Provides clear feedback to the passenger while the captain decides.
- * Protocol 16: Sterilized. Protocol 13: PWA Friendly.
+ * @description THE REINFORCED WAITING RADAR (STERILIZED - V2.0 - SCR-916)
+ * [V2.0]: Injected Live Radar Logic. Displays truth based on offersCount.
+ * Protocol 16: Sterilized UI. Protocol 13: PWA Optimized.
  */
-export function ProxyWaitingState({ trip }: { trip: Trip }) {
+export function ProxyWaitingState({ trip }: { trip: Trip | null }) {
+  if (!trip) return null;
+
+  // [SCR-916] Sovereign Radar: One-time read of existing data from trip pulse
+  const offersCount = (trip as any).offersCount || 0;
+
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <div className="bg-card border-2 border-dashed border-primary/20 p-8 rounded-[3rem] text-center space-y-6 shadow-2xl relative overflow-hidden">
+        <Card className="bg-card border-2 border-dashed border-primary/20 p-8 rounded-[3rem] text-center space-y-6 shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                 <MapPin className="h-32 w-32" />
             </div>
             
-            <div className="bg-primary/10 p-4 rounded-full w-fit mx-auto border border-primary/20">
-                <Loader2 className="h-12 w-12 text-primary animate-spin" />
-            </div>
-            
-            <div className="space-y-2">
-                <h2 className="text-2xl font-black tracking-tight text-foreground">بانتظار تأكيد الكابتن</h2>
-                <p className="text-sm text-muted-foreground font-bold leading-relaxed px-4">
-                    أيها المسافر، تمَّ استلام طلبك عبر الوكيل السيادي. نحن الآن بانتظار موافقة الناقل النهائية لإصدار تذكرتك الذكية.
-                </p>
-            </div>
+            {/* [SCR-916] Dynamic Radar Logic: Visual feedback for received offers */}
+            {offersCount > 0 ? (
+                <div className="bg-emerald-500/10 border border-emerald-500/20 p-6 rounded-[2.5rem] flex flex-col items-center gap-4 animate-in zoom-in duration-500">
+                    <div className="flex items-center justify-center h-16 w-16 rounded-full bg-emerald-500/20 text-emerald-500 shadow-inner">
+                        <span className="text-3xl font-black">{offersCount}</span>
+                    </div>
+                    <div className="space-y-1">
+                        <h3 className="text-lg font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">تلقينا عروضاً لرحلتك!</h3>
+                        <p className="text-xs font-bold text-muted-foreground leading-relaxed px-2">
+                            الوكيل السيادي يقوم الآن بفحص العروض المتاحة لضمان أفضل جودة وسعر لك.
+                        </p>
+                    </div>
+                </div>
+            ) : (
+                <div className="space-y-6">
+                    <div className="bg-primary/10 p-4 rounded-full w-fit mx-auto border border-primary/20">
+                        <Radar className="h-12 w-12 text-primary animate-pulse" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                        <h2 className="text-2xl font-black tracking-tight text-foreground">جاري مسح الرادار...</h2>
+                        <p className="text-sm text-muted-foreground font-bold leading-relaxed px-4">
+                            أيها المسافر، تمَّ استلام طلبك عبر الوكيل. نحن الآن نعرض طلبك على شبكة الناقلين المعتمدين لجمع أفضل العروض.
+                        </p>
+                    </div>
+                </div>
+            )}
 
             <div className="bg-muted/30 p-4 rounded-2xl text-right space-y-2">
                 <p className="text-[10px] font-black uppercase text-primary tracking-widest">موجز الرحلة المحجوزة:</p>
@@ -41,10 +64,13 @@ export function ProxyWaitingState({ trip }: { trip: Trip }) {
                 </div>
             </div>
 
-            <p className="text-[10px] text-muted-foreground italic font-medium">
-                * سيتم تحديث هذه الشاشة آلياً فور صدور التذكرة. يرجى الاحتفاظ بالرابط.
-            </p>
-        </div>
+            <div className="flex items-center justify-center gap-2 pt-2">
+                <Clock className="h-3 w-3 text-primary animate-pulse" />
+                <p className="text-[10px] text-muted-foreground italic font-medium">
+                    سيتم تحديث هذه الشاشة آلياً فور تأكيد الحجز.
+                </p>
+            </div>
+        </Card>
 
         <div className="bg-primary/5 p-4 rounded-3xl border border-primary/10 flex items-center gap-3">
             <ShieldCheck className="h-5 w-5 text-primary" />
