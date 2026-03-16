@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-806 V10.0)
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-806 V11.0)
      * Enforced Master Override & Global Sector Coverage.
      * Protocol 30: Dictatorship of the Token & Judicial Immunity.
      */
