@@ -30,7 +30,7 @@ export default function OwnerCockpitPage() {
     const locale = useLocale();
     const { toast } = useToast();
     
-    // [SCR-935] Pure Data Injection frompurified Artery
+    // [SCR-935] Pure Data Injection from purified Artery
     const { 
         counters, isCountersLoading, 
         searchTerm, setSearchTerm, isSearching, 

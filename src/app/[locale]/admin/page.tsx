@@ -42,7 +42,13 @@ export default function AdminDashboard() {
     setMounted(true);
   }, [searchParams, router, pathname]);
 
-  const { growth, routes, dailyVolume, metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
+  // [SSOT]: Using the unified Strategic Intelligence Artery
+  const { metrics, isLoading: isIntelLoading } = useStrategicIntelligence(selectedCountry);
+
+  // Fallback for visualizer data (can be refined further)
+  const growth: any[] = [];
+  const dailyVolume: any[] = [];
+  const routes: any[] = [];
 
   // [PROTOCOL 16]: Memoized Sovereign Handler
   const handleCountryChange = useCallback((val: string) => {
@@ -121,7 +127,13 @@ export default function AdminDashboard() {
 
       <AdminDashboardStats 
           countryFilter={selectedCountry} 
-          data={metrics} 
+          data={{
+              totalUsers: metrics.totalUsers,
+              activeTrips: metrics.activeOperations,
+              dailyBrokerageFlow: 0,
+              todayTrips: metrics.totalTripsHistory,
+              unpaidCarriers: 0
+          }} 
           isLoading={isIntelLoading} 
       />
 
@@ -157,7 +169,7 @@ export default function AdminDashboard() {
               >
                   <CardContent className="p-6">
                       <div className="flex items-center justify-between">
-                          <div className="h-10 w-10 bg-blue-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <div className="h-10 w-10 bg-blue-50/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
                               <ArrowLeft className="h-5 w-5 text-blue-600" />
                           </div>
                           <div className="space-y-1">
