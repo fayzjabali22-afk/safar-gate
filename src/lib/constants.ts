@@ -31,7 +31,7 @@ const CITY_NAMES: Record<string, string> = {
   beirut: 'بيروت', tripoli: 'طرابلس', sidon: 'صيدا', tyre: 'صور', zahle: 'زحلة',
   damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', hama: 'حماة', latakia: 'اللاذقية', tartus: 'طرطوس',
   baghdad: 'بغداد', basra: 'البصرة', erbil: 'أربيل', mosul: 'الموصل', najaf: 'النجف',
-  istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
+  istanbul: 'إسطنبول', anكرة: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
   kuwait: 'الكويت', ahmadi: 'الأحمدي', hawalli: 'حولي',
   manama: 'المنامة', muhارق: 'المحرق', riffa: 'الرفاع',
   doha: 'الدوحة', rayyan: 'الريان', wakrah: 'الوكرة',
