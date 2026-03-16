@@ -1,4 +1,3 @@
-
 /**
  * 💀 ERADICATED BY SCR-923: Security Protocol Violation (Article 30).
  * Status: DEAD / STERILIZED.
