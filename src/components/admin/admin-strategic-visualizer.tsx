@@ -18,7 +18,8 @@ interface AdminStrategicVisualizerProps {
 
 /**
  * @component AdminStrategicVisualizer
- * @description THE REINFORCED VISUAL ISLAND (PROTOCOL 43 - SC-802)
+ * @description THE REINFORCED VISUAL ISLAND (PROTOCOL 43 - SC-802 - SCR-936 PATCHED)
+ * [SCR-936]: Injected Diamond Shield to prevent White Screen on undefined map.
  * [SC-802]: Dumb UI Island. Strictly decoupled from data fetching.
  * Protected by internal local error boundaries to prevent Domino Effect.
  */
@@ -32,8 +33,15 @@ export function AdminStrategicVisualizer({ country, growth, dailyVolume, routes,
   const COLORS = useMemo(() => ['#beae77', '#632139', '#3b82f6', '#22c55e', '#f59e0b'], []);
   const CHART_HEIGHT = "h-[450px]";
 
+  // [PROTOCOL 20]: Diamond Shield - الإعدام الفوري لخطأ (undefined map)
   const maxPulseValue = useMemo(() => {
-    return Math.max(...dailyVolume.map(d => d.trips), 0);
+    // 1. صد الهجوم: إذا كانت البيانات غير موجودة أو ليست مصفوفة، أرجع 0 فوراً (Graceful Degradation)
+    if (!dailyVolume || !Array.isArray(dailyVolume) || dailyVolume.length === 0) {
+      return 0;
+    }
+    
+    // 2. التنفيذ الآمن: استخدام الحماية الاختيارية (?.) في حال كان أحد العناصر تالفاً
+    return Math.max(...dailyVolume.map(d => d?.trips || 0), 0);
   }, [dailyVolume]);
 
   if (!mounted) return <div className="h-[500px] w-full bg-muted/10 animate-pulse rounded-2xl" />;
@@ -77,7 +85,7 @@ export function AdminStrategicVisualizer({ country, growth, dailyVolume, routes,
               ) : (
                   <div className={CHART_HEIGHT}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={growth} margin={{ top: 20, right: 0, left: 0, bottom: 0 }}>
+                      <AreaChart data={growth || []} margin={{ top: 20, right: 0, left: 0, bottom: 0 }}>
                         <defs>
                           <linearGradient id="colorUsersMain" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor="#beae77" stopOpacity={0.4}/>
@@ -108,8 +116,8 @@ export function AdminStrategicVisualizer({ country, growth, dailyVolume, routes,
                       <div className="md:col-span-2 h-full relative">
                           <ResponsiveContainer width="100%" height="100%">
                               <PieChart>
-                                  <Pie data={routes} cx="50%" cy="50%" innerRadius={60} outerRadius={90} paddingAngle={5} dataKey="value" stroke="none">
-                                      {routes.map((entry, index) => (
+                                  <Pie data={routes || []} cx="50%" cy="50%" innerRadius={60} outerRadius={90} paddingAngle={5} dataKey="value" stroke="none">
+                                      {(routes || []).map((entry, index) => (
                                           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                       ))}
                                   </Pie>
@@ -117,7 +125,7 @@ export function AdminStrategicVisualizer({ country, growth, dailyVolume, routes,
                               </PieChart>
                           </ResponsiveContainer>
                           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                              <span className="text-3xl font-black text-primary">{routes.reduce((a, b) => a + b.value, 0)}</span>
+                              <span className="text-3xl font-black text-primary">{(routes || []).reduce((a, b) => a + (b?.value || 0), 0)}</span>
                               <span className="text-[10px] text-muted-foreground font-black tracking-widest uppercase">مجموع الحيوية</span>
                           </div>
                       </div>
@@ -128,7 +136,7 @@ export function AdminStrategicVisualizer({ country, growth, dailyVolume, routes,
                                   <MapPin className="h-4 w-4" /> قائمة الشرف للمسارات
                               </h4>
                           </div>
-                          {routes.length > 0 ? routes.map((route, i) => (
+                          {routes && routes.length > 0 ? routes.map((route, i) => (
                               <div key={i} className="group flex flex-col gap-1.5 p-3 rounded-xl hover:bg-muted/10 transition-colors border border-transparent hover:border-primary/10">
                                   <div className="flex items-center justify-between">
                                       <div className="flex items-center gap-2">
@@ -156,15 +164,15 @@ export function AdminStrategicVisualizer({ country, growth, dailyVolume, routes,
               ) : (
                   <div className={CHART_HEIGHT}>
                       <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={dailyVolume} margin={{ top: 20 }}>
+                          <BarChart data={dailyVolume || []} margin={{ top: 20 }}>
                               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
                               <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} dy={10} />
                               <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} dx={-10} />
                               <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{ backgroundColor: '#1F0A10', border: '1px solid #beae77', borderRadius: '12px' }} />
                               <Bar dataKey="trips" radius={[10, 10, 0, 0]} barSize={60}>
-                                  {dailyVolume.map((entry, index) => {
+                                  {(dailyVolume || []).map((entry, index) => {
                                       let fill = '#333'; 
-                                      if (entry.trips > 0) {
+                                      if (entry?.trips > 0) {
                                           fill = (entry.trips === maxPulseValue) ? '#22c55e' : '#beae77';
                                       }
                                       return <Cell key={`cell-${index}`} fill={fill} />;
