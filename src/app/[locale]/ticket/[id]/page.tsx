@@ -9,7 +9,7 @@ import { ProxyWaitingState } from '@/components/traveler/proxy-waiting-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Booking } from '@/lib/data';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMemo, useEffect } from 'react';
 
@@ -18,6 +18,7 @@ import { useMemo, useEffect } from 'react';
  * @description THE REINFORCED NEURAL HUB (STERILIZED - V14.0 - SCR-916)
  * [V14.0]: Injected SCR-916: Lazy Fetching & Live Radar Integration.
  * Protocol 88: Resource Protection (Zero-Waste Query).
+ * Protocol 16: Sterilized Orchestration.
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -25,7 +26,7 @@ export default function SmartTicketPage() {
   const firestore = useFirestore();
   const router = useRouter();
   
-  // [SCR-914] Sovereign Pulse Sensor: Renders only once per session
+  // [PROTOCOL 88]: Sovereign Pulse Sensor (Tracking link opens)
   useEffect(() => {
     if (!firestore || !tripId) return;
 
@@ -45,7 +46,7 @@ export default function SmartTicketPage() {
     transmitViewPulse();
   }, [firestore, tripId]);
 
-  // [PROTOCOL 88]: Sovereign Trip Pulse
+  // [PROTOCOL 88]: Sovereign Trip Pulse - Single memoized reference
   const tripRef = useMemoFirebase(() => {
     if (!firestore || !tripId) return null;
     return doc(firestore, 'trips', tripId);
@@ -56,8 +57,7 @@ export default function SmartTicketPage() {
   // [SCR-916] Protocol 88: Sovereign Lazy Fetching (Zero-Waste Query)
   // Logic: Do NOT query bookings if trip is still awaiting offers.
   const bookingQuery = useMemoFirebase(() => {
-    if (!firestore || !tripId) return null;
-    if (trip?.status === 'Awaiting-Offers') return null;
+    if (!firestore || !tripId || trip?.status === 'Awaiting-Offers') return null;
 
     return query(
       collection(firestore, 'bookings'),
@@ -67,6 +67,8 @@ export default function SmartTicketPage() {
   }, [firestore, tripId, trip?.status]);
 
   const { data: bookingList, isLoading: isLoadingBooking } = useCollection<Booking>(bookingQuery);
+  
+  // [PROTOCOL 16]: Memoized SSOT Result
   const booking = useMemo(() => bookingList?.[0] || null, [bookingList]);
 
   const isLoading = isTripLoading || isLoadingBooking;
@@ -114,13 +116,8 @@ export default function SmartTicketPage() {
                         onMessageCarrier={() => {}} 
                         onMessageGroup={() => {}}
                     />
-                    <div className="bg-primary/5 p-4 rounded-3xl border border-primary/10 flex items-center gap-3">
-                        <ShieldCheck className="h-5 w-5 text-primary" />
-                        <p className="text-[10px] font-bold text-muted-foreground">هذه التذكرة موثقة رقمياً ومحمية بختم سفريات السيادي.</p>
-                    </div>
                 </div>
             ) : (
-                /* [SCR-916]: Live Radar waiting state */
                 <ProxyWaitingState trip={trip} />
             )}
           </LocalErrorBoundary>

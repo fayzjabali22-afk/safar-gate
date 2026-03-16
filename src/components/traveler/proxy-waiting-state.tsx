@@ -1,21 +1,25 @@
 'use client';
 
-import React from 'react';
-import { MapPin, Loader2, ShieldCheck, Radar, Clock } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Radar, ShieldCheck, Clock, MapPin } from 'lucide-react';
 import type { Trip } from '@/lib/data';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 
 /**
  * @component ProxyWaitingState
- * @description THE REINFORCED WAITING RADAR (STERILIZED - V2.0 - SCR-916)
- * [V2.0]: Injected Live Radar Logic. Displays truth based on offersCount.
- * Protocol 16: Sterilized UI. Protocol 13: PWA Optimized.
+ * @description THE REINFORCED WAITING RADAR (STERILIZED - V2.5 - SCR-916)
+ * [PROTOCOL 16]: Dumb UI Island. Functional only for presentation.
+ * [PROTOCOL 88]: Zero internal hooks for data fetching.
  */
-export function ProxyWaitingState({ trip }: { trip: Trip | null }) {
+interface ProxyWaitingStateProps {
+  trip: Trip | null;
+}
+
+export function ProxyWaitingState({ trip }: ProxyWaitingStateProps) {
   if (!trip) return null;
 
-  // [SCR-916] Sovereign Radar: One-time read of existing data from trip pulse
-  const offersCount = (trip as any).offersCount || 0;
+  // [PROTOCOL 16]: Memoized UI Variable - Ensuring SSOT from trip prop
+  const offersCount = useMemo(() => (trip as any).offersCount || 0, [trip]);
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -24,7 +28,6 @@ export function ProxyWaitingState({ trip }: { trip: Trip | null }) {
                 <MapPin className="h-32 w-32" />
             </div>
             
-            {/* [SCR-916] Dynamic Radar Logic: Visual feedback for received offers */}
             {offersCount > 0 ? (
                 <div className="bg-emerald-500/10 border border-emerald-500/20 p-6 rounded-[2.5rem] flex flex-col items-center gap-4 animate-in zoom-in duration-500">
                     <div className="flex items-center justify-center h-16 w-16 rounded-full bg-emerald-500/20 text-emerald-500 shadow-inner">
