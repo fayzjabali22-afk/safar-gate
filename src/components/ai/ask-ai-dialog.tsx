@@ -8,10 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Send, User, Loader2, Sparkles } from 'lucide-react';
+import { Bot, Send, User, Loader2, Sparkles, RefreshCw, AlertCircle } from 'lucide-react';
 import { cn, triggerHaptic } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
+import { useSovereignAI } from '@/hooks/use-sovereign-ai';
 
 type Message = {
   id: string;
@@ -21,8 +22,8 @@ type Message = {
 
 /**
  * @component AskAiDialog
- * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V6.0 - SCR-884)
- * [SCR-884]: Time Core Calibration & Anti-Chattiness Protocol.
+ * @description THE REINFORCED SOVEREIGN COMMUNICATOR (STERILIZED - V7.0 - SCR-938 SHIELDED)
+ * [SCR-938]: Integrated Shielded Cognitive Armor for resilience.
  * [PROTOCOL 16]: Diamond Sterilization. [PROTOCOL 88]: Zero-Waste.
  */
 export function AskAiDialog() {
@@ -33,8 +34,10 @@ export function AskAiDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  // [SCR-938] Sovereign Reactor Hook
+  const { executePrompt, retryAtomic, error: aiError, isStreaming, setError: setAiError } = useSovereignAI(askAi);
 
   const currentRole = useMemo(() => isMaster ? 'owner' : (profile?.role || 'visitor'), [isMaster, profile?.role]);
 
@@ -51,28 +54,25 @@ export function AskAiDialog() {
     if (messages.length > 0) scrollToBottom();
   }, [messages, scrollToBottom]);
 
-  // [SCR-880]: Context Synchronization - Kills old memory on path change
   useEffect(() => {
     if (isOpen) {
       setMessages([]);
       setInput('');
-      setIsLoading(false);
+      setAiError(null);
     }
-  }, [isOpen, pathname]);
+  }, [isOpen, pathname, setAiError]);
 
   const handleSend = useCallback(async () => {
     const questionText = input.trim();
-    // [SCR-884]: Anti-Chattiness Pulse Guard
-    if (!questionText || isLoading) return;
+    if (!questionText || isStreaming) return;
 
     const messageId = `msg-${Date.now()}`;
     setMessages(prev => [...prev, { id: messageId, role: 'user', content: questionText }]);
     setInput('');
-    setIsLoading(true);
     triggerHaptic('light');
 
     try {
-      const { answerText } = await askAi({
+      const answerText = await executePrompt({
         question: questionText,
         context: { 
           path: String(pathname || '/'), 
@@ -92,7 +92,6 @@ export function AskAiDialog() {
                     question: questionText, 
                     path: pathname, 
                     role: currentRole, 
-                    // [SCR-884]: Time Core Calibration - UTC ISO standard
                     timestamp: new Date().toISOString() 
                   });
                   localStorage.setItem('safar_ai_orphans', JSON.stringify(orphans.slice(-50)));
@@ -105,12 +104,23 @@ export function AskAiDialog() {
       setMessages(prev => [...prev, { id: `ai-${messageId}`, role: 'assistant', content: finalAnswer }]);
       triggerHaptic('success');
     } catch (error: any) {
-      setMessages(prev => [...prev, { id: `err-${messageId}`, role: 'assistant', content: "عذراً، واجهتُ صعوبة في الاتصال بالنواة السحابية. يرجى المحاولة بعد لحظات." }]);
       triggerHaptic('heavy');
-    } finally {
-      setIsLoading(false);
+      // Error display is handled by the hook's 'aiError' state in the UI
     }
-  }, [input, isLoading, pathname, currentRole]);
+  }, [input, isStreaming, pathname, currentRole, executePrompt]);
+
+  const handleRetry = async () => {
+    triggerHaptic('light');
+    try {
+        const answerText = await retryAtomic();
+        if (answerText) {
+            setMessages(prev => [...prev, { id: `ai-retry-${Date.now()}`, role: 'assistant', content: answerText }]);
+            triggerHaptic('success');
+        }
+    } catch (e) {
+        triggerHaptic('heavy');
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -172,13 +182,26 @@ export function AskAiDialog() {
               </div>
             ))}
 
-            {isLoading && (
+            {isStreaming && (
               <div className="flex gap-2 animate-pulse">
                 <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center border border-primary/10"><Bot className="h-4 w-4 text-primary" /></div>
                 <div className="p-3 rounded-2xl bg-muted text-[11px] font-black flex items-center gap-2">
                   <Loader2 className="h-3 w-3 animate-spin" /> جاري مراجعة الدستور...
                 </div>
               </div>
+            )}
+
+            {aiError && (
+                <div className="p-4 bg-destructive/10 border-2 border-destructive/20 rounded-[1.5rem] text-center space-y-3 animate-in zoom-in-95">
+                    <div className="flex items-center justify-center gap-2 text-destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        <p className="text-xs font-black">اضطراب في النبض المعرفي</p>
+                    </div>
+                    <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">{aiError}</p>
+                    <Button onClick={handleRetry} variant="outline" size="sm" className="h-8 rounded-xl font-black text-[10px] gap-2 border-destructive/20 text-destructive hover:bg-destructive/5">
+                        <RefreshCw className="h-3 w-3" /> إعادة المحاولة الذرية
+                    </Button>
+                </div>
             )}
           </div>
         </ScrollArea>
@@ -190,9 +213,9 @@ export function AskAiDialog() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="اكتب استفسارك هنا..."
               className="flex-1 h-12 bg-muted/20 border-primary/10 rounded-2xl font-bold text-xs"
-              disabled={isLoading}
+              disabled={isStreaming}
             />
-            <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl shadow-lg" disabled={!input.trim() || isLoading}>
+            <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl shadow-lg" disabled={!input.trim() || isStreaming}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
