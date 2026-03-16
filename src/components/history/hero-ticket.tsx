@@ -1,11 +1,10 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { UserCheck, MapPin, CreditCard, MessageSquare, Flag, Ban, CheckCircle2, QrCode, Printer, FileText, ArrowRightLeft, Clock, Loader2 } from 'lucide-react';
+import { UserCheck, MapPin, CreditCard, MessageSquare, Flag, Ban, CheckCircle2, QrCode, Printer, FileText, ArrowRightLeft, Clock, Loader2, ShieldCheck } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
@@ -21,7 +20,7 @@ import { useTripActions } from '@/hooks/use-trip-actions';
 interface HeroTicketProps {
     trip: Trip;
     booking: Booking;
-    carrierProfile?: UserProfile | null; // [SC-687] Injected Identity
+    carrierProfile?: UserProfile | null;
     onRateTrip: (trip: Trip) => void;
     onCancelBooking: (trip: Trip, booking: Booking) => void;
     onMessageCarrier: () => void;
@@ -38,9 +37,9 @@ const STATE_STYLES = {
 
 /**
  * @component HeroTicket
- * @description THE REINFORCED LOOSE COUPLED HERO (DIAMOND STERILIZED - SC-687)
- * [SC-687]: Component is now a "Dumb UI" island. No internal data fetching.
- * Protocol 43: No Hard-wiring to Firestore.
+ * @description THE REINFORCED SOVEREIGN TICKET (V12.0 - SCR-918)
+ * [SCR-918]: Injected "Safe Transfer" transparency.
+ * Protocol 16: Sterilized. Protocol 13: High-Visibility Badge.
  */
 export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
@@ -83,91 +82,108 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                 </div>
 
                 <CardHeader className={cn("text-white transition-colors duration-700", currentStyle.header)}>
-                    <Badge variant="default" className={cn("w-fit mb-2 shadow-sm border-0", currentStyle.badge)}>
-                        {booking.status === 'Cancelled' ? 'ملغاة' : currentStyle.badgeText}
-                    </Badge>
-                    <CardTitle className="pt-1 text-xl">{getCityName(trip.origin, locale)} <span className="text-white/70 mx-1">◄</span> {getCityName(trip.destination, locale)}</CardTitle>
+                    <div className="flex items-center gap-2">
+                        <Badge variant="default" className={cn("w-fit shadow-sm border-0", currentStyle.badge)}>
+                            {booking.status === 'Cancelled' ? 'ملغاة' : currentStyle.badgeText}
+                        </Badge>
+                        {/* [SCR-918] SAFE TRANSFER BADGE */}
+                        {isTransferred && (
+                            <Badge variant="outline" className="bg-orange-500 text-white border-white/20 font-black gap-1 animate-in zoom-in">
+                                <ShieldCheck className="h-3 w-3" /> تم نقل المسؤولية
+                            </Badge>
+                        )}
+                    </div>
+                    <CardTitle className="pt-2 text-xl">{getCityName(trip.origin, locale)} <span className="text-white/70 mx-1">◄</span> {getCityName(trip.destination, locale)}</CardTitle>
                 </CardHeader>
 
                 <CardContent className="space-y-4 text-sm pt-4">
+                    {/* [SCR-918] Forensic Documentation Alert */}
                     {isTransferred && (
-                        <div className="p-2 text-xs bg-orange-100 border border-orange-300 text-orange-800 rounded-lg flex items-center gap-2">
-                            <ArrowRightLeft className="h-4 w-4" />
-                            <span>تنبيه: تم نقل هذه الرحلة إلى كابتن جديد.</span>
+                        <div className="p-3 text-xs bg-orange-100 border border-orange-300 text-orange-800 rounded-2xl flex items-start gap-3 shadow-inner">
+                            <ArrowRightLeft className="h-5 w-5 shrink-0 mt-0.5" />
+                            <div className="space-y-1">
+                                <p className="font-black">نداء طارئ: تم تحديث الكابتن</p>
+                                <p className="opacity-80 leading-relaxed">أيها المسافر، تم نقل رحلتك لكابتن بديل معتمد لضمان وصولك في الموعد. بياناتك ومستحقاتك محمية بختم سفريات.</p>
+                            </div>
                         </div>
                     )}
 
                     <div className="grid grid-cols-1 gap-2">
                         {booking.passengersDetails?.map((pax, idx) => (
-                            <div key={idx} className="flex items-center justify-between p-2 bg-primary/5 border border-primary/10 rounded-md">
+                            <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 border border-primary/10 rounded-2xl">
                                 <span className="font-bold">{pax.name}</span>
-                                <Badge variant="outline" className="font-mono text-[10px] gap-1">
-                                    <FileText className="h-3 w-3" />
+                                <Badge variant="outline" className="font-mono text-[10px] gap-1 px-3 bg-white/50">
+                                    <FileText className="h-3 w-3 opacity-40" />
                                     {pax.documentNumber}
                                 </Badge>
                             </div>
                         ))}
                     </div>
 
-                    <div className="p-3 bg-background/50 rounded-lg border border-primary/20 space-y-2">
-                        <p className="font-bold text-xs flex items-center gap-1 text-muted-foreground"><UserCheck className="h-4 w-4 text-primary" /> بيانات الناقل</p>
+                    <div className="p-4 bg-background/50 rounded-2xl border border-primary/20 space-y-3 shadow-inner">
+                        <p className="font-black text-[10px] uppercase tracking-widest flex items-center gap-2 text-muted-foreground"><UserCheck className="h-4 w-4 text-primary" /> تفاصيل الناقل المعتمد</p>
                         {!carrierProfile && !trip.carrierName ? <Skeleton className="h-8 w-full" /> : (
-                            <>
-                                <div className="flex justify-between items-center text-xs"><span>اسم الناقل:</span><span className="font-bold text-base">{displayCarrierName}</span></div>
-                                <div className="flex justify-between items-center text-xs"><span>رقم الهاتف:</span>{carrierProfile?.phoneNumber ? <a href={`tel:${carrierProfile.phoneNumber}`} className="font-bold hover:underline ltr">{carrierProfile.phoneNumber}</a> : <span className="font-bold">عبر الدردشة فقط</span>}</div>
-                                {carrierProfile?.officeName && (
-                                    <div className="flex justify-between items-center text-xs">
-                                        <span>المكتب:</span><span className="font-bold">{carrierProfile.officeName}</span>
-                                    </div>
-                                )}
-                            </>
+                            <div className="space-y-2">
+                                <div className="flex justify-between items-center text-xs border-b border-dashed pb-2">
+                                    <span className="opacity-60">الاسم:</span>
+                                    <span className="font-black text-lg text-primary">{displayCarrierName}</span>
+                                </div>
+                                <div className="flex justify-between items-center text-xs">
+                                    <span className="opacity-60">رقم التواصل:</span>
+                                    {carrierProfile?.phoneNumber ? (
+                                        <a href={`tel:${carrierProfile.phoneNumber}`} className="font-black hover:underline ltr text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">{carrierProfile.phoneNumber}</a>
+                                    ) : <span className="font-bold italic opacity-40">عبر الدردشة فقط</span>}
+                                </div>
+                            </div>
                         )}
                     </div>
 
-                    <div className="p-3 bg-background/50 rounded-lg border border-primary/20 space-y-2">
-                        <p className="font-bold text-xs flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4 text-primary" /> نقطة وتوقيت الانطلاق</p>
-                        <div className="text-xs space-y-1">
-                            <div className="flex justify-between"><span>التاريخ:</span> <span className="font-bold">{formatDate(trip.departureDate, 'd MMM yyyy', locale)}</span></div>
-                            <div className="flex justify-between"><span>المكان:</span> <span className="font-bold">{trip.meetingPoint}</span></div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="p-3 bg-background/50 rounded-2xl border border-primary/20 space-y-1 shadow-sm">
+                            <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1"><Clock className="h-3 w-3" /> الموعد</p>
+                            <p className="font-bold text-xs">{formatDate(trip.departureDate, 'd MMM yyyy', locale)}</p>
+                        </div>
+                        <div className="p-3 bg-background/50 rounded-2xl border border-primary/20 space-y-1 shadow-sm">
+                            <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1"><MapPin className="h-3 w-3" /> المحطة</p>
+                            <p className="font-bold text-xs truncate">{trip.meetingPoint || 'المحطة الرئيسية'}</p>
                         </div>
                     </div>
 
-                    <div className="p-3 bg-background/50 rounded-lg border border-primary/20 space-y-2">
-                        <p className="font-bold text-xs flex items-center gap-1 text-muted-foreground"><CreditCard className="h-4 w-4 text-primary" /> التفاصيل المالية</p>
-                        <div className="space-y-1 text-xs">
-                            <div className="flex justify-between"><span>السعر الإجمالي:</span> <span className="font-bold">{currentTotalPrice.toFixed(2)} {booking.currency}</span></div>
-                            <div className="flex justify-between border-t border-dashed border-primary/20 mt-2 pt-2 text-primary font-black"><span>المبلغ المتبقي (للكابتن):</span> <span className="font-bold text-base">{remainingAmount.toFixed(2)} {booking.currency}</span></div>
+                    <div className="p-4 bg-primary/5 rounded-2xl border border-dashed border-primary/30 space-y-3">
+                        <div className="flex justify-between items-center">
+                            <span className="text-xs font-bold opacity-60">السعر الكلي:</span>
+                            <span className="font-bold">{currentTotalPrice.toFixed(2)} {booking.currency}</span>
+                        </div>
+                        <div className="flex justify-between items-center pt-2 border-t border-primary/10">
+                            <span className="text-xs font-black text-primary">المتبقي للقائد:</span>
+                            <Badge className="text-lg font-black bg-primary text-black px-4 py-1 h-auto shadow-md">
+                                {remainingAmount.toFixed(2)} {booking.currency}
+                            </Badge>
                         </div>
                     </div>
                 </CardContent>
 
                 <CardFooter className="grid grid-cols-1 gap-3 pt-2 no-print">
                     {ticketState === 'scheduled' && (
-                        <Button variant="destructive" className="w-full" onClick={() => onCancelBooking(trip, booking)}>
-                            <Ban className="ml-2 h-4 w-4" /> إلغاء الحجز
+                        <Button variant="destructive" className="w-full h-12 rounded-2xl font-black gap-2 shadow-lg" onClick={() => onCancelBooking(trip, booking)}>
+                            <Ban className="h-4 w-4" /> إلغاء الحجز
                         </Button>
                     )}
                     {ticketState === 'active' && (
-                        <Button className="w-full bg-green-600 hover:bg-green-700 text-white font-bold shadow-lg active:scale-95 transition-transform" onClick={() => travelerConfirmArrival(trip.id)} disabled={isConfirming}>
-                            {isConfirming ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="ml-2 h-4 w-4" />}
-                            وثّق الوصول (تحرير المسار)
-                        </Button>
-                    )}
-                    {ticketState === 'archived' && booking.status === 'Completed' && (
-                        <Button variant="secondary" className="w-full" onClick={() => onRateTrip(trip)}>
-                            <Flag className="ml-2 h-4 w-4" /> تقييم الرحلة
+                        <Button className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-transform" onClick={() => travelerConfirmArrival(trip.id)} disabled={isConfirming}>
+                            {isConfirming ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
+                            أكدت الوصول (تحرير المسار)
                         </Button>
                     )}
                     {ticketState !== 'archived' && (
-                        <div className="flex gap-2">
-                            <Button variant="outline" className="w-full" onClick={onMessageCarrier}>
-                                <MessageSquare className="ml-2 h-4 w-4" /> دردشة مع الناقل
+                        <div className="grid grid-cols-2 gap-2">
+                            <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageCarrier}>
+                                <MessageSquare className="h-4 w-4" /> دردشة الناقل
                             </Button>
-                            <Button variant="outline" className="w-full" onClick={onMessageGroup}>
-                                <MessageSquare className="ml-2 h-4 w-4" /> جروب الرحلة
+                            <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageGroup}>
+                                <Users className="h-4 w-4" /> جروب الرحلة
                             </Button>
                         </div>
-
                     )}
                 </CardFooter>
             </Card>

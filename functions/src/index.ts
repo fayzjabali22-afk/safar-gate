@@ -5,9 +5,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V21.0 - SCR-897-COCKPIT)
- * [SCR-895/897]: Atomic ID Forge & Backfill Reactor.
- * [SCR-893/894]: Forensic Chat Archiving.
+ * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V22.0 - SCR-918-TRANSFER)
+ * [SCR-918]: Atomic Transfer Reactor. Updates Trip + All Bookings + Chat.
  * Protocol 16: Sterilized. Protocol 88: Resource Protected.
  */
 
@@ -19,9 +18,6 @@ const db = admin.firestore();
 
 // --- 🧬 SECTION 1: THE ATOMIC ID FORGE (IDENTITY GENOME) ---
 
-/**
- * Generates a unique, sequential Atomic ID using Firestore Transactions.
- */
 async function getNextAtomicId(counterName: string, prefix: string, padding: number): Promise<string> {
     const counterRef = db.collection('system_config').doc('counters');
     return db.runTransaction(async (t) => {
@@ -40,14 +36,11 @@ export const generateUserAtomicId = onDocumentCreated('users/{userId}', async (e
     const snap = event.data;
     if (!snap || snap.data().atomicId) return;
     const data = snap.data();
-
     const role = data.role || 'traveler';
     let prefix = 'T-26-';
     let counterName = 'travelersCount';
-    
     if (role === 'carrier') { prefix = 'C-26-'; counterName = 'carriersCount'; }
     else if (role === 'agent') { prefix = 'A-26-'; counterName = 'agentsCount'; }
-
     try {
         const newId = await getNextAtomicId(counterName, prefix, 4);
         await snap.ref.update({ atomicId: newId });
@@ -72,38 +65,72 @@ export const generateBookingAtomicId = onDocumentCreated('bookings/{bookingId}',
     } catch (e) { console.error(`[Atomic Forge] Booking Rupture:`, e); }
 });
 
-/**
- * [SCR-897] UTILITY: Backfills Atomic IDs for legacy entities.
- * Restored to the core for operational stability.
- */
-export const backfillAtomicIdsSovereign = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
-    
-    const userSnap = await db.collection('users').doc(request.auth.uid).get();
-    const role = userSnap.data()?.role;
-    const email = request.auth.token.email?.toLowerCase();
-
-    // Protocol 30: Absolute Authority Check
-    if (role !== 'owner' && email !== 'fayz@safar.com') {
-        throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
-    }
-
-    let processed = 0;
-    try {
-        // Backfill Trips
-        const tripsSnap = await db.collection('trips').where('atomicId', '==', null).limit(100).get();
-        for (const doc of tripsSnap.docs) {
-            const newId = await getNextAtomicId('tripsCount', 'TRP-', 5);
-            await doc.ref.update({ atomicId: newId });
-            processed++;
-        }
-        return { success: true, processed };
-    } catch (e: any) {
-        throw new HttpsError('internal', e.message);
-    }
-});
-
 // --- 🚀 SECTION 2: OPERATIONAL REACTORS (FIELD COMMAND) ---
+
+/**
+ * [SCR-918] ATOMIC TRANSFER REACTOR
+ * Ensures full consistency between Trip, Bookings, and Transfer Requests.
+ */
+export const acceptTransferSovereign = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    const { transferRequestId } = request.data;
+    if (!transferRequestId) throw new HttpsError('invalid-argument', 'MISSING_REQUEST_ID');
+
+    const transferRef = db.collection('transferRequests').doc(transferRequestId);
+    
+    return db.runTransaction(async (transaction) => {
+        const transferSnap = await transaction.get(transferRef);
+        if (!transferSnap.exists) throw new Error("REQUEST_NOT_FOUND");
+        
+        const tData = transferSnap.data()!;
+        if (tData.status !== 'pending') throw new Error("REQUEST_NOT_PENDING");
+        if (tData.toCarrierId !== request.auth.uid) throw new Error("NOT_TARGET_CARRIER");
+
+        const tripId = tData.originalTripId;
+        const tripRef = db.collection('trips').doc(tripId);
+        const tripSnap = await transaction.get(tripRef);
+        if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
+
+        // 1. Update Trip Ownership & Status
+        transaction.update(tripRef, {
+            carrierId: tData.toCarrierId,
+            originalCarrierId: tData.fromCarrierId,
+            transferStatus: 'Transferred',
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // 2. Update all associated active Bookings (The Heart of the Fix)
+        const bookingsQuery = db.collection('bookings')
+            .where('tripId', '==', tripId)
+            .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation', 'Rated']);
+        
+        const bookingsSnap = await transaction.get(bookingsQuery);
+        bookingsSnap.docs.forEach(bDoc => {
+            transaction.update(bDoc.ref, {
+                carrierId: tData.toCarrierId,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+        });
+
+        // 3. Close the Transfer Request
+        transaction.update(transferRef, {
+            status: 'accepted',
+            acceptedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // 4. Inject Forensic System Message to Trip Chat
+        const chatMsgRef = db.collection('chats').doc(tripId).collection('messages').doc();
+        transaction.set(chatMsgRef, {
+            content: `إشعار سيادي: تم نقل مسؤولية هذه الرحلة لقائد جديد لضمان استمرار الخدمة.`,
+            senderId: 'SYSTEM',
+            senderName: 'نظام سفريات',
+            type: 'system',
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        return { success: true };
+    });
+});
 
 export const cancelBookingSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
