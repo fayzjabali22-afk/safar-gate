@@ -47,7 +47,7 @@ service cloud.firestore {
     match /fatal_crashes/{crashId} {
       // السماح بإنشاء سجل خطأ لأي مستخدم لضمان توثيق العطل فور وقوعه
       allow create: if isSignedIn();
-      // حصر القراءة والتدقيق الجنائي في المالك والإدارة حصراً
+      // حصر القراءة والتدقيق الجنائي في المالك (fayz@safar.com) والإدارة حصراً
       allow read, list: if isAdmin();
     }
 
