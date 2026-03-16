@@ -12,13 +12,14 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMemo, useEffect } from 'react';
+import { FloatingChatBubble } from '@/components/traveler/floating-chat-bubble';
 
 /**
  * @page SmartTicketPage
- * @description THE REINFORCED NEURAL HUB (STERILIZED - V15.0 - SCR-916-FINAL)
- * [V15.0]: Enforced Zero-Touch Lockdown. Pure SSOT Orchestration.
+ * @description THE REINFORCED NEURAL HUB (STERILIZED - V16.0 - SCR-917-HYBRID)
+ * [V16.0]: Injected Sovereign Hybrid Chat Artery.
  * Protocol 88: Resource Protection (Lazy Fetching Enforced).
- * Protocol 16: Sterilized.
+ * Protocol 16: Sterilized logic flows.
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -53,6 +54,7 @@ export default function SmartTicketPage() {
   const { data: trip, isLoading: isTripLoading } = useDoc<Trip>(tripRef);
 
   const bookingQuery = useMemoFirebase(() => {
+    // Protocol 88: Lazy Fetching - Halt query if booking cannot exist yet
     if (!firestore || !tripId || trip?.status === 'Awaiting-Offers') return null;
 
     return query(
@@ -115,6 +117,9 @@ export default function SmartTicketPage() {
             )}
           </LocalErrorBoundary>
       </main>
+
+      {/* [SCR-917] Hybrid Sovereign Chat */}
+      <FloatingChatBubble tripId={tripId} />
     </div>
   );
 }

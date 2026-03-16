@@ -60,15 +60,21 @@ service cloud.firestore {
 
     /** 🛣️ Operational Sector (Trips & Bookings) */
     match /trips/{tripId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true; // Publicly accessible via Smart Link
       allow create: if isSignedIn();
       allow update: if isAdmin() || (resource != null && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid));
       allow delete: if isAdmin();
       
       match /offers/{offerId} {
-        allow read: if isSignedIn();
+        allow read: if isSignedIn() || true;
         allow create: if isSignedIn() && request.resource.data.carrierId == request.auth.uid;
         allow update, delete: if isAdmin() || (resource != null && resource.data.carrierId == request.auth.uid);
+      }
+
+      /** [SCR-917] Hybrid Chat Artery */
+      match /messages/{messageId} {
+        allow read: if true; // Publicly readable for those with the link
+        allow create: if true; // Anyone with the link can send a message
       }
     }
 
