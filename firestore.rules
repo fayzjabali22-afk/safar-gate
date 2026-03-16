@@ -41,7 +41,9 @@ service cloud.firestore {
     /** 🛣️ Operational Sector (Trips & Bookings) */
     match /trips/{tripId} {
       allow get, list: if true; 
-      // [SCR-927] ATOMIC SUBSCRIPTION GUARD: create blocked if expiryDate <= request.time
+      
+      // [SCR-927] ATOMIC SUBSCRIPTION GUARD:
+      // Blocks trip creation if carrier's expiryDate <= request.time
       allow create: if isSignedIn() && 
                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.expiryDate > request.time;
       
