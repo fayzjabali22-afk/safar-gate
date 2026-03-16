@@ -3,9 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-944 V17.0)
-     * [SCR-944]: Absolute Sovereignty Transfer to fayzgabli22@gmail.com.
-     * Protocol 30: Shielded updates for Forensic Integrity.
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-944 FINAL)
+     * [SCR-944]: Absolute Sovereignty Fixed & Sealed for fayzgabli22@gmail.com.
+     * Logic Fix: Using .toLower() instead of .lower() for CEL compatibility.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -15,11 +15,11 @@ service cloud.firestore {
     }
 
     function isMaster() {
-      // [SCR-944] THE NEW SUPREME COMMANDER IDENTITY
-      // Enforcing literal match for the verified sovereign email
+      // [SCR-944] THE SUPREME COMMANDER IDENTITY - FIXED SYNTAX
+      // Enforcing literal match for the verified sovereign email with proper toLower()
       return isSignedIn() && 
-             (request.auth.token.email.lower() == "fayzgabli22@gmail.com" || 
-              request.auth.token.email.lower() == "fayz@safar.com");
+             (request.auth.token.email.toLower() == "fayzgabli22@gmail.com" || 
+              request.auth.token.email.toLower() == "fayz@safar.com");
     }
 
     function isAdmin() {
@@ -55,7 +55,6 @@ service cloud.firestore {
     /** 🕵️‍♂️ Admin Surveillance (SCR-943) - سجلات العمليات الإدارية */
     match /admin_logs/{logId} {
       // [SCR-944]: تشريع السيادة المطلقة بناءً على الهوية الجديدة الموثقة
-      // This grants the new Master (fayzgabli22@gmail.com) direct access via isAdmin()
       allow read, list: if isAdmin();
       
       // السماح بإنشاء السجلات للعمليات الموثقة
@@ -69,7 +68,7 @@ service cloud.firestore {
     match /trips/{tripId} {
       allow get, list: if true; 
       
-      // [SCR-927] ATOMIC SUBSCRIPTION GUARD:
+      // [SCR-927] ATOMIC SUBSCRIPTION GUARD
       allow create: if isSignedIn() && 
                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.expiryDate > request.time;
       
