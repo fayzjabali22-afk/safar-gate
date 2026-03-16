@@ -3,8 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-937 V13.0)
-     * [SCR-937]: Injected Pricing Sector Authorization to resolve Permission Denied.
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-938 V14.0)
+     * [SCR-938]: Injected Digital Immune System (P20) & Pricing Sector Authorization.
      * Protocol 30: Shielded updates for Financial Data.
      */
 
@@ -39,10 +39,16 @@ service cloud.firestore {
 
     /** 💰 Financial & Pricing Sector */
     match /pricing_rules/{ruleId} {
-      // السماح بالقراءة لجميع المسجلين لضمان دقة تسعير التذاكر
       allow read: if isSignedIn(); 
-      // حصر التعديل والإنفاذ المالي في الإدارة العليا (المالك)
       allow write: if isAdmin();
+    }
+
+    /** 🛡️ Digital Immune System (P20) - سجل الانهيارات الجنائية */
+    match /fatal_crashes/{crashId} {
+      // السماح بإنشاء سجل خطأ لأي مستخدم لضمان توثيق العطل فور وقوعه
+      allow create: if isSignedIn();
+      // حصر القراءة والتدقيق الجنائي في المالك والإدارة حصراً
+      allow read, list: if isAdmin();
     }
 
     /** 🛣️ Operational Sector (Trips & Bookings) */
@@ -50,7 +56,6 @@ service cloud.firestore {
       allow get, list: if true; 
       
       // [SCR-927] ATOMIC SUBSCRIPTION GUARD:
-      // Blocks trip creation if carrier's expiryDate <= request.time
       allow create: if isSignedIn() && 
                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.expiryDate > request.time;
       
@@ -66,7 +71,6 @@ service cloud.firestore {
         allow update, delete: if isAdmin() || (resource != null && resource.data.carrierId == request.auth.uid);
       }
 
-      /** [SCR-917] Hybrid Chat Artery - Sterilized Access */
       match /messages/{messageId} {
         allow read: if true; 
         allow create: if true; 
