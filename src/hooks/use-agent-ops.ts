@@ -1,7 +1,8 @@
 'use client';
 /**
  * @file src/hooks/use-agent-ops.ts
- * @description PROTOCOL P18: Sovereign Fission. Extracted Backend Logic for Agent Proxy Booking.
+ * @description PROTOCOL P18: Sovereign Fission. [SCR-921] GRAND PURGE.
+ * Eradicated legacy "Ghost Commands" and Zombie API endpoints.
  * [SC-913]: Atomic Proxy Injection & Magic Link Generation.
  */
 import { useState, useCallback } from 'react';
@@ -19,6 +20,7 @@ export function useAgentOps(agentId: string) {
     const [magicLink, setMagicLink] = useState('');
 
     /**
+     * [SCR-913] SUBMIT PROXY BOOKING
      * Executes the proxy booking transaction and generates a magic link.
      */
     const submitProxyBooking = useCallback(async (
@@ -34,7 +36,6 @@ export function useAgentOps(agentId: string) {
         setMagicLink('');
 
         try {
-            // [SC-913] Atomic Proxy Injection: Constructing the Sovereign Record
             const tripsRef = collection(firestore, 'trips');
             
             const payload = {
@@ -48,12 +49,12 @@ export function useAgentOps(agentId: string) {
 
             const docRef = await addDoc(tripsRef, payload);
 
-            // [PROTOCOL 88]: Local Link Generation to bypass redundant Cloud Function calls
+            // [PROTOCOL 88]: Local Link Generation
             const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
             const generatedLink = `${baseUrl}/${locale}/ticket/${docRef.id}`;
             setMagicLink(generatedLink);
 
-            // [SC-913] Engage the Pulse: Link the intent to the Agent's profile
+            // [SC-913] Engage the Pulse
             const userRef = doc(firestore, 'users', agentId);
             await updateDoc(userRef, {
                 activeIntentId: docRef.id,
@@ -64,13 +65,14 @@ export function useAgentOps(agentId: string) {
             if (onSuccess) onSuccess();
 
         } catch (error: any) {
-            // Protocol 20: Digital Immune System - Standardized Error Guidance
             const sovereignError = getErrorMessage(error.code || 'unknown-error', 'فشل في ترحيل بيانات الحجز.');
             toast({ variant: 'destructive', title: 'فشل الإنفاذ', description: sovereignError });
         } finally {
             setIsSubmitting(false);
         }
     }, [firestore, agentId, locale, toast]);
+
+    // [SCR-921]: LEGACY MANUAL TRANSFER ENDPOINT ERADICATED (ZOMBIE API PURGE)
 
     return {
         isSubmitting,

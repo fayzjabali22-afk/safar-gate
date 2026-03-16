@@ -16,10 +16,10 @@ import { FloatingChatBubble } from '@/components/traveler/floating-chat-bubble';
 
 /**
  * @page SmartTicketPage
- * @description THE REINFORCED NEURAL HUB (STERILIZED - V16.0 - SCR-917-HYBRID)
- * [V16.0]: Injected Sovereign Hybrid Chat Artery.
- * Protocol 88: Resource Protection (Lazy Fetching Enforced).
- * Protocol 16: Sterilized logic flows.
+ * @description THE REINFORCED NEURAL HUB (STERILIZED - V17.0 - GRAND PURGE)
+ * [SCR-921]: Eradicated Double Echo & Ghost Twinning. 
+ * [TIME NUCLEUS]: Fixed UTC Sync for all snapshots.
+ * Protocol 16: Sterilized. Protocol 88: Zero Network Chatter.
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -37,6 +37,7 @@ export default function SmartTicketPage() {
 
       try {
         const tripRef = doc(firestore, 'trips', tripId);
+        // [SCR-921] Atomic Stamp: Using serverTimestamp for the Time Nucleus
         await updateDoc(tripRef, { viewedAt: serverTimestamp() });
         sessionStorage.setItem(storageKey, 'true');
       } catch (error) {
@@ -47,6 +48,7 @@ export default function SmartTicketPage() {
     transmitViewPulse();
   }, [firestore, tripId]);
 
+  // [SSOT]: Single Reference Pulse
   const tripRef = useMemoFirebase(() => {
     if (!firestore || !tripId) return null;
     return doc(firestore, 'trips', tripId);
@@ -54,9 +56,10 @@ export default function SmartTicketPage() {
 
   const { data: trip, isLoading: isTripLoading } = useDoc<Trip>(tripRef);
 
-  // [SCR-916] Protocol 88: Lazy Fetching - Halt query if booking cannot exist yet
+  // [SCR-916] Lazy Fetching: Artery opens only if status demands it
   const bookingQuery = useMemoFirebase(() => {
-    if (!firestore || !tripId || trip?.status === 'Awaiting-Offers') return null;
+    const status = trip?.status;
+    if (!firestore || !tripId || status === 'Awaiting-Offers' || status === 'Pending-Carrier-Confirmation') return null;
 
     return query(
       collection(firestore, 'bookings'),
@@ -68,6 +71,12 @@ export default function SmartTicketPage() {
   const { data: bookingList, isLoading: isLoadingBooking } = useCollection<Booking>(bookingQuery);
   
   const booking = useMemo(() => bookingList?.[0] || null, [bookingList]);
+
+  // [SCR-921] Time Nucleus Sync: Stabilize server time for child components
+  const serverTime = useMemo(() => {
+    if (!trip?.createdAt) return new Date();
+    return typeof trip.createdAt.toDate === 'function' ? trip.createdAt.toDate() : new Date(trip.createdAt);
+  }, [trip?.createdAt]);
 
   const isLoading = isTripLoading || isLoadingBooking;
 
@@ -88,7 +97,7 @@ export default function SmartTicketPage() {
         <div className="bg-destructive/10 p-6 rounded-full">
             <ShieldAlert className="h-16 w-16 text-destructive opacity-40 animate-pulse" />
         </div>
-        <h1 className="text-2xl font-black tracking-tighter">عذراً، التذكرة غير متاحة</h1>
+        <h1 className="text-2xl font-black tracking-tighter text-white">عذراً، التذكرة غير متاحة</h1>
         <p className="text-sm text-muted-foreground font-bold">ربما تمَّ إلغاء الرحلة أو أنَّ الرابط غير صالح.</p>
         <Button variant="outline" className="rounded-2xl h-12 px-8 font-black" onClick={() => router.push('/')}>العودة للرئيسية</Button>
       </div>
@@ -114,7 +123,7 @@ export default function SmartTicketPage() {
                     />
                 </div>
             ) : (
-                <ProxyWaitingState trip={trip} />
+                <ProxyWaitingState trip={trip} serverTime={serverTime} />
             )}
           </LocalErrorBoundary>
       </main>

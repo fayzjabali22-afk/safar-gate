@@ -1,22 +1,24 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Radar, ShieldCheck, Clock, MapPin } from 'lucide-react';
 import type { Trip } from '@/lib/data';
 import { Card, CardContent } from '@/components/ui/card';
 
 /**
  * @component ProxyWaitingState
- * @description THE REINFORCED WAITING RADAR (STERILIZED - V3.0 - SCR-916-FINAL)
- * [V3.0]: Enforced Zero-Touch Lockdown. Pure presentational logic.
- * Protocol 16: Dumb UI Island.
+ * @description THE REINFORCED WAITING RADAR (STERILIZED - V4.0 - GRAND PURGE)
+ * [V4.0]: [SCR-921] Dumb UI Island. Eradicated Ghost Twin calculations.
+ * Protocol 16: Dumb UI. Protocol 88: Zero-Waste.
  */
 interface ProxyWaitingStateProps {
   trip: Trip | null;
+  serverTime?: Date;
 }
 
-export function ProxyWaitingState({ trip }: ProxyWaitingStateProps) {
-  const offersCount = useMemo(() => (trip as any)?.offersCount || 0, [trip]);
+export function ProxyWaitingState({ trip, serverTime }: ProxyWaitingStateProps) {
+  // [SCR-921] SSOT: Trusting the backend 'offersCount' field explicitly
+  const offersCount = trip?.offersCount || 0;
 
   if (!trip) return null;
 
