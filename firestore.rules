@@ -45,9 +45,7 @@ service cloud.firestore {
 
     /** 🛡️ Digital Immune System (P20) - سجل الانهيارات الجنائية */
     match /fatal_crashes/{crashId} {
-      // السماح بإنشاء سجل خطأ لأي مستخدم لضمان توثيق العطل فور وقوعه
       allow create: if isSignedIn();
-      // حصر القراءة والتدقيق الجنائي في المالك (fayz@safar.com) والإدارة حصراً
       allow read, list: if isAdmin();
     }
 
