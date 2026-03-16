@@ -58,6 +58,7 @@ export const FirebaseContext = createContext<FirebaseContextState | undefined>(u
 
 /**
  * FirebaseProvider manages and provides Firebase services and user authentication state.
+ * [SCR-918] Reinforced: Ensures functions is part of the atomic context.
  */
 export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   children,

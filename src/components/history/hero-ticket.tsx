@@ -185,7 +185,7 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                             </Button>
                             <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageGroup}>
                                 <Users className="h-4 w-4" /> جروب الرحلة
-                            </Badge>
+                            </Button>
                         </div>
                     )}
                 </CardFooter>
