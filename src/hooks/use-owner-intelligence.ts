@@ -45,7 +45,7 @@ export function useOwnerIntelligence() {
         if (!firestore) return null;
         return query(
             collection(firestore, 'admin_logs'),
-            where('action', 'in', ['TRANSFER', 'PRICING_UPDATE', 'SYSTEM_REPAIR']),
+            where('action', 'in', ['TRANSFER', 'PRICING_UPDATE', 'SYSTEM_REPAIR', 'BROADCAST']),
             orderBy('timestamp', 'desc'),
             limit(5)
         );
