@@ -5,9 +5,8 @@ import { useForm, useFieldArray } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, UserCheck, Phone, User, PlaneTakeoff, PlaneLanding, ShieldAlert, FileText, Globe } from 'lucide-react';
-import { useFunctions, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { httpsCallable } from 'firebase/functions';
+import { Zap, CheckCircle2, Loader2, Share2, PlusCircle, UserCheck, PlaneTakeoff, PlaneLanding } from 'lucide-react';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { triggerHaptic, cn } from '@/lib/utils';
@@ -17,13 +16,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getCityName } from '@/lib/constants';
 import { usePassengerShield } from '@/hooks/use-passenger-shield';
 import { usePassengerMemory } from '@/hooks/use-passenger-memory';
-import { getSovereignError } from '@/lib/error-dictionary';
 import { useLocale } from 'next-intl';
+import { useAgentOps } from '@/hooks/use-agent-ops';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED PROXY INJECTOR (STERILIZED - V29.0 - SCR-859)
- * [PROTOCOL 43]: Independent Island. Logic for pre-filling and carrier search is modular.
+ * @description THE REINFORCED DUMB UI (STERILIZED - V30.0 - SCR-913)
+ * [PROTOCOL 18]: Sovereign Fission Active. Logic extracted to useAgentOps.
+ * [PROTOCOL 43]: Pure View Island. Zero internal Cloud Function logic.
  */
 
 interface ProxyBookingFormProps {
@@ -39,15 +39,16 @@ interface ProxyBookingFormProps {
 }
 
 export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
-  const functions = useFunctions();
+  const { user } = useUser();
   const firestore = useFirestore();
   const locale = useLocale();
   const { toast } = useToast();
   
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [magicLink, setMagicLink] = useState('');
   const [carrierSearch, setCarrierSearch] = useState('');
   const [selectedCarrier, setSelectedCarrier] = useState<{id: string, name: string} | null>(null);
+
+  // [SCR-913] Sovereign Reactor Hook
+  const { isSubmitting, magicLink, setMagicLink, submitProxyBooking } = useAgentOps(user?.uid || '');
 
   const form = useForm({
     defaultValues: { 
@@ -59,7 +60,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const { fields, replace } = useFieldArray({ control: form.control, name: "passengers" });
   const currentFormValues = form.watch();
 
-  // [PROTOCOL 88]: Independent Carrier Artery
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || !prefilledData?.originCity) return null;
     return query(collection(firestore, 'users'), where('role', '==', 'carrier'), where('jurisdiction.origin', '==', prefilledData.originCity), limit(20));
@@ -86,7 +86,7 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
 
   const watchPrimaryPhone = form.watch('passengers.0.passengerPhone');
   const { rememberedData } = usePassengerMemory(watchPrimaryPhone);
-  const { hasActiveTrip, isLoading: isShieldLoading } = usePassengerShield(watchPrimaryPhone);
+  const { hasActiveTrip } = usePassengerShield(watchPrimaryPhone);
 
   useEffect(() => {
     if (rememberedData && !form.getValues('passengers.0.passengerName')) {
@@ -98,22 +98,24 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   }, [rememberedData, form]);
 
   const onSubmit = useCallback(async (data: any) => {
-    if (!functions || hasActiveTrip || !prefilledData?.originCity) return;
-    setIsSubmitting(true);
-    try {
-      const createProxy = httpsCallable(functions, 'createProxyBooking');
-      const result = await createProxy({
-        passengers: data.passengers, agentFee: Number(data.agentFee), targetCarrierId: selectedCarrier?.id,
-        originCountry: prefilledData.originCountry, originCity: prefilledData.originCity,
-        destCountry: prefilledData.destCountry, destCity: prefilledData.destCity,
-        travelDate: prefilledData.travelDate?.toISOString(), totalSeats: prefilledData.seats || 1
-      });
-      setMagicLink((result.data as any).magicLink);
-      triggerHaptic('success');
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "فشل الحجز", description: error.message });
-    } finally { setIsSubmitting(false); }
-  }, [functions, toast, selectedCarrier, hasActiveTrip, prefilledData]);
+    if (hasActiveTrip || !prefilledData?.originCity) return;
+    
+    // [SCR-913] Delegating logic to the Sovereign Reactor
+    await submitProxyBooking({
+        passengers: data.passengers, 
+        agentFee: Number(data.agentFee), 
+        targetCarrierId: selectedCarrier?.id,
+        originCountry: prefilledData.originCountry, 
+        originCity: prefilledData.originCity,
+        destCountry: prefilledData.destCountry, 
+        destCity: prefilledData.destCity,
+        departureDate: prefilledData.travelDate?.toISOString(), 
+        passengersCount: prefilledData.seats || 1,
+        requestType: selectedCarrier?.id ? 'Direct' : 'General'
+    }, () => {
+        triggerHaptic('success');
+    });
+  }, [submitProxyBooking, hasActiveTrip, prefilledData, selectedCarrier]);
 
   if (magicLink) return (
     <div className="bg-emerald-950/20 border-2 border-emerald-500/20 p-6 rounded-[2.5rem] text-center space-y-4 animate-in zoom-in shadow-2xl backdrop-blur-xl">
