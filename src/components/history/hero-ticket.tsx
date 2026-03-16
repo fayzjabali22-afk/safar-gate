@@ -17,6 +17,7 @@ import { QRDialog } from './qr-dialog';
 import { PrintableTicket } from './printable-ticket';
 import { useLocale } from 'next-intl';
 import { useTripActions } from '@/hooks/use-trip-actions';
+import { useLiveTripReactor } from '@/hooks/use-live-trip-reactor';
 
 interface HeroTicketProps {
     trip: Trip;
@@ -38,37 +39,44 @@ const STATE_STYLES = {
 
 /**
  * @component HeroTicket
- * @description THE REINFORCED SOVEREIGN TICKET (V13.0 - SCR-919)
+ * @description THE REINFORCED SOVEREIGN TICKET (V14.0 - SCR-933 RE-LINKED)
+ * [SCR-933]: Injected useLiveTripReactor for zero-latency arterial updates.
  * [SCR-919]: Enhanced Transfer Transparency Artery.
- * Protocol 16: Sterilized. Protocol 13: High-Visibility Transfer Shield.
+ * Protocol 16: Sterilized. Protocol 88: Zero Network Chatter.
  */
-export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
+export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
     const { travelerConfirmArrival, isProcessing } = useTripActions();
     const [ticketState, setTicketState] = useState<TicketState>('scheduled');
     const [isQROpen, setIsQROpen] = useState(false);
     const [isPrintOpen, setIsPrintOpen] = useState(false);
 
+    // [SCR-933] ARTERIAL LINK: Establishing live connection to the cloud pulse
+    const { trip: liveTrip } = useLiveTripReactor(initialTrip?.id);
+    
+    // [PROTOCOL 3/3 & SSOT]: Fusion of live data with initial state (Anti-CLS)
+    const displayTrip = liveTrip || initialTrip;
+
     useEffect(() => {
-        const departureDate = new Date(trip.departureDate);
-        if (booking.status === 'Completed' || booking.status === 'Cancelled' || trip.status === 'Completed' || trip.status === 'Cancelled') {
+        const departureDate = new Date(displayTrip.departureDate);
+        if (booking.status === 'Completed' || booking.status === 'Cancelled' || displayTrip.status === 'Completed' || displayTrip.status === 'Cancelled') {
             setTicketState('archived');
         } else if (isPast(departureDate)) {
             setTicketState('active');
         } else {
             setTicketState('scheduled');
         }
-    }, [trip.departureDate, trip.status, booking.status]);
+    }, [displayTrip.departureDate, displayTrip.status, booking.status]);
 
-    const displayCarrierName = carrierProfile?.firstName || trip.carrierName;
-    const isTransferred = trip.transferStatus === 'Transferred' || !!trip.originalCarrierId;
+    const displayCarrierName = carrierProfile?.firstName || displayTrip.carrierName;
+    const isTransferred = displayTrip.transferStatus === 'Transferred' || !!displayTrip.originalCarrierId;
 
     const currentTotalPrice = booking.totalPrice;
-    const depositAmount = useMemo(() => FinancialLogic.calculateDeposit(currentTotalPrice, trip.depositPercentage), [currentTotalPrice, trip.depositPercentage]);
+    const depositAmount = useMemo(() => FinancialLogic.calculateDeposit(currentTotalPrice, displayTrip.depositPercentage), [currentTotalPrice, displayTrip.depositPercentage]);
     const remainingAmount = useMemo(() => FinancialLogic.calculateRemaining(currentTotalPrice, depositAmount), [currentTotalPrice, depositAmount]);
 
     const currentStyle = STATE_STYLES[ticketState];
-    const isConfirming = isProcessing === `traveler-confirm-${trip.id}`;
+    const isConfirming = isProcessing === `traveler-confirm-${displayTrip.id}`;
 
     return (
         <>
@@ -88,18 +96,16 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                             {booking.status === 'Cancelled' ? 'ملغاة' : currentStyle.badgeText}
                         </Badge>
                         
-                        {/* [SCR-919] ENHANCED TRANSFER BADGE */}
                         {isTransferred && (
                             <Badge variant="outline" className="bg-amber-500/20 text-amber-200 border-amber-500/30 font-black gap-1.5 animate-in zoom-in px-3 h-6">
                                 <RefreshCw className="h-3 w-3 animate-spin-slow" /> تم نقل المسؤولية
                             </Badge>
                         )}
                     </div>
-                    <CardTitle className="pt-2 text-xl">{getCityName(trip.origin, locale)} <span className="text-white/70 mx-1">◄</span> {getCityName(trip.destination, locale)}</CardTitle>
+                    <CardTitle className="pt-2 text-xl">{getCityName(displayTrip.origin, locale)} <span className="text-white/70 mx-1">◄</span> {getCityName(displayTrip.destination, locale)}</CardTitle>
                 </CardHeader>
 
                 <CardContent className="space-y-4 text-sm pt-4">
-                    {/* [SCR-919] Forensic Documentation Alert - Reassured UI */}
                     {isTransferred && (
                         <div className="p-4 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-200 rounded-[1.5rem] flex items-start gap-3 shadow-inner">
                             <ShieldCheck className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
@@ -124,7 +130,7 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
 
                     <div className="p-4 bg-background/50 rounded-2xl border border-primary/20 space-y-3 shadow-inner">
                         <p className="font-black text-[10px] uppercase tracking-widest flex items-center gap-2 text-muted-foreground"><UserCheck className="h-4 w-4 text-primary" /> تفاصيل الناقل المعتمد</p>
-                        {!carrierProfile && !trip.carrierName ? <Skeleton className="h-8 w-full" /> : (
+                        {!carrierProfile && !displayTrip.carrierName ? <Skeleton className="h-8 w-full" /> : (
                             <div className="space-y-2">
                                 <div className="flex justify-between items-center text-xs border-b border-dashed border-primary/10 pb-2">
                                     <span className="opacity-60 uppercase font-bold text-[9px]">الاسم:</span>
@@ -145,11 +151,11 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                     <div className="grid grid-cols-2 gap-4">
                         <div className="p-3 bg-background/50 rounded-2xl border border-primary/20 space-y-1 shadow-sm">
                             <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1"><Clock className="h-3 w-3" /> الموعد</p>
-                            <p className="font-bold text-xs">{formatDate(trip.departureDate, 'd MMM yyyy', locale)}</p>
+                            <p className="font-bold text-xs">{formatDate(displayTrip.departureDate, 'd MMM yyyy', locale)}</p>
                         </div>
                         <div className="p-3 bg-background/50 rounded-2xl border border-primary/20 space-y-1 shadow-sm">
                             <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1"><MapPin className="h-3 w-3" /> المحطة</p>
-                            <p className="font-bold text-xs truncate">{trip.meetingPoint || 'المحطة الرئيسية'}</p>
+                            <p className="font-bold text-xs truncate">{displayTrip.meetingPoint || 'المحطة الرئيسية'}</p>
                         </div>
                     </div>
 
@@ -169,12 +175,12 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
 
                 <CardFooter className="grid grid-cols-1 gap-3 pt-2 no-print">
                     {ticketState === 'scheduled' && (
-                        <Button variant="destructive" className="w-full h-12 rounded-2xl font-black gap-2 shadow-lg" onClick={() => onCancelBooking(trip, booking)}>
+                        <Button variant="destructive" className="w-full h-12 rounded-2xl font-black gap-2 shadow-lg" onClick={() => onCancelBooking(displayTrip, booking)}>
                             <Ban className="h-4 w-4" /> إلغاء الحجز
                         </Button>
                     )}
                     {ticketState === 'active' && (
-                        <Button className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-transform" onClick={() => travelerConfirmArrival(trip.id)} disabled={isConfirming}>
+                        <Button className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-transform" onClick={() => travelerConfirmArrival(displayTrip.id)} disabled={isConfirming}>
                             {isConfirming ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
                             أكدت الوصول (تحرير المسار)
                         </Button>
@@ -192,8 +198,8 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                 </CardFooter>
             </Card>
 
-            <QRDialog isOpen={isQROpen} onOpenChange={setIsQROpen} data={{ tripId: trip.id, bookingId: booking.id, passengerName: booking.passengersDetails?.[0]?.name || 'مسافر', seats: booking.seats, pickup: trip.meetingPoint || getCityName(trip.origin, locale) }} />
-            <PrintableTicket isOpen={isPrintOpen} onOpenChange={setIsPrintOpen} trip={trip} booking={booking} carrier={carrierProfile || null} />
+            <QRDialog isOpen={isQROpen} onOpenChange={setIsQROpen} data={{ tripId: displayTrip.id, bookingId: booking.id, passengerName: booking.passengersDetails?.[0]?.name || 'مسافر', seats: booking.seats, pickup: displayTrip.meetingPoint || getCityName(displayTrip.origin, locale) }} />
+            <PrintableTicket isOpen={isPrintOpen} onOpenChange={setIsPrintOpen} trip={displayTrip} booking={booking} carrier={carrierProfile || null} />
         </>
     );
 };
