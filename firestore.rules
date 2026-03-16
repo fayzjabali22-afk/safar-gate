@@ -3,9 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-938 V14.0)
-     * [SCR-938]: Injected Digital Immune System (P20) & Pricing Sector Authorization.
-     * Protocol 30: Shielded updates for Financial Data.
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-943 V15.0)
+     * [SCR-943]: Injected Admin Surveillance (admin_logs) authorization.
+     * Protocol 30: Shielded updates for Forensic Integrity.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -49,6 +49,16 @@ service cloud.firestore {
       allow create: if isSignedIn();
       // حصر القراءة والتدقيق الجنائي في المالك (fayz@safar.com) والإدارة حصراً
       allow read, list: if isAdmin();
+    }
+
+    /** 🕵️‍♂️ Admin Surveillance - سجلات العمليات الإدارية */
+    match /admin_logs/{logId} {
+      // السماح بالقراءة والقائمة فقط لـ "الإدارة العليا"
+      allow read, list: if isAdmin();
+      // السماح بإنشاء السجلات للأنظمة المخولة
+      allow create: if isAdmin();
+      // يُمنع الحذف أو التعديل نهائياً لضمان "النزاهة الجنائية"
+      allow update, delete: if false;
     }
 
     /** 🛣️ Operational Sector (Trips & Bookings) */
