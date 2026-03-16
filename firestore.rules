@@ -5,7 +5,7 @@ service cloud.firestore {
     /**
      * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-944 FINAL)
      * [SCR-944]: Absolute Sovereignty Fixed & Sealed for fayzgabli22@gmail.com.
-     * Logic Fix: Using .toLower() for CEL compatibility to kill the Line 94 error.
+     * Logic Fix: Using .lower() for CEL compatibility to kill the Line 94 error.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -15,11 +15,11 @@ service cloud.firestore {
     }
 
     function isMaster() {
-      // [SCR-944] THE SUPREME COMMANDER IDENTITY - FIXED SYNTAX
-      // Note: CEL (Common Expression Language) strictly requires toLower().
+      // [SCR-944] THE SUPREME COMMANDER IDENTITY - LINGUISTIC FIX
+      // Note: CEL (Common Expression Language) strictly requires .lower()
       return isSignedIn() && 
-             (request.auth.token.email.toLower() == "fayzgabli22@gmail.com" || 
-              request.auth.token.email.toLower() == "fayz@safar.com");
+             (request.auth.token.email.lower() == "fayzgabli22@gmail.com" || 
+              request.auth.token.email.lower() == "fayz@safar.com");
     }
 
     function isAdmin() {
