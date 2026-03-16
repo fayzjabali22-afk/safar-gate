@@ -63,6 +63,7 @@ export function RecentOpsList({ trips, isLoading, isMaster = false }: RecentOpsL
     <div className="space-y-2 animate-in fade-in duration-500">
       {trips.map((trip: any) => {
         const isPending = trip.status === 'Pending-Carrier-Confirmation' || trip.status === 'Awaiting-Offers';
+        // [SCR-914] Check if the link has been viewed by the traveler
         const hasBeenViewed = !!trip.viewedAt;
         
         return (
@@ -81,9 +82,10 @@ export function RecentOpsList({ trips, isLoading, isMaster = false }: RecentOpsL
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                     <p className="text-xs font-black text-foreground truncate max-w-[120px]">{trip.passengerName || 'عميل سيادي'}</p>
-                    {/* [SCR-914] The Sovereign Eye Indicator */}
+                    
+                    {/* [SCR-914] The Sovereign Eye Indicator: Lights up when link is opened */}
                     {hasBeenViewed && (
-                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-[7px] h-4 px-1 gap-0.5 font-black uppercase">
+                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-[7px] h-4 px-1 gap-0.5 font-black uppercase animate-in zoom-in">
                             <CheckCheck className="h-2 w-2" /> شوهد
                         </Badge>
                     )}

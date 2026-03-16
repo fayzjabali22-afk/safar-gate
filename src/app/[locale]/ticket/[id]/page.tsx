@@ -32,7 +32,7 @@ export default function SmartTicketPage() {
     const transmitViewPulse = async () => {
       const storageKey = `safar_ticket_viewed_${tripId}`;
       
-      // Protocol 88: Anti-Chattiness Shield
+      // Protocol 88: Anti-Chattiness Shield - Check session storage first
       if (typeof window !== 'undefined' && sessionStorage.getItem(storageKey)) return;
 
       try {
