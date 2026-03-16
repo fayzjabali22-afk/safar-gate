@@ -5,7 +5,7 @@ service cloud.firestore {
     /**
      * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-944 FINAL)
      * [SCR-944]: Absolute Sovereignty Fixed & Sealed for fayzgabli22@gmail.com.
-     * Logic Fix: Using .toLower() instead of .lower() for CEL compatibility.
+     * Logic Fix: Using .toLower() for CEL compatibility to kill the Line 94 error.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -16,7 +16,7 @@ service cloud.firestore {
 
     function isMaster() {
       // [SCR-944] THE SUPREME COMMANDER IDENTITY - FIXED SYNTAX
-      // Enforcing literal match for the verified sovereign email with proper toLower()
+      // Note: CEL (Common Expression Language) strictly requires toLower().
       return isSignedIn() && 
              (request.auth.token.email.toLower() == "fayzgabli22@gmail.com" || 
               request.auth.token.email.toLower() == "fayz@safar.com");
@@ -54,13 +54,13 @@ service cloud.firestore {
 
     /** 🕵️‍♂️ Admin Surveillance (SCR-943) - سجلات العمليات الإدارية */
     match /admin_logs/{logId} {
-      // [SCR-944]: تشريع السيادة المطلقة بناءً على الهوية الجديدة الموثقة
+      // [SCR-944]: Absolute access for the Sovereign Master.
       allow read, list: if isAdmin();
       
-      // السماح بإنشاء السجلات للعمليات الموثقة
+      // Allow creation for documented operations.
       allow create: if isSignedIn();
       
-      // يُمنع الحذف أو التعديل نهائياً لضمان "النزاهة الجنائية" ومنع محو الأثر
+      // Immutable logs for Forensic Integrity.
       allow update, delete: if false;
     }
 
