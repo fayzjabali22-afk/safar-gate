@@ -3,9 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-806 V11.0)
-     * Enforced Master Override & Global Sector Coverage.
-     * Protocol 30: Dictatorship of the Token & Judicial Immunity.
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-924 V12.0)
+     * [SCR-924]: Injected Atomic Field Exception for 'viewedAt'.
+     * Protocol 30: Shielded updates for Link tracking.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -41,7 +41,10 @@ service cloud.firestore {
     match /trips/{tripId} {
       allow get, list: if true; 
       allow create: if isSignedIn();
-      allow update: if isAdmin() || (resource != null && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid));
+      allow update: if isAdmin() || 
+                    (resource != null && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid)) ||
+                    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt']));
+      
       allow delete: if isAdmin();
       
       match /offers/{offerId} {
@@ -52,8 +55,8 @@ service cloud.firestore {
 
       /** [SCR-917] Hybrid Chat Artery - Sterilized Access */
       match /messages/{messageId} {
-        allow read: if true; // Publicly readable via Smart Link
-        allow create: if true; // Anyone with the link can send messages (Session controlled)
+        allow read: if true; 
+        allow create: if true; 
       }
     }
 
