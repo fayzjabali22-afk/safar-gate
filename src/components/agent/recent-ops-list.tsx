@@ -5,7 +5,7 @@ import type { Trip } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MapPin, DollarSign, ArrowRight, Copy } from 'lucide-react';
+import { MapPin, DollarSign, ArrowRight, Copy, CheckCheck, Clock } from 'lucide-react';
 import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { cn, triggerHaptic } from '@/lib/utils';
@@ -13,7 +13,8 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @component RecentOpsList
- * @description THE REINFORCED PASSIVE LIST (STERILIZED - V3.0 - SCR-865-ST)
+ * @description THE REINFORCED PASSIVE LIST (STERILIZED - V4.0 - SCR-914)
+ * [V4.0]: Injected "Sovereign Eye" to visualize link view status.
  * [PROTOCOL 16]: Dumb UI Island. Zero internal state or database logic.
  * [PROTOCOL 13]: High Contrast PWA interactions.
  */
@@ -62,6 +63,7 @@ export function RecentOpsList({ trips, isLoading, isMaster = false }: RecentOpsL
     <div className="space-y-2 animate-in fade-in duration-500">
       {trips.map((trip: any) => {
         const isPending = trip.status === 'Pending-Carrier-Confirmation' || trip.status === 'Awaiting-Offers';
+        const hasBeenViewed = !!trip.viewedAt;
         
         return (
           <Card 
@@ -77,8 +79,16 @@ export function RecentOpsList({ trips, isLoading, isMaster = false }: RecentOpsL
                 trip.status === 'Confirmed' || trip.status === 'Completed' ? "bg-emerald-500" : "bg-amber-500 animate-pulse"
               )} />
               <div className="min-w-0">
-                <p className="text-xs font-black text-foreground truncate max-w-[120px]">{trip.passengerName || 'عميل سيادي'}</p>
-                <p className="text-[10px] text-muted-foreground font-bold flex items-center gap-1">
+                <div className="flex items-center gap-2">
+                    <p className="text-xs font-black text-foreground truncate max-w-[120px]">{trip.passengerName || 'عميل سيادي'}</p>
+                    {/* [SCR-914] The Sovereign Eye Indicator */}
+                    {hasBeenViewed && (
+                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-[7px] h-4 px-1 gap-0.5 font-black uppercase">
+                            <CheckCheck className="h-2 w-2" /> شوهد
+                        </Badge>
+                    )}
+                </div>
+                <p className="text-[10px] text-muted-foreground font-bold flex items-center gap-1 mt-0.5">
                   <MapPin className="h-2.5 w-2.5 text-primary/60" />
                   {getCityName(trip.origin, locale)} <ArrowRight className="h-2 w-2 mx-0.5 opacity-30" /> {getCityName(trip.destination, locale)}
                 </p>

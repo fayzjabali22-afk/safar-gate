@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection, query, where, limit } from 'firebase/firestore';
+import { doc, collection, query, where, limit, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { TicketHeader } from '@/components/traveler/ticket-header';
 import { HeroTicket } from '@/components/history/hero-ticket';
 import { ProxyWaitingState } from '@/components/traveler/proxy-waiting-state';
@@ -11,14 +11,13 @@ import type { Trip, Booking } from '@/lib/data';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 
 /**
  * @page SmartTicketPage
- * @description THE REINFORCED NEURAL HUB (STERILIZED - V12.0 - SCR-830 V1.2)
- * [V12.0]: Eradicated Spaghetti Code. Page is now a pure router managing the state.
- * UI components extracted to ProxyWaitingState and TicketHeader for SSOT enforcement.
- * Protocol 16: Sterilized. Protocol 43: Isolation.
+ * @description THE REINFORCED NEURAL HUB (STERILIZED - V13.0 - SCR-914)
+ * [V13.0]: Injected Sovereign Pulse Sensor to track magic link views.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Waste Write (Once per session).
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -26,6 +25,33 @@ export default function SmartTicketPage() {
   const firestore = useFirestore();
   const router = useRouter();
   
+  // [SCR-914] Sovereign Pulse Sensor: Renders only once per session to protect quota
+  useEffect(() => {
+    if (!firestore || !tripId) return;
+
+    const transmitViewPulse = async () => {
+      const storageKey = `safar_ticket_viewed_${tripId}`;
+      
+      // Protocol 88: Anti-Chattiness Shield
+      if (typeof window !== 'undefined' && sessionStorage.getItem(storageKey)) return;
+
+      try {
+        const tripRef = doc(firestore, 'trips', tripId);
+        // Atomic update of the view pulse field only
+        await updateDoc(tripRef, {
+          viewedAt: serverTimestamp()
+        });
+        // Seal the session to prevent redundant writes
+        sessionStorage.setItem(storageKey, 'true');
+      } catch (error) {
+        // Protocol 20: Silence tracking errors to avoid disrupting traveler UX
+        console.warn("[Pulse Sensor] Transmission silenced.");
+      }
+    };
+
+    transmitViewPulse();
+  }, [firestore, tripId]);
+
   // [PROTOCOL 88]: Sovereign Trip Pulse
   const tripRef = useMemoFirebase(() => {
     if (!firestore || !tripId) return null;
@@ -91,6 +117,7 @@ export default function SmartTicketPage() {
                         onRateTrip={() => {}} 
                         onCancelBooking={() => {}} 
                         onMessageCarrier={() => {}} 
+                        onMessageGroup={() => {}}
                     />
                     <div className="bg-primary/5 p-4 rounded-3xl border border-primary/10 flex items-center gap-3">
                         <ShieldCheck className="h-5 w-5 text-primary" />
