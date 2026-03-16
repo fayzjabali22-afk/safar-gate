@@ -1,11 +1,10 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { UserCheck, MapPin, CreditCard, MessageSquare, Flag, Ban, CheckCircle2, QrCode, Printer, FileText, ArrowRightLeft, Clock, Loader2, ShieldCheck, RefreshCw } from 'lucide-react';
+import { UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2, QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2 } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
@@ -18,6 +17,8 @@ import { PrintableTicket } from './printable-ticket';
 import { useLocale } from 'next-intl';
 import { useTripActions } from '@/hooks/use-trip-actions';
 import { useLiveTripReactor } from '@/hooks/use-live-trip-reactor';
+import { useAtomicAction } from '@/hooks/use-atomic-action';
+import { ResilienceShield } from '@/components/ticket/resilience-shield';
 
 interface HeroTicketProps {
     trip: Trip;
@@ -39,23 +40,26 @@ const STATE_STYLES = {
 
 /**
  * @component HeroTicket
- * @description THE REINFORCED SOVEREIGN TICKET (V14.0 - SCR-933 RE-LINKED)
- * [SCR-933]: Injected useLiveTripReactor for zero-latency arterial updates.
- * [SCR-919]: Enhanced Transfer Transparency Artery.
- * Protocol 16: Sterilized. Protocol 88: Zero Network Chatter.
+ * @description THE REINFORCED SOVEREIGN TICKET (V15.0 - SCR-933 & SCR-930 INTEGRATED)
+ * [SCR-933]: Live Arterial Pulsing.
+ * [SCR-930]: Atomic Resilience Shield for Arrival Confirmation.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
-    const { travelerConfirmArrival, isProcessing } = useTripActions();
+    const { travelerConfirmArrival } = useTripActions();
     const [ticketState, setTicketState] = useState<TicketState>('scheduled');
     const [isQROpen, setIsQROpen] = useState(false);
     const [isPrintOpen, setIsPrintOpen] = useState(false);
 
-    // [SCR-933] ARTERIAL LINK: Establishing live connection to the cloud pulse
+    // [SCR-933] LIVE ARTERY: established live connection
     const { trip: liveTrip } = useLiveTripReactor(initialTrip?.id);
-    
-    // [PROTOCOL 3/3 & SSOT]: Fusion of live data with initial state (Anti-CLS)
     const displayTrip = liveTrip || initialTrip;
+
+    // [SCR-930] ATOMIC SHIELD: Wrapping the arrival confirmation action
+    const { state: atomicState, execute: executeConfirm, retry: retryConfirm, traceId } = useAtomicAction(
+        async (tId: string) => travelerConfirmArrival(tId)
+    );
 
     useEffect(() => {
         const departureDate = new Date(displayTrip.departureDate);
@@ -73,19 +77,18 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
 
     const currentTotalPrice = booking.totalPrice;
     const depositAmount = useMemo(() => FinancialLogic.calculateDeposit(currentTotalPrice, displayTrip.depositPercentage), [currentTotalPrice, displayTrip.depositPercentage]);
-    const remainingAmount = useMemo(() => FinancialLogic.calculateRemaining(currentTotalPrice, depositAmount), [currentTotalPrice, depositAmount]);
+    const remainingAmount = useMemo(() => FinancialLogic.calculateRemaining(currentTotalPrice, depositAmount), [currentTotalPrice, displayTrip.depositPercentage]);
 
     const currentStyle = STATE_STYLES[ticketState];
-    const isConfirming = isProcessing === `traveler-confirm-${displayTrip.id}`;
 
     return (
         <>
             <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative overflow-hidden", currentStyle.card)}>
                 <div className="absolute top-4 left-4 z-10 flex gap-2 no-print">
-                    <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsPrintOpen(true)} title="طباعة التذكرة الرسمية">
+                    <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsPrintOpen(true)}>
                         <Printer className="h-5 w-5" />
                     </Button>
-                    <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsQROpen(true)} title="ختم العبور الرقمي">
+                    <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsQROpen(true)}>
                         <QrCode className="h-5 w-5" />
                     </Button>
                 </div>
@@ -95,9 +98,8 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         <Badge variant="default" className={cn("w-fit shadow-sm border-0", currentStyle.badge)}>
                             {booking.status === 'Cancelled' ? 'ملغاة' : currentStyle.badgeText}
                         </Badge>
-                        
                         {isTransferred && (
-                            <Badge variant="outline" className="bg-amber-500/20 text-amber-200 border-amber-500/30 font-black gap-1.5 animate-in zoom-in px-3 h-6">
+                            <Badge variant="outline" className="bg-amber-500/20 text-amber-200 border-amber-500/30 font-black gap-1.5 px-3 h-6">
                                 <RefreshCw className="h-3 w-3 animate-spin-slow" /> تم نقل المسؤولية
                             </Badge>
                         )}
@@ -107,11 +109,11 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
 
                 <CardContent className="space-y-4 text-sm pt-4">
                     {isTransferred && (
-                        <div className="p-4 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-200 rounded-[1.5rem] flex items-start gap-3 shadow-inner">
+                        <div className="p-4 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-200 rounded-[1.5rem] flex items-start gap-3">
                             <ShieldCheck className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
                             <div className="space-y-1">
                                 <p className="font-black text-sm text-amber-400 uppercase tracking-tighter italic">إشعار النزاهة الميدانية</p>
-                                <p className="opacity-90 leading-relaxed font-bold">أيها المسافر، تم نقل رحلتك لقائد بديل معتمد لضمان وصولك الآمن في الموعد المحدد. بياناتك ومستحقاتك محمية بختم سفريات السيادي.</p>
+                                <p className="opacity-90 leading-relaxed font-bold">أيها المسافر، تم نقل رحلتك لقائد بديل لضمان وصولك الآمن. بياناتك ومستحقاتك محمية بختم سفريات السيادي.</p>
                             </div>
                         </div>
                     )}
@@ -130,22 +132,18 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
 
                     <div className="p-4 bg-background/50 rounded-2xl border border-primary/20 space-y-3 shadow-inner">
                         <p className="font-black text-[10px] uppercase tracking-widest flex items-center gap-2 text-muted-foreground"><UserCheck className="h-4 w-4 text-primary" /> تفاصيل الناقل المعتمد</p>
-                        {!carrierProfile && !displayTrip.carrierName ? <Skeleton className="h-8 w-full" /> : (
-                            <div className="space-y-2">
-                                <div className="flex justify-between items-center text-xs border-b border-dashed border-primary/10 pb-2">
-                                    <span className="opacity-60 uppercase font-bold text-[9px]">الاسم:</span>
-                                    <span className={cn("font-black text-lg", isTransferred ? "text-amber-400" : "text-primary")}>
-                                        {displayCarrierName}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center text-xs">
-                                    <span className="opacity-60 uppercase font-bold text-[9px]">رقم التواصل:</span>
-                                    {carrierProfile?.phoneNumber ? (
-                                        <a href={`tel:${carrierProfile.phoneNumber}`} className="font-black hover:underline ltr text-blue-400 bg-blue-500/10 px-2 py-1 rounded-lg border border-blue-500/20">{carrierProfile.phoneNumber}</a>
-                                    ) : <span className="font-bold italic opacity-40">عبر الدردشة فقط</span>}
-                                </div>
+                        <div className="space-y-2">
+                            <div className="flex justify-between items-center text-xs border-b border-dashed border-primary/10 pb-2">
+                                <span className="opacity-60 uppercase font-bold text-[9px]">الاسم:</span>
+                                <span className={cn("font-black text-lg", isTransferred ? "text-amber-400" : "text-primary")}>{displayCarrierName}</span>
                             </div>
-                        )}
+                            <div className="flex justify-between items-center text-xs">
+                                <span className="opacity-60 uppercase font-bold text-[9px]">رقم التواصل:</span>
+                                {carrierProfile?.phoneNumber ? (
+                                    <a href={`tel:${carrierProfile.phoneNumber}`} className="font-black hover:underline ltr text-blue-400 bg-blue-500/10 px-2 py-1 rounded-lg border border-blue-500/20">{carrierProfile.phoneNumber}</a>
+                                ) : <span className="font-bold italic opacity-40">عبر الدردشة فقط</span>}
+                            </div>
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -179,12 +177,25 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                             <Ban className="h-4 w-4" /> إلغاء الحجز
                         </Button>
                     )}
+                    
                     {ticketState === 'active' && (
-                        <Button className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-transform" onClick={() => travelerConfirmArrival(displayTrip.id)} disabled={isConfirming}>
-                            {isConfirming ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
-                            أكدت الوصول (تحرير المسار)
-                        </Button>
+                        <ResilienceShield 
+                            state={atomicState} 
+                            onRetry={retryConfirm} 
+                            onConvertToCash={() => {}} // Arrival confirmation is non-financial
+                            traceId={traceId}
+                        >
+                            <Button 
+                                className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-transform" 
+                                onClick={() => executeConfirm(displayTrip.id)}
+                                disabled={atomicState === 'executing'}
+                            >
+                                {atomicState === 'executing' ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
+                                أكدت الوصول (تحرير المسار)
+                            </Button>
+                        </ResilienceShield>
                     )}
+
                     {ticketState !== 'archived' && (
                         <div className="grid grid-cols-2 gap-2">
                             <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageCarrier}>
