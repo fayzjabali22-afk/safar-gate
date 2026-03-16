@@ -15,10 +15,10 @@ import { useMemo, useEffect } from 'react';
 
 /**
  * @page SmartTicketPage
- * @description THE REINFORCED NEURAL HUB (STERILIZED - V14.0 - SCR-916)
- * [V14.0]: Injected SCR-916: Lazy Fetching & Live Radar Integration.
- * Protocol 88: Resource Protection (Zero-Waste Query).
- * Protocol 16: Sterilized Orchestration.
+ * @description THE REINFORCED NEURAL HUB (STERILIZED - V15.0 - SCR-916-FINAL)
+ * [V15.0]: Enforced Zero-Touch Lockdown. Pure SSOT Orchestration.
+ * Protocol 88: Resource Protection (Lazy Fetching Enforced).
+ * Protocol 16: Sterilized.
  */
 export default function SmartTicketPage() {
   const params = useParams();
@@ -26,7 +26,6 @@ export default function SmartTicketPage() {
   const firestore = useFirestore();
   const router = useRouter();
   
-  // [PROTOCOL 88]: Sovereign Pulse Sensor (Tracking link opens)
   useEffect(() => {
     if (!firestore || !tripId) return;
 
@@ -46,7 +45,6 @@ export default function SmartTicketPage() {
     transmitViewPulse();
   }, [firestore, tripId]);
 
-  // [PROTOCOL 88]: Sovereign Trip Pulse - Single memoized reference
   const tripRef = useMemoFirebase(() => {
     if (!firestore || !tripId) return null;
     return doc(firestore, 'trips', tripId);
@@ -54,8 +52,6 @@ export default function SmartTicketPage() {
 
   const { data: trip, isLoading: isTripLoading } = useDoc<Trip>(tripRef);
 
-  // [SCR-916] Protocol 88: Sovereign Lazy Fetching (Zero-Waste Query)
-  // Logic: Do NOT query bookings if trip is still awaiting offers.
   const bookingQuery = useMemoFirebase(() => {
     if (!firestore || !tripId || trip?.status === 'Awaiting-Offers') return null;
 
@@ -68,7 +64,6 @@ export default function SmartTicketPage() {
 
   const { data: bookingList, isLoading: isLoadingBooking } = useCollection<Booking>(bookingQuery);
   
-  // [PROTOCOL 16]: Memoized SSOT Result
   const booking = useMemo(() => bookingList?.[0] || null, [bookingList]);
 
   const isLoading = isTripLoading || isLoadingBooking;
@@ -99,11 +94,9 @@ export default function SmartTicketPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center w-full pb-32 overscroll-none" dir="rtl">
-      
       <div className="w-full max-w-md mx-auto sticky top-0 z-50">
          <TicketHeader tripId={tripId} carrierId={trip.carrierId} tripStatus={trip.status} />
       </div>
-
       <main className="flex-1 w-full max-w-md mx-auto p-4">
           <LocalErrorBoundary fallbackTitle="تعثرت البوابة الذكية">
             {booking ? (
@@ -122,7 +115,6 @@ export default function SmartTicketPage() {
             )}
           </LocalErrorBoundary>
       </main>
-
     </div>
   );
 }

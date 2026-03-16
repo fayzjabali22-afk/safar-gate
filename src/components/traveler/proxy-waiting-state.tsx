@@ -3,76 +3,76 @@
 import React, { useMemo } from 'react';
 import { Radar, ShieldCheck, Clock, MapPin } from 'lucide-react';
 import type { Trip } from '@/lib/data';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 
 /**
  * @component ProxyWaitingState
- * @description THE REINFORCED WAITING RADAR (STERILIZED - V2.5 - SCR-916)
- * [PROTOCOL 16]: Dumb UI Island. Functional only for presentation.
- * [PROTOCOL 88]: Zero internal hooks for data fetching.
+ * @description THE REINFORCED WAITING RADAR (STERILIZED - V3.0 - SCR-916-FINAL)
+ * [V3.0]: Enforced Zero-Touch Lockdown. Pure presentational logic.
+ * Protocol 16: Dumb UI Island.
  */
 interface ProxyWaitingStateProps {
   trip: Trip | null;
 }
 
 export function ProxyWaitingState({ trip }: ProxyWaitingStateProps) {
-  if (!trip) return null;
+  const offersCount = useMemo(() => (trip as any)?.offersCount || 0, [trip]);
 
-  // [PROTOCOL 16]: Memoized UI Variable - Ensuring SSOT from trip prop
-  const offersCount = useMemo(() => (trip as any).offersCount || 0, [trip]);
+  if (!trip) return null;
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <Card className="bg-card border-2 border-dashed border-primary/20 p-8 rounded-[3rem] text-center space-y-6 shadow-2xl relative overflow-hidden">
+        <Card className="border-primary border-2 bg-primary/5 mb-4 overflow-hidden shadow-2xl rounded-[3rem] relative">
             <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                 <MapPin className="h-32 w-32" />
             </div>
-            
-            {offersCount > 0 ? (
-                <div className="bg-emerald-500/10 border border-emerald-500/20 p-6 rounded-[2.5rem] flex flex-col items-center gap-4 animate-in zoom-in duration-500">
-                    <div className="flex items-center justify-center h-16 w-16 rounded-full bg-emerald-500/20 text-emerald-500 shadow-inner">
-                        <span className="text-3xl font-black">{offersCount}</span>
+            <CardContent className="p-8 text-center space-y-6">
+                
+                {offersCount > 0 ? (
+                    <div className="bg-emerald-500/10 border border-emerald-500/20 p-6 rounded-[2.5rem] flex flex-col items-center gap-4 animate-in zoom-in duration-500">
+                        <div className="flex items-center justify-center h-16 w-16 rounded-full bg-emerald-500/20 text-emerald-500 shadow-inner">
+                            <span className="text-3xl font-black">{offersCount}</span>
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="text-lg font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">تلقينا عروضاً لرحلتك!</h3>
+                            <p className="text-xs font-bold text-muted-foreground leading-relaxed px-2">
+                                الوكيل السيادي يقوم الآن بفحص العروض المتاحة لضمان أفضل جودة وسعر لك.
+                            </p>
+                        </div>
                     </div>
-                    <div className="space-y-1">
-                        <h3 className="text-lg font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">تلقينا عروضاً لرحلتك!</h3>
-                        <p className="text-xs font-bold text-muted-foreground leading-relaxed px-2">
-                            الوكيل السيادي يقوم الآن بفحص العروض المتاحة لضمان أفضل جودة وسعر لك.
-                        </p>
+                ) : (
+                    <div className="space-y-6">
+                        <div className="bg-primary/10 p-4 rounded-full w-fit mx-auto border border-primary/20">
+                            <Radar className="h-12 w-12 text-primary animate-pulse" />
+                        </div>
+                        <div className="space-y-2">
+                            <h2 className="text-2xl font-black tracking-tight text-foreground">جاري مسح الرادار...</h2>
+                            <p className="text-sm text-muted-foreground font-bold leading-relaxed px-4">
+                                أيها المسافر، تمَّ استلام طلبك عبر الوكيل. نحن الآن نعرض طلبك على شبكة الناقلين المعتمدين لجمع أفضل العروض.
+                            </p>
+                        </div>
                     </div>
-                </div>
-            ) : (
-                <div className="space-y-6">
-                    <div className="bg-primary/10 p-4 rounded-full w-fit mx-auto border border-primary/20">
-                        <Radar className="h-12 w-12 text-primary animate-pulse" />
-                    </div>
-                    
-                    <div className="space-y-2">
-                        <h2 className="text-2xl font-black tracking-tight text-foreground">جاري مسح الرادار...</h2>
-                        <p className="text-sm text-muted-foreground font-bold leading-relaxed px-4">
-                            أيها المسافر، تمَّ استلام طلبك عبر الوكيل. نحن الآن نعرض طلبك على شبكة الناقلين المعتمدين لجمع أفضل العروض.
-                        </p>
-                    </div>
-                </div>
-            )}
+                )}
 
-            <div className="bg-muted/30 p-4 rounded-2xl text-right space-y-2">
-                <p className="text-[10px] font-black uppercase text-primary tracking-widest">موجز الرحلة المحجوزة:</p>
-                <div className="flex justify-between items-center text-xs font-bold border-b border-white/5 pb-2">
-                    <span className="text-muted-foreground">المسار:</span>
-                    <span>{trip.origin} ⬅ {trip.destination}</span>
+                <div className="bg-muted/30 p-4 rounded-2xl text-right space-y-2">
+                    <p className="text-[10px] font-black uppercase text-primary tracking-widest">موجز الرحلة المحجوزة:</p>
+                    <div className="flex justify-between items-center text-xs font-bold border-b border-white/5 pb-2">
+                        <span className="text-muted-foreground">المسار:</span>
+                        <span>{trip.origin} ⬅ {trip.destination}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs font-bold pt-1">
+                        <span className="text-muted-foreground">تاريخ الانطلاق:</span>
+                        <span>{new Date(trip.departureDate).toLocaleDateString('ar-SA')}</span>
+                    </div>
                 </div>
-                <div className="flex justify-between items-center text-xs font-bold pt-1">
-                    <span className="text-muted-foreground">تاريخ الانطلاق:</span>
-                    <span>{new Date(trip.departureDate).toLocaleDateString('ar-SA')}</span>
-                </div>
-            </div>
 
-            <div className="flex items-center justify-center gap-2 pt-2">
-                <Clock className="h-3 w-3 text-primary animate-pulse" />
-                <p className="text-[10px] text-muted-foreground italic font-medium">
-                    سيتم تحديث هذه الشاشة آلياً فور تأكيد الحجز.
-                </p>
-            </div>
+                <div className="flex items-center justify-center gap-2 pt-2">
+                    <Clock className="h-3 w-3 text-primary animate-pulse" />
+                    <p className="text-[10px] text-muted-foreground italic font-medium">
+                        سيتم تحديث هذه الشاشة آلياً فور تأكيد الحجز.
+                    </p>
+                </div>
+            </CardContent>
         </Card>
 
         <div className="bg-primary/5 p-4 rounded-3xl border border-primary/10 flex items-center gap-3">
