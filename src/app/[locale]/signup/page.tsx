@@ -1,6 +1,8 @@
 
 /**
  * 💀 ERADICATED BY SCR-923: Ghost Remnant.
- * Path abandoned. Unified registration portal active at /login.
+ * Status: DEAD / STERILIZED.
+ * Reason: Unified registration active at /login.
+ * [DIAMOND SEAL APPLIED]
  */
 export default function EradicatedPage() { return null; }

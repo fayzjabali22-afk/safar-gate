@@ -61,7 +61,7 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
     }, [trip.departureDate, trip.status, booking.status]);
 
     const displayCarrierName = carrierProfile?.firstName || trip.carrierName;
-    const isTransferred = trip.transferStatus === 'Transferred';
+    const isTransferred = trip.transferStatus === 'Transferred' || !!trip.originalCarrierId;
 
     const currentTotalPrice = booking.totalPrice;
     const depositAmount = useMemo(() => FinancialLogic.calculateDeposit(currentTotalPrice, trip.depositPercentage), [currentTotalPrice, trip.depositPercentage]);

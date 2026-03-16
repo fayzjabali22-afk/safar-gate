@@ -1,7 +1,8 @@
 
 /**
  * 💀 ERADICATED BY SCR-923: Shadow Duplicate.
- * PWA logic unified in src/components/layout/pwa-install-prompt.tsx.
- * Content purged to reach Zero-Debt Zone.
+ * Status: DEAD / STERILIZED.
+ * Reason: Logic consolidated in src/components/layout/pwa-install-prompt.tsx.
+ * [DIAMOND SEAL APPLIED]
  */
 export const InstallPrompt = () => null;

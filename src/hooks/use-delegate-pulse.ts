@@ -1,7 +1,8 @@
 
 /**
- * 💀 ERADICATED BY SCR-923: Ghost Twin.
- * Logic fused into src/hooks/use-agent-archive.ts to enforce Protocol 88.
- * Content purged to reach Zero-Debt Zone.
+ * 💀 ERADICATED BY SCR-923: Shadow Twin.
+ * Status: DEAD / STERILIZED.
+ * Reason: Merged with useAgentArchive to fulfill Protocol 88.
+ * [DIAMOND SEAL APPLIED]
  */
 export function useDelegatePulse() { return { metrics: null, isLoading: false }; }

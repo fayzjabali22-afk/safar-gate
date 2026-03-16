@@ -1,7 +1,8 @@
 
 /**
  * 💀 ERADICATED BY SCR-923: Dead Memory.
- * Static stats replaced by Live Operations Room and Strategic Monitoring.
- * Content purged to reach Zero-Debt Zone.
+ * Status: DEAD / STERILIZED.
+ * Reason: Static stats replaced by Live Operations Room HUD.
+ * [DIAMOND SEAL APPLIED]
  */
 export const DashboardStats = () => null;

@@ -1,6 +1,8 @@
 
 /**
  * 💀 ERADICATED BY SCR-923: Ghost Remnant.
- * Registration logic consolidated into the Unified Authentication Artery.
+ * Status: DEAD / STERILIZED.
+ * Reason: Registration logic consolidated into Unified Artery.
+ * [DIAMOND SEAL APPLIED]
  */
 export default function EradicatedPage() { return null; }
