@@ -69,7 +69,7 @@ export function FloatingChatBubble({ tripId }: { tripId: string }) {
                         {messages.length === 0 ? (
                             <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3 opacity-40">
                                 <MessageCircle className="h-10 w-10 text-primary" />
-                                <p className="text-[10px] font-bold">ابدأ المحادثة مع الكابتن والوكيل الآن للاستفسار عن تفاصيل الرحلة.</p>
+                                <p className="text-[10px] font-bold text-foreground">ابدأ المحادثة مع الكابتن والوكيل الآن للاستفسار عن تفاصيل الرحلة.</p>
                             </div>
                         ) : (
                             messages.map((msg) => {

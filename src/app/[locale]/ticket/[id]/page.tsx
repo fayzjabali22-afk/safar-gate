@@ -27,6 +27,7 @@ export default function SmartTicketPage() {
   const firestore = useFirestore();
   const router = useRouter();
   
+  // [SCR-914] Pulse Sensor: Track ticket views once per session
   useEffect(() => {
     if (!firestore || !tripId) return;
 
@@ -53,8 +54,8 @@ export default function SmartTicketPage() {
 
   const { data: trip, isLoading: isTripLoading } = useDoc<Trip>(tripRef);
 
+  // [SCR-916] Protocol 88: Lazy Fetching - Halt query if booking cannot exist yet
   const bookingQuery = useMemoFirebase(() => {
-    // Protocol 88: Lazy Fetching - Halt query if booking cannot exist yet
     if (!firestore || !tripId || trip?.status === 'Awaiting-Offers') return null;
 
     return query(

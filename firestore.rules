@@ -14,7 +14,6 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // [SC-806] MASTER IMMUNITY: Absolute access for the Sovereign Email
     function isMaster() {
       return isSignedIn() && 
              request.auth.token.email.lower() == "fayz@safar.com";
@@ -38,43 +37,23 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    /** 🏦 Treasury & Pricing Sector */
-    match /pricing_rules/{countryId} {
-      allow get: if isSignedIn();
-      allow list, write: if isAdmin();
-    }
-
-    match /finance_summary/{summaryId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /central_ledger/{entryId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /topup_requests/{reqId} {
-      allow create: if isSignedIn();
-      allow get: if isAdmin() || (resource != null && resource.data.carrierId == request.auth.uid);
-      allow list, update: if isAdmin();
-    }
-
     /** 🛣️ Operational Sector (Trips & Bookings) */
     match /trips/{tripId} {
-      allow get, list: if true; // Publicly accessible via Smart Link
+      allow get, list: if true; 
       allow create: if isSignedIn();
       allow update: if isAdmin() || (resource != null && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid));
       allow delete: if isAdmin();
       
       match /offers/{offerId} {
-        allow read: if isSignedIn() || true;
+        allow read: if true;
         allow create: if isSignedIn() && request.resource.data.carrierId == request.auth.uid;
         allow update, delete: if isAdmin() || (resource != null && resource.data.carrierId == request.auth.uid);
       }
 
-      /** [SCR-917] Hybrid Chat Artery */
+      /** [SCR-917] Hybrid Chat Artery - Sterilized Access */
       match /messages/{messageId} {
-        allow read: if true; // Publicly readable for those with the link
-        allow create: if true; // Anyone with the link can send a message
+        allow read: if true; // Publicly readable via Smart Link
+        allow create: if true; // Anyone with the link can send messages (Session controlled)
       }
     }
 
@@ -97,26 +76,6 @@ service cloud.firestore {
       }
     }
 
-    /** 🛡️ Judicial & Registry Sector */
-    match /admin_logs/{logId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /fatal_crashes/{crashId} {
-      allow create: if isSignedIn();
-      allow read, update, delete: if isAdmin();
-    }
-
-    match /staff_registry/{staffId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /transferRequests/{reqId} {
-      allow get, list: if isAdmin() || (resource != null && (resource.data.fromCarrierId == request.auth.uid || resource.data.toCarrierId == request.auth.uid));
-      allow create: if isSignedIn();
-      allow update: if isAdmin() || (resource != null && (resource.data.fromCarrierId == request.auth.uid || resource.data.toCarrierId == request.auth.uid));
-    }
-
     /** ⚙️ Configuration & Roles */
     match /system_config/{configId} {
       allow get: if isSignedIn();
@@ -126,23 +85,6 @@ service cloud.firestore {
     match /app_roles/admins/{userId} {
       allow get: if isSignedIn();
       allow list, write: if isAdmin();
-    }
-
-    /** 🎟️ Token & Meta Sector */
-    match /booking_tokens/{tokenId} {
-      allow get: if true;
-      allow create: if isSignedIn();
-      allow update: if true;
-    }
-
-    match /ratings/{ratingId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update, delete: if isAdmin();
-    }
-
-    match /social_media_hub/{assetId} {
-      allow read, write: if isAdmin();
     }
   }
 }

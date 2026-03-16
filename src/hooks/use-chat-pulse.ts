@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import { getErrorMessage } from '@/lib/error-dictionary';
@@ -29,7 +29,7 @@ export function useChatPulse(tripId: string, isOpen: boolean) {
     const [isSending, setIsSending] = useState(false);
     const [guestId, setGuestId] = useState<string>('');
 
-    // [PROTOCOL 16/SSOT]: Stable Identity Anchor
+    // [PROTOCOL 16/SSOT]: Stable Identity Anchor - Prevents Hydration jitter
     useEffect(() => {
         if (typeof window === 'undefined') return;
         let id = localStorage.getItem('safar_guest_id');
@@ -40,7 +40,7 @@ export function useChatPulse(tripId: string, isOpen: boolean) {
         setGuestId(id);
     }, []);
 
-    // [PROTOCOL 88]: Conditional Artery Pulse
+    // [PROTOCOL 88]: Conditional Artery Pulse (Lazy Fetching)
     useEffect(() => {
         if (!firestore || !tripId || !isOpen) {
             setMessages([]);
@@ -55,7 +55,7 @@ export function useChatPulse(tripId: string, isOpen: boolean) {
                 id: doc.id,
                 ...doc.data()
             })) as ChatMessage[];
-            // O(n) local reverse to maintain chronological UI flow
+            // O(n) local reverse to maintain chronological UI flow without redundant writes
             setMessages(fetchedMessages.reverse());
         }, (error) => {
             console.error("[Chat Pulse Error]:", error);
@@ -64,7 +64,7 @@ export function useChatPulse(tripId: string, isOpen: boolean) {
         return () => unsubscribe();
     }, [firestore, tripId, isOpen]);
 
-    // [PROTOCOL 3/3]: Memoized Dispatcher
+    // [PROTOCOL 16]: Memoized Dispatcher
     const sendMessage = useCallback(async (text: string, senderName: string = 'مسافر', role: 'carrier' | 'traveler' | 'agent' = 'traveler', customSenderId?: string) => {
         if (!firestore || !text.trim() || !tripId) return;
         
