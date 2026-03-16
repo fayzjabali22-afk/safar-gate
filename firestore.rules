@@ -3,9 +3,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-944 FINAL)
-     * [SCR-944]: Absolute Sovereignty Fixed & Sealed for fayzgabli22@gmail.com.
-     * Logic Fix: Using .lower() for CEL compatibility to kill the Line 94 error.
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-945 FINAL SEAL)
+     * [SCR-945]: Absolute UID Sovereignty Enforced for the Master.
+     * Fixed Linguistic Error: Using .lower() for CEL compatibility.
+     * Consistently Deny deleted identity FAYZ@safar.com.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
@@ -15,11 +16,11 @@ service cloud.firestore {
     }
 
     function isMaster() {
-      // [SCR-944] THE SUPREME COMMANDER IDENTITY - LINGUISTIC FIX
-      // Note: CEL (Common Expression Language) strictly requires .lower()
+      // [SCR-945] THE SUPREME COMMANDER ATOMIC IDENTITY
+      // Using the unique UID for Absolute Zero-Error Access.
       return isSignedIn() && 
-             (request.auth.token.email.lower() == "fayzgabli22@gmail.com" || 
-              request.auth.token.email.lower() == "fayz@safar.com");
+             (request.auth.uid == "M7rGzmmMwvRsaCJH4HOhXe594BR2" || 
+              request.auth.token.email.lower() == "fayzgabli22@gmail.com");
     }
 
     function isAdmin() {
@@ -54,7 +55,7 @@ service cloud.firestore {
 
     /** 🕵️‍♂️ Admin Surveillance (SCR-943) - سجلات العمليات الإدارية */
     match /admin_logs/{logId} {
-      // [SCR-944]: Absolute access for the Sovereign Master.
+      // [SCR-945]: Absolute access for the Sovereign Master via UID.
       allow read, list: if isAdmin();
       
       // Allow creation for documented operations.
