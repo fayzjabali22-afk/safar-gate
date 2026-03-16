@@ -9,7 +9,7 @@ import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 import { FinancialLogic } from '@/lib/financial-logic';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import { isPast } from 'date-fns';
 import { cn, triggerHaptic } from '@/lib/utils';
 import { QRDialog } from './qr-dialog';
@@ -40,9 +40,8 @@ const STATE_STYLES = {
 
 /**
  * @component HeroTicket
- * @description THE REINFORCED SOVEREIGN TICKET (V15.0 - SCR-933 & SCR-930 INTEGRATED)
- * [SCR-933]: Live Arterial Pulsing.
- * [SCR-930]: Atomic Resilience Shield for Arrival Confirmation.
+ * @description THE REINFORCED SOVEREIGN TICKET (V16.0 - SCR-938-FINAL)
+ * [SCR-938]: Final Arterial Linking - useAtomicAction & ResilienceShield Integration.
  * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
@@ -56,7 +55,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
     const { trip: liveTrip } = useLiveTripReactor(initialTrip?.id);
     const displayTrip = liveTrip || initialTrip;
 
-    // [SCR-930] ATOMIC SHIELD: Wrapping the arrival confirmation action
+    // [SCR-938] ATOMIC SHIELD: Wrapping the arrival confirmation action
     const { state: atomicState, execute: executeConfirm, retry: retryConfirm, traceId } = useAtomicAction(
         async (tId: string) => travelerConfirmArrival(tId)
     );
@@ -182,11 +181,11 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         <ResilienceShield 
                             state={atomicState} 
                             onRetry={retryConfirm} 
-                            onConvertToCash={() => {}} // Arrival confirmation is non-financial
+                            onConvertToCash={() => {}} 
                             traceId={traceId}
                         >
                             <Button 
-                                className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-transform" 
+                                className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-all" 
                                 onClick={() => executeConfirm(displayTrip.id)}
                                 disabled={atomicState === 'executing'}
                             >
