@@ -3,7 +3,7 @@
 /**
  * @page OwnerCockpit
  * @description THE REINFORCED SOVEREIGN HUD [SCR-941 - SYSTEM DNA]
- * [SCR-941]: Injected Architectural Intelligence (Sovereign Tree).
+ * [SCR-941]: Injected Architectural Intelligence (Sovereign Tree) & Protocols.
  * Protocol 16: Diamond Sterilized (Zero Logic).
  */
 
@@ -89,8 +89,8 @@ export default function OwnerCockpitPage() {
                     <Button 
                         variant="outline" 
                         className={cn(
-                            "h-12 px-6 rounded-2xl font-black text-xs gap-2 border-primary/20 text-primary hover:bg-primary/10 shadow-lg",
-                            !isArchiveUnlocked && "opacity-50 grayscale"
+                            "h-12 px-6 rounded-2xl font-black text-xs gap-2 border-primary/20 text-primary hover:bg-primary/10 shadow-lg transition-all",
+                            !isArchiveUnlocked && "opacity-50 grayscale cursor-not-allowed"
                         )}
                         onClick={handleOpenTree}
                     >
@@ -256,24 +256,24 @@ export default function OwnerCockpitPage() {
                 ))}
             </div>
 
-            {/* SOVEREIGN SYSTEM TREE OVERLAY */}
+            {/* SOVEREIGN SYSTEM TREE OVERLAY [WING BASED] */}
             <Dialog open={isTreeOpen} onOpenChange={setIsTreeOpen}>
                 <DialogContent className="max-w-[95vw] h-[90vh] bg-black/95 border-2 border-primary/30 p-0 overflow-hidden rounded-[3rem] shadow-[0_0_50px_rgba(190,174,119,0.2)]">
                     <DialogHeader className="p-8 border-b border-white/10 bg-primary/5 flex flex-row items-center justify-between">
                         <div className="flex items-center gap-4">
                             <div className="p-4 bg-primary text-black rounded-2xl shadow-lg"><Binary className="h-8 w-8" /></div>
                             <div className="text-right">
-                                <DialogTitle className="text-3xl font-black tracking-tighter text-white italic uppercase">Sovereign System Tree</DialogTitle>
-                                <DialogDescription className="text-xs font-bold text-primary/70 uppercase tracking-widest mt-1">Architectural DNA & Constitutional Mapping v1.0</DialogDescription>
+                                <DialogTitle className="text-3xl font-black tracking-tighter text-white italic uppercase">Architectural Intelligence</DialogTitle>
+                                <DialogDescription className="text-xs font-bold text-primary/70 uppercase tracking-widest mt-1">Sovereign DNA & Protocol Mapping v2.0</DialogDescription>
                             </div>
                         </div>
                         <Button variant="ghost" size="icon" onClick={() => setIsTreeOpen(false)} className="text-primary hover:bg-primary/10 rounded-full h-12 w-12"><XCircle className="h-8 w-8" /></Button>
                     </DialogHeader>
-                    <div className="flex-1 overflow-y-auto p-8 no-scrollbar bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent">
+                    <div className="flex-1 overflow-hidden p-8 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent">
                         <SovereignSystemTree />
                     </div>
                     <div className="p-4 border-t border-white/5 bg-black text-center">
-                        <p className="text-[8px] font-black text-slate-600 uppercase tracking-[0.5em]">Deep Architectural Intelligence • Secure Manifest</p>
+                        <p className="text-[8px] font-black text-slate-600 uppercase tracking-[0.5em]">Deep Architectural Intelligence • Secure DNA Manifest</p>
                     </div>
                 </DialogContent>
             </Dialog>
