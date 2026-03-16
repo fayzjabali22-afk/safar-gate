@@ -1,6 +1,7 @@
 
 /**
- * 💀 ERADICATED BY SCR-806 V5.7: Shadow Duplicate.
+ * 💀 ERADICATED BY SCR-923: Shadow Duplicate.
  * This file has been constitutionalized to src/components/carrier/add-trip-dialog.tsx
- * Do NOT restore code here to prevent shadow duplication.
+ * Content purged to prevent build conflicts and structural bloat.
  */
+export default function EradicatedComponent() { return null; }

@@ -1,6 +1,6 @@
 
 /**
- * 💀 ERADICATED BY SCR-886: Abandoned Path. 
- * Registration logic unified in /login portal via Protocol 30.
+ * 💀 ERADICATED BY SCR-923: Ghost Remnant.
+ * Path abandoned. Unified registration portal active at /login.
  */
 export default function EradicatedPage() { return null; }

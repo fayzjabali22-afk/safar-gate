@@ -1,6 +1,6 @@
 
 /**
- * 💀 ERADICATED BY SCR-886: Unified Login Portal.
- * Redirection logic active at root /login for all roles.
+ * 💀 ERADICATED BY SCR-923: Ghost Remnant.
+ * Redirection and login unified in /login portal for all roles.
  */
 export default function EradicatedPage() { return null; }

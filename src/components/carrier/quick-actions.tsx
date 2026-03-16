@@ -1,6 +1,7 @@
 
 /**
- * 💀 ERADICATED BY SCR-886: Structural Duplication.
- * Logic fused into the Sovereign Unified Bottom Nav.
+ * 💀 ERADICATED BY SCR-923: Structural Waste.
+ * Functional logic consolidated into Sovereign Unified Navigation.
+ * Content purged to reach Zero-Debt Zone.
  */
 export const QuickActions = () => null;

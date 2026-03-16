@@ -1,6 +1,7 @@
 
 /**
- * 💀 ERADICATED BY SC-705: Structural Relocation.
+ * 💀 ERADICATED BY SCR-923: Shadow Duplicate.
  * This file has been constitutionalized to src/components/carrier/trip-manifest-dialog.tsx
- * Do NOT restore code here to prevent shadow duplication.
+ * Content purged to prevent build conflicts and structural bloat.
  */
+export default function EradicatedComponent() { return null; }
