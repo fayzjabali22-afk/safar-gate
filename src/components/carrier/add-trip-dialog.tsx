@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -22,7 +21,7 @@ import { useFirestore, useUser } from '@/firebase';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { collection, serverTimestamp, doc, updateDoc, addDoc } from 'firebase/firestore';
 import {
-  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon
+  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon, Lock
 } from 'lucide-react';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
@@ -34,6 +33,7 @@ import { combineDateAndTime } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { useRouter } from '@/i18n/routing';
+import { useCarrierStatus } from '@/hooks/use-carrier-status';
 
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
@@ -65,6 +65,9 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const locale = useLocale();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
+
+  // [SCR-927] SOVEREIGN SUBSCRIPTION GUARD
+  const { isExpired } = useCarrierStatus(profile?.expiryDate);
 
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
@@ -123,7 +126,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
-    // ✅ تحقق من اكتمال الـ profile
     if (profile.isPartial || !profile.vehicleType || !profile.vehicleCapacity) {
       toast({
         variant: 'destructive',
@@ -157,10 +159,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       };
       delete (tripData as any).departureTime;
 
-      // ✅ addDoc بدل addDocumentNonBlocking — بيرمي error لو فشل
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
-      // ✅ updateDoc في try/catch منفصل
       try {
         await updateDoc(doc(firestore, 'users', user.uid), {
           currentActiveTripId: newTripRef.id,
@@ -192,109 +192,128 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
           <DialogTitle>تأسيس رحلة جديدة</DialogTitle>
           <DialogDescription>أدخل تفاصيل رحلتك. تحديد المدة إلزامي لضمان دقة مواعيد الوصول والتحرير الآلي.</DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <Card className="bg-muted/30 border-accent/20">
-              <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className='space-y-2'>
-                  <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
-                  <Select onValueChange={handleOriginCountryChange} value={originCountry} disabled={isLoadingMarkets}>
-                    <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الانطلاق" /></SelectTrigger>
-                    <SelectContent>
-                      {activeMarkets.map((m) => (<SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>))}
-                    </SelectContent>
-                  </Select>
-                  <FormField control={form.control} name="origin" render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={!originCountry}>
-                          <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الانطلاق" /></SelectTrigger>
-                          <SelectContent>
-                            {originCities.map(cityKey => (
-                              <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
-                <div className='space-y-2'>
-                  <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
-                  <Select onValueChange={handleDestCountryChange} value={destinationCountry} disabled={isLoadingMarkets}>
-                    <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الوصول" /></SelectTrigger>
-                    <SelectContent>
-                      {activeMarkets.filter(m => m.id !== originCountry).map((m) => (
-                        <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormField control={form.control} name="destination" render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={!destinationCountry}>
-                          <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الوصول" /></SelectTrigger>
-                          <SelectContent>
-                            {destinationCities.map(cityKey => (
-                              <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
-              </CardContent>
-            </Card>
 
-            <Accordion type="single" collapsible className="w-full" defaultValue='details'>
-              <AccordionItem value="details" className="border rounded-lg bg-muted/30">
-                <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
-                  <div className='flex items-center gap-2'><Settings className='h-4 w-4' />التفاصيل والوقت</div>
-                </AccordionTrigger>
-                <AccordionContent className="p-4 pt-0 space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="departureDate" render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>تاريخ المغادرة</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Input type="date" className="bg-card block w-full pl-10" {...field} value={field.value ? format(field.value, "yyyy-MM-dd") : ''} onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : undefined)} min={new Date().toISOString().split('T')[0]} />
-                            <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="departureTime" render={({ field }) => (
-                      <FormItem className="flex flex-col"><FormLabel>وقت المغادرة</FormLabel><FormControl><Input type="time" className="bg-card" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="availableSeats" render={({ field }) => (
-                      <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                      <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold" />مدة الرحلة التقديرية (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><p className="text-[10px] text-muted-foreground">سيراها المسافر على تذكرته كعهد بالوصول.</p><FormMessage /></FormItem>
-                    )} />
-                  </div>
-                  <FormField control={form.control} name="meetingPoint" render={({ field }) => (
-                    <FormItem><FormLabel className='flex items-center gap-1'><MapPin className="h-4 w-4" />نقطة التجمع</FormLabel><FormControl><Input className="bg-card" placeholder="أدخل مكان اللقاء" {...field} /></FormControl><FormMessage /></FormItem>
-                  )} />
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
+        {/* [SCR-927] UI GUARD: Locked Gate for Expired Carriers */}
+        {isExpired ? (
+            <div className="p-10 flex flex-col items-center text-center space-y-6 animate-in fade-in zoom-in duration-500 bg-destructive/5 rounded-[2.5rem] border-2 border-destructive/20 my-4">
+                <div className="w-20 h-20 bg-destructive/10 text-destructive rounded-full flex items-center justify-center shadow-inner">
+                    <Lock className="w-10 h-10 animate-pulse" />
+                </div>
+                <div className="space-y-2">
+                    <h3 className="text-2xl font-black text-foreground tracking-tight uppercase">انتهت صلاحية التصريح</h3>
+                    <p className="text-sm text-muted-foreground font-bold leading-relaxed max-w-sm mx-auto">
+                        عذراً كابتن، لا يمكنك إضافة رحلات جديدة أو الظهور في سوق الفرص حالياً. يرجى تجديد اشتراكك الماسي لاستعادة سيادتك الميدانية.
+                    </p>
+                </div>
+                <Button className="w-full h-14 rounded-2xl bg-primary text-black font-black text-lg shadow-xl hover:scale-[1.02] active:scale-95 transition-all" onClick={() => router.push('/carrier/Permanent')}>
+                    تجديد الاشتراك الآن
+                </Button>
+            </div>
+        ) : (
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <Card className="bg-muted/30 border-accent/20">
+                  <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className='space-y-2'>
+                      <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
+                      <Select onValueChange={handleOriginCountryChange} value={originCountry} disabled={isLoadingMarkets}>
+                        <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الانطلاق" /></SelectTrigger>
+                        <SelectContent>
+                          {activeMarkets.map((m) => (<SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                      <FormField control={form.control} name="origin" render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Select onValueChange={field.onChange} value={field.value} disabled={!originCountry}>
+                              <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الانطلاق" /></SelectTrigger>
+                              <SelectContent>
+                                {originCities.map(cityKey => (
+                                  <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </div>
+                    <div className='space-y-2'>
+                      <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
+                      <Select onValueChange={handleDestCountryChange} value={destinationCountry} disabled={isLoadingMarkets}>
+                        <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الوصول" /></SelectTrigger>
+                        <SelectContent>
+                          {activeMarkets.filter(m => m.id !== originCountry).map((m) => (
+                            <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormField control={form.control} name="destination" render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Select onValueChange={field.onChange} value={field.value} disabled={!destinationCountry}>
+                              <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الوصول" /></SelectTrigger>
+                              <SelectContent>
+                                {destinationCities.map(cityKey => (
+                                  <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </div>
+                  </CardContent>
+                </Card>
 
-            <DialogFooter className="gap-2 sm:gap-0 pt-4">
-              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري النشر...</> : <><Send className="ml-2 h-4 w-4" /> نشر الرحلة</>}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+                <Accordion type="single" collapsible className="w-full" defaultValue='details'>
+                  <AccordionItem value="details" className="border rounded-lg bg-muted/30">
+                    <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
+                      <div className='flex items-center gap-2'><Settings className='h-4 w-4' />التفاصيل والوقت</div>
+                    </AccordionTrigger>
+                    <AccordionContent className="p-4 pt-0 space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="departureDate" render={({ field }) => (
+                          <FormItem className="flex flex-col">
+                            <FormLabel>تاريخ المغادرة</FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <Input type="date" className="bg-card block w-full pl-10" {...field} value={field.value ? format(field.value, "yyyy-MM-dd") : ''} onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : undefined)} min={new Date().toISOString().split('T')[0]} />
+                                <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                              </div>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="departureTime" render={({ field }) => (
+                          <FormItem className="flex flex-col"><FormLabel>وقت المغادرة</FormLabel><FormControl><Input type="time" className="bg-card" {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="availableSeats" render={({ field }) => (
+                          <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
+                          <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold" />مدة الرحلة التقديرية (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><p className="text-[10px] text-muted-foreground">سيراها المسافر على تذكرته كعهد بالوصول.</p><FormMessage /></FormItem>
+                        )} />
+                      </div>
+                      <FormField control={form.control} name="meetingPoint" render={({ field }) => (
+                        <FormItem><FormLabel className='flex items-center gap-1'><MapPin className="h-4 w-4" />نقطة التجمع</FormLabel><FormControl><Input className="bg-card" placeholder="أدخل مكان اللقاء" {...field} /></FormControl><FormMessage /></FormItem>
+                      )} />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+
+                <DialogFooter className="gap-2 sm:gap-0 pt-4">
+                  <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري النشر...</> : <><Send className="ml-2 h-4 w-4" /> نشر الرحلة</>}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+        )}
       </DialogContent>
     </Dialog>
   );

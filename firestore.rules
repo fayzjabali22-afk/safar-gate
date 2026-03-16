@@ -5,6 +5,7 @@ service cloud.firestore {
     /**
      * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-924 V12.0)
      * [SCR-924]: Injected Atomic Field Exception for 'viewedAt'.
+     * [SCR-927]: Enforced Subscription Guard for Trip Creation.
      * Protocol 30: Shielded updates for Link tracking.
      */
 
@@ -40,7 +41,10 @@ service cloud.firestore {
     /** 🛣️ Operational Sector (Trips & Bookings) */
     match /trips/{tripId} {
       allow get, list: if true; 
-      allow create: if isSignedIn();
+      // [SCR-927] ATOMIC SUBSCRIPTION GUARD: create blocked if expiryDate <= request.time
+      allow create: if isSignedIn() && 
+                    get(/databases/$(database)/documents/users/$(request.auth.uid)).data.expiryDate > request.time;
+      
       allow update: if isAdmin() || 
                     (resource != null && (resource.data.carrierId == request.auth.uid || resource.data.userId == request.auth.uid)) ||
                     (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt']));

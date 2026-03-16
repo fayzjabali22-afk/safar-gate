@@ -6,8 +6,9 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V23.0 - SCR-919-ATOMIC)
+ * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V24.0 - SCR-927-SUBSCRIPTION)
  * [SCR-919]: Atomic Transfer Reactor refined. Eradicated Data Schism.
+ * [SCR-927]: 24h Early Warning Reactor for Subscription Expiry.
  * Protocol 16: Sterilized. Protocol 88: Resource Protected.
  */
 
@@ -71,7 +72,6 @@ export const generateBookingAtomicId = onDocumentCreated('bookings/{bookingId}',
 /**
  * [SCR-919] ATOMIC TRANSFER REACTOR
  * Ensures full consistency between Trip, Bookings, and Transfer Requests.
- * Eradicates Data Schism between documents in a single atomic pulse.
  */
 export const acceptTransferSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -93,7 +93,7 @@ export const acceptTransferSovereign = onCall(async (request) => {
         const tripSnap = await transaction.get(tripRef);
         if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
 
-        // 1. Update Trip Ownership & Status (Transparent Transfer)
+        // 1. Update Trip Ownership & Status
         transaction.update(tripRef, {
             carrierId: tData.toCarrierId,
             originalCarrierId: tData.fromCarrierId,
@@ -102,7 +102,7 @@ export const acceptTransferSovereign = onCall(async (request) => {
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // 2. Update all associated active Bookings (Eradicating Schism)
+        // 2. Update all associated active Bookings
         const bookingsQuery = db.collection('bookings')
             .where('tripId', '==', tripId)
             .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation', 'Rated']);
@@ -121,7 +121,7 @@ export const acceptTransferSovereign = onCall(async (request) => {
             acceptedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // 4. Inject Forensic System Message to Trip Chat (Transparency Artery)
+        // 4. Inject Forensic System Message
         const chatMsgRef = db.collection('chats').doc(tripId).collection('messages').doc();
         transaction.set(chatMsgRef, {
             content: `إشعار سيادي: تم نقل مسؤولية هذه الرحلة لقائد جديد لضمان استمرار الخدمة بأمان.`,
@@ -171,6 +171,46 @@ export const cancelBookingSovereign = onCall(async (request) => {
 });
 
 // --- 🧹 SECTION 3: TIME SWEEPERS (CRON GHOSTS) ---
+
+/**
+ * [SCR-927] 24h Early Warning Reactor
+ * Scans for carriers whose subscription expires in the next 24 hours.
+ * Protocol 88: Targeted query to minimize read volume.
+ */
+export const checkCarrierSubscriptionExpiry = onSchedule("every 24 hours", async (event) => {
+    const now = admin.firestore.Timestamp.now();
+    // Tomorrow Window: now + 24h
+    const tomorrowSeconds = now.seconds + 86400;
+    const tomorrow = new admin.firestore.Timestamp(tomorrowSeconds, now.nanoseconds);
+    
+    try {
+        const expiringSnap = await db.collection('users')
+            .where('role', '==', 'carrier')
+            .where('expiryDate', '>', now)
+            .where('expiryDate', '<=', tomorrow)
+            .get();
+
+        if (expiringSnap.empty) return;
+
+        const batch = db.batch();
+        expiringSnap.docs.forEach(doc => {
+            const notifRef = db.collection('users').doc(doc.id).collection('notifications').doc();
+            batch.set(notifRef, {
+                title: '⚠️ تنبيه سيادي: انتهاء التصريح',
+                message: 'يتبقى 24 ساعة فقط على انتهاء تصريحك التشغيلي. جدد اشتراكك الآن لضمان استمرار ظهورك في رادار الرحلات.',
+                type: 'SOVEREIGN',
+                isRead: false,
+                createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                link: '/carrier/Permanent'
+            });
+        });
+
+        await batch.commit();
+        console.log(`[SCR-927] Sent warning pulses to ${expiringSnap.size} carriers.`);
+    } catch (e) {
+        console.error("[SCR-927] Early Warning Reactor Failure:", e);
+    }
+});
 
 export const archiveStaleTrips = onSchedule("every 60 minutes", async () => {
     const now = new Date();

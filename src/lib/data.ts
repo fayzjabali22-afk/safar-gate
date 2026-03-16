@@ -4,6 +4,7 @@
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V8.0 - PURIFIED)
  * [SCR-851]: Purified from Fictitious Agent Wallets and Commissions.
+ * [SCR-927]: Injected expiryDate for Subscription Sovereignty.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -126,6 +127,7 @@ export interface UserProfile {
   hasUsedEmergencyCredit?: boolean;
   nationalId?: string;
   trialEndsAt?: any;
+  expiryDate?: any; // [SCR-927] Sovereign Expiry Pulse
   permissions?: any;
   isAdmin?: boolean;
   isDelegate?: boolean;
