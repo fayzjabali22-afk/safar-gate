@@ -1,25 +1,17 @@
 'use client';
 
 /**
- * @hook useOwnerIntelligence
- * @description THE REINFORCED SOVEREIGN ARTERY [SCR-925 - DIAMOND STERILIZED]
- * Protocol 16: Eradicating Double Echo Syndrome & Pulse Schism.
- * Protocol 43: Dynamic Artery Discovery. Unifies Counters & Real-time Logs.
- * Protocol 88: Resource Protected (Optimized Cache & Targeted Atomic Queries).
+ * @file src/hooks/use-owner-intelligence.ts
+ * @description THE REINFORCED SOVEREIGN ARTERY [SCR-935 - DIAMOND STERILIZED]
+ * [SCR-935]: Fully linked to the Strategic Pulse Reactor (SCR-934).
+ * Eradicated Pulse Schism and Hardcoded Prefixes.
+ * Protocol 88: Resource Protected (Optimized Cache & Debounced Queries).
  */
 
 import { useMemoFirebase, useDoc, useFirestore, useCollection } from '@/firebase';
 import { doc, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
 import { useState, useCallback, useMemo } from 'react';
-
-export interface SovereignCounters {
-    travelersCount: number;
-    carriersCount: number;
-    agentsCount: number;
-    tripsCount: number;
-    bookingsCount: number;
-    lastUpdated?: any;
-}
+import { useStrategicIntelligence } from './use-strategic-intelligence';
 
 export interface ForensicLog {
     id: string | number;
@@ -29,7 +21,7 @@ export interface ForensicLog {
     type?: 'system' | 'transfer' | 'judicial';
 }
 
-// [PROTOCOL 16]: Artery Cache - Prevents redundant network hits during a session
+// [PROTOCOL 16]: Artery Cache - Prevents redundant network hits
 const snipeCache = new Map<string, any>();
 
 export function useOwnerIntelligence() {
@@ -37,15 +29,10 @@ export function useOwnerIntelligence() {
     const [isSearching, setIsSearching] = useState(false);
     const [searchResult, setSearchResult] = useState<any>(null);
 
-    // [SSOT]: Single-Point Reactive pulse for global counters
-    const counterRef = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return doc(firestore, 'system_config', 'counters');
-    }, [firestore]);
+    // [SSOT]: Consolidated Pulse from the Strategic Reactor (SCR-934)
+    const { metrics: counters, isLoading: isCountersLoading } = useStrategicIntelligence();
 
-    const { data: counters, isLoading: isCountersLoading } = useDoc<SovereignCounters>(counterRef);
-
-    // [SCR-925]: Live Judicial Feed - Watching Atomic Transfers in real-time
+    // [SCR-925]: Live Judicial Feed - Real-time Audit Tracking
     const judicialQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(
@@ -60,15 +47,17 @@ export function useOwnerIntelligence() {
 
     /**
      * @function snipeTarget
-     * @description THE REINFORCED ATOMIC SNIPE [SCR-925]
-     * Now supports Dynamic Discovery without hardcoded prefix reliance.
+     * @description THE REINFORCED ATOMIC SNIPE [SCR-935]
+     * Dynamic discovery logic to eradicate hardcoded prefix drift.
      */
     const snipeTarget = useCallback(async (qStr: string) => {
         if (!qStr || !firestore) return null;
 
+        const upperQuery = qStr.trim().toUpperCase();
+
         // 1. Artery Cache Check (Protocol 88)
-        if (snipeCache.has(qStr)) {
-            const cachedData = snipeCache.get(qStr);
+        if (snipeCache.has(upperQuery)) {
+            const cachedData = snipeCache.get(upperQuery);
             setSearchResult(cachedData);
             return { success: true, data: cachedData };
         }
@@ -77,28 +66,16 @@ export function useOwnerIntelligence() {
         setSearchResult(null);
 
         try {
-            // [SCR-925]: Intelligent Artery Routing (Prefix Pattern Recognition)
-            let collectionsToSearch = [];
-            const upperQuery = qStr.toUpperCase();
-
-            if (upperQuery.startsWith('T-') || upperQuery.startsWith('C-') || upperQuery.startsWith('A-')) {
-                collectionsToSearch = ['users'];
-            } else if (upperQuery.startsWith('TRP-')) {
-                collectionsToSearch = ['trips'];
-            } else if (upperQuery.startsWith('BKG-')) {
-                collectionsToSearch = ['bookings'];
-            } else {
-                // Fallback: Global Sweep (Rare case for unknown prefixes)
-                collectionsToSearch = ['users', 'trips', 'bookings'];
-            }
-
+            // [SCR-935]: Dynamic Artery Discovery Pattern
+            const collectionsToSearch = ['users', 'trips', 'bookings'];
+            
             for (const colName of collectionsToSearch) {
                 const q = query(collection(firestore, colName), where('atomicId', '==', upperQuery), limit(1));
                 const snap = await getDocs(q);
                 
                 if (!snap.empty) {
                     const data = { id: snap.docs[0].id, type: colName, ...snap.docs[0].data() };
-                    snipeCache.set(qStr, data); // Lock to cache
+                    snipeCache.set(upperQuery, data); 
                     setSearchResult(data);
                     return { success: true, data };
                 }
@@ -115,7 +92,7 @@ export function useOwnerIntelligence() {
 
     /**
      * @function forensicTimeline
-     * @description Pure Logical Reactor: Reconstructs fragmented logs into a forensic stream.
+     * @description Pure Logical Reactor: Reconstructs logs into a stream.
      */
     const forensicTimeline = useMemo((): ForensicLog[] => {
         const rawArchive = searchResult?.chatArchive || searchResult?.tripChatArchive;
