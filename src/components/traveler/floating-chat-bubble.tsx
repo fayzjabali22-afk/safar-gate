@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { MessageCircle, X, Send } from 'lucide-react';
+import { MessageCircle, X, Send, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useChatPulse } from '@/hooks/use-chat-pulse';
@@ -10,20 +10,22 @@ import { Card } from '@/components/ui/card';
 
 /**
  * @component FloatingChatBubble
- * @description THE REINFORCED CHAT BUBBLE (V1.0 - SCR-917)
- * Protocol 13: High-contrast PWA interface.
- * Protocol 88: Conditional listening.
+ * @description THE STERILIZED PRESENTATION ISLAND (V2.0 - SCR-917-STERILIZED)
+ * Protocol 16: Dumb UI Component. Zero logic bleed.
+ * Protocol 13: High-contrast PWA interface. CSS Freeze compliant.
  */
 export function FloatingChatBubble({ tripId }: { tripId: string }) {
     const [isOpen, setIsOpen] = useState(false);
     const [newMessage, setNewMessage] = useState('');
     const messagesEndRef = useRef<HTMLDivElement>(null);
     
-    // [PROTOCOL 88]: Connection pulse is conditional
+    // [PROTOCOL 88]: Logic encapsulated in the hook artery
     const { messages, sendMessage, isSending, currentGuestId } = useChatPulse(tripId, isOpen);
 
     const scrollToBottom = useCallback(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        if (messagesEndRef.current) {
+            messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
     }, []);
 
     useEffect(() => {
@@ -32,10 +34,10 @@ export function FloatingChatBubble({ tripId }: { tripId: string }) {
         }
     }, [messages, isOpen, scrollToBottom]);
 
-    const handleToggle = () => {
+    const handleToggle = useCallback(() => {
         triggerHaptic('light');
-        setIsOpen(!isOpen);
-    };
+        setIsOpen(prev => !prev);
+    }, []);
 
     const handleSend = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -116,5 +118,3 @@ export function FloatingChatBubble({ tripId }: { tripId: string }) {
         </div>
     );
 }
-
-import { Loader2 } from 'lucide-react';

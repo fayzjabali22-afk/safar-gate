@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import { getErrorMessage } from '@/lib/error-dictionary';
@@ -8,8 +8,9 @@ import { useToast } from '@/hooks/use-toast';
 
 /**
  * @hook useChatPulse
- * @description PROTOCOL 88 & 20: Sovereign Hybrid Chat Reactor [SCR-917].
- * Manages real-time communication for anonymous and authenticated users.
+ * @description THE STERILIZED CHAT REACTOR (V2.0 - SCR-917-STERILIZED)
+ * Protocol 16: Logic-only responsibility. Managed anonymous identity.
+ * Protocol 88: Lazy-loading listener to prevent data hemorrhage.
  */
 
 export interface ChatMessage {
@@ -26,19 +27,20 @@ export function useChatPulse(tripId: string, isOpen: boolean) {
     const { toast } = useToast();
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isSending, setIsSending] = useState(false);
-    
-    // [SCR-917] Generate or retrieve Anonymous Traveler ID
-    const getGuestId = useCallback(() => {
-        if (typeof window === 'undefined') return 'guest';
-        let guestId = localStorage.getItem('safar_guest_id');
-        if (!guestId) {
-            guestId = `guest_${Math.random().toString(36).substring(2, 11)}`;
-            localStorage.setItem('safar_guest_id', guestId);
+    const [guestId, setGuestId] = useState<string>('');
+
+    // [PROTOCOL 16/SSOT]: Stable Identity Anchor
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        let id = localStorage.getItem('safar_guest_id');
+        if (!id) {
+            id = `guest_${Math.random().toString(36).substring(2, 11)}`;
+            localStorage.setItem('safar_guest_id', id);
         }
-        return guestId;
+        setGuestId(id);
     }, []);
 
-    // [PROTOCOL 88]: Lazy Listening (Only active when chat is OPEN)
+    // [PROTOCOL 88]: Conditional Artery Pulse
     useEffect(() => {
         if (!firestore || !tripId || !isOpen) {
             setMessages([]);
@@ -53,32 +55,30 @@ export function useChatPulse(tripId: string, isOpen: boolean) {
                 id: doc.id,
                 ...doc.data()
             })) as ChatMessage[];
-            setMessages(fetchedMessages.reverse()); // Correct chronological order for UI
+            // O(n) local reverse to maintain chronological UI flow
+            setMessages(fetchedMessages.reverse());
         }, (error) => {
-            // [PROTOCOL 20]: No Silent Errors
             console.error("[Chat Pulse Error]:", error);
-            // toast({ variant: 'destructive', title: 'انقطاع الاتصال', description: 'تعذر تحديث الرسائل.' });
         });
 
-        return () => unsubscribe(); // Sever pulse when bubble closes
+        return () => unsubscribe();
     }, [firestore, tripId, isOpen]);
 
-    const sendMessage = useCallback(async (text: string, senderName: string = 'مسافر', role: 'carrier' | 'traveler' | 'agent' = 'traveler', currentUserId?: string) => {
+    // [PROTOCOL 3/3]: Memoized Dispatcher
+    const sendMessage = useCallback(async (text: string, senderName: string = 'مسافر', role: 'carrier' | 'traveler' | 'agent' = 'traveler', customSenderId?: string) => {
         if (!firestore || !text.trim() || !tripId) return;
         
         setIsSending(true);
         try {
             const messagesRef = collection(firestore, 'trips', tripId, 'messages');
             await addDoc(messagesRef, {
-                text,
-                senderId: currentUserId || getGuestId(),
+                text: text.trim(),
+                senderId: customSenderId || guestId,
                 senderName,
                 senderRole: role,
                 createdAt: serverTimestamp()
             });
         } catch (error: any) {
-            // [PROTOCOL 20]: Sovereign Error Handling
-            console.error("Message Send Failed:", error);
             toast({ 
                 variant: 'destructive', 
                 title: 'فشل الإرسال', 
@@ -87,7 +87,12 @@ export function useChatPulse(tripId: string, isOpen: boolean) {
         } finally {
             setIsSending(false);
         }
-    }, [firestore, tripId, toast, getGuestId]);
+    }, [firestore, tripId, guestId, toast]);
 
-    return { messages, sendMessage, isSending, currentGuestId: getGuestId() };
+    return { 
+        messages, 
+        sendMessage, 
+        isSending, 
+        currentGuestId: guestId 
+    };
 }
