@@ -4,14 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { UserCheck, MapPin, CreditCard, MessageSquare, Flag, Ban, CheckCircle2, QrCode, Printer, FileText, ArrowRightLeft, Clock, Loader2, ShieldCheck } from 'lucide-react';
+import { UserCheck, MapPin, CreditCard, MessageSquare, Flag, Ban, CheckCircle2, QrCode, Printer, FileText, ArrowRightLeft, Clock, Loader2, ShieldCheck, RefreshCw } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 import { FinancialLogic } from '@/lib/financial-logic';
 import { useMemo, useState, useEffect } from 'react';
 import { isPast } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cn, triggerHaptic } from '@/lib/utils';
 import { QRDialog } from './qr-dialog';
 import { PrintableTicket } from './printable-ticket';
 import { useLocale } from 'next-intl';
@@ -37,9 +37,9 @@ const STATE_STYLES = {
 
 /**
  * @component HeroTicket
- * @description THE REINFORCED SOVEREIGN TICKET (V12.0 - SCR-918)
- * [SCR-918]: Injected "Safe Transfer" transparency.
- * Protocol 16: Sterilized. Protocol 13: High-Visibility Badge.
+ * @description THE REINFORCED SOVEREIGN TICKET (V13.0 - SCR-919)
+ * [SCR-919]: Enhanced Transfer Transparency Artery.
+ * Protocol 16: Sterilized. Protocol 13: High-Visibility Transfer Shield.
  */
 export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
@@ -86,10 +86,11 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                         <Badge variant="default" className={cn("w-fit shadow-sm border-0", currentStyle.badge)}>
                             {booking.status === 'Cancelled' ? 'ملغاة' : currentStyle.badgeText}
                         </Badge>
-                        {/* [SCR-918] SAFE TRANSFER BADGE */}
+                        
+                        {/* [SCR-919] ENHANCED TRANSFER BADGE */}
                         {isTransferred && (
-                            <Badge variant="outline" className="bg-orange-500 text-white border-white/20 font-black gap-1 animate-in zoom-in">
-                                <ShieldCheck className="h-3 w-3" /> تم نقل المسؤولية
+                            <Badge variant="outline" className="bg-amber-500/20 text-amber-200 border-amber-500/30 font-black gap-1.5 animate-in zoom-in px-3 h-6">
+                                <RefreshCw className="h-3 w-3 animate-spin-slow" /> تم نقل المسؤولية
                             </Badge>
                         )}
                     </div>
@@ -97,13 +98,13 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                 </CardHeader>
 
                 <CardContent className="space-y-4 text-sm pt-4">
-                    {/* [SCR-918] Forensic Documentation Alert */}
+                    {/* [SCR-919] Forensic Documentation Alert - Reassured UI */}
                     {isTransferred && (
-                        <div className="p-3 text-xs bg-orange-100 border border-orange-300 text-orange-800 rounded-2xl flex items-start gap-3 shadow-inner">
-                            <ArrowRightLeft className="h-5 w-5 shrink-0 mt-0.5" />
+                        <div className="p-4 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-200 rounded-[1.5rem] flex items-start gap-3 shadow-inner">
+                            <ShieldCheck className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
                             <div className="space-y-1">
-                                <p className="font-black">نداء طارئ: تم تحديث الكابتن</p>
-                                <p className="opacity-80 leading-relaxed">أيها المسافر، تم نقل رحلتك لكابتن بديل معتمد لضمان وصولك في الموعد. بياناتك ومستحقاتك محمية بختم سفريات.</p>
+                                <p className="font-black text-sm text-amber-400 uppercase tracking-tighter italic">إشعار النزاهة الميدانية</p>
+                                <p className="opacity-90 leading-relaxed font-bold">أيها المسافر، تم نقل رحلتك لقائد بديل معتمد لضمان وصولك الآمن في الموعد المحدد. بياناتك ومستحقاتك محمية بختم سفريات السيادي.</p>
                             </div>
                         </div>
                     )}
@@ -124,14 +125,16 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                         <p className="font-black text-[10px] uppercase tracking-widest flex items-center gap-2 text-muted-foreground"><UserCheck className="h-4 w-4 text-primary" /> تفاصيل الناقل المعتمد</p>
                         {!carrierProfile && !trip.carrierName ? <Skeleton className="h-8 w-full" /> : (
                             <div className="space-y-2">
-                                <div className="flex justify-between items-center text-xs border-b border-dashed pb-2">
-                                    <span className="opacity-60">الاسم:</span>
-                                    <span className="font-black text-lg text-primary">{displayCarrierName}</span>
+                                <div className="flex justify-between items-center text-xs border-b border-dashed border-primary/10 pb-2">
+                                    <span className="opacity-60 uppercase font-bold text-[9px]">الاسم:</span>
+                                    <span className={cn("font-black text-lg", isTransferred ? "text-amber-400" : "text-primary")}>
+                                        {displayCarrierName}
+                                    </span>
                                 </div>
                                 <div className="flex justify-between items-center text-xs">
-                                    <span className="opacity-60">رقم التواصل:</span>
+                                    <span className="opacity-60 uppercase font-bold text-[9px]">رقم التواصل:</span>
                                     {carrierProfile?.phoneNumber ? (
-                                        <a href={`tel:${carrierProfile.phoneNumber}`} className="font-black hover:underline ltr text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">{carrierProfile.phoneNumber}</a>
+                                        <a href={`tel:${carrierProfile.phoneNumber}`} className="font-black hover:underline ltr text-blue-400 bg-blue-500/10 px-2 py-1 rounded-lg border border-blue-500/20">{carrierProfile.phoneNumber}</a>
                                     ) : <span className="font-bold italic opacity-40">عبر الدردشة فقط</span>}
                                 </div>
                             </div>
@@ -155,7 +158,7 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                             <span className="font-bold">{currentTotalPrice.toFixed(2)} {booking.currency}</span>
                         </div>
                         <div className="flex justify-between items-center pt-2 border-t border-primary/10">
-                            <span className="text-xs font-black text-primary">المتبقي للقائد:</span>
+                            <span className="text-xs font-black text-primary uppercase">المتبقي للقائد:</span>
                             <Badge className="text-lg font-black bg-primary text-black px-4 py-1 h-auto shadow-md">
                                 {remainingAmount.toFixed(2)} {booking.currency}
                             </Badge>
@@ -182,7 +185,7 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onRateTrip, onCancel
                             </Button>
                             <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageGroup}>
                                 <Users className="h-4 w-4" /> جروب الرحلة
-                            </Button>
+                            </Badge>
                         </div>
                     )}
                 </CardFooter>

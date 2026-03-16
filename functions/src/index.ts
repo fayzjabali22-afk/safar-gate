@@ -5,8 +5,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V22.0 - SCR-918-TRANSFER)
- * [SCR-918]: Atomic Transfer Reactor. Updates Trip + All Bookings + Chat.
+ * @description THE DIAMOND STERILIZED SOVEREIGN CORE (V23.0 - SCR-919-ATOMIC)
+ * [SCR-919]: Atomic Transfer Reactor refined. Eradicated Data Schism.
  * Protocol 16: Sterilized. Protocol 88: Resource Protected.
  */
 
@@ -68,8 +68,9 @@ export const generateBookingAtomicId = onDocumentCreated('bookings/{bookingId}',
 // --- 🚀 SECTION 2: OPERATIONAL REACTORS (FIELD COMMAND) ---
 
 /**
- * [SCR-918] ATOMIC TRANSFER REACTOR
+ * [SCR-919] ATOMIC TRANSFER REACTOR
  * Ensures full consistency between Trip, Bookings, and Transfer Requests.
+ * Eradicates Data Schism between documents in a single atomic pulse.
  */
 export const acceptTransferSovereign = onCall(async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
@@ -91,15 +92,16 @@ export const acceptTransferSovereign = onCall(async (request) => {
         const tripSnap = await transaction.get(tripRef);
         if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
 
-        // 1. Update Trip Ownership & Status
+        // 1. Update Trip Ownership & Status (Transparent Transfer)
         transaction.update(tripRef, {
             carrierId: tData.toCarrierId,
             originalCarrierId: tData.fromCarrierId,
             transferStatus: 'Transferred',
+            transferredAt: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // 2. Update all associated active Bookings (The Heart of the Fix)
+        // 2. Update all associated active Bookings (Eradicating Schism)
         const bookingsQuery = db.collection('bookings')
             .where('tripId', '==', tripId)
             .where('status', 'in', ['Confirmed', 'Pending-Payment', 'Pending-Carrier-Confirmation', 'Rated']);
@@ -118,10 +120,10 @@ export const acceptTransferSovereign = onCall(async (request) => {
             acceptedAt: admin.firestore.FieldValue.serverTimestamp()
         });
 
-        // 4. Inject Forensic System Message to Trip Chat
+        // 4. Inject Forensic System Message to Trip Chat (Transparency Artery)
         const chatMsgRef = db.collection('chats').doc(tripId).collection('messages').doc();
         transaction.set(chatMsgRef, {
-            content: `إشعار سيادي: تم نقل مسؤولية هذه الرحلة لقائد جديد لضمان استمرار الخدمة.`,
+            content: `إشعار سيادي: تم نقل مسؤولية هذه الرحلة لقائد جديد لضمان استمرار الخدمة بأمان.`,
             senderId: 'SYSTEM',
             senderName: 'نظام سفريات',
             type: 'system',

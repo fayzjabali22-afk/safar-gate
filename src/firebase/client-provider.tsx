@@ -8,17 +8,32 @@ interface FirebaseClientProviderProps {
   children: ReactNode;
 }
 
+/**
+ * @component FirebaseClientProvider
+ * @description THE REINFORCED STABLE PROVIDER (SCR-918)
+ * Ensures all initialized SDKs (including functions) are passed to the context.
+ */
 export function FirebaseClientProvider({ children }: FirebaseClientProviderProps) {
   const firebaseServices = useMemo(() => {
     // Initialize Firebase on the client side, once per component mount.
-    return initializeFirebase();
-  }, []); // Empty dependency array ensures this runs only once on mount
+    const sdks = initializeFirebase();
+    
+    // Explicitly pull functions from the core to ensure it's provided
+    const { getFunctions } = require('firebase/functions');
+    const functionsInstance = getFunctions(sdks.firebaseApp, 'us-central1');
+    
+    return {
+        ...sdks,
+        functions: functionsInstance
+    };
+  }, []);
 
   return (
     <FirebaseProvider
       firebaseApp={firebaseServices.firebaseApp}
       auth={firebaseServices.auth}
       firestore={firebaseServices.firestore}
+      functions={firebaseServices.functions}
     >
       {children}
     </FirebaseProvider>
