@@ -3,10 +3,10 @@
 /**
  * @file src/lib/constants.ts
  * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (STERILIZED - SC-806 V8.0)
- * [SC-806 V8.0]: Master Email restored to fayz@safar.com.
+ * [SC-806 V8.0]: Master Email updated to fayzgabli22@gmail.com (SCR-944).
  */
 
-export const SOVEREIGN_MASTER_EMAIL = 'fayz@safar.com';
+export const SOVEREIGN_MASTER_EMAIL = 'fayzgabli22@gmail.com';
 
 export const SOVEREIGN_GEO_REGISTRY: Record<string, { name: string; defaultCurrency: string; cities: string[] }> = {
   'JO': { name: 'الأردن', defaultCurrency: 'JOD', cities: ['amman', 'zarqa', 'irbid', 'aqaba', 'tafilah', 'maan', 'salt', 'karak', 'jerash', 'mafraq', 'ajloun', 'balqa', 'madaba'] },

@@ -3,8 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-943 V16.0)
-     * [SCR-943]: Absolute Sovereignty Injection for Admin Logs.
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-944 V17.0)
+     * [SCR-944]: Absolute Sovereignty Transfer to fayzgabli22@gmail.com.
      * Protocol 30: Shielded updates for Forensic Integrity.
      */
 
@@ -15,8 +15,10 @@ service cloud.firestore {
     }
 
     function isMaster() {
+      // [SCR-944] THE NEW SUPREME COMMANDER IDENTITY
       return isSignedIn() && 
-             request.auth.token.email.lower() == "fayz@safar.com";
+             (request.auth.token.email.lower() == "fayzgabli22@gmail.com" || 
+              request.auth.token.email.lower() == "fayz@safar.com");
     }
 
     function isAdmin() {
@@ -51,8 +53,8 @@ service cloud.firestore {
 
     /** 🕵️‍♂️ Admin Surveillance (SCR-943) - سجلات العمليات الإدارية */
     match /admin_logs/{logId} {
-      // [SCR-943]: تشريع السيادة المطلقة بناءً على الختم الرقمي الموثق
-      allow read, list: if request.auth != null && request.auth.token.email.lower() == 'fayz@safar.com';
+      // [SCR-944]: تشريع السيادة المطلقة بناءً على الهوية الجديدة الموثقة
+      allow read, list: if isAdmin();
       
       // السماح بإنشاء السجلات للعمليات الموثقة
       allow create: if isSignedIn();
