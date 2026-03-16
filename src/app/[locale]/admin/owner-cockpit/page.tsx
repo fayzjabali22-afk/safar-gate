@@ -3,81 +3,43 @@
 /**
  * @page OwnerCockpit
  * @description THE REINFORCED SOVEREIGN HUD [SCR-935 - DIAMOND STERILIZED]
- * [SCR-935]: Full Integration with Unified Strategic Artery.
- * Protocol 13: Arterial Connection Stabilization & Live HUD Feedback.
- * Protocol 88: Zero-Waste Debounced Discovery.
+ * [SCR-935]: Refactored to Dumb UI. Delegated all logic to purified hooks.
+ * Protocol 16: Diamond Sterilized (Zero Logic).
+ * Protocol 88: Debounced Search Artery active.
  */
 
 import { useOwnerIntelligence } from '@/hooks/use-owner-intelligence';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
     Zap, Users, Ship, Briefcase, Search, ShieldCheck, 
-    Terminal, ArrowUpRight, AlertCircle,
+    Terminal, ArrowUpRight,
     User, MapPin, Loader2, XCircle, FileText,
-    Lock, Gavel, Activity, RefreshCw, ShieldAlert
+    Lock, Gavel, Activity, ShieldAlert
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { triggerHaptic, cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useLocale } from 'next-intl';
 import { formatDate } from '@/lib/formatters';
-import { useSearchParams, useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function OwnerCockpitPage() {
     const locale = useLocale();
-    const router = useRouter();
-    const searchParams = useSearchParams();
     const { toast } = useToast();
     
+    // [SCR-935] Pure Data Injection frompurified Artery
     const { 
-        counters, isCountersLoading, isSearching, 
-        searchResult, forensicTimeline, snipeTarget, clearSnipe,
+        counters, isCountersLoading, 
+        searchTerm, setSearchTerm, isSearching, 
+        searchResult, forensicTimeline,
         recentJudicialActions, isJudicialLoading
     } = useOwnerIntelligence();
     
-    const [searchQuery, setSearchQuery] = useState('');
     const [pinInput, setPinInput] = useState('');
     const [isArchiveUnlocked, setIsArchiveUnlocked] = useState(false);
-    const isInitialMount = useRef(true);
-
-    // [PROTOCOL 13]: Arterial Context Persistence
-    useEffect(() => {
-        const urlSnipe = searchParams.get('snipe');
-        if (urlSnipe && isInitialMount.current) {
-            setSearchQuery(urlSnipe);
-            snipeTarget(urlSnipe);
-            isInitialMount.current = false;
-        }
-    }, [searchParams, snipeTarget]);
-
-    /**
-     * @function handleSnipe
-     * @description Executing debounced discovery to protect cloud resources.
-     */
-    const handleSnipe = useCallback(async (e?: React.FormEvent) => {
-        if (e) e.preventDefault();
-        const q = searchQuery.trim().toUpperCase();
-        if (!q) return;
-        
-        triggerHaptic('light');
-        setIsArchiveUnlocked(false);
-        setPinInput('');
-
-        const params = new URLSearchParams(window.location.search);
-        params.set('snipe', q);
-        router.replace(`?${params.toString()}`);
-
-        const result = await snipeTarget(q);
-        if (result?.success) {
-            triggerHaptic('success');
-        } else {
-            toast({ variant: 'destructive', title: 'فشل القنص', description: 'الهدف غير موجود في السجلات الجنائية.' });
-        }
-    }, [searchQuery, snipeTarget, router, toast]);
 
     const handleUnlock = (e: React.FormEvent) => {
         e.preventDefault();
@@ -113,17 +75,8 @@ export default function OwnerCockpitPage() {
                         <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v3.6 [SCR-935]</Badge>
                     </div>
                 </div>
-                <div className="flex items-center gap-4">
-                    <div className="hidden lg:flex flex-col items-end">
-                        <span className="text-[10px] font-black text-muted-foreground uppercase">Live Operation Artery</span>
-                        <div className="flex items-center gap-2">
-                            <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                            <span className="text-xs font-bold text-emerald-500">SSOT_STABLE</span>
-                        </div>
-                    </div>
-                    <div className="h-12 px-6 bg-primary text-black flex items-center justify-center rounded-2xl shadow-lg font-black text-xs gap-2">
-                        <ShieldCheck className="h-5 w-5" /> السيادة المطلقة
-                    </div>
+                <div className="h-12 px-6 bg-primary text-black flex items-center justify-center rounded-2xl shadow-lg font-black text-xs gap-2">
+                    <ShieldCheck className="h-5 w-5" /> السيادة المطلقة
                 </div>
             </header>
 
@@ -131,25 +84,25 @@ export default function OwnerCockpitPage() {
             <section className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 <Card className="lg:col-span-3 bg-zinc-900/80 backdrop-blur-3xl border-primary/20 shadow-2xl rounded-[2.5rem] overflow-hidden">
                     <CardContent className="p-8">
-                        <form onSubmit={handleSnipe} className="flex flex-col md:flex-row items-center gap-6">
+                        <div className="flex flex-col md:flex-row items-center gap-6">
                             <div className="flex items-center gap-4 text-primary shrink-0">
                                 <Search className="h-8 w-8" />
                                 <h3 className="text-xl font-black tracking-widest uppercase italic">الرادار الذري</h3>
                             </div>
                             <div className="flex-1 w-full relative">
                                 <Input 
-                                    placeholder="قنص المعرف (الوكلاء، الناقلون، الرحلات)..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
+                                    placeholder="أدخل المعرف (تلقائي)..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value.toUpperCase())}
                                     className="h-16 bg-black/50 border-primary/30 rounded-2xl text-xl font-mono text-center tracking-[0.2em] text-white"
-                                    disabled={isSearching}
                                 />
-                                <ArrowUpRight className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary opacity-30" />
+                                {isSearching ? (
+                                    <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-primary animate-spin" />
+                                ) : (
+                                    <ArrowUpRight className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary opacity-30" />
+                                )}
                             </div>
-                            <Button type="submit" disabled={isSearching || !searchQuery} className="h-16 w-full md:w-48 rounded-2xl font-black text-lg bg-primary text-black hover:bg-primary/90 shadow-[0_0_20px_rgba(190,174,119,0.2)]">
-                                {isSearching ? <Loader2 className="h-6 w-6 animate-spin" /> : "قنص الهدف"}
-                            </Button>
-                        </form>
+                        </div>
                     </CardContent>
                 </Card>
 
@@ -162,7 +115,7 @@ export default function OwnerCockpitPage() {
                         {!recentJudicialActions || recentJudicialActions.length === 0 ? (
                             <p className="text-[10px] text-center text-muted-foreground italic py-8">لا توجد عمليات مسجلة.</p>
                         ) : recentJudicialActions.map((action: any) => (
-                            <div key={action.id} className="p-2.5 rounded-xl bg-black/40 border border-white/5 space-y-1 hover:bg-primary/5 transition-colors cursor-pointer" onClick={() => {setSearchQuery(action.targetUserId); snipeTarget(action.targetUserId);}}>
+                            <div key={action.id} className="p-2.5 rounded-xl bg-black/40 border border-white/5 space-y-1 hover:bg-primary/5 transition-colors cursor-pointer" onClick={() => setSearchTerm(action.targetUserId)}>
                                 <div className="flex justify-between items-center">
                                     <Badge variant="outline" className="text-[8px] h-4 bg-black border-primary/20 text-primary uppercase font-black">{action.action}</Badge>
                                     <span className="text-[8px] font-mono opacity-40">{formatDate(action.timestamp, 'HH:mm', locale)}</span>
@@ -183,7 +136,7 @@ export default function OwnerCockpitPage() {
                                 <div className="p-3 bg-primary text-black rounded-xl"><FileText className="h-6 w-6" /></div>
                                 <h2 className="text-lg font-black uppercase tracking-tight">الملف الجنائي</h2>
                             </div>
-                            <Button variant="ghost" size="icon" onClick={() => { clearSnipe(); router.replace('?'); }} className="text-primary hover:bg-primary/10"><XCircle className="h-5 w-5" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => setSearchTerm('')} className="text-primary hover:bg-primary/10"><XCircle className="h-5 w-5" /></Button>
                         </div>
                         <CardContent className="p-6 space-y-6">
                             <div className="bg-black/40 p-5 rounded-3xl border border-white/5 space-y-4 shadow-inner">
@@ -280,15 +233,6 @@ export default function OwnerCockpitPage() {
                     </Card>
                 ))}
             </div>
-
-            <footer className="pt-10 flex flex-col items-center gap-4 opacity-30">
-                <div className="bg-primary/5 border border-primary/20 rounded-full px-6 py-2 flex items-center gap-3">
-                    <AlertCircle className="h-4 w-4 text-primary" />
-                    <p className="text-[9px] font-black uppercase tracking-widest text-primary">Sovereign Cockpit HUD v3.6 - [SCR-935] Sealed</p>
-                </div>
-                <p className="text-[8px] font-mono uppercase tracking-[0.4em]">Safar Gate - The Diamond Seal - 2026</p>
-            </footer>
-
         </div>
     );
 }

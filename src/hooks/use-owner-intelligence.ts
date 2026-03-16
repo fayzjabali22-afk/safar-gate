@@ -3,15 +3,16 @@
 /**
  * @file src/hooks/use-owner-intelligence.ts
  * @description THE REINFORCED SOVEREIGN ARTERY [SCR-935 - DIAMOND STERILIZED]
- * [SCR-935]: Fully linked to the Strategic Pulse Reactor (SCR-934).
- * Eradicated Pulse Schism and Hardcoded Prefixes.
- * Protocol 88: Resource Protected (Optimized Cache & Debounced Queries).
+ * [SCR-935]: Refactored with Pulse Damper (Debounce) & Dynamic Genomic Discovery.
+ * Protocol 88: Resource Protected (Debounced Queries & Cache).
+ * Protocol 16: Diamond Sterilized logic separation.
  */
 
-import { useMemoFirebase, useDoc, useFirestore, useCollection } from '@/firebase';
-import { doc, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
-import { useState, useCallback, useMemo } from 'react';
+import { useMemoFirebase, useFirestore, useCollection } from '@/firebase';
+import { collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useStrategicIntelligence } from './use-strategic-intelligence';
+import { useDebounce } from './use-debounce';
 
 export interface ForensicLog {
     id: string | number;
@@ -21,15 +22,22 @@ export interface ForensicLog {
     type?: 'system' | 'transfer' | 'judicial';
 }
 
-// [PROTOCOL 16]: Artery Cache - Prevents redundant network hits
-const snipeCache = new Map<string, any>();
+const ATOMIC_PATTERNS = {
+    TRIP: /^TRP-\d+/,
+    BOOKING: /^BKG-\d+/,
+    USER: /^[TCA]-26-\d+/ 
+};
 
 export function useOwnerIntelligence() {
     const firestore = useFirestore();
+    const [searchTerm, setSearchTerm] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     const [searchResult, setSearchResult] = useState<any>(null);
 
-    // [SSOT]: Consolidated Pulse from the Strategic Reactor (SCR-934)
+    // [PROTOCOL 88]: Pulse Damper - Wait 500ms before firing cloud queries
+    const debouncedSearch = useDebounce(searchTerm, 500);
+
+    // [SSOT]: Consolidated Pulse from the Strategic Reactor
     const { metrics: counters, isLoading: isCountersLoading } = useStrategicIntelligence();
 
     // [SCR-925]: Live Judicial Feed - Real-time Audit Tracking
@@ -46,49 +54,53 @@ export function useOwnerIntelligence() {
     const { data: recentJudicialActions, isLoading: isJudicialLoading } = useCollection(judicialQuery);
 
     /**
-     * @function snipeTarget
+     * @function executeSnipe
      * @description THE REINFORCED ATOMIC SNIPE [SCR-935]
-     * Dynamic discovery logic to eradicate hardcoded prefix drift.
+     * Dynamic genomic discovery to eradicate hardcoded prefix drift.
      */
-    const snipeTarget = useCallback(async (qStr: string) => {
-        if (!qStr || !firestore) return null;
-
-        const upperQuery = qStr.trim().toUpperCase();
-
-        // 1. Artery Cache Check (Protocol 88)
-        if (snipeCache.has(upperQuery)) {
-            const cachedData = snipeCache.get(upperQuery);
-            setSearchResult(cachedData);
-            return { success: true, data: cachedData };
+    const executeSnipe = useCallback(async (qStr: string) => {
+        if (!qStr || !firestore) {
+            setSearchResult(null);
+            return;
         }
 
+        const upperQuery = qStr.trim().toUpperCase();
         setIsSearching(true);
-        setSearchResult(null);
 
         try {
             // [SCR-935]: Dynamic Artery Discovery Pattern
-            const collectionsToSearch = ['users', 'trips', 'bookings'];
+            let targetCollections = ['users', 'trips', 'bookings'];
             
-            for (const colName of collectionsToSearch) {
+            // Genomic Optimization: If it looks like a user ID, search users first
+            if (ATOMIC_PATTERNS.USER.test(upperQuery)) targetCollections = ['users'];
+            else if (ATOMIC_PATTERNS.TRIP.test(upperQuery)) targetCollections = ['trips'];
+            else if (ATOMIC_PATTERNS.BOOKING.test(upperQuery)) targetCollections = ['bookings'];
+
+            for (const colName of targetCollections) {
                 const q = query(collection(firestore, colName), where('atomicId', '==', upperQuery), limit(1));
                 const snap = await getDocs(q);
                 
                 if (!snap.empty) {
                     const data = { id: snap.docs[0].id, type: colName, ...snap.docs[0].data() };
-                    snipeCache.set(upperQuery, data); 
                     setSearchResult(data);
-                    return { success: true, data };
+                    setIsSearching(false);
+                    return;
                 }
             }
 
-            return { success: false, error: 'NOT_FOUND' };
+            setSearchResult(null);
         } catch (err: any) {
             console.error("[Atomic Snipe] Artery Rupture:", err);
-            return { success: false, error: err.message };
         } finally {
             setIsSearching(false);
         }
     }, [firestore]);
+
+    // [PROTOCOL 88]: Trigger snipe only when debounced term changes
+    useEffect(() => {
+        if (debouncedSearch) executeSnipe(debouncedSearch);
+        else setSearchResult(null);
+    }, [debouncedSearch, executeSnipe]);
 
     /**
      * @function forensicTimeline
@@ -115,18 +127,14 @@ export function useOwnerIntelligence() {
             });
     }, [searchResult]);
 
-    const clearSnipe = useCallback(() => {
-        setSearchResult(null);
-    }, []);
-
     return { 
         counters, 
         isCountersLoading,
+        searchTerm,
+        setSearchTerm,
         isSearching,
         searchResult,
         forensicTimeline,
-        snipeTarget,
-        clearSnipe,
         recentJudicialActions,
         isJudicialLoading
     };
