@@ -16,6 +16,7 @@ service cloud.firestore {
 
     function isMaster() {
       // [SCR-944] THE NEW SUPREME COMMANDER IDENTITY
+      // Enforcing literal match for the verified sovereign email
       return isSignedIn() && 
              (request.auth.token.email.lower() == "fayzgabli22@gmail.com" || 
               request.auth.token.email.lower() == "fayz@safar.com");
@@ -54,6 +55,7 @@ service cloud.firestore {
     /** 🕵️‍♂️ Admin Surveillance (SCR-943) - سجلات العمليات الإدارية */
     match /admin_logs/{logId} {
       // [SCR-944]: تشريع السيادة المطلقة بناءً على الهوية الجديدة الموثقة
+      // This grants the new Master (fayzgabli22@gmail.com) direct access via isAdmin()
       allow read, list: if isAdmin();
       
       // السماح بإنشاء السجلات للعمليات الموثقة
