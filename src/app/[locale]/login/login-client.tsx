@@ -26,6 +26,7 @@ import { Checkbox } from "@/components/ui/checkbox";
  * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-910 - ZERO GHOSTS)
  * Protocol 16: Sterilized from code remnants. 
  * Protocol 77: Instant rectification of dependency errors.
+ * [SC-912] Defensive Programming: Injected optional chaining to prevent Runtime Crash on undefined password.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -48,7 +49,6 @@ export default function LoginPhone() {
     handleReturningUserLogin,
   } = useLogin();
 
-  // Optimized Country Registry Pulse
   const countries = getCountries().map((country) => ({
     value: country,
     label: `${locale === "ar" ? arNames[country] : enNames[country]} (+${getCountryCallingCode(country)})`,
@@ -70,7 +70,7 @@ export default function LoginPhone() {
   const handleNext = async () => {
     if (
       !formData.email.trim() ||
-      formData.password.length < 8 ||
+      (formData.password?.length || 0) < 8 ||
       !formData.firstName
     ) {
       toast({
@@ -246,7 +246,7 @@ export default function LoginPhone() {
               <Button
                 className="w-2/3"
                 onClick={handleNext}
-                disabled={submitting || !formData.phone || !formData.email || formData.password.length < 6 || !formData.firstName || !formData.agreed}
+                disabled={submitting || !formData.phone || !formData.email || (formData.password?.length || 0) < 6 || !formData.firstName || !formData.agreed}
               >
                 {submitting ? <Loader2 className="animate-spin" /> : t("common.next")}
               </Button>
