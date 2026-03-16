@@ -2,10 +2,9 @@
 
 /**
  * @page OwnerCockpit
- * @description THE REINFORCED SOVEREIGN HUD [SCR-935 - DIAMOND STERILIZED]
- * [SCR-935]: Refactored to Dumb UI. Delegated all logic to purified hooks.
+ * @description THE REINFORCED SOVEREIGN HUD [SCR-941 - SYSTEM DNA]
+ * [SCR-941]: Injected Architectural Intelligence (Sovereign Tree).
  * Protocol 16: Diamond Sterilized (Zero Logic).
- * Protocol 88: Debounced Search Artery active.
  */
 
 import { useOwnerIntelligence } from '@/hooks/use-owner-intelligence';
@@ -14,7 +13,7 @@ import {
     Zap, Users, Ship, Briefcase, Search, ShieldCheck, 
     Terminal, ArrowUpRight,
     User, MapPin, Loader2, XCircle, FileText,
-    Lock, Gavel, Activity, ShieldAlert
+    Lock, Gavel, Activity, ShieldAlert, Binary
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -25,12 +24,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useLocale } from 'next-intl';
 import { formatDate } from '@/lib/formatters';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { SovereignSystemTree } from '@/components/admin/cockpit/sovereign-system-tree';
 
 export default function OwnerCockpitPage() {
     const locale = useLocale();
     const { toast } = useToast();
     
-    // [SCR-935] Pure Data Injection from purified Artery
     const { 
         counters, isCountersLoading, 
         searchTerm, setSearchTerm, isSearching, 
@@ -40,6 +40,7 @@ export default function OwnerCockpitPage() {
     
     const [pinInput, setPinInput] = useState('');
     const [isArchiveUnlocked, setIsArchiveUnlocked] = useState(false);
+    const [isTreeOpen, setIsTreeOpen] = useState(false);
 
     const handleUnlock = (e: React.FormEvent) => {
         e.preventDefault();
@@ -52,6 +53,15 @@ export default function OwnerCockpitPage() {
             toast({ variant: 'destructive', title: 'خرق أمني', description: 'الرمز السيادي غير صحيح.' });
             setPinInput('');
         }
+    };
+
+    const handleOpenTree = () => {
+        if (!isArchiveUnlocked) {
+            toast({ variant: 'destructive', title: 'وصول مرفوض', description: 'يجب فك أختام الأرشيف أولاً للولوج إلى شريرة النظام.' });
+            return;
+        }
+        triggerHaptic('light');
+        setIsTreeOpen(true);
     };
 
     const statsConfig = useMemo(() => [
@@ -72,11 +82,23 @@ export default function OwnerCockpitPage() {
                     </div>
                     <div className="space-y-1">
                         <h1 className="text-4xl font-black tracking-tighter text-white italic uppercase">قمرة قيادة المالك</h1>
-                        <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v3.6 [SCR-935]</Badge>
+                        <Badge variant="outline" className="bg-black text-[8px] font-mono text-primary border-primary/30 uppercase tracking-[0.2em] px-3">Sovereign HUD v4.1 [SCR-941]</Badge>
                     </div>
                 </div>
-                <div className="h-12 px-6 bg-primary text-black flex items-center justify-center rounded-2xl shadow-lg font-black text-xs gap-2">
-                    <ShieldCheck className="h-5 w-5" /> السيادة المطلقة
+                <div className="flex items-center gap-3">
+                    <Button 
+                        variant="outline" 
+                        className={cn(
+                            "h-12 px-6 rounded-2xl font-black text-xs gap-2 border-primary/20 text-primary hover:bg-primary/10 shadow-lg",
+                            !isArchiveUnlocked && "opacity-50 grayscale"
+                        )}
+                        onClick={handleOpenTree}
+                    >
+                        <Binary className="h-5 w-5" /> Architectural Intelligence
+                    </Button>
+                    <div className="h-12 px-6 bg-primary text-black flex items-center justify-center rounded-2xl shadow-lg font-black text-xs gap-2">
+                        <ShieldCheck className="h-5 w-5" /> السيادة المطلقة
+                    </div>
                 </div>
             </header>
 
@@ -233,6 +255,28 @@ export default function OwnerCockpitPage() {
                     </Card>
                 ))}
             </div>
+
+            {/* SOVEREIGN SYSTEM TREE OVERLAY */}
+            <Dialog open={isTreeOpen} onOpenChange={setIsTreeOpen}>
+                <DialogContent className="max-w-[95vw] h-[90vh] bg-black/95 border-2 border-primary/30 p-0 overflow-hidden rounded-[3rem] shadow-[0_0_50px_rgba(190,174,119,0.2)]">
+                    <DialogHeader className="p-8 border-b border-white/10 bg-primary/5 flex flex-row items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <div className="p-4 bg-primary text-black rounded-2xl shadow-lg"><Binary className="h-8 w-8" /></div>
+                            <div className="text-right">
+                                <DialogTitle className="text-3xl font-black tracking-tighter text-white italic uppercase">Sovereign System Tree</DialogTitle>
+                                <DialogDescription className="text-xs font-bold text-primary/70 uppercase tracking-widest mt-1">Architectural DNA & Constitutional Mapping v1.0</DialogDescription>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="icon" onClick={() => setIsTreeOpen(false)} className="text-primary hover:bg-primary/10 rounded-full h-12 w-12"><XCircle className="h-8 w-8" /></Button>
+                    </DialogHeader>
+                    <div className="flex-1 overflow-y-auto p-8 no-scrollbar bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent">
+                        <SovereignSystemTree />
+                    </div>
+                    <div className="p-4 border-t border-white/5 bg-black text-center">
+                        <p className="text-[8px] font-black text-slate-600 uppercase tracking-[0.5em]">Deep Architectural Intelligence • Secure Manifest</p>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
