@@ -12,15 +12,14 @@ import { Loader2, Ship, User } from "lucide-react";
 
 import { useLogin } from "@/hooks/use-login";
 import { Logo } from "@/components/logo";
-import PhoneInput from "react-phone-number-input";
-import ar from "react-phone-number-input/locale/ar";
-import en from "react-phone-number-input/locale/en";
+import { getCountries, getCountryCallingCode } from "react-phone-number-input";
+import arNames from "react-phone-number-input/locale/ar";
+import enNames from "react-phone-number-input/locale/en";
 
 import Select from "react-select";
 
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
-import { getCountries, getCountryCallingCode } from "react-phone-number-input";
 
 /**
  * @page LoginPhone
@@ -37,7 +36,6 @@ export default function LoginPhone() {
 
   const [roleFromUrl, setRoleFromUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [redirectingToTerms, setRedirectingToTerms] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState("JO");
   const [callingCode, setCallingCode] = useState("962");
 
@@ -53,7 +51,7 @@ export default function LoginPhone() {
   // Optimized Country Registry Pulse
   const countries = getCountries().map((country) => ({
     value: country,
-    label: `${locale === "ar" ? ar[country] : en[country]} (+${getCountryCallingCode(country)})`,
+    label: `${locale === "ar" ? arNames[country] : enNames[country]} (+${getCountryCallingCode(country)})`,
     code: getCountryCallingCode(country)
   }));
 
