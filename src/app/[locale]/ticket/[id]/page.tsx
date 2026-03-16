@@ -2,24 +2,25 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection, query, where, limit, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { collection, query, where, limit, updateDoc, serverTimestamp, doc } from 'firebase/firestore';
 import { TicketHeader } from '@/components/traveler/ticket-header';
 import { HeroTicket } from '@/components/history/hero-ticket';
 import { ProxyWaitingState } from '@/components/traveler/proxy-waiting-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Trip, Booking } from '@/lib/data';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMemo, useEffect } from 'react';
 import { FloatingChatBubble } from '@/components/traveler/floating-chat-bubble';
+import { useLiveTripReactor } from '@/hooks/use-live-trip-reactor';
 
 /**
  * @page SmartTicketPage
- * @description THE REINFORCED NEURAL HUB (STERILIZED - V17.0 - GRAND PURGE)
+ * @description THE REINFORCED NEURAL HUB (STERILIZED - V18.0 - SCR-933 RE-LINKED)
+ * [SCR-933]: Injected useLiveTripReactor for zero-latency arterial updates.
  * [SCR-921]: Eradicated Double Echo & Ghost Twinning. 
- * [TIME NUCLEUS]: Fixed UTC Sync for all snapshots.
  * Protocol 16: Sterilized. Protocol 88: Zero Network Chatter.
  */
 export default function SmartTicketPage() {
@@ -49,13 +50,8 @@ export default function SmartTicketPage() {
     transmitViewPulse();
   }, [firestore, tripId]);
 
-  // [SSOT]: Single Reference Pulse
-  const tripRef = useMemoFirebase(() => {
-    if (!firestore || !tripId) return null;
-    return doc(firestore, 'trips', tripId);
-  }, [firestore, tripId]);
-
-  const { data: trip, isLoading: isTripLoading } = useDoc<Trip>(tripRef);
+  // [SCR-933] ARTERIAL LINK: Replacing useDoc with the specialized Live Reactor
+  const { trip, isLoading: isTripLoading, error: reactorError } = useLiveTripReactor(tripId);
 
   // [SCR-916] Lazy Fetching: Artery opens only if status demands it
   const bookingQuery = useMemoFirebase(() => {
@@ -92,15 +88,22 @@ export default function SmartTicketPage() {
     );
   }
 
-  if (!trip) {
+  if (reactorError || !trip) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-8 text-center gap-4">
         <div className="bg-destructive/10 p-6 rounded-full">
             <ShieldAlert className="h-16 w-16 text-destructive opacity-40 animate-pulse" />
         </div>
         <h1 className="text-2xl font-black tracking-tighter text-white">عذراً، التذكرة غير متاحة</h1>
-        <p className="text-sm text-muted-foreground font-bold">ربما تمَّ إلغاء الرحلة أو أنَّ الرابط غير صالح.</p>
-        <Button variant="outline" className="rounded-2xl h-12 px-8 font-black" onClick={() => router.push('/')}>العودة للرئيسية</Button>
+        <p className="text-sm text-muted-foreground font-bold">
+            {reactorError === 'TRIP_NOT_FOUND' ? 'ربما تمَّ إلغاء الرحلة نهائياً.' : 'لقد اصطدم الرادار بعائق تقني.'}
+        </p>
+        <div className="flex flex-col gap-2 w-full max-w-xs">
+            <Button variant="default" className="rounded-2xl h-12 px-8 font-black gap-2" onClick={() => window.location.reload()}>
+                <RefreshCw className="h-4 w-4" /> إعادة محاولة الاتصال
+            </Button>
+            <Button variant="outline" className="rounded-2xl h-12 px-8 font-black" onClick={() => router.push('/')}>العودة للرئيسية</Button>
+        </div>
       </div>
     );
   }
