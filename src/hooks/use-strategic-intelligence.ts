@@ -2,7 +2,7 @@
 
 /**
  * @file src/hooks/use-strategic-intelligence.ts
- * @description THE SOVEREIGN STRATEGIC PULSE REACTOR (SCR-934 - DIAMOND STERILIZED)
+ * @description THE SOVEREIGN STRATEGIC PULSE REACTOR (SCR-935 - DIAMOND STERILIZED)
  * [PROTOCOL 3/3]: Single Source of Truth (SSOT) merging counters and live reactors.
  * [PROTOCOL 88]: Strict Cleanup & Memoization to prevent Resource Bleed.
  * [PROTOCOL 20]: Digital Immune System active. No silent failures.
@@ -42,7 +42,7 @@ export function useStrategicIntelligence(country: string = 'all') {
             }, 
             (err) => {
                 const traceId = `ERR-PULSE-C-${Date.now().toString().slice(-4)}`;
-                console.error(`[SCR-934] Counters Schism. Trace: ${traceId}`, err);
+                console.error(`[SCR-935] Counters Schism. Trace: ${traceId}`, err);
                 setError(traceId);
             }
         );
@@ -51,7 +51,7 @@ export function useStrategicIntelligence(country: string = 'all') {
         const tripsRef = collection(firestore, 'trips');
         let activeTripsQuery = query(tripsRef, where('status', 'in', ['Planned', 'In-Transit']));
         
-        // [SC-934] Geo-Injection: Filter live pulse if country is specified
+        // [SC-935] Geo-Injection: Filter live pulse if country is specified
         if (country !== 'all') {
             activeTripsQuery = query(activeTripsQuery, where('origin', '==', country));
         }
@@ -63,7 +63,7 @@ export function useStrategicIntelligence(country: string = 'all') {
             }, 
             (err) => {
                 const traceId = `ERR-PULSE-R-${Date.now().toString().slice(-4)}`;
-                console.error(`[SCR-934] Live Reactor Schism. Trace: ${traceId}`, err);
+                console.error(`[SCR-935] Live Reactor Schism. Trace: ${traceId}`, err);
                 setError(traceId);
                 setIsLoading(false);
             }
