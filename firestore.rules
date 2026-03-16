@@ -51,13 +51,13 @@ service cloud.firestore {
       allow read, list: if isAdmin();
     }
 
-    /** 🕵️‍♂️ Admin Surveillance - سجلات العمليات الإدارية */
+    /** 🕵️‍♂️ Admin Surveillance (SCR-943) - سجلات العمليات الإدارية */
     match /admin_logs/{logId} {
-      // السماح بالقراءة والقائمة فقط لـ "الإدارة العليا"
+      // السماح بالقراءة والقائمة فقط لـ "الإدارة العليا" (isAdmin)
       allow read, list: if isAdmin();
-      // السماح بإنشاء السجلات للأنظمة المخولة
-      allow create: if isAdmin();
-      // يُمنع الحذف أو التعديل نهائياً لضمان "النزاهة الجنائية"
+      // السماح بإنشاء السجلات للعمليات الموثقة
+      allow create: if isSignedIn();
+      // يُمنع الحذف أو التعديل نهائياً لضمان "النزاهة الجنائية" ومنع محو الأثر
       allow update, delete: if false;
     }
 
