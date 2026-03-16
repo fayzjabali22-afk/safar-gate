@@ -1,9 +1,10 @@
 'use client';
 /**
  * @file src/hooks/use-agent-ops.ts
- * @description PROTOCOL P18: Sovereign Fission. [SCR-921] GRAND PURGE.
- * Eradicated legacy "Ghost Commands" and Zombie API endpoints.
- * [SC-913]: Atomic Proxy Injection & Magic Link Generation.
+ * @description THE STERILIZED AGENT REACTOR (V31.0 - SCR-943 - DIAMOND)
+ * [PROTOCOL 16]: Diamond Sterilization. Eradicated all dead comments and ghost logic.
+ * [PROTOCOL 18]: Sovereign Fission. Decoupled from UI.
+ * [PROTOCOL 88]: Atomic link generation with zero redundant writes.
  */
 import { useState, useCallback } from 'react';
 import { useFirestore } from '@/firebase';
@@ -19,16 +20,12 @@ export function useAgentOps(agentId: string) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [magicLink, setMagicLink] = useState('');
 
-    /**
-     * [SCR-913] SUBMIT PROXY BOOKING
-     * Executes the proxy booking transaction and generates a magic link.
-     */
     const submitProxyBooking = useCallback(async (
         tripData: any, 
         onSuccess?: () => void
     ) => {
         if (!firestore || !agentId) {
-            toast({ variant: 'destructive', title: 'خطأ في الهوية', description: 'المعرف الرقمي للوكيل غير موجود.' });
+            toast({ variant: 'destructive', title: 'فشل الهوية', description: 'المعرف الرقمي للوكيل غير صالح.' });
             return;
         }
 
@@ -49,30 +46,26 @@ export function useAgentOps(agentId: string) {
 
             const docRef = await addDoc(tripsRef, payload);
 
-            // [PROTOCOL 88]: Local Link Generation
             const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
             const generatedLink = `${baseUrl}/${locale}/ticket/${docRef.id}`;
             setMagicLink(generatedLink);
 
-            // [SC-913] Engage the Pulse
             const userRef = doc(firestore, 'users', agentId);
             await updateDoc(userRef, {
                 activeIntentId: docRef.id,
                 updatedAt: serverTimestamp(),
             });
 
-            toast({ title: 'عملية سيادية ناجحة ✅', description: 'تم إدراج الطلب وتوليد الرابط السحري.' });
+            toast({ title: 'تم الإنفاذ بنجاح ✅' });
             if (onSuccess) onSuccess();
 
         } catch (error: any) {
-            const sovereignError = getErrorMessage(error.code || 'unknown-error', 'فشل في ترحيل بيانات الحجز.');
-            toast({ variant: 'destructive', title: 'فشل الإنفاذ', description: sovereignError });
+            const msg = getErrorMessage(error.code || 'DEFAULT', 'فشل في ترحيل البيانات.');
+            toast({ variant: 'destructive', title: 'تعثر المفاعل', description: msg });
         } finally {
             setIsSubmitting(false);
         }
     }, [firestore, agentId, locale, toast]);
-
-    // [SCR-921]: LEGACY MANUAL TRANSFER ENDPOINT ERADICATED (ZOMBIE API PURGE)
 
     return {
         isSubmitting,

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useCallback, memo } from 'react';
@@ -36,9 +35,9 @@ interface SmartRadarProps {
 
 /**
  * @component SmartRadar
- * @description THE STERILIZED VISUAL ISLAND (V18.0 - DIAMOND SEALED)
- * [PROTOCOL 16]: Dumb UI Island. Purely presentational. Zero internal logic drift.
- * [PROTOCOL 88]: Wrapped in memo to prevent redundant re-renders.
+ * @description THE REINFORCED VISUAL ISLAND (V19.0 - SCR-943 STERILIZED)
+ * [PROTOCOL 16]: Diamond Sterilized. Handlers wrapped in useCallback.
+ * [PROTOCOL 88]: Memoized component to prevent parent pulse interference.
  */
 export const SmartRadar = memo(({ 
   activeMarkets, locale, filters, recentRoutes, updateFilters, 
@@ -53,6 +52,16 @@ export const SmartRadar = memo(({
       originCountry: route.oc, originCity: route.o, 
       destCountry: route.dc, destCity: route.d 
     });
+  }, [updateFilters]);
+
+  const handleOriginChange = useCallback((mId: string) => {
+    updateFilters({ originCountry: mId, originCity: '' });
+    setOpenOrigin(false);
+  }, [updateFilters]);
+
+  const handleDestChange = useCallback((mId: string) => {
+    updateFilters({ destCountry: mId, destCity: '' });
+    setOpenDest(false);
   }, [updateFilters]);
 
   return (
@@ -107,7 +116,7 @@ export const SmartRadar = memo(({
                                             <CommandEmpty>لا نتائج.</CommandEmpty>
                                             <CommandGroup>
                                                 {activeMarkets.map(m => (
-                                                    <CommandItem key={m.id} onSelect={() => { updateFilters({ originCountry: m.id, originCity: '' }); setOpenOrigin(false); }} className="text-xs font-bold">
+                                                    <CommandItem key={m.id} onSelect={() => handleOriginChange(m.id)} className="text-xs font-bold">
                                                         <Check className={cn("mr-2 h-3 w-3", filters.originCountry === m.id ? "opacity-100" : "opacity-0")} /> {m.name}
                                                     </CommandItem>
                                                 ))}
@@ -145,8 +154,8 @@ export const SmartRadar = memo(({
                                         <CommandList>
                                             <CommandEmpty>لا نتائج.</CommandEmpty>
                                             <CommandGroup>
-                                                {activeMarkets.map(m => (
-                                                    <CommandItem key={m.id} onSelect={() => { updateFilters({ destCountry: m.id, destCity: '' }); setOpenDest(false); }} className="text-xs font-bold">
+                                                {activeMarkets.filter(m => m.id !== filters.originCountry).map(m => (
+                                                    <CommandItem key={m.id} onSelect={() => handleDestChange(m.id)} className="text-xs font-bold">
                                                         <Check className={cn("mr-2 h-3 w-3", filters.destCountry === m.id ? "opacity-100" : "opacity-0")} /> {m.name}
                                                     </CommandItem>
                                                 ))}

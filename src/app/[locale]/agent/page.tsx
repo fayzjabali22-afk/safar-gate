@@ -17,19 +17,17 @@ import { useAgentArchive } from '@/hooks/use-agent-archive';
 
 /**
  * @page AgentDashboard
- * @description THE REINFORCED SOVEREIGN CLOUD (STERILIZED - V36.0 - AGENT-SECTOR-CLOSURE)
- * [PROTOCOL 16]: Mother board serving as the sovereign data dispatcher.
- * [PROTOCOL 88]: Unified Artery Pulse (useAgentArchive) fed to all children.
- * [SSOT]: Eradicated useDelegatePulse to ensure zero data drift.
+ * @description THE DIAMOND STERILIZED AGENT CLOUD (V37.0 - SCR-943)
+ * [PROTOCOL 16]: Diamond Sterilized. Purged all unused local state and dead imports.
+ * [PROTOCOL 88]: Unified Artery Pulse fed to children to eliminate duplicate network requests.
+ * [SSOT]: Absolute truth sourced from useAgentArchive.
  */
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
-  // [PROTOCOL 88]: Unified Artery Pulse - The SINGLE source of truth for the sector
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
 
-  // [PROTOCOL 43]: Neural Search Artery
   const { 
     filters, recentRoutes, updateFilters, 
     matchedTrips, matchedCarriers, radarStatus 
@@ -54,7 +52,10 @@ export default function AgentDashboard() {
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v36.0 [SEALED]</p></div>
+              <div>
+                <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v37.0 [STERILIZED]</p>
+              </div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
@@ -63,7 +64,6 @@ export default function AgentDashboard() {
           </Link>
       </header>
 
-      {/* [SSOT]: Live Achievement Reactor fed from Unified Artery */}
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
         <AgentAchievementPulse 
           completedTrips={counts.success}
