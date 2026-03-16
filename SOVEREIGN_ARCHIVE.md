@@ -1,5 +1,5 @@
 /**
- * 💀 ERADICATED BY SC-922: Ghost Archive Purge.
- * This file has been merged and sterilized into the Unified Master Archive.
- * Refer to ROOT/SOVEREIGN_CODE_ARCHIVE.md for the single source of truth.
+ * 💀 ERADICATED BY SCR-922: Master Archive Merge.
+ * This file is officially DEAD to prevent Data Schism.
+ * The Single Source of Truth (SSOT) is now: ROOT/SOVEREIGN_CODE_ARCHIVE.md
  */
