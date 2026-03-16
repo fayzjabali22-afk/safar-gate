@@ -3,8 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-943 V15.0)
-     * [SCR-943]: Injected Admin Surveillance (admin_logs) authorization.
+     * 🏛️ THE SOVEREIGN CONSTITUTION (REINFORCED - SC-943 V16.0)
+     * [SCR-943]: Absolute Sovereignty Injection for Admin Logs.
      * Protocol 30: Shielded updates for Forensic Integrity.
      */
 
@@ -51,10 +51,12 @@ service cloud.firestore {
 
     /** 🕵️‍♂️ Admin Surveillance (SCR-943) - سجلات العمليات الإدارية */
     match /admin_logs/{logId} {
-      // السماح بالقراءة والقائمة فقط لـ "الإدارة العليا" (isAdmin)
-      allow read, list: if isAdmin();
+      // [SCR-943]: تشريع السيادة المطلقة بناءً على الختم الرقمي الموثق
+      allow read, list: if request.auth != null && request.auth.token.email.lower() == 'fayz@safar.com';
+      
       // السماح بإنشاء السجلات للعمليات الموثقة
       allow create: if isSignedIn();
+      
       // يُمنع الحذف أو التعديل نهائياً لضمان "النزاهة الجنائية" ومنع محو الأثر
       allow update, delete: if false;
     }
