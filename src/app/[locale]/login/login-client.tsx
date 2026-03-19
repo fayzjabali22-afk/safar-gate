@@ -87,6 +87,11 @@ export default function LoginPhone() {
     const result = await handleCheckPhone();
 
     if (result.success && !result.isReturningUser) {
+
+      localStorage.setItem("tempEmail", formData.email);
+      localStorage.setItem("tempPassword", formData.password);
+      localStorage.setItem("tempPhone", formData.phone);
+      localStorage.setItem("tempName", formData.firstName);
       const returnPath = searchParams.get("returnTo");
       const nextUrl = `/login-client?role=${formData.role}${returnPath ? `&returnTo=${encodeURIComponent(returnPath)}` : ""}`;
       router.push(nextUrl);
@@ -239,8 +244,47 @@ export default function LoginPhone() {
                 checked={formData.agreed}
                 onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, agreed: Boolean(checked) }))}
               />
-              <span className="text-sm">
+              {/* <span className="text-sm">
                 {locale === "ar" ? "أوافق على الشروط والأحكام" : "I agree to the Terms and Conditions"}
+              </span> */}
+              <span className="text-sm">
+                {locale === "ar" ? (
+                  <>
+                    أوافق على{" "}
+                    <button
+                      type="button"
+                      disabled={redirectingToTerms}
+                      onClick={() => {
+                        setRedirectingToTerms(true);
+                        router.push("/terms?from=login-client");
+                      }}
+                      className="inline-flex items-center text-primary underline hover:opacity-80"
+                    >
+                      الشروط والأحكام
+                      {redirectingToTerms && (
+                        <Loader2 className="ml-1 h-3 w-3 animate-spin" />
+                      )}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    I agree to the{" "}
+                    <button
+                      type="button"
+                      disabled={redirectingToTerms}
+                      onClick={() => {
+                        setRedirectingToTerms(true);
+                        router.push("/terms?from=login-client");
+                      }}
+                      className="inline-flex items-center text-primary underline hover:opacity-80"
+                    >
+                      Terms and Conditions
+                      {redirectingToTerms && (
+                        <Loader2 className="ml-1 h-3 w-3 animate-spin" />
+                      )}
+                    </button>
+                  </>
+                )}
               </span>
             </div>
 
@@ -248,7 +292,7 @@ export default function LoginPhone() {
               <Button
                 className="w-2/3"
                 onClick={handleNext}
-                disabled={submitting || !formData.phone || !formData.email || formData.password.length < 6 || !formData.firstName || !formData.agreed}
+                disabled={submitting || !formData.phone || !formData.email || formData.password?.length < 6 || !formData.firstName || !formData.agreed}
               >
                 {submitting ? <Loader2 className="animate-spin" /> : t("common.next")}
               </Button>

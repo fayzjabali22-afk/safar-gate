@@ -155,14 +155,26 @@ export function useUserProfile() {
 
           // setProfile({ id: docSnapshot.id, ...data });
           setProfile({ ...data, id: docSnapshot.id } as UserProfile);
-
+          // ✅ أضف هنا
+          // console.log("[Profile] user uid:", user?.uid);
+          // console.log("[Profile] providerData:", user?.providerData);
+          // console.log("[Profile] activeIntentId:", (data as any).activeIntentId);
+          // console.log("[Profile] activeBookingId:", (data as any).activeBookingId);
+          // console.log("[Profile] currentActiveTripId:", data.currentActiveTripId);
           // [SC-806] REACTIVE TRUTH: Trigger engagement sync based on profile pointers
+          // if (data.currentActiveTripId) {
+          //   startEngagementPulse(data.currentActiveTripId, "ACTIVE_TRIP");
+          // } else if ((data as any).activeBookingId) {
+          //   startEngagementPulse((data as any).activeBookingId, "BOOKING");
+          // } else if ((data as any).activeIntentId) {
+          //   startEngagementPulse((data as any).activeIntentId, "INTENT");
+          // }
           if (data.currentActiveTripId) {
             startEngagementPulse(data.currentActiveTripId, "ACTIVE_TRIP");
+          } else if ((data as any).activeIntentId) {
+            startEngagementPulse((data as any).activeIntentId, "INTENT"); // ✅ أولوية أعلى
           } else if ((data as any).activeBookingId) {
             startEngagementPulse((data as any).activeBookingId, "BOOKING");
-          } else if ((data as any).activeIntentId) {
-            startEngagementPulse((data as any).activeIntentId, "INTENT");
           } else {
             // No engagement pointers found, clean up if needed
             if (lastEngagementId.current) {

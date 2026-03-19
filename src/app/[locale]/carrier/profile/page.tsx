@@ -201,6 +201,7 @@ import { useActiveMarkets } from "@/hooks/use-active-markets";
 import { getCityName } from "@/lib/constants";
 import { getStorage } from 'firebase/storage';
 import { useFirebaseApp } from '@/firebase';
+import { useRouter } from "next/navigation";
 export default function CarrierProfilePage() {
   const t = useTranslations("carrierProfile");
   const { user, profile, isLoading, userProfileRef } = useUserProfile();
@@ -232,13 +233,14 @@ export default function CarrierProfilePage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (profile && !isInitialized.current) {
       setFormData({
         fullName: profile.fullName || profile.firstName || user?.displayName || "",
-        email: profile.email || user?.email || "",
-        phoneNumber: profile.phoneNumber || "",
+        email: profile.email || user?.email || localStorage.getItem("tempEmail") || "", // ✅
+        phoneNumber: profile.phoneNumber || localStorage.getItem("tempPhone") || "",    // ✅
         vehicleType: profile.vehicleType || "",
         vehicleModel: profile.vehicleModel || "",
         vehicleYear: profile.vehicleYear || "",
@@ -316,6 +318,7 @@ export default function CarrierProfilePage() {
 
       setSelectedFile(null);
       toast({ title: "تم الحفظ بنجاح ✅" });
+      router.push('/carrier');
     } catch (err) {
       console.error(err);
       toast({ title: "فشل الحفظ", variant: "destructive" });

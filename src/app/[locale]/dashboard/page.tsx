@@ -29,7 +29,7 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { useCountryPricing } from '@/hooks/use-country-pricing';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { Input } from '@/components/ui/input';
-
+import { EmailConfirmDialog } from '@/components/booking/email-confirm-dialog';
 /**
  * @page DashboardPage
  * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-806 V5.8)
@@ -139,6 +139,7 @@ export default function DashboardPage() {
   const sortedTrips = useMemo(() => {
     if (!allTrips) return [];
     let filtered = [...allTrips];
+    filtered = filtered.filter(t => (t.availableSeats || 0) > 0);
     if (searchDate) {
       const start = new Date(searchDate); start.setHours(0, 0, 0, 0);
       const end = new Date(searchDate); end.setHours(23, 59, 59, 999);
@@ -370,7 +371,6 @@ export default function DashboardPage() {
                       setShowToastOnRequest(true);
                       user ? setIsRequestOpen(true) : setIsAuthRedirectOpen(true)
                     }} className="gap-2"><Send className="h-4 w-4" /> {t('createSpecialRequest')}</Button>
-
                   </div>
                 }
 
@@ -468,21 +468,6 @@ export default function DashboardPage() {
         }}
         onSuccess={() => router.push('/history')}
       />
-      {/* <RequestDialog
-        showValidationToast={showToastOnRequest}
-        isOpen={isRequestOpen}
-        onOpenChange={setIsRequestOpen}
-        searchParams={{
-          origin: searchOriginCity,
-          destination: searchDestinationCity,
-          departureDate: searchDate,
-          passengers: searchSeats,
-          carrierName: searchCarrierName || undefined,
-          vehicleType: searchVehicleType !== 'any' ? searchVehicleType : undefined,
-          requestType: 'General',
-        }}
-        onSuccess={() => router.push('/history')}
-      /> */}
     </AppLayout >
   );
 }

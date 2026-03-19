@@ -8,18 +8,18 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 interface NavLink {
-    href: string;
-    label: string;
-    icon: LucideIcon;
-    exact?: boolean;
-    count: number;
-    mobile?: boolean;
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  exact?: boolean;
+  count: number;
+  mobile?: boolean;
 }
 
 interface CarrierBottomNavProps {
-    onAddTripClick: () => void;
-    navLinks: NavLink[];
-    hasActiveTrip?: boolean;
+  onAddTripClick: () => void;
+  navLinks: NavLink[];
+  hasActiveTrip?: boolean;
 }
 
 export function CarrierBottomNav({ onAddTripClick, navLinks, hasActiveTrip = false }: CarrierBottomNavProps) {
@@ -35,7 +35,7 @@ export function CarrierBottomNav({ onAddTripClick, navLinks, hasActiveTrip = fal
           </Button>
         </div>
 
-        <nav className="grid grid-cols-5 h-full items-center px-2">
+        <nav className="grid grid-cols-2 h-full items-center justify-between  px-2">
           {navItems.slice(0, 2).map((item) => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             const Icon = item.icon;
@@ -47,11 +47,11 @@ export function CarrierBottomNav({ onAddTripClick, navLinks, hasActiveTrip = fal
               </Link>
             );
           })}
-          
+
           <div className="flex justify-center items-center h-full"></div>
 
           {navItems.slice(2).map((item) => {
-             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+            const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             const Icon = item.icon;
             return (
               <Link key={item.href} href={item.href} className="relative flex flex-col items-center justify-center gap-1 w-full py-2 h-full">

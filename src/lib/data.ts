@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * @file src/lib/data.ts
@@ -8,49 +8,49 @@
 
 export const SOVEREIGN_ERRORS = {
   // Identity & Auth
-  AUTH_REQUIRED: 'AUTH_REQUIRED',
-  TRAVELER_ONLY: 'TRAVELER_ONLY',
-  CARRIER_ONLY: 'CARRIER_ONLY',
-  UNAUTHORIZED_ACCESS: 'UNAUTHORIZED_ACCESS',
-  ADMIN_ONLY: 'ADMIN_ONLY',
-  USER_NOT_FOUND: 'USER_NOT_FOUND',
-  
+  AUTH_REQUIRED: "AUTH_REQUIRED",
+  TRAVELER_ONLY: "TRAVELER_ONLY",
+  CARRIER_ONLY: "CARRIER_ONLY",
+  UNAUTHORIZED_ACCESS: "UNAUTHORIZED_ACCESS",
+  ADMIN_ONLY: "ADMIN_ONLY",
+  USER_NOT_FOUND: "USER_NOT_FOUND",
+
   // Trip Operations
-  TRIP_NOT_FOUND: 'TRIP_NOT_FOUND',
-  TRIP_ID_REQUIRED: 'TRIP_ID_REQUIRED',
-  STALE_TRIP: 'STALE_TRIP',
-  ALREADY_CANCELLED: 'ALREADY_CANCELLED',
-  DURATION_REQUIRED: 'DURATION_REQUIRED',
-  INSUFFICIENT_CAPACITY: 'INSUFFICIENT_CAPACITY',
-  CARRIER_BUSY: 'CARRIER_BUSY',
-  ACTIVE_TRIP_EXISTS: 'ACTIVE_TRIP_EXISTS',
-  ACTIVE_ENGAGEMENT_EXISTS: 'ACTIVE_ENGAGEMENT_EXISTS',
-  ACTIVE_BOOKING_EXISTS: 'ACTIVE_BOOKING_EXISTS',
-  SYSTEM_REPAIR: 'SYSTEM_REPAIR',
-  
+  TRIP_NOT_FOUND: "TRIP_NOT_FOUND",
+  TRIP_ID_REQUIRED: "TRIP_ID_REQUIRED",
+  STALE_TRIP: "STALE_TRIP",
+  ALREADY_CANCELLED: "ALREADY_CANCELLED",
+  DURATION_REQUIRED: "DURATION_REQUIRED",
+  INSUFFICIENT_CAPACITY: "INSUFFICIENT_CAPACITY",
+  CARRIER_BUSY: "CARRIER_BUSY",
+  ACTIVE_TRIP_EXISTS: "ACTIVE_TRIP_EXISTS",
+  ACTIVE_ENGAGEMENT_EXISTS: "ACTIVE_ENGAGEMENT_EXISTS",
+  ACTIVE_BOOKING_EXISTS: "ACTIVE_BOOKING_EXISTS",
+  SYSTEM_REPAIR: "SYSTEM_REPAIR",
+
   // Bookings & Tokens
-  BOOKING_NOT_FOUND: 'BOOKING_NOT_FOUND',
-  TOKEN_INVALID: 'TOKEN_INVALID',
-  TOKEN_USED: 'TOKEN_USED',
-  TOKEN_EXPIRED: 'TOKEN_EXPIRED',
-  VERIFICATION_FAILED: 'VERIFICATION_FAILED',
-  
+  BOOKING_NOT_FOUND: "BOOKING_NOT_FOUND",
+  TOKEN_INVALID: "TOKEN_INVALID",
+  TOKEN_USED: "TOKEN_USED",
+  TOKEN_EXPIRED: "TOKEN_EXPIRED",
+  VERIFICATION_FAILED: "VERIFICATION_FAILED",
+
   // Transfers & Requests
-  INVALID_REQUEST: 'INVALID_REQUEST',
-  REQUEST_NOT_FOUND: 'REQUEST_NOT_FOUND',
-  REQUEST_NOT_PENDING: 'REQUEST_NOT_PENDING',
-  NOT_TARGET_CARRIER: 'NOT_TARGET_CARRIER',
-  
+  INVALID_REQUEST: "INVALID_REQUEST",
+  REQUEST_NOT_FOUND: "REQUEST_NOT_FOUND",
+  REQUEST_NOT_PENDING: "REQUEST_NOT_PENDING",
+  NOT_TARGET_CARRIER: "NOT_TARGET_CARRIER",
+
   // System & Financial
-  MANIFEST_FAILED: 'MANIFEST_FAILED',
-  SYSTEM_OVERRIDE: 'SYSTEM_OVERRIDE',
-  MISSING_DATA: 'MISSING_DATA',
-  INSUFFICIENT_BALANCE: 'INSUFFICIENT_BALANCE',
-  DEFAULT: 'DEFAULT',
+  MANIFEST_FAILED: "MANIFEST_FAILED",
+  SYSTEM_OVERRIDE: "SYSTEM_OVERRIDE",
+  MISSING_DATA: "MISSING_DATA",
+  INSUFFICIENT_BALANCE: "INSUFFICIENT_BALANCE",
+  DEFAULT: "DEFAULT",
 };
 
-export type VehicleClass = 'BUS' | 'MINIBUS' | 'VAN' | 'SEDAN' | 'SUV';
-export type CarrierTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
+export type VehicleClass = "BUS" | "MINIBUS" | "VAN" | "SEDAN" | "SUV";
+export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
 
 export interface RatingStats {
   average: number;
@@ -62,7 +62,7 @@ export type PassengerDetails = {
   name: string;
   nationality: string;
   documentNumber: string;
-  type: 'adult' | 'minor' | 'infant';
+  type: "adult" | "minor" | "infant";
 };
 
 export interface StaffLedgerEntry {
@@ -71,10 +71,10 @@ export interface StaffLedgerEntry {
   staffName: string;
   amount: number;
   currency: string;
-  type: 'salary' | 'advance' | 'bonus' | 'deduction' | 'commission';
-  status: 'pending' | 'paid' | 'cancelled';
+  type: "salary" | "advance" | "bonus" | "deduction" | "commission";
+  status: "pending" | "paid" | "cancelled";
   description: string;
-  approvedBy: string; 
+  approvedBy: string;
   paidAt?: any;
   createdAt: any;
 }
@@ -92,7 +92,7 @@ export interface UserProfile {
   email: string;
   phoneNumber?: string;
   photoURL?: string;
-  role?: 'traveler' | 'carrier' | 'admin' | 'owner' | 'operations_manager' | 'developer' | 'agent';
+  role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent";
   isDeactivated?: boolean;
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;
@@ -102,7 +102,7 @@ export interface UserProfile {
   plateNumber?: string;
   vehicleCapacity?: number;
   vehicleImageUrls?: string[];
-  jurisdiction?: { origin: string; destination: string; };
+  jurisdiction?: { origin: string; destination: string };
   paymentInformation?: string;
   bagsPerSeat?: number;
   numberOfStops?: number;
@@ -111,12 +111,12 @@ export interface UserProfile {
   fcmTokens?: string[];
   lastTokenUpdate?: any;
   isPartial?: boolean;
-  savedTemplates?: {name: string, price: number, notes: string}[];
+  savedTemplates?: { name: string; price: number; notes: string }[];
   officeName?: string;
   officePhone?: string;
   sidePanelNumber?: string;
   vehicleClass?: VehicleClass;
-  subscriptionStatus?: 'active' | 'frozen' | 'expired' | 'trial';
+  subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
   subscriptionExpiresAt?: any;
   walletBalance?: number;
   isFinancialFrozen?: boolean;
@@ -149,7 +149,7 @@ export type Trip = {
   departureDate: string;
   arrivalDate?: string;
   estimatedDurationHours?: number;
-  status: 'Planned' | 'In-Transit' | 'Completed' | 'Cancelled' | 'Awaiting-Offers' | 'Pending-Carrier-Confirmation' | 'Pending-Payment';
+  status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment";
   cargoDetails?: string;
   passengers?: number;
   passengersDetails?: PassengerDetails[];
@@ -162,7 +162,7 @@ export type Trip = {
   vehicleType?: string;
   vehiclePlateNumber?: string;
   vehicleImageUrls?: string[];
-  vehicleCategory?: 'small' | 'bus';
+  vehicleCategory?: "small" | "bus";
   vehicleCapacity?: number;
   conditions?: string;
   meetingPoint?: string;
@@ -170,15 +170,16 @@ export type Trip = {
   bagsPerSeat?: number;
   numberOfStops?: number;
   notes?: string;
-  requestType?: 'General' | 'Direct';
+  requestType?: "General" | "Direct";
   targetCarrierId?: string;
-  preferredVehicle?: 'any' | 'small' | 'bus';
+  preferredVehicle?: "any" | "small" | "bus";
   isShared?: boolean;
   targetPrice?: number;
   createdAt?: any;
   updatedAt?: any;
   agentId?: string;
   agentFee?: number;
+  transferStatus?: TransferStatus; // أضف السطر ده
 };
 
 export type Booking = {
@@ -188,11 +189,12 @@ export type Booking = {
   carrierId: string;
   seats: number;
   passengersDetails: PassengerDetails[];
-  status: 'Confirmed' | 'Pending-Payment' | 'Cancelled' | 'Completed' | 'Pending-Carrier-Confirmation' | 'Rated';
+  status: "Confirmed" | "Pending-Payment" | "Cancelled" | "Completed" | "Pending-Carrier-Confirmation" | "Rated";
   totalPrice: number;
-  currency?: 'JOD' | 'SAR' | 'USD';
+  currency?: "JOD" | "SAR" | "USD";
   createdAt?: any;
   updatedAt?: any;
+  bookedByCarrier?: boolean;
 };
 
 export type Offer = {
@@ -202,8 +204,19 @@ export type Offer = {
   price: number;
   currency?: string;
   notes?: string;
-  status: 'Pending' | 'Accepted' | 'Rejected';
+  status: "Pending" | "Accepted" | "Rejected";
   createdAt: string;
+  passengerIntentId?: string; // ✅
+  carrierTripId?: string; // ✅
+  conditions?: string; // ✅
+  vehicleType?: string; // ✅
+  estimatedDurationHours?: number; // ✅
+  depositPercentage?: number; // ✅
+  availableSeats?: number; // ✅
+  vehicleCategory?: string; // ✅
+  vehicleModelYear?: number; // ✅
+  carrierName?: string; // ← أضف
+  meetingPoint?: string; // ← أضف
 };
 
 export type Notification = {
@@ -211,9 +224,39 @@ export type Notification = {
   userId: string;
   title: string;
   message: string;
-  type: 'new_offer' | 'booking_confirmed' | 'trip_update' | 'payment_reminder' | 'new_booking_request' | 'rating_request' | 'group_chat_message' | 'SOVEREIGN';
+  type:
+    | "new_offer"
+    | "booking_confirmed"
+    | "trip_update"
+    | "payment_reminder"
+    | "new_booking_request"
+    | "rating_request"
+    | "group_chat_message"
+    | "SOVEREIGN";
   isRead: boolean;
   createdAt: string;
   link?: string;
   isSovereign?: boolean;
+};
+export type TransferStatus = "Pending" | "Accepted" | "Rejected" | "Cancelled";
+
+export type TransferRequest = {
+  id: string;
+  tripId: string;
+  originalTripId: string;
+  fromCarrierId: string;
+  toCarrierId: string;
+  fromCarrierName?: string;
+  toCarrierName?: string;
+  status: TransferStatus;
+  reason?: string;
+  createdAt?: any;
+  updatedAt?: any;
+  resolvedAt?: any;
+  tripDetails: {
+    origin: string;
+    destination: string;
+    departureDate: string;
+    passengerCount: number;
+  };
 };

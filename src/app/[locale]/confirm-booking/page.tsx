@@ -89,6 +89,7 @@ export default function ConfirmBookingPage() {
 
   const handleConfirmBooking = async (passengers: PassengerDetails[]) => {
     if (!firestore || !tokenData || !trip || !token) throw new Error('MISSING_DATA');
+    if (!user?.uid) throw new Error('AUTH_REQUIRED'); // ← أضف ده
 
     setStatus('confirming');
     try {
@@ -101,7 +102,8 @@ export default function ConfirmBookingPage() {
       const bookingData = {
         id: bookingRef.id,
         tripId: trip.id,
-        userId: user?.uid || 'anonymous',
+        // userId: user?.uid || 'anonymous',
+        userId: user?.uid,
         carrierId: trip.carrierId,
         seats: passengers.length,
         passengersDetails: passengers,

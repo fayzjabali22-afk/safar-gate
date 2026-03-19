@@ -121,6 +121,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   }, [form]);
 
   const onSubmit = async (data: AddTripFormValues) => {
+
     if (!firestore || !user || !profile) return;
 
     // ✅ تحقق من اكتمال الـ profile
@@ -156,7 +157,11 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         updatedAt: serverTimestamp(),
       };
       delete (tripData as any).departureTime;
+      console.log('[AddTrip] user.uid:', user.uid);
+      console.log('[AddTrip] expiryDate:', (profile as any)?.expiryDate);
+      console.log('[AddTrip] tripData:', JSON.stringify(tripData, null, 2));
 
+      // const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
       // ✅ addDoc بدل addDocumentNonBlocking — بيرمي error لو فشل
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 

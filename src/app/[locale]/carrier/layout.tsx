@@ -47,10 +47,10 @@ import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
   const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
-  
+
   // [SC-686] SSOT: Passing profile to subscription hook to avoid secondary listener
   const { isMarketActive, marketRule } = useCarrierSubscription(profile);
-  
+
   const auth = useAuth();
   const pathname = usePathname();
   const { toast } = useToast();
@@ -67,10 +67,10 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const handleAddTripClick = () => {
     if (!isMarketActive) {
-      toast({ 
-        variant: "destructive", 
-        title: "العمليات متوقفة", 
-        description: `عذراً، قطاع ${marketRule?.countryName || ''} مجمد حالياً للصيانة الإدارية.` 
+      toast({
+        variant: "destructive",
+        title: "العمليات متوقفة",
+        description: `عذراً، قطاع ${marketRule?.countryName || ''} مجمد حالياً للصيانة الإدارية.`
       });
       return;
     }
@@ -86,7 +86,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
     try {
       if (auth) await signOut(auth);
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-      window.location.href = `/${locale}/login`; 
+      window.location.href = `/${locale}/login`;
     } catch (error) {
       console.error("[Sovereign Auth] Logout failure:", error);
     }
@@ -94,8 +94,8 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const navLinks = [
     { href: "/carrier", label: t("command"), icon: LayoutDashboard, exact: true, count: 0, mobile: true },
-    { href: "/carrier/opportunities", label: t("market"), icon: Map, exact: false, count: 0, mobile: true },
-    { href: "/carrier/bookings", label: t("requests"), icon: List, exact: false, count: 0, mobile: true },
+    // { href: "/carrier/opportunities", label: t("market"), icon: Map, exact: false, count: 0, mobile: true },
+    // { href: "/carrier/bookings", label: t("requests"), icon: List, exact: false, count: 0, mobile: true },
     { href: "/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
     { href: "/carrier/trips", label: t("myTrips"), icon: List, exact: false, count: 0 },
     { href: "/carrier/archive", label: t("archive"), icon: Archive, exact: true, count: 0 },
@@ -119,7 +119,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
             </SheetContent>
           </Sheet>
 
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => setIsSocialOpen(true)}>
+          <div className="flex items-center gap-2 ">
             <Image src="/logo.png" alt="Safar Gate" width={150} height={40} priority className="w-[110px] md:w-[150px] h-auto mt-5" />
           </div>
 

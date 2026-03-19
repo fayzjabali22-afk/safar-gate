@@ -174,61 +174,6 @@ export function ScheduledTripCard({
     setIsEmailDialogOpen(true);
   };
 
-  // const handleEmailConfirmed = async (email: string) => {
-  //   if (!firestore) return;
-  //   setIsSendingEmail(true);
-  //   try {
-  //     const tokenDoc = await addDoc(collection(firestore, 'booking_tokens'), {
-  //       email,
-  //       tripId: trip.id,
-  //       carrierId: trip.carrierId,
-  //       seatCount: 1,
-  //       status: 'pending',
-  //       createdAt: serverTimestamp(),
-  //       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-  //     });
-
-  //     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  //     const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDoc.id}`;
-
-  //     await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-  //       method: 'POST',
-  //       headers: { 'Content-Type': 'application/json' },
-  //       body: JSON.stringify({
-  //         service_id: 'service_uwp1oi3',
-  //         template_id: 'template_gsa0ofn',
-  //         user_id: 'v4uANy5gK0AVyX0by',
-  //         template_params: {
-  //           to_email: email,
-  //           trip_origin: trip.origin || '--',
-  //           trip_destination: trip.destination || '--',
-  //           carrier_name: trip.carrierName || '--',
-  //           ticket_price: `${trip.price} ${trip.currency}`,
-  //           deposit_amount: `${((trip.price ?? 0) * ((trip.depositPercentage ?? 0) / 100)).toFixed(2)}`,
-  //           total_due: `${trip.price} ${trip.currency}`,
-  //           departure_time: trip.departureDate || '--',
-  //           meeting_point: trip.meetingPoint || '--',
-  //           confirm_url: confirmUrl,
-  //         },
-  //       }),
-  //     });
-
-  //     setConfirmedEmail(email);
-  //     setIsEmailDialogOpen(false);
-  //     // if (onBookNow) await onBookNow(trip);
-
-  //     toast({
-  //       title: 'تم إرسال رسالة التحقق! ✉️',
-  //       description: `تحقق من بريدك ${email} واضغط على "استكمال الحجز"`,
-  //       duration: 8000,
-  //     });
-  //   } catch (error) {
-  //     console.error('Email error:', error);
-  //     toast({ variant: 'destructive', title: 'فشل إرسال الإيميل', description: 'تحقق من الإيميل وحاول مرة أخرى' });
-  //   } finally {
-  //     setIsSendingEmail(false);
-  //   }
-  // };
   const handleEmailConfirmed = async (email: string) => {
     if (!firestore) return;
     setIsSendingEmail(true);
@@ -258,9 +203,12 @@ export function ScheduledTripCard({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          service_id: 'service_uwp1oi3',
-          template_id: 'template_gsa0ofn',
-          user_id: 'v4uANy5gK0AVyX0by',
+          // service_id: 'service_uwp1oi3',
+          // template_id: 'template_gsa0ofn',
+          // user_id: 'v4uANy5gK0AVyX0by',
+          service_id: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
+          template_id: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
+          user_id: process.env.NEXT_PUBLIC_EMAILJS_USER_ID!,
           template_params: {
             to_email: email,
             trip_origin: trip.origin || '--',
@@ -325,7 +273,7 @@ export function ScheduledTripCard({
         {context === 'dashboard' && (
           <>
             <CarrierDetailsAccordion trip={trip} />
-            <Button size="lg" className="w-full font-bold mt-2" onClick={handleBookClick} disabled={!hasSeats || isSendingEmail}>
+            <Button size="lg" className="w-full font-bold mt-2 " onClick={handleBookClick} disabled={!hasSeats || isSendingEmail}>
               {!hasSeats ? t('noSeats') : (
                 <><Ticket className='ml-2 h-4 w-4' />{t('bookSeat')} ({trip.price} {trip.currency})</>
               )}
