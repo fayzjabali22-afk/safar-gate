@@ -41,7 +41,10 @@ function CarrierInfo({ trip }: { trip: Trip }) {
           <AvatarFallback>{carrier?.officeName?.[0] || carrier?.firstName?.[0] || "C"}</AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <p className="text-sm font-bold">{carrier?.officeName || carrier?.firstName || trip.carrierName}</p>
+          {/* <p className="text-sm font-bold">{carrier?.officeName || carrier?.firstName || trip.carrierName}</p> */}
+          <p className="text-sm font-bold">
+            {carrier?.officeName || carrier?.firstName || trip.carrierName || '...'}
+          </p>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-1 text-amber-500">
               <Star className="h-3 w-3 fill-current" />
@@ -137,6 +140,7 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
 export function ScheduledTripCard({
   trip, booking, onBookNow, onClosureAction, onCancelBooking, onMessageCarrier, context = 'dashboard'
 }: {
+
   trip: Trip;
   booking?: Booking;
   onBookNow?: (trip: Trip) => void;
@@ -145,6 +149,15 @@ export function ScheduledTripCard({
   onMessageCarrier?: (booking: Booking, trip: Trip) => void;
   context?: 'dashboard' | 'history'
 }) {
+  const isTripEnded = useMemo(() => {
+    const depDate = (trip.departureDate as any)?.toDate?.()
+      ? (trip.departureDate as any).toDate()
+      : new Date(trip.departureDate || 0);
+    const durationHours = (trip as any).estimatedDurationHours || 0;
+    const endDate = new Date(depDate.getTime() + durationHours * 60 * 60 * 1000);
+
+    return endDate < new Date();
+  }, [trip.departureDate, (trip as any).estimatedDurationHours]);
   const t = useTranslations('scheduledTripCard');
   const firestore = useFirestore();
   const locale = useLocale();
@@ -272,12 +285,35 @@ export function ScheduledTripCard({
       <TripCardBase trip={trip} headerAction={context === 'dashboard' ? <CarrierInfo trip={trip} /> : undefined}>
         {context === 'dashboard' && (
           <>
-            <CarrierDetailsAccordion trip={trip} />
-            <Button size="lg" className="w-full font-bold mt-2 " onClick={handleBookClick} disabled={!hasSeats || isSendingEmail}>
+            {/* <CarrierDetailsAccordion trip={trip} /> */}
+            {/* <Button size="lg" className="w-full font-bold mt-2 " onClick={handleBookClick} disabled={!hasSeats || isSendingEmail}>
               {!hasSeats ? t('noSeats') : (
                 <><Ticket className='ml-2 h-4 w-4' />{t('bookSeat')} ({trip.price} {trip.currency})</>
               )}
-            </Button>
+            </Button> */}
+            {context === 'dashboard' && (
+              <>
+                <CarrierDetailsAccordion trip={trip} />
+
+                {/* ✅ لو الرحلة انتهت */}
+                {isTripEnded ? (
+                  <div className="w-full mt-2 p-3 bg-muted/50 rounded-lg text-center text-sm text-muted-foreground font-medium">
+                    🚫 انتهت هذه الرحلة
+                  </div>
+                ) : (
+                  <Button
+                    size="lg"
+                    className="w-full font-bold mt-2"
+                    onClick={handleBookClick}
+                    disabled={!hasSeats || isSendingEmail}
+                  >
+                    {!hasSeats ? t('noSeats') : (
+                      <><Ticket className='ml-2 h-4 w-4' />{t('bookSeat')} ({trip.price} {trip.currency})</>
+                    )}
+                  </Button>
+                )}
+              </>
+            )}
           </>
         )}
 

@@ -35,7 +35,7 @@
 
 "use client";
 
-import { addDoc, collection, serverTimestamp, type Firestore } from "firebase/firestore";
+import { addDoc, collection, doc, serverTimestamp, updateDoc, type Firestore } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import type { Offer, Trip } from "./data";
 
@@ -58,9 +58,52 @@ export const sendOffer = async (
     };
 
     await addDoc(offersCollection, offerPayload);
+    await updateDoc(doc(firestore, "trips", passengerIntentId), {
+      status: "Offer-Received",
+      updatedAt: serverTimestamp(),
+    });
+
     return true;
   } catch (error) {
     console.error("Error sending offer:", error);
     return false;
   }
 };
+// "use client";
+
+// import { addDoc, updateDoc, doc, collection, serverTimestamp, type Firestore } from "firebase/firestore";
+// import type { User } from "firebase/auth";
+// import type { Offer, Trip } from "./data";
+
+// export const sendOffer = async (
+//   firestore: Firestore,
+//   user: User,
+//   trip: Trip,
+//   offerData: Omit<Offer, "id" | "tripId" | "carrierId" | "status" | "createdAt">,
+//   passengerIntentId: string,
+// ): Promise<boolean> => {
+//   try {
+//     const offersCollection = collection(firestore, "offers");
+//     const offerPayload = {
+//       ...offerData,
+//       carrierTripId: trip.id,
+//       passengerIntentId: passengerIntentId,
+//       carrierId: user.uid,
+//       status: "Pending",
+//       createdAt: serverTimestamp(),
+//     };
+
+//     await addDoc(offersCollection, offerPayload);
+
+//     // ✅ غير status طلب المسافر عشان يختفي من السوق
+//     await updateDoc(doc(firestore, "trips", passengerIntentId), {
+//       status: "Offer-Received",
+//       updatedAt: serverTimestamp(),
+//     });
+
+//     return true;
+//   } catch (error) {
+//     console.error("Error sending offer:", error);
+//     return false;
+//   }
+// };

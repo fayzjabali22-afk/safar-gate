@@ -92,6 +92,8 @@ export default function LoginPhone() {
       localStorage.setItem("tempPassword", formData.password);
       localStorage.setItem("tempPhone", formData.phone);
       localStorage.setItem("tempName", formData.firstName);
+      localStorage.setItem("tempCallingCode", callingCode);      // ✅ أضف
+      localStorage.setItem("tempCountryCode", selectedCountry);  // ✅ أضف
       const returnPath = searchParams.get("returnTo");
       const nextUrl = `/login-client?role=${formData.role}${returnPath ? `&returnTo=${encodeURIComponent(returnPath)}` : ""}`;
       router.push(nextUrl);

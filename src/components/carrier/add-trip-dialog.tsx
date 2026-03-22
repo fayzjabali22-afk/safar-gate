@@ -150,7 +150,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         vehicleCapacity: profile?.vehicleCapacity || 0,
         vehicleCategory: profile.vehicleCapacity && profile.vehicleCapacity > 7 ? 'bus' : 'small',
         status: 'Planned' as const,
-        price: profile.price || 0,
+        price: Number(profile.price) || 0,
         currency: profile.currency || 'د.أ',
         depositPercentage: profile.depositPercentage ?? 0,
         createdAt: serverTimestamp(),

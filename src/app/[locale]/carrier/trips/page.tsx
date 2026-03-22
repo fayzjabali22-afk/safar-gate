@@ -39,23 +39,51 @@ export default function CarrierTripsPage() {
 
   const activeTripsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    return query(
-      collection(firestore, 'trips'),
+    return query(collection(firestore, 'trips'),
       where('carrierId', '==', user.uid),
-      where('status', 'in', ['Planned', 'In-Transit'])
+      where('status', 'in', [
+        'Planned',
+        'In-Transit',
+        'Has_Offers',
+        'Negotiating',
+        'Pending-Carrier-Confirmation',
+      ])
     );
   }, [firestore, user]);
 
-  const { data: trips, isLoading } = useCollection<Trip>(activeTripsQuery);
+  // const { data: trips, isLoading } = useCollection<Trip>(activeTripsQuery);
+  // ✅ جيب كل الرحلات بدون فلتر status
+  const allTripsQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'trips'),
+      where('carrierId', '==', user.uid),
+    );
+  }, [firestore, user]);
 
+  const { data: trips, isLoading } = useCollection<Trip>(allTripsQuery);
+
+  // ✅ رتّب — النشطة أولاً ثم المنتهية
   const sortedTrips = useMemo(() => {
     if (!trips) return [];
+    const activeStatuses = ['Planned', 'In-Transit', 'Has_Offers', 'Negotiating', 'Pending-Carrier-Confirmation'];
     return [...trips].sort((a, b) => {
-      const aDate = new Date(a.departureDate || 0).getTime();
-      const bDate = new Date(b.departureDate || 0).getTime();
-      return aDate - bDate;
+      const aActive = activeStatuses.includes(a.status) ? 0 : 1;
+      const bActive = activeStatuses.includes(b.status) ? 0 : 1;
+      if (aActive !== bActive) return aActive - bActive;
+      const aDate = (a.departureDate as any)?.toDate?.() ?? new Date(a.departureDate || 0);
+      const bDate = (b.departureDate as any)?.toDate?.() ?? new Date(b.departureDate || 0);
+      return bDate.getTime() - aDate.getTime();
     });
   }, [trips]);
+  // const sortedTrips = useMemo(() => {
+  //   if (!trips) return [];
+  //   return [...trips].sort((a, b) => {
+  //     const aDate = new Date(a.departureDate || 0).getTime();
+  //     const bDate = new Date(b.departureDate || 0).getTime();
+  //     return aDate - bDate;
+  //   });
+  // }, [trips]);
 
   const handleEditTrip = (trip: Trip) => setTripToEdit(trip);
 
@@ -88,12 +116,12 @@ export default function CarrierTripsPage() {
         </main>
       </div>
 
-      <EditTripDialog
+      {/* <EditTripDialog
         isOpen={!!tripToEdit}
         onOpenChange={(open) => !open && setTripToEdit(null)}
         trip={tripToEdit}
         onConfirm={handleConfirmEdit}
-      />
+      /> */}
     </>
   );
 }

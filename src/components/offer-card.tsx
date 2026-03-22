@@ -1,33 +1,138 @@
+
 'use client';
 
-import type { Offer, UserProfile } from '@/lib/data';
+import type { Trip, UserProfile } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DollarSign, Star, Info, Car, Clock, CheckCircle2, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { BookingSummarySheet } from './booking/booking-summary-sheet';
+import { EmailConfirmDialog } from './booking/email-confirm-dialog';
+import { useState } from 'react';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { useLocale } from 'next-intl';
 
 interface OfferCardProps {
-  offer: any; // Enriched data from room
-  carrier: UserProfile; 
-  onAccept: () => void;
-  isAccepting: boolean;
+    offer: any;
+    carrier: UserProfile;
+    onAccept: () => void;
+    isAccepting: boolean;
+    trip: Trip;
 }
 
-/**
- * @component OfferCard
- * @description THE TRANSPARENT SHIELD (STERILIZED - SC-137)
- * Strictly enforces Article 20: Mandatory condition visibility.
- * CSS Freeze: Uses existing UI components only.
- */
-export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardProps) {
+export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: OfferCardProps) {
+    if (!trip) return null;
+
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const locale = useLocale();
+
+    const [isBookingSheetOpen, setIsBookingSheetOpen] = useState(false);
+    const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+    const [confirmedEmail, setConfirmedEmail] = useState('');
+    const [isSendingEmail, setIsSendingEmail] = useState(false);
+
+    const handleSheetConfirm = () => {
+        setIsBookingSheetOpen(false);
+        setIsEmailDialogOpen(true);
+    };
+
+    const handleEmailConfirmed = async (email: string) => {
+        if (!firestore) return;
+        setIsSendingEmail(true);
+
+        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+        let tokenDocId: string | null = null;
+
+        try {
+            const tokenDoc = await addDoc(collection(firestore, 'booking_tokens'), {
+                email,
+                tripId: trip.id,
+                carrierId: offer.carrierId,
+                carrierTripId: offer.carrierTripId, // ✅ جديد
+                price: offer.price,                 // ✅ جديد
+                currency: offer.currency,           // ✅ جديد
+                seatCount: trip.passengers || 1,
+                status: 'pending',
+                createdAt: serverTimestamp(),
+                expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+            });
+            tokenDocId = tokenDoc.id;
+
+            const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
+
+            const emailRes = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    service_id: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
+                    template_id: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
+                    user_id: process.env.NEXT_PUBLIC_EMAILJS_USER_ID!,
+                    template_params: {
+                        to_email: email,
+                        trip_origin: trip.origin || '--',
+                        trip_destination: trip.destination || '--',
+                        carrier_name: trip.carrierName || '--',
+                        ticket_price: `${trip.price} ${trip.currency}`,
+                        deposit_amount: `${((trip.price ?? 0) * ((trip.depositPercentage ?? 0) / 100)).toFixed(2)}`,
+                        total_due: `${trip.price} ${trip.currency}`,
+                        departure_time: trip.departureDate || '--',
+                        meeting_point: trip.meetingPoint || '--',
+                        confirm_url: confirmUrl,
+                    },
+                }),
+            });
+
+            if (!emailRes.ok) throw new Error(`EmailJS error: ${emailRes.status}`);
+
+            setConfirmedEmail(email);
+            setIsEmailDialogOpen(false);
+            toast({
+                title: 'تم إرسال رسالة التحقق! ✉️',
+                description: `تحقق من بريدك ${email} واضغط على "استكمال الحجز"`,
+                duration: 8000,
+            });
+
+            onAccept(); // ✅ قبول العرض بعد الإيميل
+
+        } catch (error: any) {
+            console.error('Email error:', error);
+
+            if (tokenDocId) {
+                const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
+                toast({
+                    title: 'فشل إرسال الإيميل ⚠️',
+                    description: 'يمكنك استكمال الحجز مباشرة من هذا الرابط',
+                    duration: 15000,
+                    action: (
+                        <Button size="sm" onClick={() => window.open(confirmUrl, '_blank')}>
+                            استكمل الحجز
+                        </Button>
+                    ),
+                });
+                setIsEmailDialogOpen(false);
+                onAccept(); // ✅ قبول العرض حتى لو الإيميل فشل
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: 'فشل إرسال الإيميل',
+                    description: 'تحقق من الإيميل وحاول مرة أخرى',
+                });
+            }
+        } finally {
+            setIsSendingEmail(false);
+        }
+    };
+
     return (
         <div className={cn(
             "relative bg-card border rounded-2xl overflow-hidden shadow-sm transition-all h-full flex flex-col",
             offer.isLowestPrice && "border-green-500/50 ring-1 ring-green-500/20",
             offer.isHighestRated && !offer.isLowestPrice && "border-amber-500/50 ring-1 ring-amber-500/20"
         )}>
-            {/* 🛡️ Sovereign Badges */}
             <div className="absolute top-3 right-3 left-3 flex justify-between z-10 pointer-events-none">
                 {offer.isLowestPrice && (
                     <Badge className="bg-green-600 text-white gap-1 shadow-md border-0">
@@ -42,7 +147,6 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
             </div>
 
             <div className="p-5 pt-12 flex-1 flex flex-col space-y-4">
-                {/* Carrier Profile */}
                 <div className="flex flex-col items-center text-center space-y-2">
                     <Avatar className="h-16 w-16 border-2 border-background shadow-sm">
                         <AvatarImage src={carrier.photoURL || "/default-avatar.png"} alt={carrier.firstName} />
@@ -60,7 +164,6 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
 
                 <div className="h-px bg-border/50 w-full" />
 
-                {/* Pricing Core */}
                 <div className="flex flex-col items-center justify-center py-2 bg-muted/20 rounded-xl">
                     <div className="flex items-baseline gap-1">
                         <span className="text-4xl font-black text-primary">{offer.price}</span>
@@ -69,7 +172,6 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
                     <p className="text-[10px] text-muted-foreground mt-1">السعر الإجمالي للرحلة</p>
                 </div>
 
-                {/* Trip Specs */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="flex items-center gap-2 p-2 bg-secondary/30 rounded-lg">
                         <Car className="h-3.5 w-3.5 text-primary" />
@@ -81,7 +183,6 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
                     </div>
                 </div>
 
-                {/* ⚖️ ARTICLE 20: MANDATORY CONDITIONS */}
                 <div className="space-y-1.5 pt-2">
                     <p className="text-[10px] font-bold text-muted-foreground flex items-center gap-1">
                         <Info className="h-3 w-3" /> شروط وملاحظات الناقل:
@@ -93,19 +194,34 @@ export function OfferCard({ offer, carrier, onAccept, isAccepting }: OfferCardPr
             </div>
 
             <div className="p-4 bg-muted/30 border-t mt-auto">
-                <Button 
-                    className="w-full h-12 gap-2 font-bold text-base shadow-lg active:scale-95 transition-transform" 
-                    onClick={onAccept}
-                    disabled={isAccepting}
+                <Button
+                    className="w-full h-12 gap-2 font-bold text-base shadow-lg active:scale-95 transition-transform"
+                    onClick={() => setIsBookingSheetOpen(true)}
+                    disabled={isAccepting || isSendingEmail}
                 >
-                    {isAccepting ? <Loader2 className="h-5 w-5 animate-spin" /> : (
-                        <>
-                            <CheckCircle2 className="h-5 w-5" />
-                            قبول العرض والتحويل
-                        </>
-                    )}
+                    {isAccepting || isSendingEmail
+                        ? <Loader2 className="h-5 w-5 animate-spin" />
+                        : <><CheckCircle2 className="h-5 w-5" /> قبول العرض والتحويل</>
+                    }
                 </Button>
             </div>
+
+            <BookingSummarySheet
+                isOpen={isBookingSheetOpen}
+                onClose={() => setIsBookingSheetOpen(false)}
+                onConfirm={handleSheetConfirm}
+                trip={trip}
+                countryCode={trip?.currency === 'IQD' ? 'IQ' : 'JO'}
+            />
+
+            {isEmailDialogOpen && (
+                <EmailConfirmDialog
+                    isOpen={isEmailDialogOpen}
+                    onClose={() => setIsEmailDialogOpen(false)}
+                    onConfirm={handleEmailConfirmed}
+                    trip={trip}
+                />
+            )}
         </div>
     );
 }

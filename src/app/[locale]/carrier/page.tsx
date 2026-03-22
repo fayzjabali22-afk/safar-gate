@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, query, where, limit, doc, serverTimestamp, updateDoc, Timestamp } from 'firebase/firestore';
 import { Link } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
 import { AlertCircle, Route, Search, Star, ChevronLeft, ArrowRightLeft, Zap, User } from 'lucide-react';
@@ -52,15 +52,51 @@ export default function CarrierDashboardPage() {
         return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'), limit(3));
     }, [user, firestore]);
 
+
     const nextTripQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        return query(collection(firestore, 'trips'), where('carrierId', '==', user.uid), where('status', 'in', ['Planned', 'In-Transit']));
+        return query(
+            collection(firestore, 'trips'),
+            where('carrierId', '==', user.uid),
+            where('status', 'in', ['Planned', 'In-Transit', 'Has_Offers', 'Negotiating', 'Pending-Carrier-Confirmation',
+                'Confirmed', 'Awaiting-Offers'])
+        );
     }, [firestore, user]);
-
     const { data: pendingBookings, isLoading: loadingBookings } = useCollection<Booking>(pendingBookingsQuery);
     const { data: nextTripsRaw, isLoading: loadingTrip } = useCollection<Trip>(nextTripQuery);
 
-    const upcomingTrips = nextTripsRaw ? [...nextTripsRaw].sort((a, b) => new Date(a.departureDate || 0).getTime() - new Date(b.departureDate || 0).getTime()) : [];
+    // const upcomingTrips = nextTripsRaw ? [...nextTripsRaw].sort((a, b) => new Date(a.departureDate || 0).getTime() - new Date(b.departureDate || 0).getTime()) : [];
+    // ✅ رحلة واحدة بس
+    // const upcomingTrips = useMemo(() => {
+    //     if (!nextTripsRaw || nextTripsRaw.length === 0) return [];
+    //     return [...nextTripsRaw]
+    //         .sort((a, b) => {
+    //             const aDate = (a.departureDate as any)?.toDate?.() ?? new Date(a.departureDate || 0);
+    //             const bDate = (b.departureDate as any)?.toDate?.() ?? new Date(b.departureDate || 0);
+    //             return aDate.getTime() - bDate.getTime();
+    //         })
+    //         .slice(0, 1);
+    // }, [nextTripsRaw]);
+    const upcomingTrips = useMemo(() => {
+        if (!nextTripsRaw || nextTripsRaw.length === 0) return [];
+        return [...nextTripsRaw]
+            .filter(trip => {
+                // ✅ استبعد الرحلات اللي انتهى وقتها
+                const depDate = (trip.departureDate as any)?.toDate?.()
+                    ? (trip.departureDate as any).toDate()
+                    : new Date(trip.departureDate || 0);
+                const durationHours = (trip as any).estimatedDurationHours || 0;
+                const endDate = new Date(depDate.getTime() + durationHours * 60 * 60 * 1000);
+                return endDate > new Date();
+            })
+            .sort((a, b) => {
+                const aDate = (a.departureDate as any)?.toDate?.() ?? new Date(a.departureDate || 0);
+                const bDate = (b.departureDate as any)?.toDate?.() ?? new Date(b.departureDate || 0);
+                return aDate.getTime() - bDate.getTime();
+            })
+            .slice(0, 1);
+    }, [nextTripsRaw]);
+    // const hasActiveTrip = upcomingTrips.length > 0;
 
     const handleBookingReject = async (bookingId: string) => {
         if (!firestore) return;
@@ -70,11 +106,19 @@ export default function CarrierDashboardPage() {
 
     const handleEditTrip = (trip: Trip) => setTripToEdit(trip);
 
+
     const handleConfirmEdit = async (trip: Trip, data: EditTripFormValues) => {
         if (!firestore) return;
-        await updateDoc(doc(firestore, 'trips', trip.id), { ...data, updatedAt: serverTimestamp() });
-        toast({ title: t('tripUpdated') });
-        setTripToEdit(null);
+
+        await updateDoc(doc(firestore, 'trips', trip.id), {
+            price: Number(data.price), // ✅ توحيد السعر
+            availableSeats: data.availableSeats,
+
+            // ✅ تحويل التاريخ لـ Timestamp
+            departureDate: Timestamp.fromDate(new Date(data.departureDate)),
+
+            updatedAt: serverTimestamp()
+        });
     };
 
     const isLoading = loadingBookings || isLoadingProfile || loadingTrip;

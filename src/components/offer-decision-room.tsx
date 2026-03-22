@@ -29,14 +29,14 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
   const firestore = useFirestore();
 
   const carrierIds = useMemo(() => [...new Set(offers.map(o => o.carrierId))], [offers]);
-  
+
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || carrierIds.length === 0) return null;
     return query(collection(firestore, 'users'), where(documentId(), 'in', carrierIds));
   }, [firestore, carrierIds]);
-  
+
   const { data: carriers, isLoading: isLoadingCarriers } = useCollection<UserProfile>(carriersQuery);
-  
+
   const carriersMap = useMemo(() => {
     const map = new Map<string, UserProfile>();
     carriers?.forEach(c => map.set(c.id, c));
@@ -45,7 +45,7 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
 
   const processedOffers = useMemo(() => {
     if (isLoadingCarriers || carriersMap.size === 0) return [];
-    
+
     // 1. Data Enrichment & Stability
     const enriched = offers.map(offer => {
       const carrier = carriersMap.get(offer.carrierId);
@@ -96,9 +96,9 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
           <ArrowRight className="h-4 w-4" /> رجوع
         </Button>
         <div className="flex gap-2">
-            <Button variant={sortMode === 'recommended' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('recommended')} className="h-8 text-xs gap-1"><LayoutGrid className="h-3 w-3"/> المقترح</Button>
-            <Button variant={sortMode === 'price' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('price')} className="h-8 text-xs gap-1"><DollarSign className="h-3 w-3"/> الأوفر</Button>
-            <Button variant={sortMode === 'rating' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('rating')} className="h-8 text-xs gap-1"><Star className="h-3 w-3"/> الأفضل</Button>
+          <Button variant={sortMode === 'recommended' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('recommended')} className="h-8 text-xs gap-1"><LayoutGrid className="h-3 w-3" /> المقترح</Button>
+          <Button variant={sortMode === 'price' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('price')} className="h-8 text-xs gap-1"><DollarSign className="h-3 w-3" /> الأوفر</Button>
+          <Button variant={sortMode === 'rating' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('rating')} className="h-8 text-xs gap-1"><Star className="h-3 w-3" /> الأفضل</Button>
         </div>
       </div>
 
@@ -106,11 +106,12 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
         <CarouselContent className="-ml-4">
           {processedOffers.map((offer) => (
             <CarouselItem key={offer.id} className="pl-4 basis-[85%] md:basis-1/2 lg:basis-1/3">
-              <OfferCard 
-                offer={offer} 
+              <OfferCard
+                offer={offer}
                 carrier={carriersMap.get(offer.carrierId)!}
                 onAccept={() => onAcceptOffer(trip, offer as any)}
                 isAccepting={isProcessing}
+                trip={trip}
               />
             </CarouselItem>
           ))}
@@ -120,7 +121,7 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
       </Carousel>
 
       <div className="text-center text-[10px] text-muted-foreground">
-          اسحب للمقارنة بين {offers.length} عروض متوفرة حالياً
+        اسحب للمقارنة بين {offers.length} عروض متوفرة حالياً
       </div>
     </div>
   );

@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
-import { useAuth } from "@/firebase";
+import { useAuth, useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useTranslations, useLocale } from "next-intl";
 import {
@@ -38,6 +38,8 @@ import Image from "next/image";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useUserProfile } from "@/hooks/use-user-profile";
 import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
+import { Trip } from "@/lib/data";
+import { collection, query, where } from "firebase/firestore";
 
 /**
  * @layout CarrierLayout
@@ -63,8 +65,33 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const unreadChatsCount = useUnreadChats();
 
-  const hasActiveTrip = isEngaged && engagementType === 'ACTIVE_TRIP';
+  // const hasActiveTrip = isEngaged && engagementType === 'ACTIVE_TRIP';
+  const { user } = useUser();
+  const firestore = useFirestore();
 
+  const activeTripQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'trips'),
+      where('carrierId', '==', user.uid),
+      where('status', 'in', ['Planned', 'In-Transit', 'Has_Offers', 'Negotiating', 'Pending-Carrier-Confirmation'])
+    );
+  }, [firestore, user]);
+
+  const { data: activeTrips } = useCollection<Trip>(activeTripQuery);
+
+  // ✅ بدل السطر القديم
+  const hasActiveTrip = useMemo(() => {
+    if (!activeTrips || activeTrips.length === 0) return false;
+    return activeTrips.some(trip => {
+      const depDate = (trip.departureDate as any)?.toDate?.()
+        ? (trip.departureDate as any).toDate()
+        : new Date(trip.departureDate || 0);
+      const durationHours = (trip as any).estimatedDurationHours || 0;
+      const endDate = new Date(depDate.getTime() + durationHours * 60 * 60 * 1000);
+      return endDate > new Date(); // ✅ لو الرحلة لسه ما انتهتش
+    });
+  }, [activeTrips]);
   const handleAddTripClick = () => {
     if (!isMarketActive) {
       toast({

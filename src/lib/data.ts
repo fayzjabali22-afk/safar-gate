@@ -91,6 +91,8 @@ export interface UserProfile {
   lastName: string;
   email: string;
   phoneNumber?: string;
+  phoneCountryCode?: string;
+  phoneCountry?: string;
   photoURL?: string;
   role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent";
   isDeactivated?: boolean;
@@ -137,7 +139,27 @@ export interface UserProfile {
   currentBalance?: number;
   withdrawnAmount?: number;
 }
-
+export type Message = {
+  id: string;
+  senderId: string;
+  senderName?: string;
+  content: string;
+  timestamp: any;
+  isRead?: boolean;
+  type?: "text" | "system";
+};
+export type Chat = {
+  id: string;
+  isGroupChat: boolean;
+  participants: string[];
+  unreadCounts?: Record<string, number>;
+  isClosed?: boolean;
+  lastMessage?: string;
+  lastMessageSenderId?: string;
+  lastMessageTimestamp?: any;
+  createdAt?: any;
+  updatedAt?: any;
+};
 export type Trip = {
   departureTime: string;
   id: string;
@@ -149,6 +171,7 @@ export type Trip = {
   departureDate: string;
   arrivalDate?: string;
   estimatedDurationHours?: number;
+  durationHours?: number;
   status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment";
   cargoDetails?: string;
   passengers?: number;
@@ -238,7 +261,7 @@ export type Notification = {
   link?: string;
   isSovereign?: boolean;
 };
-export type TransferStatus = "Pending" | "Accepted" | "Rejected" | "Cancelled";
+export type TransferStatus = "Pending" | "Accepted" | "Rejected" | "Cancelled" | "Completed" | "Transferred";
 
 export type TransferRequest = {
   id: string;

@@ -75,7 +75,7 @@ export default async function LocaleLayout({
           }}
         />
       </head>
-      <body className="font-body antialiased min-h-screen bg-background overscroll-none">
+      <body className="font-body antialiased min-h-screen bg-background ">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <AppProviders>
             <NetworkIndicator />

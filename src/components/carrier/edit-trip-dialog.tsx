@@ -67,7 +67,12 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
       form.reset({
         price: trip.price || 0,
         availableSeats: trip.availableSeats || 0,
-        departureDate: trip.departureDate ? new Date(trip.departureDate) : new Date(),
+        // departureDate: trip.departureDate ? new Date(trip.departureDate) : new Date(),
+        departureDate: trip.departureDate
+          ? (trip.departureDate as any)?.toDate?.()
+            ? (trip.departureDate as any).toDate()
+            : new Date(trip.departureDate)
+          : new Date(),
       });
     }
   }, [trip, isOpen, form]);
@@ -76,16 +81,16 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     if (!trip) return;
     setIsSubmitting(true);
     try {
-        await onConfirm(trip, data);
-    } catch(e) {
-        console.error("[Sovereign Edit] Update Rupture:", e);
+      await onConfirm(trip, data);
+    } catch (e) {
+      console.error("[Sovereign Edit] Update Rupture:", e);
     } finally {
-        setIsSubmitting(false);
+      setIsSubmitting(false);
     }
   };
 
   const bookedCount = trip ? (trip.vehicleCapacity || 0) - (trip.availableSeats || 0) : 0;
-  
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -97,24 +102,24 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
         </DialogHeader>
 
         {bookedCount > 0 && (
-            <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-start gap-3 animate-in zoom-in">
-                <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
-                <div>
-                    <p className="text-[10px] font-black text-amber-800 uppercase">تنبيه المقاعد المحجوزة</p>
-                    <p className="text-[11px] text-amber-700 font-bold">لديك حالياً {bookedCount} ركاب مؤكدين. لا يمكنك تقليل المقاعد المتاحة بشكل يضر بحقوقهم.</p>
-                </div>
+          <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-start gap-3 animate-in zoom-in">
+            <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
+            <div>
+              <p className="text-[10px] font-black text-amber-800 uppercase">تنبيه المقاعد المحجوزة</p>
+              <p className="text-[11px] text-amber-700 font-bold">لديك حالياً {bookedCount} ركاب مؤكدين. لا يمكنك تقليل المقاعد المتاحة بشكل يضر بحقوقهم.</p>
             </div>
+          </div>
         )}
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
-             <FormField
+            <FormField
               control={form.control}
               name="departureDate"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-bold">تاريخ ووقت المغادرة</FormLabel>
-                    <Popover>
+                  <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
@@ -124,7 +129,12 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                             !field.value && "text-muted-foreground"
                           )}
                         >
-                          {field.value ? format(field.value, "PPP") : <span>اختر تاريخاً</span>}
+                          {/* {field.value ? format(field.value, "PPP") : <span>اختر تاريخاً</span>} */}
+                          {/* {field.value ? format(new Date(field.value), "PPP") : <span>اختر تاريخاً</span>} */}
+                          {field.value && !isNaN(new Date(field.value).getTime())
+                            ? format(new Date(field.value), "PPP")
+                            : <span>اختر تاريخاً</span>
+                          }
                           <CalendarIcon className="h-4 w-4 opacity-50" />
                         </Button>
                       </FormControl>
@@ -133,7 +143,13 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                       <Calendar
                         mode="single"
                         selected={field.value}
-                        onSelect={field.onChange}
+                        // onSelect={field.onChange}
+                        onSelect={(date) => {
+                          if (date) {
+                            date.setHours(12, 0, 0, 0);
+                            field.onChange(date);
+                          }
+                        }}
                         disabled={(date) => date < new Date()}
                       />
                     </PopoverContent>
@@ -144,32 +160,32 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
             />
 
             <div className="grid grid-cols-2 gap-4">
-                <FormField
+              <FormField
                 control={form.control}
                 name="price"
                 render={({ field }) => (
-                    <FormItem>
+                  <FormItem>
                     <FormLabel className="text-xs font-bold">السعر الجديد ({trip?.currency})</FormLabel>
                     <FormControl>
-                        <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg" />
+                      <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg" />
                     </FormControl>
                     <FormMessage />
-                    </FormItem>
+                  </FormItem>
                 )}
-                />
-                <FormField
+              />
+              <FormField
                 control={form.control}
                 name="availableSeats"
                 render={({ field }) => (
-                    <FormItem>
+                  <FormItem>
                     <FormLabel className="text-xs font-bold">المقاعد المتاحة</FormLabel>
                     <FormControl>
-                        <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg" />
+                      <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg" />
                     </FormControl>
                     <FormMessage />
-                    </FormItem>
+                  </FormItem>
                 )}
-                />
+              />
             </div>
 
             <DialogFooter className="gap-2 sm:gap-0 pt-4">
