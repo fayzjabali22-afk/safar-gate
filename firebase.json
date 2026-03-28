@@ -1,34 +1,20 @@
-
 {
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
-    "source": ".",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "frameworksBackend": {
-      "region": "us-central1"
-    },
+    "public": "out",
+    "ignore": ["firebase.json", "*/.", "*/node_modules/*"],
     "rewrites": [
       {
         "source": "**",
-        "run": {
-          "serviceId": "nextjs",
-          "region": "us-central1"
-        }
+        "destination": "/index.html"
       }
     ]
   },
   "functions": {
     "source": "functions",
     "runtime": "nodejs18"
-  },
-  "storage": {
-    "rules": "storage.rules"
   }
 }

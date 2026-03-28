@@ -77,6 +77,8 @@ export interface StaffLedgerEntry {
   approvedBy: string;
   paidAt?: any;
   createdAt: any;
+  date?: string;
+  [key: string]: any;
 }
 
 export interface UserProfile {
@@ -139,6 +141,7 @@ export interface UserProfile {
   currentBalance?: number;
   withdrawnAmount?: number;
 }
+export type PaymentMethod = "credit_card" | "bank_transfer" | "cash" | "wallet" | "CLIQ";
 export type Message = {
   id: string;
   senderId: string;
@@ -172,7 +175,7 @@ export type Trip = {
   arrivalDate?: string;
   estimatedDurationHours?: number;
   durationHours?: number;
-  status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment";
+  status: "Planned" | "In-Transit" | "Completed" | "Confirmed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment";
   cargoDetails?: string;
   passengers?: number;
   passengersDetails?: PassengerDetails[];
@@ -203,6 +206,8 @@ export type Trip = {
   agentId?: string;
   agentFee?: number;
   transferStatus?: TransferStatus; // أضف السطر ده
+  agentCommission?: number;
+  passengerName?: string;
 };
 
 export type Booking = {
@@ -261,6 +266,92 @@ export type Notification = {
   link?: string;
   isSovereign?: boolean;
 };
+
+// export interface LedgerEntry {
+//   id: string;
+//   date: string; // أو Date
+//   amount: number;
+//   type: "credit" | "debit";
+//   description: string;
+//   category: string;
+//   status: "pending" | "completed" | "cancelled";
+//   currency: string;
+// }
+
+// export interface FinanceSummary {
+//   totalIncome: number;
+//   totalExpenses: number;
+//   balance: number;
+//   currency: string;
+//   id?: string;
+// }
+export interface LedgerEntry {
+  id: string;
+  type: string;
+  category: "INCOME" | "EXPENSE";
+  amount: number;
+  currency: string;
+  sourceDetails?: string;
+  constitutionalReason?: string;
+  adminId?: string;
+  adminEmail?: string;
+  createdAt: any;
+}
+
+export interface FinanceSummary {
+  id?: string;
+  totalIncome?: number;
+  totalExpense?: number;
+  sovereignBalance?: number;
+  lastUpdatedAt?: any;
+  // للتوافق مع الكود القديم
+  totalRevenue?: number;
+  totalExpenses?: number;
+  balance?: number;
+  currency?: string;
+}
+export interface TopupRequest {
+  id: string;
+  carrierId: string;
+  carrierName?: string;
+  amount: number;
+  currency: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  method?: string;
+  proofImageUrl?: string;
+  rejectionReason?: string;
+  paymentMethod?: string;
+  paymentReference?: string;
+  adminNote?: string;
+  createdAt: any;
+  processedAt?: any;
+  processedBy?: string;
+}
+export interface PricingRule {
+  id: string;
+  countryName?: string;
+  currency?: string;
+  isActive?: boolean;
+  travelerCommissionFee?: number;
+  travelerDiscount?: number;
+  carrierSubscriptionFee?: number;
+  trialOverrideDays?: number;
+  createdAt?: any;
+  updatedAt?: any;
+  [key: string]: any;
+}
+export interface StaffTimesheet {
+  id?: string;
+  staffId?: string;
+  date?: string;
+  checkIn?: string;
+  checkOut?: string;
+  status?: string;
+
+  // 🛡️ درع الحماية لأي حقول إضافية استخدمها محمد (ساعات إضافية، تأخير، الخ)
+  [key: string]: any;
+}
+
 export type TransferStatus = "Pending" | "Accepted" | "Rejected" | "Cancelled" | "Completed" | "Transferred";
 
 export type TransferRequest = {

@@ -219,3 +219,11 @@
 //      </div>
 //    );
 // }
+// أنشئ الملف بـ default export فاضي:
+
+// typescript
+'use client';
+
+export default function OpportunitiesPage() {
+    return null;
+}

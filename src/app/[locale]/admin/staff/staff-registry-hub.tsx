@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useFunctions, useCollection, useMemoFirebase } from '@/firebase';
 import { StaffService } from '@/services/staff-service';
 import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -21,8 +21,8 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
-import { 
-  Search, Power, Eye, Loader2, Fingerprint, 
+import {
+  Search, Power, Eye, Loader2, Fingerprint,
   ShieldAlert, Target, Zap
 } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
@@ -38,7 +38,7 @@ export default function StaffRegistryHub() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  
+
   const [searchTerm, setSearchTerm] = useState('');
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
@@ -53,9 +53,9 @@ export default function StaffRegistryHub() {
     if (!staffList) return [];
     const q = searchTerm.toLowerCase().trim();
     if (!q) return staffList;
-    return staffList.filter(s => 
-      s.fullName?.toLowerCase().includes(q) || 
-      s.email?.toLowerCase().includes(q) || 
+    return staffList.filter(s =>
+      s.fullName?.toLowerCase().includes(q) ||
+      s.email?.toLowerCase().includes(q) ||
       s.role?.toLowerCase().includes(q)
     );
   }, [staffList, searchTerm]);
@@ -64,7 +64,7 @@ export default function StaffRegistryHub() {
     if (!firestore) return;
     setIsProcessing(staff.id);
     try {
-      await StaffService.toggleStaffStatus(firestore, staff, staff.isActive);
+      await StaffService.toggleStaffStatus(firestore as any, staff.id, staff.isActive, "Sovereign Command" as any);
       toast({ title: staff.isActive ? "تم تجميد الكادر ❄️" : "تم إعادة التفعيل ✅" });
     } catch (e: any) {
       toast({ variant: 'destructive', title: 'فشل الإجراء', description: e.message });
@@ -75,18 +75,18 @@ export default function StaffRegistryHub() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 bg-white p-6 rounded-2xl border border-slate-200" dir="rtl">
-      
+
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex-1 relative w-full max-w-md">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input 
-            placeholder="البحث في السجل الذهبي (اسم، بريد، رتبة)..." 
+          <Input
+            placeholder="البحث في السجل الذهبي (اسم، بريد، رتبة)..."
             className="pr-10 h-11 bg-slate-50 border-slate-200 font-bold text-slate-900"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <AddStaffDialog onSuccess={() => {}} />
+        <AddStaffDialog onSuccess={() => { }} />
       </div>
 
       <div className="overflow-x-auto">
@@ -144,7 +144,7 @@ export default function StaffRegistryHub() {
                       {isAgent ? (
                         <div className="flex flex-col gap-1.5 min-w-[150px]">
                           <div className="flex justify-between text-[9px] font-black text-slate-600">
-                            <span className="flex items-center gap-1"><Target className="h-3 w-3 text-primary"/> {current} / {target}</span>
+                            <span className="flex items-center gap-1"><Target className="h-3 w-3 text-primary" /> {current} / {target}</span>
                             <span className="text-emerald-600">مكافأة: {staff.agentBonus} {staff.currency}</span>
                           </div>
                           <Progress value={progress} className="h-1.5 bg-slate-100 [&>div]:bg-blue-500 rounded-full" />
@@ -180,17 +180,17 @@ export default function StaffRegistryHub() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-center gap-1">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           className="h-8 w-8 text-primary hover:bg-primary/5"
                           onClick={() => router.push(`/admin/staff/${staff.id}`)}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           className={cn(
                             "h-8 w-8",
                             staff.isActive ? "text-destructive hover:bg-destructive/5" : "text-emerald-600 hover:bg-emerald-50"

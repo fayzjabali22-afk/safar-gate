@@ -349,7 +349,7 @@ export function OfferDialog({ isOpen, onOpenChange, trip, suggestion, isSuggesti
 
   useEffect(() => {
     if (isOpen && pricingRule) {
-      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
+      form.setValue('currency', pricingRule.currency || '', { shouldValidate: true });
     }
   }, [isOpen, pricingRule, form]);
 

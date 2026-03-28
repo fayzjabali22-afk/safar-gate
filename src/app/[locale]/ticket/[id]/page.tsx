@@ -25,7 +25,7 @@ export default function SmartTicketPage() {
   const tripId = params.id as string;
   const firestore = useFirestore();
   const router = useRouter();
-  
+
   // [PROTOCOL 88]: Sovereign Trip Pulse
   const tripRef = useMemoFirebase(() => {
     if (!firestore || !tripId) return null;
@@ -64,7 +64,7 @@ export default function SmartTicketPage() {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-8 text-center gap-4">
         <div className="bg-destructive/10 p-6 rounded-full">
-            <ShieldAlert className="h-16 w-16 text-destructive opacity-40 animate-pulse" />
+          <ShieldAlert className="h-16 w-16 text-destructive opacity-40 animate-pulse" />
         </div>
         <h1 className="text-2xl font-black tracking-tighter">عذراً، التذكرة غير متاحة</h1>
         <p className="text-sm text-muted-foreground font-bold">ربما تمَّ إلغاء الرحلة أو أنَّ الرابط غير صالح.</p>
@@ -75,33 +75,34 @@ export default function SmartTicketPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center w-full pb-32 overscroll-none" dir="rtl">
-      
+
       {/* [SSOT ENFORCED]: Header handles the progress tracker centrally */}
       <div className="w-full max-w-md mx-auto sticky top-0 z-50">
-         <TicketHeader tripId={tripId} carrierId={trip.carrierId} tripStatus={trip.status} />
+        <TicketHeader tripId={tripId} carrierId={trip.carrierId} tripStatus={trip.status} />
       </div>
 
       <main className="flex-1 w-full max-w-md mx-auto p-4">
-          <LocalErrorBoundary fallbackTitle="تعثرت البوابة الذكية">
-            {booking ? (
-                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                    <HeroTicket 
-                        trip={trip} 
-                        booking={booking} 
-                        onRateTrip={() => {}} 
-                        onCancelBooking={() => {}} 
-                        onMessageCarrier={() => {}} 
-                    />
-                    <div className="bg-primary/5 p-4 rounded-3xl border border-primary/10 flex items-center gap-3">
-                        <ShieldCheck className="h-5 w-5 text-primary" />
-                        <p className="text-[10px] font-bold text-muted-foreground">هذه التذكرة موثقة رقمياً ومحمية بختم سفريات السيادي.</p>
-                    </div>
-                </div>
-            ) : (
-                /* [PROTOCOL 43]: Extracted Independent Waiting State */
-                <ProxyWaitingState trip={trip} />
-            )}
-          </LocalErrorBoundary>
+        <LocalErrorBoundary fallbackTitle="تعثرت البوابة الذكية">
+          {booking ? (
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <HeroTicket
+                trip={trip}
+                booking={booking}
+                onRateTrip={() => { }}
+                onCancelBooking={() => { }}
+                onMessageCarrier={() => { }}
+                onMessageGroup={() => { }}
+              />
+              <div className="bg-primary/5 p-4 rounded-3xl border border-primary/10 flex items-center gap-3">
+                <ShieldCheck className="h-5 w-5 text-primary" />
+                <p className="text-[10px] font-bold text-muted-foreground">هذه التذكرة موثقة رقمياً ومحمية بختم سفريات السيادي.</p>
+              </div>
+            </div>
+          ) : (
+            /* [PROTOCOL 43]: Extracted Independent Waiting State */
+            <ProxyWaitingState trip={trip} />
+          )}
+        </LocalErrorBoundary>
       </main>
 
     </div>

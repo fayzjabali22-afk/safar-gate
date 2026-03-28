@@ -36,25 +36,25 @@ export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, on
           <MoreHorizontal className="h-4 w-4 text-emerald-600" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64" dir="rtl">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="text-right">العمليات السيادية</DropdownMenuLabel>
-        
+
         <DropdownMenuItem onClick={() => onAction('view', userId, false)} className="cursor-pointer text-right">
           <Eye className="ml-2 h-4 w-4" />
           التفاصيل والتحقيق الجنائي
         </DropdownMenuItem>
 
         {/* [SC-719] CROSS-LINK TO AUDIT LOGS */}
-        <DropdownMenuItem 
-          onClick={() => router.push(`/admin/audit-logs?q=${userId}&cat=FIELD_MGMT`)} 
+        <DropdownMenuItem
+          onClick={() => router.push(`/admin/audit-logs?q=${userId}&cat=FIELD_MGMT`)}
           className="cursor-pointer text-right text-emerald-600 font-bold"
         >
           <History className="ml-2 h-4 w-4" />
           عرض السجل القانوني (التاريخ)
         </DropdownMenuItem>
-        
+
         <DropdownMenuSeparator />
-        
+
         {/* SECTION 1: FINANCIAL SUSPENSION */}
         <DropdownMenuItem
           onClick={() => onAction('finance_freeze', userId, isFinancialFrozen)}
@@ -80,11 +80,11 @@ export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, on
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        
+
         <DropdownMenuItem onClick={() => {
-            navigator.clipboard.writeText(userId);
+          navigator.clipboard.writeText(userId);
         }} className="text-[10px] text-muted-foreground text-right group">
-            نسخ المعرف الرقمي (UID)
+          نسخ المعرف الرقمي (UID)
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

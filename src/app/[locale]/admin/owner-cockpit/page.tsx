@@ -10,8 +10,8 @@
 
 import { useOwnerIntelligence } from '@/hooks/use-owner-intelligence';
 import { Card, CardContent } from '@/components/ui/card';
-import { 
-    Zap, Users, Ship, Briefcase, Search, ShieldCheck, 
+import {
+    Zap, Users, Ship, Briefcase, Search, ShieldCheck,
     Terminal, ArrowUpRight, AlertCircle,
     User, MapPin, Ticket, Loader2, XCircle, FileText,
     Lock, Gavel
@@ -26,18 +26,19 @@ import { getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 import { formatDate } from '@/lib/formatters';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function OwnerCockpitPage() {
     const locale = useLocale();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
-    
-    const { 
-        counters, isCountersLoading, isSearching, 
-        searchResult, forensicTimeline, snipeTarget, clearSnipe 
+
+    const {
+        counters, isCountersLoading, isSearching,
+        searchResult, forensicTimeline, snipeTarget, clearSnipe
     } = useOwnerIntelligence();
-    
+
     const [searchQuery, setSearchQuery] = useState('');
     const [pinInput, setPinInput] = useState('');
     const [isArchiveUnlocked, setIsArchiveUnlocked] = useState(false);
@@ -57,7 +58,7 @@ export default function OwnerCockpitPage() {
         e.preventDefault();
         const q = searchQuery.trim().toUpperCase();
         if (!q) return;
-        
+
         triggerHaptic('light');
         setIsArchiveUnlocked(false);
         setPinInput('');
@@ -97,7 +98,7 @@ export default function OwnerCockpitPage() {
 
     return (
         <div className="space-y-8 animate-in fade-in duration-1000 p-2 md:p-6 bg-black min-h-screen text-white overflow-x-hidden" dir="rtl">
-            
+
             {/* COMMAND HEADER */}
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-primary/20 pb-8">
                 <div className="flex items-center gap-3">
@@ -124,7 +125,7 @@ export default function OwnerCockpitPage() {
                                 <h3 className="text-xl font-black tracking-widest uppercase italic">الرادار الذري</h3>
                             </div>
                             <div className="flex-1 w-full relative">
-                                <Input 
+                                <Input
                                     placeholder="قنص المعرف (مثال: TRP-00001)..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
@@ -186,7 +187,7 @@ export default function OwnerCockpitPage() {
                                         <p className="text-xs text-muted-foreground font-bold">أدخل الرمز السيادي 9000 للولوج المباشر.</p>
                                     </div>
                                     <form onSubmit={handleUnlock} className="flex flex-col gap-4 w-full max-w-xs">
-                                        <Input 
+                                        <Input
                                             type="password"
                                             maxLength={4}
                                             value={pinInput}

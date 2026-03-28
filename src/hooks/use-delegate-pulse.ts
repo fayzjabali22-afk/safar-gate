@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * 💀 ERADICATED BY SC-868: Ghost Twin Eradication.
@@ -9,6 +9,6 @@ export function useDelegatePulse() {
   console.warn("[Sovereign Guard]: useDelegatePulse is deprecated. Use useAgentArchive for SSOT data.");
   return {
     metrics: null,
-    isLoading: false
+    isLoading: false,
   };
 }

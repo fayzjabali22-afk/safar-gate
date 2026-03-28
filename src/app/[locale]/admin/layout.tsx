@@ -2,9 +2,9 @@
 
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
-import { 
-  Home, Users, CircleUser, Menu, ShieldCheck, LogOut, 
-  Coins, Loader2, Briefcase, Banknote, 
+import {
+  Home, Users, CircleUser, Menu, ShieldCheck, LogOut,
+  Coins, Loader2, Briefcase, Banknote,
   Shield, Zap, MessageSquare, Globe, Code,
   History, Terminal
 } from 'lucide-react';
@@ -55,7 +55,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
     ];
-    
+
     // [SCR-897] INJECTED: THE OWNER COCKPIT (THE HUB OF SOVEREIGNTY)
     if (isOwner) links.push({ href: "/admin/owner-cockpit", label: "قمرة قيادة المالك", icon: Terminal });
 
@@ -76,7 +76,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     if (!auth) return;
     await signOut(auth);
     document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-    window.location.href = `/${locale}/admin/login`; 
+    window.location.href = `/${locale}/admin/login`;
   }, [auth, locale]);
 
   if (!mounted) return null;
@@ -87,13 +87,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   if (!(isOwner || isAdmin)) {
-     return (
-       <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
-          <ShieldCheck className="h-12 w-12 text-destructive" />
-          <h1 className="text-xl font-black">وصول غير مصرح به</h1>
-          <Button variant="outline" className="font-bold" onClick={() => window.location.href = `/${locale}/admin/login`}>العودة للبوابة</Button>
-       </div>
-     );
+    return (
+      <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
+        <ShieldCheck className="h-12 w-12 text-destructive" />
+        <h1 className="text-xl font-black">وصول غير مصرح به</h1>
+        <Button variant="outline" className="font-bold" onClick={() => window.location.href = `/${locale}/admin/login`}>العودة للبوابة</Button>
+      </div>
+    );
   }
 
   return (
@@ -105,12 +105,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
             {navLinks.map(link => (
-              <Link 
-                key={link.href} 
-                href={link.href} 
+              <Link
+                key={link.href}
+                href={link.href}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all font-bold text-sm ${pathname === link.href ? "bg-primary/10 text-primary shadow-inner" : "text-muted-foreground hover:text-primary hover:bg-muted/50"}`}
               >
-                <link.icon className="h-4 w-4" /> 
+                <link.icon className="h-4 w-4" />
                 {link.label}
                 {link.href === "/admin/dev" && hasActiveCrashes && (
                   <span className="mr-auto h-2 w-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
@@ -130,12 +130,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <SheetContent side="right" className="p-0 border-0">
                 <nav className="flex flex-col gap-2 p-4 h-full overflow-y-auto mt-10">
                   {navLinks.map(link => (
-                    <Link 
-                      key={link.href} 
-                      href={link.href} 
+                    <Link
+                      key={link.href}
+                      href={link.href}
                       className={`flex items-center gap-4 rounded-lg px-4 py-3 text-lg font-bold transition-all ${pathname === link.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"}`}
                     >
-                      <link.icon className="h-5 w-5" /> 
+                      <link.icon className="h-5 w-5" />
                       {link.label}
                       {link.href === "/admin/dev" && hasActiveCrashes && (
                         <span className="mr-auto h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
@@ -152,7 +152,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full"><CircleUser className="h-5 w-5" /></Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56" dir="rtl">
+            <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="text-right">مرحباً، {profile?.firstName || 'أيها القائد'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut} className="text-destructive font-black cursor-pointer flex justify-between">

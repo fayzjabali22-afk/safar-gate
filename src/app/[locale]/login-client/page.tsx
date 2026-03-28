@@ -1,3 +1,4 @@
+'use client'
 import dynamic from 'next/dynamic';
 
 const LoginStep2 = dynamic(() => import('./LoginStep2'), { ssr: false });

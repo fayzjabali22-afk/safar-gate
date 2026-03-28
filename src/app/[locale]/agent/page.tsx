@@ -25,53 +25,53 @@ import { useAgentArchive } from '@/hooks/use-agent-archive';
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
-  
+
   // [PROTOCOL 88]: Unified Artery Pulse - The SINGLE source of truth for the sector
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
 
   // [PROTOCOL 43]: Neural Search Artery
-  const { 
-    filters, recentRoutes, updateFilters, 
-    matchedTrips, matchedCarriers, radarStatus 
+  const {
+    filters, recentRoutes, updateFilters,
+    matchedTrips, matchedCarriers, radarStatus
   } = useSovereignSearch();
 
   const isGlobalLoading = isProfileLoading || isLoadingMarkets;
 
   if (isGlobalLoading) {
-     return (
-        <div className="flex justify-center items-center h-screen bg-slate-950">
-            <div className="flex flex-col items-center gap-4">
-                <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                <p className="text-primary font-mono text-[10px] uppercase tracking-widest animate-pulse">Syncing Sovereign Data...</p>
-            </div>
+    return (
+      <div className="flex justify-center items-center h-screen bg-slate-950">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          <p className="text-primary font-mono text-[10px] uppercase tracking-widest animate-pulse">Syncing Sovereign Data...</p>
         </div>
-     );
+      </div>
+    );
   }
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
-      
+
       <header className="flex justify-between items-center px-2">
-          <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
-              <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v36.0 [SEALED]</p></div>
-          </div>
-          <Link href="/agent/cockpit">
-              <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
-                  ملفي وإدارتي <Settings className="h-3 w-3 group-hover:rotate-90 transition-transform" />
-              </Badge>
-          </Link>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
+          <div><h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1><p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v36.0 [SEALED]</p></div>
+        </div>
+        <Link href="/agent/cockpit">
+          <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
+            ملفي وإدارتي <Settings className="h-3 w-3 group-hover:rotate-90 transition-transform" />
+          </Badge>
+        </Link>
       </header>
 
       {/* [SSOT]: Live Achievement Reactor fed from Unified Artery */}
       <LocalErrorBoundary fallbackTitle="تعثر مفاعل الإنجازات">
-        <AgentAchievementPulse 
+        <AgentAchievementPulse
           completedTrips={counts.success}
           target={profile?.agentTarget || 50}
           bonus={profile?.agentBonus || 0}
           currency={profile?.currency || 'JOD'}
-          isMaster={isMaster} 
-          firstName={profile?.firstName} 
+          isMaster={isMaster}
+          firstName={profile?.firstName}
         />
       </LocalErrorBoundary>
 
@@ -87,25 +87,25 @@ export default function AgentDashboard() {
 
         <TabsContent value="operations" className="space-y-6 animate-in slide-in-from-right-4 duration-500 m-0">
           <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
-            <SmartRadar 
-              activeMarkets={activeMarkets} 
-              locale={profile?.operatingCountry || 'ar'} 
+            <SmartRadar
+              activeMarkets={activeMarkets}
+              locale={profile?.operatingCountry || 'ar'}
               filters={filters}
               recentRoutes={recentRoutes}
               updateFilters={updateFilters}
               matchedTrips={matchedTrips}
               matchedCarriers={matchedCarriers}
-              radarStatus={radarStatus}
+              radarStatus={radarStatus as any}
             />
           </LocalErrorBoundary>
 
           <div className="space-y-3">
-              <RecentOpsList trips={recent} isLoading={isArchiveLoading} isMaster={isMaster} />
+            <RecentOpsList trips={recent} isLoading={isArchiveLoading} isMaster={isMaster} />
           </div>
 
           <div className="space-y-4">
             <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
-                <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة
+              <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة
             </h3>
             <ProxyBookingForm prefilledData={filters} />
           </div>

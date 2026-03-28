@@ -15,15 +15,15 @@ import { useRouter } from 'next/navigation';
  * Protocol 16: Zero dead code. Protocol 14: Surgical Injection.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
-  const { profile, user, isUserLoading, isLoading, engagementType, isEngaged, securityLevel } = useUserProfile();
+  const { profile, user, isLoading, engagementType, isEngaged, securityLevel } = useUserProfile();
   const router = useRouter();
 
-  if (isUserLoading || isLoading) {
+  if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-slate-950">
         <div className="flex flex-col items-center gap-4 text-center">
-            <Cloud className="h-12 w-12 text-primary animate-pulse" />
-            <p className="text-primary font-mono text-[10px] uppercase tracking-[0.3em] animate-pulse">Initializing Agent Cloud...</p>
+          <Cloud className="h-12 w-12 text-primary animate-pulse" />
+          <p className="text-primary font-mono text-[10px] uppercase tracking-[0.3em] animate-pulse">Initializing Agent Cloud...</p>
         </div>
       </div>
     );
@@ -32,13 +32,13 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
   // [SCR-821] GOD MODE BYPASS: If Master (Fayz), avoid AppLayout to kill the "trips list" crash
   if (securityLevel === 'MASTER') {
     return (
-      <div 
+      <div
         className="h-[100dvh] w-full max-w-[100vw] bg-background relative flex flex-col overflow-x-hidden"
       >
         {/* Visual Cue for the Master */}
         <div className="bg-orange-600/10 border-b border-orange-600/20 py-1.5 px-4 flex items-center justify-center gap-2 sticky top-0 z-[60] backdrop-blur-md shrink-0">
-            <Terminal className="h-3 w-3 text-orange-600" />
-            <span className="text-[9px] font-black uppercase text-orange-600 tracking-widest">Sovereign Developer Mode: Layout Shield Active</span>
+          <Terminal className="h-3 w-3 text-orange-600" />
+          <span className="text-[9px] font-black uppercase text-orange-600 tracking-widest">Sovereign Developer Mode: Layout Shield Active</span>
         </div>
         {/* [SCR-843] الجراحة الموضعية: تم حقن overflow-y-auto لتحرير حركة سحب الإصبع */}
         <main className="flex-1 w-full max-w-[100vw] pb-32 overflow-x-hidden overflow-y-auto">
@@ -71,18 +71,18 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AppLayout 
-        profile={profile} 
-        user={user} 
-        isEngaged={isEngaged} 
-        engagementType={engagementType}
+    <AppLayout
+      profile={profile}
+      user={user}
+      isEngaged={isEngaged}
+      engagementType={engagementType}
     >
       {/* [SCR-843] الجراحة الموضعية: إعادة h-[100dvh] وحقن overflow-y-auto لتحرير التمرير للوكيل */}
-      <div 
+      <div
         className="h-[100dvh] w-full max-w-full relative pb-32 overflow-x-hidden overflow-y-auto"
       >
         <div className="w-full max-w-full overflow-x-hidden">
-            {children}
+          {children}
         </div>
       </div>
     </AppLayout>
