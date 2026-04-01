@@ -29,7 +29,8 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { useCountryPricing } from '@/hooks/use-country-pricing';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { Input } from '@/components/ui/input';
-
+import { Timestamp } from 'firebase/firestore';
+// import { EmailConfirmDialog } from '@/components/booking/email-confirm-dialog';
 /**
  * @page DashboardPage
  * @description THE REINFORCED SEARCH CENTER (DIAMOND STERILIZED - SC-806 V5.8)
@@ -49,12 +50,16 @@ export default function DashboardPage() {
   const [searchCarrierName, setSearchCarrierName] = useState('');
   // [SC-806 V5.8] Time Core Sterilization: Defer 'now' to effect
   const [sessionNowISO, setSessionNowISO] = useState<string | null>(null);
+  // const [sessionNow, setSessionNow] = useState<Timestamp | null>(null);
+
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
   useEffect(() => {
     setSessionNowISO(new Date().toISOString());
   }, []);
-
+  // useEffect(() => {
+  //   setSessionNow(Timestamp.fromDate(new Date()));
+  // }, []);
   const countryCode = useMemo(() => {
     if (!profile?.operatingCountry) return 'JO';
     return COUNTRY_CODE_MAP[profile.operatingCountry] || 'JO';
@@ -121,29 +126,35 @@ export default function DashboardPage() {
     setOpenDest(false);
   }, []);
 
-  // 1. الـ query أولاً
+
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !sessionNowISO) return null;
     return query(
       collection(firestore, 'trips'),
-      where('status', '==', 'Planned'),
-      where('departureDate', '>=', sessionNowISO),
+      where('status', 'in', ['Planned', 'Has_Offers', 'Negotiating']),
+      where('departureDate', '>=', sessionNowISO), // ✅ Timestamp >= Timestamp
       limit(200),
     );
   }, [firestore, sessionNowISO]);
-
   // 2. الـ data تاني
   const { data: allTrips, isLoading: isLoadingTrips } = useCollection<Trip>(tripsQuery);
+  // console.log("ALL TRIPS:", allTrips?.map(t => ({ id: t.id, status: t.status, departureDate: t.departureDate })));
 
+  console.log("ALL TRIPS:", allTrips?.map(t => ({ id: t.id, status: t.status, departureDate: t.departureDate })));
+  console.log("QUERY:", tripsQuery);
+  console.log("IS LOADING:", isLoadingTrips);
   // 3. الـ filter تالت
   const sortedTrips = useMemo(() => {
     if (!allTrips) return [];
     let filtered = [...allTrips];
+    filtered = filtered.filter(t => (t.availableSeats || 0) > 0);
     if (searchDate) {
       const start = new Date(searchDate); start.setHours(0, 0, 0, 0);
       const end = new Date(searchDate); end.setHours(23, 59, 59, 999);
       filtered = filtered.filter(t => {
-        const d = new Date(t.departureDate);
+        const raw = t.departureDate as any;
+        const d = raw?.toDate ? raw.toDate() : new Date(raw);
+        if (isNaN(d.getTime())) return false;
         return d >= start && d <= end;
       });
     }
@@ -161,7 +172,7 @@ export default function DashboardPage() {
 
 
   const isInitialLoading = isUserLoading || isProfileLoading || !sessionNowISO || marketLoading || isLoadingMarkets;
-
+  //صفحه ال loading
   if (isInitialLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
@@ -232,7 +243,7 @@ export default function DashboardPage() {
                       </PopoverContent>
                     </Popover>
                   </div>
-                  {/*من دوله */}
+                  {/*من مدينه */}
                   <div className="space-y-2">
                     <Label className="opacity-0">.</Label>
                     <Select onValueChange={setSearchOriginCity} value={searchOriginCity} disabled={!searchOriginCountry}>
@@ -245,7 +256,6 @@ export default function DashboardPage() {
                     </Select>
                   </div>
                 </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                   {/*الي دوله */}
                   <div className="space-y-2">
@@ -370,7 +380,6 @@ export default function DashboardPage() {
                       setShowToastOnRequest(true);
                       user ? setIsRequestOpen(true) : setIsAuthRedirectOpen(true)
                     }} className="gap-2"><Send className="h-4 w-4" /> {t('createSpecialRequest')}</Button>
-
                   </div>
                 }
 
@@ -468,21 +477,6 @@ export default function DashboardPage() {
         }}
         onSuccess={() => router.push('/history')}
       />
-      {/* <RequestDialog
-        showValidationToast={showToastOnRequest}
-        isOpen={isRequestOpen}
-        onOpenChange={setIsRequestOpen}
-        searchParams={{
-          origin: searchOriginCity,
-          destination: searchDestinationCity,
-          departureDate: searchDate,
-          passengers: searchSeats,
-          carrierName: searchCarrierName || undefined,
-          vehicleType: searchVehicleType !== 'any' ? searchVehicleType : undefined,
-          requestType: 'General',
-        }}
-        onSuccess={() => router.push('/history')}
-      /> */}
     </AppLayout >
   );
 }

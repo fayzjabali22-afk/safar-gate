@@ -1,12 +1,12 @@
 'use client';
 
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+    DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,14 +23,14 @@ import { useTranslations } from 'next-intl';
 export type { PassengerDetails };
 
 interface BookingDialogProps {
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-  trip: Trip;
-  seatCount: number;
-  onSubmit: (passengers: PassengerDetails[]) => Promise<void> | void;
-  submitLabel?: string;
-  prefillPassengers?: PassengerDetails[];
-  isProcessing?: boolean;
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    trip: Trip;
+    seatCount: number;
+    onSubmit: (passengers: PassengerDetails[]) => Promise<void> | void;
+    submitLabel?: string;
+    prefillPassengers?: PassengerDetails[];
+    isProcessing?: boolean;
 }
 
 /**
@@ -38,15 +38,15 @@ interface BookingDialogProps {
  * @description THE IDENTITY ENFORCER (SC-527)
  * Strictly mandates documentNumber entry.
  */
-export function BookingDialog({ 
-  isOpen, 
-  onOpenChange, 
-  trip, 
-  seatCount, 
-  onSubmit,
-  submitLabel,
-  prefillPassengers,
-  isProcessing = false,
+export function BookingDialog({
+    isOpen,
+    onOpenChange,
+    trip,
+    seatCount,
+    onSubmit,
+    submitLabel,
+    prefillPassengers,
+    isProcessing = false,
 }: BookingDialogProps) {
 
     const t = useTranslations('bookingDialog');
@@ -65,12 +65,12 @@ export function BookingDialog({
                 setIsAgreed(true);
             } else {
                 setPassengers(
-                  Array.from({ length: seatCount }, () => ({
-                    name: '',
-                    nationality: '',
-                    documentNumber: '',
-                    type: 'adult'
-                  }))
+                    Array.from({ length: seatCount }, () => ({
+                        name: '',
+                        nationality: '',
+                        documentNumber: '',
+                        type: 'adult'
+                    }))
                 );
                 setIsAgreed(false);
             }
@@ -81,7 +81,7 @@ export function BookingDialog({
         if (prefillPassengers) return;
         setPassengers(prev => {
             const newPassengers = [...prev];
-            newPassengers[index] = { ...newPassengers[index], [field]: value as any }; 
+            newPassengers[index] = { ...newPassengers[index], [field]: value as any };
             return newPassengers;
         });
     };
@@ -89,9 +89,9 @@ export function BookingDialog({
     const handleConfirm = async () => {
         // [SC-527] DICATATORIAL VALIDATION: documentNumber is mandatory
         const allFilled = passengers.every(
-          p => p.name.trim() !== '' && 
-               p.nationality.trim() !== '' && 
-               p.documentNumber.trim() !== ''
+            p => p.name.trim() !== '' &&
+                p.nationality.trim() !== '' &&
+                p.documentNumber.trim() !== ''
         );
 
         if (!allFilled) {
@@ -123,101 +123,101 @@ export function BookingDialog({
                 <DialogHeader>
                     <DialogTitle>{t('title')}</DialogTitle>
                     <DialogDescription>
-                      {t('description', { seats: seatCount, origin: trip.origin, destination: trip.destination })}
+                        {t('description', { seats: seatCount, origin: trip.origin, destination: trip.destination })}
                     </DialogDescription>
                 </DialogHeader>
-                
+
                 <ScrollArea className="max-h-[60vh] p-1 pr-4">
                     <div className="space-y-6">
                         {passengers.map((passenger, index) => (
-                        <div key={index} className="p-4 border rounded-lg space-y-4 bg-muted/30">
-                            <Label className="font-bold text-primary">{t('passenger')} {index + 1}</Label>
-                            
-                            <div className="grid gap-2">
-                                <Label htmlFor={`name-${index}`}>{t('fullName')}</Label>
-                                <Input
-                                    id={`name-${index}`}
-                                    placeholder={t('fullNamePlaceholder')}
-                                    value={passenger.name}
-                                    onChange={(e) => handlePassengerChange(index, 'name', e.target.value)}
-                                    disabled={isLoading || isReadonly}
-                                    className="bg-background"
-                                />
-                            </div>
+                            <div key={index} className="p-4 border rounded-lg space-y-4 bg-muted/30">
+                                <Label className="font-bold text-primary">{t('passenger')} {index + 1}</Label>
 
-                            <div className="grid grid-cols-2 gap-4">
                                 <div className="grid gap-2">
-                                    <Label htmlFor={`nationality-${index}`}>{t('nationality')}</Label>
+                                    <Label htmlFor={`name-${index}`}>{t('fullName')}</Label>
                                     <Input
-                                        id={`nationality-${index}`}
-                                        placeholder={t('nationalityPlaceholder')}
-                                        value={passenger.nationality}
-                                        onChange={(e) => handlePassengerChange(index, 'nationality', e.target.value)}
+                                        id={`name-${index}`}
+                                        placeholder={t('fullNamePlaceholder')}
+                                        value={passenger.name}
+                                        onChange={(e) => handlePassengerChange(index, 'name', e.target.value)}
                                         disabled={isLoading || isReadonly}
                                         className="bg-background"
                                     />
                                 </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor={`nationality-${index}`}>{t('nationality')}</Label>
+                                        <Input
+                                            id={`nationality-${index}`}
+                                            placeholder={t('nationalityPlaceholder')}
+                                            value={passenger.nationality}
+                                            onChange={(e) => handlePassengerChange(index, 'nationality', e.target.value)}
+                                            disabled={isLoading || isReadonly}
+                                            className="bg-background"
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor={`document-${index}`}>{t('documentNumber')} *</Label>
+                                        <Input
+                                            id={`document-${index}`}
+                                            placeholder={t('documentPlaceholder')}
+                                            value={passenger.documentNumber}
+                                            onChange={(e) => handlePassengerChange(index, 'documentNumber', e.target.value)}
+                                            disabled={isLoading || isReadonly}
+                                            className="bg-background font-mono"
+                                        />
+                                    </div>
+                                </div>
+
                                 <div className="grid gap-2">
-                                    <Label htmlFor={`document-${index}`}>{t('documentNumber')} *</Label>
-                                    <Input
-                                        id={`document-${index}`}
-                                        placeholder={t('documentPlaceholder')}
-                                        value={passenger.documentNumber}
-                                        onChange={(e) => handlePassengerChange(index, 'documentNumber', e.target.value)}
+                                    <Label>{t('passengerType')}</Label>
+                                    <RadioGroup
+                                        onValueChange={(value) => handlePassengerChange(index, 'type', value)}
+                                        value={passenger.type}
+                                        className="flex gap-4 pt-1"
                                         disabled={isLoading || isReadonly}
-                                        className="bg-background font-mono"
-                                    />
+                                    >
+                                        <div className="flex items-center space-x-2 rtl:space-x-reverse">
+                                            <RadioGroupItem value="adult" id={`adult-${index}`} />
+                                            <Label htmlFor={`adult-${index}`} className="font-normal cursor-pointer">{t('types.adult')}</Label>
+                                        </div>
+                                        <div className="flex items-center space-x-2 rtl:space-x-reverse">
+                                            <RadioGroupItem value="minor" id={`minor-${index}`} />
+                                            <Label htmlFor={`minor-${index}`} className="font-normal cursor-pointer">{t('types.minor')}</Label>
+                                        </div>
+                                        <div className="flex items-center space-x-2 rtl:space-x-reverse">
+                                            <RadioGroupItem value="infant" id={`infant-${index}`} />
+                                            <Label htmlFor={`infant-${index}`} className="font-normal cursor-pointer">{t('types.infant')}</Label>
+                                        </div>
+                                    </RadioGroup>
                                 </div>
                             </div>
-
-                            <div className="grid gap-2">
-                                <Label>{t('passengerType')}</Label>
-                                <RadioGroup
-                                    onValueChange={(value) => handlePassengerChange(index, 'type', value)}
-                                    value={passenger.type}
-                                    className="flex gap-4 pt-1"
-                                    disabled={isLoading || isReadonly}
-                                >
-                                    <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                                        <RadioGroupItem value="adult" id={`adult-${index}`} />
-                                        <Label htmlFor={`adult-${index}`} className="font-normal cursor-pointer">{t('types.adult')}</Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                                        <RadioGroupItem value="minor" id={`minor-${index}`} />
-                                        <Label htmlFor={`minor-${index}`} className="font-normal cursor-pointer">{t('types.minor')}</Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                                        <RadioGroupItem value="infant" id={`infant-${index}`} />
-                                        <Label htmlFor={`infant-${index}`} className="font-normal cursor-pointer">{t('types.infant')}</Label>
-                                    </div>
-                                </RadioGroup>
-                            </div>
-                        </div>
                         ))}
                     </div>
                 </ScrollArea>
 
                 <div className="my-4 p-3 bg-muted/40 rounded-md border border-dashed">
-                   <p className="text-xs font-semibold mb-1">{t('conditionsTitle')}</p>
-                   <p className="text-xs text-muted-foreground whitespace-pre-wrap max-h-20 overflow-y-auto">
-                      {trip.conditions || t('noConditions')}
-                   </p>
+                    <p className="text-xs font-semibold mb-1">{t('conditionsTitle')}</p>
+                    <p className="text-xs text-muted-foreground whitespace-pre-wrap max-h-20 overflow-y-auto">
+                        {trip.conditions || t('noConditions')}
+                    </p>
                 </div>
 
                 {!isReadonly && (
-                  <div className="flex items-center gap-2 mb-4">
-                     <Checkbox 
-                       id="agreement" 
-                       checked={isAgreed}
-                       onCheckedChange={(checked) => setIsAgreed(checked as boolean)}
-                       disabled={isLoading}
-                     />
-                     <label htmlFor="agreement" className="text-sm cursor-pointer select-none">
-                        {t('agreement')}
-                     </label>
-                  </div>
+                    <div className="flex items-center gap-2 mb-4">
+                        <Checkbox
+                            id="agreement"
+                            checked={isAgreed}
+                            onCheckedChange={(checked) => setIsAgreed(checked as boolean)}
+                            disabled={isLoading}
+                        />
+                        <label htmlFor="agreement" className="text-sm cursor-pointer select-none">
+                            {t('agreement')}
+                        </label>
+                    </div>
                 )}
-                
+
                 <DialogFooter className="gap-2 sm:gap-0">
                     <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isLoading}>
                         {t('cancel')}

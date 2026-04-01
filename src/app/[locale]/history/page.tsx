@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useCallback } from 'react';
@@ -20,31 +21,28 @@ import { PendingPaymentCard, PendingConfirmationCard, AwaitingOffersCard } from 
 import { HeroTicket } from '@/components/history/hero-ticket';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
-
-// [P18 & P16] Sovereign Fission: Injecting the logic brain
+import { EmailConfirmDialog } from '@/components/booking/email-confirm-dialog';
 import { useHistoryOps } from '@/hooks/use-history-ops';
+// import { PassengerDetailsDialog } from '@/components/booking/passenger-details-dialog';
 
-/**
- * @component AwaitingOffersWrapper
- * @description P18: Dumb UI Component. Logic handled securely.
- */
 function AwaitingOffersWrapper({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) {
     const firestore = useFirestore();
-    const offersQuery = useMemoFirebase(() => (firestore && trip?.id) ? query(collection(firestore, 'trips', trip.id, 'offers')) : null, [firestore, trip?.id]);
+    const offersQuery = useMemoFirebase(() => {
+        if (!firestore || !trip?.id) return null;
+        return query(
+            collection(firestore, 'offers'),
+            where('passengerIntentId', '==', trip.id)
+        );
+    }, [firestore, trip?.id]);
+
     const { data: offers } = useCollection<Offer>(offersQuery);
 
+
+
     const radarQuery = useMemoFirebase(() => {
-        if (!firestore || !trip?.id) return null;
-        const tripDateDay = trip.departureDate.split('T')[0];
-        return query(
-            collection(firestore, 'trips'),
-            where('status', '==', 'Planned'),
-            where('origin', '==', trip.origin),
-            where('destination', '==', trip.destination),
-            where('departureDate', '>=', tripDateDay),
-            limit(10)
-        );
-    }, [firestore, trip?.id, trip?.origin, trip?.destination, trip?.departureDate]);
+        if (!firestore || !trip?.id || !trip?.origin) return null;
+        return null;
+    }, [firestore, trip?.id]);
 
     const { data: matches } = useCollection(radarQuery);
 
@@ -53,10 +51,6 @@ function AwaitingOffersWrapper({ trip, onClick, onWithdraw }: { trip: Trip, onCl
     );
 }
 
-/**
- * @component ConfirmedTripWrapper
- * @description P18: Dumb UI Component.
- */
 const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onPrivateChat, onGroupChat }: any) => {
     const firestore = useFirestore();
     const tripRef = useMemoFirebase(() => firestore ? doc(firestore, 'trips', booking.tripId) : null, [firestore, booking.tripId]);
@@ -69,27 +63,23 @@ const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onPrivateChat, onGrou
     return <HeroTicket trip={trip} booking={booking} carrierProfile={carrierProfile} onRateTrip={onRate} onCancelBooking={onCancel} onMessageCarrier={onPrivateChat} onMessageGroup={onGroupChat} />;
 };
 
-/**
- * @page HistoryPage
- * @description THE REINFORCED OPS ROOM (P16 & P18 ENFORCED)
- */
 export default function HistoryPage() {
     const { user } = useUser();
     const { profile, isEngaged, engagementType, activeEngagement, isLoading: isProfileLoading } = useUserProfile();
+    // ✅ أضف هنا
+
     const firestore = useFirestore();
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
-
-    // [P18] Connecting the Brain
-    const { 
-        isProcessingOffer, isConfirmingPayment, isCancelling, 
-        handleAcceptOffer, handleConfirmPayment, handleConfirmCancellation, handleWithdrawRequest 
+    const [isPassengerDialogOpen, setIsPassengerDialogOpen] = useState(false);
+    const {
+        isProcessingOffer, isConfirmingPayment, isCancelling,
+        handleAcceptOffer, handleConfirmPayment, handleConfirmCancellation, handleWithdrawRequest
     } = useHistoryOps(user);
 
     const showDecisionRoom = searchParams.get('view') === 'decision';
-    
-    // [P16] Performance Hygiene: useCallback to prevent unnecessary re-renders of children
+
     const setView = useCallback((view: 'list' | 'decision') => {
         const params = new URLSearchParams(searchParams.toString());
         if (view === 'decision') params.set('view', 'decision');
@@ -106,14 +96,50 @@ export default function HistoryPage() {
     const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
     const [selectedBookingForPayment, setSelectedBookingForPayment] = useState<Booking | null>(null);
 
+    // ✅ Email Dialog State
+    const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+    const [pendingOfferAccept, setPendingOfferAccept] = useState<{ trip: Trip, offer: Offer } | null>(null);
+
     const activeBooking = engagementType === 'BOOKING' ? activeEngagement?.data as Booking : null;
-    const activeIntent = engagementType === 'INTENT' ? activeEngagement?.data as Trip : null;
+    // const activeIntent = engagementType === 'INTENT' && activeEngagement
+    //     ? { ...activeEngagement.data, id: activeEngagement.id } as Trip
+    //     : null;
 
-    const offersQuery = useMemoFirebase(() => (firestore && activeIntent?.id) ? query(collection(firestore, 'trips', activeIntent.id, 'offers')) : null, [firestore, activeIntent?.id]);
+    // const offersQuery = useMemoFirebase(() => {
+    //     if (!firestore || !activeIntent?.id) return null;
+    //     return query(
+    //         collection(firestore, 'offers'),
+    //         where('passengerIntentId', '==', activeIntent.id)
+    //     );
+    // }, [firestore, activeIntent?.id]);
+    // ✅ خطأ 5
+    const activeIntent = engagementType === 'INTENT' && activeEngagement
+        ? { ...activeEngagement.data, id: activeEngagement.id } as Trip
+        : null;
+
+    // ✅ خطأ 6
+    const offersQuery = useMemoFirebase(() => {
+        if (!firestore || !activeIntent?.id) return null;
+        return query(collection(firestore, 'offers'), where('passengerIntentId', '==', activeIntent.id));
+    }, [firestore, activeIntent?.id]);
     const { data: offers } = useCollection<Offer>(offersQuery);
+    // ✅ أضف هنا
 
-    // [P16] Performance Hygiene: Wrapping handlers passed to children
-    const onAcceptOfferCb = useCallback((t: Trip, o: Offer) => handleAcceptOffer(t, o, () => setView('list')), [handleAcceptOffer, setView]);
+
+    const onAcceptOfferCb = useCallback((t: Trip, o: Offer) => {
+        setPendingOfferAccept({ trip: t, offer: o });
+        setIsEmailDialogOpen(true); // ✅ مباشرة بدل PassengerDialog
+    }, []);
+
+    const handleEmailConfirm = useCallback(async (email: string) => {
+        if (!pendingOfferAccept) return;
+        setIsEmailDialogOpen(false);
+        await handleAcceptOffer(
+            pendingOfferAccept.trip,
+            pendingOfferAccept.offer,
+            () => setView('list') // ✅ ارجع للـ history
+        );
+    }, [pendingOfferAccept, handleAcceptOffer, setView]);
     const onWithdrawCb = useCallback(() => activeIntent && handleWithdrawRequest(activeIntent.id), [activeIntent, handleWithdrawRequest]);
     const onConfirmPaymentCb = useCallback(() => selectedBookingForPayment && handleConfirmPayment(selectedBookingForPayment, () => setIsPaymentDialogOpen(false)), [selectedBookingForPayment, handleConfirmPayment]);
     const onConfirmCancelCb = useCallback((reason: string) => itemToCancel && handleConfirmCancellation(itemToCancel.booking, reason, () => { setIsCancellationDialogOpen(false); setItemToCancel(null); }), [itemToCancel, handleConfirmCancellation]);
@@ -139,8 +165,8 @@ export default function HistoryPage() {
 
                 <LocalErrorBoundary fallbackTitle="تعثرت وحدة العمليات">
                     {engagementType === 'INTENT' && activeIntent && (
-                        showDecisionRoom ? 
-                            <OfferDecisionRoom trip={activeIntent} offers={offers || []} onAcceptOffer={onAcceptOfferCb} isProcessing={isProcessingOffer} onBack={() => setView('list')} /> : 
+                        showDecisionRoom ?
+                            <OfferDecisionRoom trip={activeIntent} offers={offers || []} onAcceptOffer={onAcceptOfferCb} isProcessing={isProcessingOffer} onBack={() => setView('list')} /> :
                             <AwaitingOffersWrapper trip={activeIntent} onClick={() => setView('decision')} onWithdraw={onWithdrawCb} />
                     )}
 
@@ -149,12 +175,12 @@ export default function HistoryPage() {
                             {activeBooking.status === 'Pending-Payment' && <PendingPaymentCard booking={activeBooking} onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} />}
                             {activeBooking.status === 'Pending-Carrier-Confirmation' && <PendingConfirmationCard booking={activeBooking} />}
                             {(['Confirmed', 'Rated', 'Completed'].includes(activeBooking.status)) && (
-                                <ConfirmedTripWrapper 
-                                    booking={activeBooking} 
-                                    onRate={(t: any) => { setSelectedTripForClosure(t); setIsRatingDialogOpen(true); }} 
-                                    onCancel={(t: any, b: any) => { setItemToCancel({ trip: t, booking: b }); setIsCancellationDialogOpen(true); }} 
-                                    onPrivateChat={() => { setSelectedChatInfo({ id: activeBooking.id, title: "الدردشة مع الناقل", otherPartyId: activeBooking.carrierId, chatType: "private" }); setIsChatOpen(true); }} 
-                                    onGroupChat={() => { setSelectedChatInfo({ id: activeBooking.tripId, title: "جروب الرحلة", chatType: "group" }); setIsChatOpen(true); }} 
+                                <ConfirmedTripWrapper
+                                    booking={activeBooking}
+                                    onRate={(t: any) => { setSelectedTripForClosure(t); setIsRatingDialogOpen(true); }}
+                                    onCancel={(t: any, b: any) => { setItemToCancel({ trip: t, booking: b }); setIsCancellationDialogOpen(true); }}
+                                    onPrivateChat={() => { setSelectedChatInfo({ id: activeBooking.id, title: "الدردشة مع الناقل", otherPartyId: activeBooking.carrierId, chatType: "private" }); setIsChatOpen(true); }}
+                                    onGroupChat={() => { setSelectedChatInfo({ id: activeBooking.tripId, title: "جروب الرحلة", chatType: "group" }); setIsChatOpen(true); }}
                                 />
                             )}
                         </>
@@ -170,10 +196,23 @@ export default function HistoryPage() {
                 </LocalErrorBoundary>
             </div>
 
-            <RateTripDialog isOpen={isRatingDialogOpen} onOpenChange={setIsRatingDialogOpen} trip={selectedTripForClosure} onConfirm={() => {}} />
+            <RateTripDialog isOpen={isRatingDialogOpen} onOpenChange={setIsRatingDialogOpen} trip={selectedTripForClosure} onConfirm={() => { }} />
             <CancellationDialog isOpen={isCancellationDialogOpen} onOpenChange={setIsCancellationDialogOpen} isCancelling={isCancelling} onConfirm={onConfirmCancelCb} trip={itemToCancel?.trip} />
             {selectedChatInfo && <ChatDialog isOpen={isChatOpen} onOpenChange={setIsChatOpen} bookingId={selectedChatInfo.id} otherPartyName={selectedChatInfo.title} otherPartyId={selectedChatInfo.otherPartyId} chatType={selectedChatInfo.chatType} />}
             {selectedBookingForPayment && <BookingPaymentDialog isOpen={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen} trip={{} as Trip} booking={selectedBookingForPayment} onConfirm={onConfirmPaymentCb} isProcessing={isConfirmingPayment} />}
+            {/* 
+
+            
+            {/* ✅ Email Confirm Dialog */}
+            {pendingOfferAccept && (
+                <EmailConfirmDialog
+                    isOpen={isEmailDialogOpen}
+                    onClose={() => setIsEmailDialogOpen(false)}
+                    onConfirm={handleEmailConfirm}
+                    trip={pendingOfferAccept.trip}
+                />
+            )}
+
         </AppLayout>
     );
 }

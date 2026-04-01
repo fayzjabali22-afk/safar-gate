@@ -41,7 +41,10 @@ function CarrierInfo({ trip }: { trip: Trip }) {
           <AvatarFallback>{carrier?.officeName?.[0] || carrier?.firstName?.[0] || "C"}</AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <p className="text-sm font-bold">{carrier?.officeName || carrier?.firstName || trip.carrierName}</p>
+          {/* <p className="text-sm font-bold">{carrier?.officeName || carrier?.firstName || trip.carrierName}</p> */}
+          <p className="text-sm font-bold">
+            {carrier?.officeName || carrier?.firstName || trip.carrierName || '...'}
+          </p>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-1 text-amber-500">
               <Star className="h-3 w-3 fill-current" />
@@ -137,6 +140,7 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
 export function ScheduledTripCard({
   trip, booking, onBookNow, onClosureAction, onCancelBooking, onMessageCarrier, context = 'dashboard'
 }: {
+
   trip: Trip;
   booking?: Booking;
   onBookNow?: (trip: Trip) => void;
@@ -145,6 +149,15 @@ export function ScheduledTripCard({
   onMessageCarrier?: (booking: Booking, trip: Trip) => void;
   context?: 'dashboard' | 'history'
 }) {
+  const isTripEnded = useMemo(() => {
+    const depDate = (trip.departureDate as any)?.toDate?.()
+      ? (trip.departureDate as any).toDate()
+      : new Date(trip.departureDate || 0);
+    const durationHours = (trip as any).estimatedDurationHours || 0;
+    const endDate = new Date(depDate.getTime() + durationHours * 60 * 60 * 1000);
+
+    return endDate < new Date();
+  }, [trip.departureDate, (trip as any).estimatedDurationHours]);
   const t = useTranslations('scheduledTripCard');
   const firestore = useFirestore();
   const locale = useLocale();
@@ -174,61 +187,6 @@ export function ScheduledTripCard({
     setIsEmailDialogOpen(true);
   };
 
-  // const handleEmailConfirmed = async (email: string) => {
-  //   if (!firestore) return;
-  //   setIsSendingEmail(true);
-  //   try {
-  //     const tokenDoc = await addDoc(collection(firestore, 'booking_tokens'), {
-  //       email,
-  //       tripId: trip.id,
-  //       carrierId: trip.carrierId,
-  //       seatCount: 1,
-  //       status: 'pending',
-  //       createdAt: serverTimestamp(),
-  //       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-  //     });
-
-  //     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  //     const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDoc.id}`;
-
-  //     await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-  //       method: 'POST',
-  //       headers: { 'Content-Type': 'application/json' },
-  //       body: JSON.stringify({
-  //         service_id: 'service_uwp1oi3',
-  //         template_id: 'template_gsa0ofn',
-  //         user_id: 'v4uANy5gK0AVyX0by',
-  //         template_params: {
-  //           to_email: email,
-  //           trip_origin: trip.origin || '--',
-  //           trip_destination: trip.destination || '--',
-  //           carrier_name: trip.carrierName || '--',
-  //           ticket_price: `${trip.price} ${trip.currency}`,
-  //           deposit_amount: `${((trip.price ?? 0) * ((trip.depositPercentage ?? 0) / 100)).toFixed(2)}`,
-  //           total_due: `${trip.price} ${trip.currency}`,
-  //           departure_time: trip.departureDate || '--',
-  //           meeting_point: trip.meetingPoint || '--',
-  //           confirm_url: confirmUrl,
-  //         },
-  //       }),
-  //     });
-
-  //     setConfirmedEmail(email);
-  //     setIsEmailDialogOpen(false);
-  //     // if (onBookNow) await onBookNow(trip);
-
-  //     toast({
-  //       title: 'تم إرسال رسالة التحقق! ✉️',
-  //       description: `تحقق من بريدك ${email} واضغط على "استكمال الحجز"`,
-  //       duration: 8000,
-  //     });
-  //   } catch (error) {
-  //     console.error('Email error:', error);
-  //     toast({ variant: 'destructive', title: 'فشل إرسال الإيميل', description: 'تحقق من الإيميل وحاول مرة أخرى' });
-  //   } finally {
-  //     setIsSendingEmail(false);
-  //   }
-  // };
   const handleEmailConfirmed = async (email: string) => {
     if (!firestore) return;
     setIsSendingEmail(true);
@@ -258,9 +216,12 @@ export function ScheduledTripCard({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          service_id: 'service_uwp1oi3',
-          template_id: 'template_gsa0ofn',
-          user_id: 'v4uANy5gK0AVyX0by',
+          // service_id: 'service_uwp1oi3',
+          // template_id: 'template_gsa0ofn',
+          // user_id: 'v4uANy5gK0AVyX0by',
+          service_id: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
+          template_id: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
+          user_id: process.env.NEXT_PUBLIC_EMAILJS_USER_ID!,
           template_params: {
             to_email: email,
             trip_origin: trip.origin || '--',
@@ -324,12 +285,35 @@ export function ScheduledTripCard({
       <TripCardBase trip={trip} headerAction={context === 'dashboard' ? <CarrierInfo trip={trip} /> : undefined}>
         {context === 'dashboard' && (
           <>
-            <CarrierDetailsAccordion trip={trip} />
-            <Button size="lg" className="w-full font-bold mt-2" onClick={handleBookClick} disabled={!hasSeats || isSendingEmail}>
+            {/* <CarrierDetailsAccordion trip={trip} /> */}
+            {/* <Button size="lg" className="w-full font-bold mt-2 " onClick={handleBookClick} disabled={!hasSeats || isSendingEmail}>
               {!hasSeats ? t('noSeats') : (
                 <><Ticket className='ml-2 h-4 w-4' />{t('bookSeat')} ({trip.price} {trip.currency})</>
               )}
-            </Button>
+            </Button> */}
+            {context === 'dashboard' && (
+              <>
+                <CarrierDetailsAccordion trip={trip} />
+
+                {/* ✅ لو الرحلة انتهت */}
+                {isTripEnded ? (
+                  <div className="w-full mt-2 p-3 bg-muted/50 rounded-lg text-center text-sm text-muted-foreground font-medium">
+                    🚫 انتهت هذه الرحلة
+                  </div>
+                ) : (
+                  <Button
+                    size="lg"
+                    className="w-full font-bold mt-2"
+                    onClick={handleBookClick}
+                    disabled={!hasSeats || isSendingEmail}
+                  >
+                    {!hasSeats ? t('noSeats') : (
+                      <><Ticket className='ml-2 h-4 w-4' />{t('bookSeat')} ({trip.price} {trip.currency})</>
+                    )}
+                  </Button>
+                )}
+              </>
+            )}
           </>
         )}
 

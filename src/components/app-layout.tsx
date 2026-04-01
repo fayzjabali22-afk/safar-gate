@@ -50,7 +50,7 @@ function SovereignPulseBanner({ isEngaged, engagementType }: { isEngaged: boolea
 
   if (!isEngaged || pathname.includes('/history') || pathname.includes('/delegate')) return null;
 
-  const label = engagementType === 'BOOKING' 
+  const label = engagementType === 'BOOKING'
     ? (locale === 'ar' ? 'لديك رحلة نشطة جارية الآن' : 'You have an active trip')
     : (locale === 'ar' ? 'محرك النوايا يبحث لك عن عروض' : 'Intent engine is searching for offers');
 
@@ -60,9 +60,9 @@ function SovereignPulseBanner({ isEngaged, engagementType }: { isEngaged: boolea
         <Sparkles className="h-3 w-3 animate-pulse" />
         <span>{label}</span>
       </div>
-      <Button 
-        variant="secondary" 
-        size="sm" 
+      <Button
+        variant="secondary"
+        size="sm"
         className="h-7 text-[10px] gap-1 px-3 font-black"
         onClick={() => router.push('/history')}
       >
@@ -93,6 +93,8 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
   const locale = useLocale();
   const { toast } = useToast();
   const t = useTranslations("nav");
+  // const tS = useTranslations("carrierLayout");
+
   const tCommon = useTranslations("common");
   const unreadChatsCount = useUnreadChats();
   const [isSocialOpen, setIsSocialOpen] = useState(false);
@@ -116,7 +118,7 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
     try {
       if (auth) await signOut(auth);
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-      window.location.href = `/${locale}/login`; 
+      window.location.href = `/${locale}/login`;
     } catch (error) {
       console.error("[Sovereign Auth] Logout failure:", error);
     }
@@ -138,7 +140,7 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col overflow-y-auto">
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between px-4">
           <Sheet>
@@ -155,9 +157,8 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center gap-3 text-lg font-medium transition-colors hover:text-primary ${
-                        pathname === item.href ? "text-primary" : "text-muted-foreground"
-                      }`}
+                      className={`flex items-center gap-3 text-lg font-medium transition-colors hover:text-primary ${pathname === item.href ? "text-primary" : "text-muted-foreground"
+                        }`}
                     >
                       <Icon className="h-5 w-5" />
                       {item.label}
@@ -167,6 +168,18 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
                     </Link>
                   );
                 })}
+
+                <div className="mx-auto">
+                  <Button className="text-lg font-semibold mb-4 text-center" onClick={() => setIsSocialOpen(true)}>{locale === "ar" ? "تابعنا على السوشيال ميديا" : "Follow us"} </Button>
+                </div>
+                <Sheet open={isSocialOpen} onOpenChange={setIsSocialOpen}>
+                  <SheetContent side="top" className="max-w-sm mx-auto mt-12 rounded-2xl">
+                    <h3 className="text-lg font-semibold mb-4 text-center">{locale === "ar" ? "تابعنا على السوشيال ميديا" : "Follow us"}</h3>                    <div className="flex flex-col gap-4">
+                      <a href="#" className="flex items-center gap-3 p-2 rounded-lg hover:bg-black hover:text-white transition-colors"><Facebook /><span className="font-medium">Facebook</span></a>
+                      <a href="#" className="flex items-center gap-3 p-2 rounded-lg hover:bg-black hover:text-white transition-colors"><Instagram /><span className="font-medium">Instagram</span></a>
+                    </div>
+                  </SheetContent>
+                </Sheet>
                 <Button variant="ghost" className="justify-start gap-3 text-destructive mt-4 hover:bg-destructive/10" onClick={handleLogout}>
                   <LogOut className="h-5 w-5" />
                   {t("logout")}
@@ -176,7 +189,7 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
           </Sheet>
 
           <div className={`flex items-center gap-2 absolute left-1/2 transform -translate-x-1/2 ${locale === "ar" ? "ml-8" : "-ml-10"} md:static md:transform-none mt-5`}>
-            <div className="cursor-pointer" onClick={() => setIsSocialOpen(true)}>
+            <div>
               <Image src="/logo.png" alt="Logo" width={180} height={50} priority className="w-[110px] md:w-[180px] h-auto" />
             </div>
           </div>
@@ -238,7 +251,7 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
       <SovereignPulseBanner isEngaged={isEngaged} engagementType={engagementType} />
       <main className="flex-1 container py-6 px-4 md:px-6">{children}</main>
 
-      <Sheet open={isSocialOpen} onOpenChange={setIsSocialOpen}>
+      {/* <Sheet open={isSocialOpen} onOpenChange={setIsSocialOpen}>
         <SheetContent side="top" className="max-w-sm mx-auto mt-12 p-6 rounded-2xl shadow-lg bg-background/95 backdrop-blur-md border border-muted-foreground/10">
           <h3 className="text-lg font-semibold mb-4 text-center">{locale === "ar" ? "تابعنا على السوشيال ميديا" : "Follow us"}</h3>
           <div className="flex flex-col gap-4">
@@ -246,7 +259,7 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
             <a href="#" className="flex items-center gap-3 p-2 rounded-lg hover:bg-black hover:text-white transition-colors"><Instagram /><span className="font-medium">Instagram</span></a>
           </div>
         </SheetContent>
-      </Sheet>
+      </Sheet> */}
     </div>
   );
 }

@@ -361,10 +361,20 @@ export function RequestDialog({
       const newTripRef = await addDoc(tripsCollection, tripRequestData);
 
       // ✅ احفظ activeIntentId في الـ user
-      await updateDoc(doc(firestore, 'users', user.uid), {
-        activeIntentId: newTripRef.id,
-        updatedAt: serverTimestamp(),
-      });
+
+      try {
+        await updateDoc(doc(firestore, 'users', user.uid), {
+          activeIntentId: newTripRef.id,
+          updatedAt: serverTimestamp(),
+        });
+        console.log('[Request] activeIntentId saved:', newTripRef.id); // ✅
+      } catch (e) {
+        console.error('[Request] Failed to save activeIntentId:', e); // ❌
+      }
+      // await updateDoc(doc(firestore, 'users', user.uid), {
+      //   activeIntentId: newTripRef.id,
+      //   updatedAt: serverTimestamp(),
+      // });
 
       onOpenChange(false);
       onSuccess();

@@ -201,6 +201,7 @@ import { useActiveMarkets } from "@/hooks/use-active-markets";
 import { getCityName } from "@/lib/constants";
 import { getStorage } from 'firebase/storage';
 import { useFirebaseApp } from '@/firebase';
+import { useRouter } from "next/navigation";
 export default function CarrierProfilePage() {
   const t = useTranslations("carrierProfile");
   const { user, profile, isLoading, userProfileRef } = useUserProfile();
@@ -215,6 +216,8 @@ export default function CarrierProfilePage() {
     fullName: "",
     email: "",
     phoneNumber: "",
+    phoneCountryCode: "962", // ✅
+    phoneCountry: "JO",      // ✅
     // 🚗 بيانات المركبة
     vehicleType: "",
     vehicleModel: "",
@@ -232,13 +235,16 @@ export default function CarrierProfilePage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (profile && !isInitialized.current) {
       setFormData({
         fullName: profile.fullName || profile.firstName || user?.displayName || "",
-        email: profile.email || user?.email || "",
-        phoneNumber: profile.phoneNumber || "",
+        email: profile.email || user?.email || localStorage.getItem("tempEmail") || "", // ✅
+        phoneNumber: profile.phoneNumber || localStorage.getItem("tempPhone") || "",    // ✅
+        phoneCountryCode: profile.phoneCountryCode || localStorage.getItem("tempCallingCode") || "962",
+        phoneCountry: profile.phoneCountry || localStorage.getItem("tempCountryCode") || "JO",
         vehicleType: profile.vehicleType || "",
         vehicleModel: profile.vehicleModel || "",
         vehicleYear: profile.vehicleYear || "",
@@ -296,6 +302,8 @@ export default function CarrierProfilePage() {
         firstName: formData.fullName.split(' ')[0] || formData.fullName,
         email: formData.email,
         phoneNumber: formData.phoneNumber,
+        phoneCountryCode: formData.phoneCountryCode, // ✅
+        phoneCountry: formData.phoneCountry,         // ✅
         // 🚗 المركبة
         vehicleType: formData.vehicleType,
         vehicleModel: formData.vehicleModel || null,
@@ -316,6 +324,7 @@ export default function CarrierProfilePage() {
 
       setSelectedFile(null);
       toast({ title: "تم الحفظ بنجاح ✅" });
+      router.push('/carrier');
     } catch (err) {
       console.error(err);
       toast({ title: "فشل الحفظ", variant: "destructive" });
@@ -356,9 +365,23 @@ export default function CarrierProfilePage() {
             <Label>الاسم الكامل</Label>
             <Input value={formData.fullName} onChange={(e) => setFormData({ ...formData, fullName: e.target.value })} />
           </div>
-          <div className="space-y-2">
+          {/* <div className="space-y-2">
             <Label>رقم الهاتف</Label>
             <Input value={formData.phoneNumber} onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })} />
+          </div> */}
+          <div className="space-y-2">
+            <Label>رقم الهاتف</Label>
+            <div className="flex items-center gap-2 p-2 border rounded-md bg-muted/30">
+              <Input
+                value={formData.phoneNumber}
+                onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                className="border-0 focus-visible:ring-0 text-left ltr"
+                placeholder="رقم الهاتف"
+              />
+              <span className="font-mono text-sm text-primary font-bold">
+                +{formData.phoneCountryCode}
+              </span>
+            </div>
           </div>
           <div className="space-y-2">
             <Label>البريد الإلكتروني</Label>

@@ -124,6 +124,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   }, [form]);
 
   const onSubmit = async (data: AddTripFormValues) => {
+
     if (!firestore || !user || !profile) return;
 
     if (profile.isPartial || !profile.vehicleType || !profile.vehicleCapacity) {
@@ -151,14 +152,22 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         vehicleCapacity: profile?.vehicleCapacity || 0,
         vehicleCategory: profile.vehicleCapacity && profile.vehicleCapacity > 7 ? 'bus' : 'small',
         status: 'Planned' as const,
-        price: profile.price || 0,
+        price: Number(profile.price) || 0,
         currency: profile.currency || 'د.أ',
         depositPercentage: profile.depositPercentage ?? 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
       delete (tripData as any).departureTime;
+      console.log('[AddTrip] user.uid:', user.uid);
+      console.log('[AddTrip] expiryDate:', (profile as any)?.expiryDate);
+      console.log('[AddTrip] tripData:', JSON.stringify(tripData, null, 2));
 
+<<<<<<< HEAD
+=======
+      // const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
+      // ✅ addDoc بدل addDocumentNonBlocking — بيرمي error لو فشل
+>>>>>>> origin/new-mohamed-branch
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
       try {

@@ -40,7 +40,7 @@ export function BookingSummarySheet({
     const totalDue = FinancialLogic.calculatePlatformFeeDue(platformFee, discount);
     const currency = rule?.currency ?? 'JOD';
     const isFreePeriod = totalDue === 0 && platformFee > 0;
-    
+
     return { platformFee, discount, totalDue, currency, isFreePeriod };
   }, [rule]);
 
@@ -120,7 +120,7 @@ export function BookingSummarySheet({
                   {financials.totalDue.toFixed(2)} <span className="text-sm">{financials.currency}</span>
                 </span>
               </div>
-              
+
               {financials.isFreePeriod && (
                 <p className="text-[10px] text-center text-muted-foreground animate-pulse">
                   ✨ استمتع بخدماتنا مجاناً لفترة محدودة خلال مرحلة التأسيس.

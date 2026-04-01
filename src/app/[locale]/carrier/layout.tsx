@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
-import { useAuth } from "@/firebase";
+import { useAuth, useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useTranslations, useLocale } from "next-intl";
 import {
@@ -38,6 +38,8 @@ import Image from "next/image";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useUserProfile } from "@/hooks/use-user-profile";
 import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
+import { Trip } from "@/lib/data";
+import { collection, query, where } from "firebase/firestore";
 
 /**
  * @layout CarrierLayout
@@ -47,10 +49,10 @@ import { useCarrierSubscription } from "@/hooks/use-carrier-subscription";
  */
 export default function CarrierLayout({ children }: { children: React.ReactNode }) {
   const { profile, isEngaged, engagementType, isLoading: isProfileLoading } = useUserProfile();
-  
+
   // [SC-686] SSOT: Passing profile to subscription hook to avoid secondary listener
   const { isMarketActive, marketRule } = useCarrierSubscription(profile);
-  
+
   const auth = useAuth();
   const pathname = usePathname();
   const { toast } = useToast();
@@ -63,14 +65,39 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const unreadChatsCount = useUnreadChats();
 
-  const hasActiveTrip = isEngaged && engagementType === 'ACTIVE_TRIP';
+  // const hasActiveTrip = isEngaged && engagementType === 'ACTIVE_TRIP';
+  const { user } = useUser();
+  const firestore = useFirestore();
 
+  const activeTripQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'trips'),
+      where('carrierId', '==', user.uid),
+      where('status', 'in', ['Planned', 'In-Transit', 'Has_Offers', 'Negotiating', 'Pending-Carrier-Confirmation'])
+    );
+  }, [firestore, user]);
+
+  const { data: activeTrips } = useCollection<Trip>(activeTripQuery);
+
+  // ✅ بدل السطر القديم
+  const hasActiveTrip = useMemo(() => {
+    if (!activeTrips || activeTrips.length === 0) return false;
+    return activeTrips.some(trip => {
+      const depDate = (trip.departureDate as any)?.toDate?.()
+        ? (trip.departureDate as any).toDate()
+        : new Date(trip.departureDate || 0);
+      const durationHours = (trip as any).estimatedDurationHours || 0;
+      const endDate = new Date(depDate.getTime() + durationHours * 60 * 60 * 1000);
+      return endDate > new Date(); // ✅ لو الرحلة لسه ما انتهتش
+    });
+  }, [activeTrips]);
   const handleAddTripClick = () => {
     if (!isMarketActive) {
-      toast({ 
-        variant: "destructive", 
-        title: "العمليات متوقفة", 
-        description: `عذراً، قطاع ${marketRule?.countryName || ''} مجمد حالياً للصيانة الإدارية.` 
+      toast({
+        variant: "destructive",
+        title: "العمليات متوقفة",
+        description: `عذراً، قطاع ${marketRule?.countryName || ''} مجمد حالياً للصيانة الإدارية.`
       });
       return;
     }
@@ -86,7 +113,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
     try {
       if (auth) await signOut(auth);
       document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-      window.location.href = `/${locale}/login`; 
+      window.location.href = `/${locale}/login`;
     } catch (error) {
       console.error("[Sovereign Auth] Logout failure:", error);
     }
@@ -94,8 +121,8 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const navLinks = [
     { href: "/carrier", label: t("command"), icon: LayoutDashboard, exact: true, count: 0, mobile: true },
-    { href: "/carrier/opportunities", label: t("market"), icon: Map, exact: false, count: 0, mobile: true },
-    { href: "/carrier/bookings", label: t("requests"), icon: List, exact: false, count: 0, mobile: true },
+    // { href: "/carrier/opportunities", label: t("market"), icon: Map, exact: false, count: 0, mobile: true },
+    // { href: "/carrier/bookings", label: t("requests"), icon: List, exact: false, count: 0, mobile: true },
     { href: "/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
     { href: "/carrier/trips", label: t("myTrips"), icon: List, exact: false, count: 0 },
     { href: "/carrier/archive", label: t("archive"), icon: Archive, exact: true, count: 0 },
@@ -119,7 +146,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
             </SheetContent>
           </Sheet>
 
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => setIsSocialOpen(true)}>
+          <div className="flex items-center gap-2 ">
             <Image src="/logo.png" alt="Safar Gate" width={150} height={40} priority className="w-[110px] md:w-[150px] h-auto mt-5" />
           </div>
 

@@ -117,7 +117,7 @@
     "noPendingDesc": "صندوق الوارد نظيف. انتقل إلى سوق الطلبات للبحث عن ركاب.",
     "nextTrip": "الرحلة القادمة",
     "bookingRejected": "تم رفض الحجز ❌",
-    "operationFailed": "فشل العملية",
+    "operationFailed": "فشلت العملية، يرجى المحاولة مرة أخرى",
     "tripUpdated": "تم تحديث الرحلة",
     "tripUpdatedDesc": "تم حفظ التعديلات على رحلتك.",
     "reservationsForYourClients": "يمكن الحجز لعملائك"
