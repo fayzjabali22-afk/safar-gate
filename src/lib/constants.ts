@@ -2,11 +2,15 @@
 
 /**
  * @file src/lib/constants.ts
- * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (STERILIZED - SC-806 V8.0)
- * [SC-806 V8.0]: Master Email updated to fayzgabli22@gmail.com (SCR-944).
+ * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (STERILIZED - SC-806 V9.0)
+ * [SCR-947]: Executive Liberation Pulse injected. 
  */
 
 export const SOVEREIGN_MASTER_EMAIL = 'fayzgabli22@gmail.com';
+
+// [SCR-947] SYSTEM PULSE SETTINGS
+export const SYSTEM_PULSE_FREQUENCY = 'MAXIMUM';
+export const EXECUTIVE_LIBERATION_STATUS = 'ACTIVE';
 
 export const SOVEREIGN_GEO_REGISTRY: Record<string, { name: string; defaultCurrency: string; cities: string[] }> = {
   'JO': { name: 'الأردن', defaultCurrency: 'JOD', cities: ['amman', 'zarqa', 'irbid', 'aqaba', 'tafilah', 'maan', 'salt', 'karak', 'jerash', 'mafraq', 'ajloun', 'balqa', 'madaba'] },
