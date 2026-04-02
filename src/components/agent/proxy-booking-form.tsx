@@ -12,7 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { triggerHaptic, cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getCityName } from '@/lib/constants';
 import { usePassengerShield } from '@/hooks/use-passenger-shield';
 import { usePassengerMemory } from '@/hooks/use-passenger-memory';
@@ -21,9 +20,9 @@ import { useAgentOps } from '@/hooks/use-agent-ops';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED DUMB UI (STERILIZED - V30.0 - SCR-913)
- * [PROTOCOL 18]: Sovereign Fission Active. Logic extracted to useAgentOps.
- * [PROTOCOL 43]: Pure View Island. Zero internal Cloud Function logic.
+ * @description THE REINFORCED DUMB UI (STERILIZED - V31.0 - SCR-949)
+ * [SC-949]: Cleaned Merge Conflicts. Eradicated Shadow State (isSubmitting/magicLink).
+ * Logic strictly encapsulated in useAgentOps reactor.
  */
 
 interface ProxyBookingFormProps {
@@ -43,17 +42,10 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const firestore = useFirestore();
   const locale = useLocale();
   const { toast } = useToast();
-<<<<<<< HEAD
-  
-=======
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [magicLink, setMagicLink] = useState('');
->>>>>>> origin/new-mohamed-branch
   const [carrierSearch, setCarrierSearch] = useState('');
   const [selectedCarrier, setSelectedCarrier] = useState<{ id: string, name: string } | null>(null);
 
-  // [SCR-913] Sovereign Reactor Hook
+  // [SCR-913] Sovereign Reactor Hook - Consolidated Authority
   const { isSubmitting, magicLink, setMagicLink, submitProxyBooking } = useAgentOps(user?.uid || '');
 
   const form = useForm({
@@ -106,7 +98,6 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const onSubmit = useCallback(async (data: any) => {
     if (hasActiveTrip || !prefilledData?.originCity) return;
     
-    // [SCR-913] Delegating logic to the Sovereign Reactor
     await submitProxyBooking({
         passengers: data.passengers, 
         agentFee: Number(data.agentFee), 

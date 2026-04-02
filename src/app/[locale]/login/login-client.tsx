@@ -23,10 +23,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 /**
  * @page LoginPhone
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-910 - ZERO GHOSTS)
- * Protocol 16: Sterilized from code remnants. 
- * Protocol 77: Instant rectification of dependency errors.
- * [SC-912] Defensive Programming: Injected optional chaining to prevent Runtime Crash on undefined password.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-910 - INTEGRATED)
+ * [SC-949]: Resolved Merge Conflict. Cleaned password length validation logic.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -39,6 +37,7 @@ export default function LoginPhone() {
   const [submitting, setSubmitting] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState("JO");
   const [callingCode, setCallingCode] = useState("962");
+  const [redirectingToTerms, setRedirectingToTerms] = useState(false);
 
   const {
     loading,
@@ -85,13 +84,12 @@ export default function LoginPhone() {
     const result = await handleCheckPhone();
 
     if (result.success && !result.isReturningUser) {
-
       localStorage.setItem("tempEmail", formData.email);
       localStorage.setItem("tempPassword", formData.password);
       localStorage.setItem("tempPhone", formData.phone);
       localStorage.setItem("tempName", formData.firstName);
-      localStorage.setItem("tempCallingCode", callingCode);      // ✅ أضف
-      localStorage.setItem("tempCountryCode", selectedCountry);  // ✅ أضف
+      localStorage.setItem("tempCallingCode", callingCode);
+      localStorage.setItem("tempCountryCode", selectedCountry);
       const returnPath = searchParams.get("returnTo");
       const nextUrl = `/login-client?role=${formData.role}${returnPath ? `&returnTo=${encodeURIComponent(returnPath)}` : ""}`;
       router.push(nextUrl);
@@ -244,9 +242,6 @@ export default function LoginPhone() {
                 checked={formData.agreed}
                 onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, agreed: Boolean(checked) }))}
               />
-              {/* <span className="text-sm">
-                {locale === "ar" ? "أوافق على الشروط والأحكام" : "I agree to the Terms and Conditions"}
-              </span> */}
               <span className="text-sm">
                 {locale === "ar" ? (
                   <>
@@ -292,11 +287,7 @@ export default function LoginPhone() {
               <Button
                 className="w-2/3"
                 onClick={handleNext}
-<<<<<<< HEAD
-                disabled={submitting || !formData.phone || !formData.email || (formData.password?.length || 0) < 6 || !formData.firstName || !formData.agreed}
-=======
-                disabled={submitting || !formData.phone || !formData.email || formData.password?.length < 6 || !formData.firstName || !formData.agreed}
->>>>>>> origin/new-mohamed-branch
+                disabled={submitting || !formData.phone || !formData.email || (formData.password?.length || 0) < 8 || !formData.firstName || !formData.agreed}
               >
                 {submitting ? <Loader2 className="animate-spin" /> : t("common.next")}
               </Button>
