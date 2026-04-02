@@ -10,16 +10,17 @@ import { triggerHaptic } from '@/lib/utils';
 /**
  * @page TermsAndConditions
  * @description THE SOVEREIGN CONSTITUTION (MITHAQ V1.5 - REINFORCED)
- * [SCR-951]: Implementation of the legal charter with the "White Paper" principle.
- * Protocol 16: Diamond Sterilized. Protocol 14: Visual Surgery.
+ * [SCR-952]: Neural Sync - Enforced logical binding with the external Checkbox.
  */
 export default function TermsContent() {
   const router = useRouter();
 
   const handleAgree = () => {
+    // [SCR-952] THE ATOMIC BINDING
     triggerHaptic('success');
     localStorage.setItem('termsAgreed', 'true');
-    // الرجوع للصفحة السابقة (غالباً صفحة التسجيل)
+    
+    // الانتقال للوراء لاستئناف عملية التسجيل مع تفعيل النبض العصبي
     router.back();
   };
 
@@ -128,7 +129,7 @@ export default function TermsContent() {
                 </div>
               </section>
 
-              {/* 🛡️ الملحق التقني السيادي (تمت إضافته للتحصين) */}
+              {/* 🛡️ الملحق التقني السيادي */}
               <section className="mt-12 p-6 bg-primary/5 rounded-3xl border-2 border-dashed border-primary/30">
                 <h4 className="font-black text-primary mb-4 flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4" /> ملحق النزاهة التقنية (Sovereign Technical Addendum)

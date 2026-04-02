@@ -20,11 +20,12 @@ import Select from "react-select";
 
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
+import { triggerHaptic } from "@/lib/utils";
 
 /**
  * @page LoginPhone
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - SC-910 - INTEGRATED)
- * [SC-949]: Resolved Merge Conflict. Cleaned password length validation logic.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - V10.0 - SCR-952)
+ * [SCR-952]: Neural Sync - Integrated auto-check after returning from Terms.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -53,6 +54,15 @@ export default function LoginPhone() {
     label: `${locale === "ar" ? arNames[country] : enNames[country]} (+${getCountryCallingCode(country)})`,
     code: getCountryCallingCode(country)
   }));
+
+  // [SCR-952] NEURAL SYNC: Detect approval pulse from Terms page
+  useEffect(() => {
+    const agreed = localStorage.getItem("termsAgreed");
+    if (agreed === "true") {
+      setFormData((prev) => ({ ...prev, agreed: true }));
+      // Do not remove yet, let the user see the check first
+    }
+  }, [setFormData]);
 
   useEffect(() => {
     const role = searchParams.get("role");
@@ -95,6 +105,14 @@ export default function LoginPhone() {
       router.push(nextUrl);
     }
     setSubmitting(false);
+  };
+
+  const goToTerms = () => {
+    triggerHaptic('light');
+    setRedirectingToTerms(true);
+    // Save current state before jumping
+    localStorage.setItem("tempFirstName", formData.firstName);
+    router.push("/terms?from=login");
   };
 
   if (returningUser) {
@@ -160,17 +178,17 @@ export default function LoginPhone() {
 
             <div className="space-y-2">
               <Label>{t("auth.phone")}</Label>
-              <div className="flex rounded-md h-10 focus-within:ring-2 focus-within:ring-primary">
+              <div className="flex rounded-md h-10 focus-within:ring-2 focus-within:ring-primary overflow-hidden border border-input">
                 <Input
                   type="tel"
-                  className="border-0 rounded-none focus-visible:ring-0 text-left ltr"
+                  className="border-0 rounded-none focus-visible:ring-0 text-left ltr h-full"
                   placeholder="998xxxxx"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   disabled={loading}
                 />
-                <div className="flex items-center px-2 bg-[#1d1b18] text-sm">+{callingCode}</div>
-                <div className="min-w-[140px] bg-[#1d1b18]">
+                <div className="flex items-center px-2 bg-muted text-sm border-l border-r">+{callingCode}</div>
+                <div className="min-w-[140px] bg-muted">
                   <Select
                     options={countries}
                     isSearchable
@@ -187,18 +205,18 @@ export default function LoginPhone() {
                         ...base,
                         border: "none",
                         boxShadow: "none",
-                        minHeight: "42px",
+                        minHeight: "40px",
                         background: "transparent"
                       }),
-                      menu: (base) => ({ ...base, backgroundColor: "#000" }),
+                      menu: (base) => ({ ...base, backgroundColor: "hsl(var(--card))", zIndex: 50 }),
                       option: (base, state) => ({
                         ...base,
-                        backgroundColor: state.isFocused ? "#222" : "#000",
-                        color: "#fff",
+                        backgroundColor: state.isFocused ? "hsl(var(--primary) / 0.1)" : "transparent",
+                        color: "inherit",
                         cursor: "pointer"
                       }),
-                      singleValue: (base) => ({ ...base, color: "white" }),
-                      input: (base) => ({ ...base, color: "white" })
+                      singleValue: (base) => ({ ...base, color: "inherit" }),
+                      input: (base) => ({ ...base, color: "inherit" })
                     }}
                   />
                 </div>
@@ -237,25 +255,23 @@ export default function LoginPhone() {
               />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-lg border border-dashed border-primary/20">
               <Checkbox
+                id="terms-check"
                 checked={formData.agreed}
                 onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, agreed: Boolean(checked) }))}
               />
-              <span className="text-sm">
+              <label htmlFor="terms-check" className="text-xs font-bold cursor-pointer">
                 {locale === "ar" ? (
                   <>
                     أوافق على{" "}
                     <button
                       type="button"
                       disabled={redirectingToTerms}
-                      onClick={() => {
-                        setRedirectingToTerms(true);
-                        router.push("/terms?from=login-client");
-                      }}
+                      onClick={goToTerms}
                       className="inline-flex items-center text-primary underline hover:opacity-80"
                     >
-                      الشروط والأحكام
+                      الميثاق السيادي (الشروط)
                       {redirectingToTerms && (
                         <Loader2 className="ml-1 h-3 w-3 animate-spin" />
                       )}
@@ -267,25 +283,22 @@ export default function LoginPhone() {
                     <button
                       type="button"
                       disabled={redirectingToTerms}
-                      onClick={() => {
-                        setRedirectingToTerms(true);
-                        router.push("/terms?from=login-client");
-                      }}
+                      onClick={goToTerms}
                       className="inline-flex items-center text-primary underline hover:opacity-80"
                     >
-                      Terms and Conditions
+                      Sovereign Constitution
                       {redirectingToTerms && (
                         <Loader2 className="ml-1 h-3 w-3 animate-spin" />
                       )}
                     </button>
                   </>
                 )}
-              </span>
+              </label>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-2">
               <Button
-                className="w-2/3"
+                className="w-2/3 h-12 text-lg font-black"
                 onClick={handleNext}
                 disabled={submitting || !formData.phone || !formData.email || (formData.password?.length || 0) < 8 || !formData.firstName || !formData.agreed}
               >
@@ -293,7 +306,7 @@ export default function LoginPhone() {
               </Button>
               <Button
                 variant="outline"
-                className="w-1/3"
+                className="w-1/3 h-12 font-bold"
                 onClick={() => router.push("/")}
               >
                 {t("common.back")}
