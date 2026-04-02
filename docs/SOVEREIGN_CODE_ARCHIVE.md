@@ -1,4 +1,5 @@
 /**
- * 💀 ERADICATED BY SC-685: Ghost Archive. 
- * Master SSOT file is located at the ROOT directory: /SOVEREIGN_CODE_ARCHIVE.md
+ * 💀 ERADICATED BY SCR-948: SSOT Fusion.
+ * Status: DEAD / STERILIZED.
+ * Reason: Document merged into ROOT/SOVEREIGN_CODE_ARCHIVE.md
  */

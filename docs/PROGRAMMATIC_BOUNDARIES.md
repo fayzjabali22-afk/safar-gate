@@ -1,32 +1,5 @@
-# 🗺️ كتالوج ترسيم الحدود البرمجية (Programmatic Boundaries Catalog)
-**الإصدار:** 3.1 | **الحالة:** مُحصن ونافذ | **المرجع:** دستور سفريات الموحد [SCR-946 V3.1]
-
----
-
-## 🔴 النطاق الأول: النواة (The Nucleus - Red Zone)
-**الوظيفة:** صناعة الحقيقة، التوثيق الأبدي، والأمن السيادي (ديكتاتورية الخادم).
-- **الملفات الحاكمة:** 
-  - `firestore.rules`: حرس الحدود (التحقق عبر UID حصراً - Protocol 30).
-  - `functions/src/index.ts`: العقل المدبر السحابي (النخاع السحابي المطهّر).
-  - `src/lib/constants.ts`: السجل الجغرافي والسيادي (Master DNA).
-  - `src/lib/data.ts`: الدستور المعلوماتي والأنماط الهيكلية.
-
----
-
-## 🟡 النطاق الثاني: الشريان (The Artery - Pulse Zone)
-**الوظيفة:** نقل البيانات، المزامنة اللحظية، والربط الشرياني (المحركات الذكية).
-- **الملفات الحاكمة:**
-  - `src/firebase/client-provider.tsx`: شريان الربط السحابي (المطهّر).
-  - `src/hooks/use-user-profile.ts`: مفاعل الارتباط والنبض (Identity & Pulse Sensor).
-  - `src/hooks/use-strategic-intelligence.ts`: شريان الاستخبارات المركزية (War Room Pulse).
-
----
-
-## ⚪ النطاق الثالث: التخوم (The Frontier - White Zone)
-**الوظيفة:** العرض البصري وتفاعل المستخدم (الجزر المستقلة - Protocol 43).
-- **الملفات الحاكمة:**
-  - `src/app/`: الموزع المركزي للمسارات والذاكرة الشريانية.
-  - `src/components/`: المكونات الصامتة وظيفياً والناطقة بصرياً (CSS Freeze).
-
----
-**تمَّت إعادة الترسيم والتوثيق بناءً على أمر القائد المرجع الأعلى بعد جولة التطهير الهيكلي.** 💎🛡️🚀🫡⚖️🛡️🦾🔚
+/**
+ * 💀 ERADICATED BY SCR-948: Boundary Fusion.
+ * Status: DEAD / STERILIZED.
+ * Reference: Integrated into ROOT/SOVEREIGN_CODE_ARCHIVE.md [PART 3]
+ */
