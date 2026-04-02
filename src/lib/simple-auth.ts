@@ -1,3 +1,4 @@
+
 "use client";
 import { type Firestore, collection, query, where, getDocs, limit, doc, setDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import {
@@ -15,8 +16,8 @@ import { SOVEREIGN_MASTER_EMAIL } from "@/lib/constants";
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V8.0)
- * [SC-806 V8.0]: Reverted to stable Fayz Genesis.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V8.5)
+ * [SCR-953]: Injected Traveler Genesis Protocol. Support for Full Identity Capture.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -57,20 +58,16 @@ export async function registerNewUser(
 ) {
   try {
     let user = auth.currentUser;
-    if (!user) {
-      // ✅ لو عنده email وpassword → سجله بـ Email/Password
+    
+    // [SCR-953]: Transition from Anonymous to Full Identity if Email/Password is provided
+    if (!user || user.isAnonymous) {
       if (email && password) {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         user = result.user;
       } else {
-        // fallback للـ anonymous لو مفيش email
         const result = await signInAnonymously(auth);
         user = result.user;
       }
-    }
-    if (!user) {
-      const result = await signInAnonymously(auth);
-      user = result.user;
     }
 
     if (!user) throw new Error("Auth Pulse Lost");
@@ -108,13 +105,16 @@ export async function registerNewUser(
       id: user.uid,
       phoneNumber: phone,
       firstName: name,
+      email: email || user.email || "",
       role: role,
       operatingCountry: countryCode.toLowerCase(),
       referredByCode: referralCode || null,
       delegateUid: delegateUid || null,
       createdAt: serverTimestamp(),
-      isPartial: true,
+      isPartial: false, // [SCR-953] Now marked as complete identity
       status: "active",
+      termsAgreed: true,
+      termsVersion: "1.5",
       updatedAt: serverTimestamp(),
     });
 
