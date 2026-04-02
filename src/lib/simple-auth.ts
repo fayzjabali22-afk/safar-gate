@@ -16,8 +16,9 @@ import { SOVEREIGN_MASTER_EMAIL } from "@/lib/constants";
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V8.5)
- * [SCR-953]: Injected Traveler Genesis Protocol. Support for Full Identity Capture.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V9.0)
+ * [SCR-954]: Traveler Genesis - Merged Mohamed's ease with Sovereign Integrity.
+ * Logic: Registration now seals terms agreement and clears isPartial in one atomic step.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -45,6 +46,11 @@ export async function checkUserExistence(db: Firestore, phone: string) {
   }
 }
 
+/**
+ * registerNewUser
+ * [SCR-954]: THE GENESIS PULSE
+ * Merges Full Identity, Terms Agreement, and Clears Partial status.
+ */
 export async function registerNewUser(
   db: Firestore,
   auth: Auth,
@@ -59,8 +65,8 @@ export async function registerNewUser(
   try {
     let user = auth.currentUser;
     
-    // [SCR-953]: Transition from Anonymous to Full Identity if Email/Password is provided
-    if (!user || user.isAnonymous) {
+    // TRANSITION: Only create user if visitor pulse decides to engage
+    if (!user) {
       if (email && password) {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         user = result.user;
@@ -100,6 +106,7 @@ export async function registerNewUser(
       }
     }
 
+    // [SCR-954]: ATOMIC GENESIS SEAL
     batch.set(userRef, {
       uid: user.uid,
       id: user.uid,
@@ -111,7 +118,7 @@ export async function registerNewUser(
       referredByCode: referralCode || null,
       delegateUid: delegateUid || null,
       createdAt: serverTimestamp(),
-      isPartial: false, // [SCR-953] Now marked as complete identity
+      isPartial: false, // IDENTITY IS NOW COMPLETE
       status: "active",
       termsAgreed: true,
       termsVersion: "1.5",
@@ -146,7 +153,6 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
     if (isMasterEmail && isUserNotFound) {
       try {
-        console.log("[Sovereign Auth] Executing Master Genesis...");
         const userCredential = await createUserWithEmailAndPassword(auth, inputEmail, password);
         const user = userCredential.user;
 
