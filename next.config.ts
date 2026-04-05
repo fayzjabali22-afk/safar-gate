@@ -63,6 +63,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   // [SCR-964]: Expanded Genkit and Native modules as external to prevent 'vendor-chunks' resolution errors
+  // This is the primary mechanism to keep these packages out of the Webpack bundle.
   experimental: {
     serverComponentsExternalPackages: [
       'genkit', 
@@ -71,6 +72,7 @@ const nextConfig = {
       '@genkit-ai/core',
       '@genkit-ai/dotprompt',
       '@genkit-ai/flow',
+      '@genkit-ai/util',
       'wav'
     ],
   },
@@ -82,11 +84,27 @@ const nextConfig = {
       { protocol: 'https', hostname: 'i.postimg.cc', pathname: '**' }
     ],
   },
-  webpack: (config: any) => {
+  webpack: (config, { isServer }) => {
     config.resolve.alias = {
       ...config.resolve.alias,
       "undici": false,
     };
+
+    // [SCR-964]: Double Artery Shield
+    // Forcing externals in Webpack config directly to bypass any transitive bundling attempt.
+    if (isServer) {
+      config.externals = [
+        ...(config.externals || []),
+        'genkit',
+        '@genkit-ai/ai',
+        '@genkit-ai/core',
+        '@genkit-ai/flow',
+        '@genkit-ai/google-genai',
+        '@genkit-ai/dotprompt',
+        'wav'
+      ];
+    }
+
     // [SCR-842]: Suppress cache warnings for build dependencies
     config.infrastructureLogging = { level: 'error' };
     return config;
