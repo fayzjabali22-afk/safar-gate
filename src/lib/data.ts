@@ -5,6 +5,7 @@
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V8.0 - PURIFIED)
  * [SCR-851]: Purified from Fictitious Agent Wallets and Commissions.
  * [SCR-927]: Injected expiryDate for Subscription Sovereignty.
+ * [SCR-967]: Injected and EXPORTED LedgerEntry and FinanceSummary for Judicial Finance.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -80,6 +81,28 @@ export interface StaffLedgerEntry {
   createdAt: any;
 }
 
+/** [SCR-967] Judicial Finance Entities - EXPORTED */
+export interface LedgerEntry {
+  id: string;
+  category: 'INCOME' | 'EXPENSE';
+  type: string;
+  amount: number;
+  currency: string;
+  sourceDetails: string;
+  constitutionalReason: string;
+  adminId: string;
+  adminEmail: string;
+  createdAt: any;
+}
+
+export interface FinanceSummary {
+  id: string;
+  totalIncome: number;
+  totalExpense: number;
+  sovereignBalance: number;
+  updatedAt: any;
+}
+
 export interface UserProfile {
   conditions: string;
   depositPercentage: number;
@@ -129,7 +152,7 @@ export interface UserProfile {
   hasUsedEmergencyCredit?: boolean;
   nationalId?: string;
   trialEndsAt?: any;
-  expiryDate?: any; // [SCR-927] Sovereign Expiry Pulse
+  expiryDate?: any; 
   permissions?: any;
   isAdmin?: boolean;
   isDelegate?: boolean;
@@ -141,6 +164,7 @@ export interface UserProfile {
   currentBalance?: number;
   withdrawnAmount?: number;
 }
+
 export type Message = {
   id: string;
   senderId: string;
@@ -150,6 +174,7 @@ export type Message = {
   isRead?: boolean;
   type?: "text" | "system";
 };
+
 export type Chat = {
   id: string;
   isGroupChat: boolean;
@@ -162,6 +187,7 @@ export type Chat = {
   createdAt?: any;
   updatedAt?: any;
 };
+
 export type Trip = {
   departureTime: string;
   id: string;
@@ -204,7 +230,7 @@ export type Trip = {
   updatedAt?: any;
   agentId?: string;
   agentFee?: number;
-  transferStatus?: TransferStatus; // أضف السطر ده
+  transferStatus?: TransferStatus; 
 };
 
 export type Booking = {
@@ -231,17 +257,17 @@ export type Offer = {
   notes?: string;
   status: "Pending" | "Accepted" | "Rejected";
   createdAt: string;
-  passengerIntentId?: string; // ✅
-  carrierTripId?: string; // ✅
-  conditions?: string; // ✅
-  vehicleType?: string; // ✅
-  estimatedDurationHours?: number; // ✅
-  depositPercentage?: number; // ✅
-  availableSeats?: number; // ✅
-  vehicleCategory?: string; // ✅
-  vehicleModelYear?: number; // ✅
-  carrierName?: string; // ← أضف
-  meetingPoint?: string; // ← أضف
+  passengerIntentId?: string; 
+  carrierTripId?: string; 
+  conditions?: string; 
+  vehicleType?: string; 
+  estimatedDurationHours?: number; 
+  depositPercentage?: number; 
+  availableSeats?: number; 
+  vehicleCategory?: string; 
+  vehicleModelYear?: number; 
+  carrierName?: string; 
+  meetingPoint?: string; 
 };
 
 export type Notification = {
@@ -263,6 +289,7 @@ export type Notification = {
   link?: string;
   isSovereign?: boolean;
 };
+
 export type TransferStatus = "Pending" | "Accepted" | "Rejected" | "Cancelled" | "Completed" | "Transferred";
 
 export type TransferRequest = {
