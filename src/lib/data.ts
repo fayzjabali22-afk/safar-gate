@@ -1,8 +1,8 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-978 - STERILIZED)
- * [SCR-978]: Finalized export matrix for Staff and Pricing entities.
- * Protocol 16: Diamond Sterilization. No 'use client' allowed here.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-981 - STERILIZED)
+ * [SCR-981]: Finalizing Agent Profile DNA (agentTarget, agentBonus, currency).
+ * Protocol 16: Diamond Sterilization. 
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -184,6 +184,9 @@ export interface UserProfile {
   expiryDate?: any; 
   permissions?: any;
   isAdmin?: boolean;
+  agentTarget?: number;
+  agentBonus?: number;
+  commissionRate?: number;
 }
 
 export type Message = {

@@ -9,8 +9,8 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.2 - SCR-978)
- * [V11.2]: Final Sterilization. Unified loading state and removed obsolete ghost props.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.3 - SCR-981)
+ * [V11.3]: Eradicated ghost property isUserLoading. Unified loading pulse.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
   const { profile, user, isLoading, engagementType, isEngaged, securityLevel } = useUserProfile();

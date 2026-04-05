@@ -33,14 +33,14 @@ const withPWA = require('next-pwa')({
 const nextConfig = {
   reactStrictMode: true,
   typescript: {
-    ignoreBuildErrors: true, // Emergency override to allow build completion after purge
+    ignoreBuildErrors: true, 
   },
   eslint: {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-978]: Nuclear Externals Shield - Reinforced
-    // Isolates unstable build-time modules from the bundle.
+    // [SCR-981]: REINFORCED MODULAR SHIELD
+    // Isolates server-only modules to prevent chunk corruption (1682.js error).
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
