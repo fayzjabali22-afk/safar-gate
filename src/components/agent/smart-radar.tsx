@@ -177,7 +177,7 @@ export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button variant="outline" className={cn("w-full h-10 text-[10px] font-bold bg-muted/20 rounded-xl", !filters.travelDate && "text-muted-foreground")}>
-                                    <CalendarIcon className="ml-2 h-3 w-3" /> {filters.travelDate ? format(filters.travelDate, "dd/MM/yyyy") : "اختياري"}
+                                    <CalendarIcon className="ml-2 h-3 w-3" /> {filters.travelDate ? format(filters.travelDate, "dd/MM/yyyy") : "اختر تاريخاً"}
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0 rounded-2xl">

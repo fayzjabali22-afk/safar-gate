@@ -56,6 +56,10 @@ export function useSovereignSearch() {
     if (filters.originCity) params.set('o', filters.originCity);
     if (filters.destCity) params.set('d', filters.destCity);
     if (filters.travelDate) params.set('dt', filters.travelDate.toISOString().split('T')[0]);
+    if (filters.originCountry) params.set('oc', filters.originCountry);
+    if (filters.destCountry) params.set('dc', filters.destCountry);
+    if (filters.seats > 1) params.set('s', filters.seats.toString());
+    if (filters.vehicleCategory !== 'any') params.set('v', filters.vehicleCategory);
     
     localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
