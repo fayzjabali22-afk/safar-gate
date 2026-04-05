@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';

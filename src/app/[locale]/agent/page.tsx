@@ -2,10 +2,9 @@
 
 /**
  * @page AgentDashboard
- * @description THE DIAMOND STERILIZED AGENT CLOUD (V38.1 - SCR-976)
- * [SCR-976]: Full Sterilization enforced. Removed redundant states and props.
- * Protocol 16: Diamond Sterilized. Component hierarchy simplified.
- * Protocol 88: Independent UI Islands. Removed unnecessary prop drilling.
+ * @description THE DIAMOND STERILIZED AGENT CLOUD (V38.5 - SCR-978)
+ * [SCR-978]: Pure Diamond Sterilization. Decoupled UI from reactor logic.
+ * Protocol 16: Dumb UI Shell. Protocol 88: Zero Prop-Drilling.
  */
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -26,7 +25,7 @@ export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
-  // [SSOT]: Single source for historical and recent data
+  // [SSOT]: Consolidated data artery for recent and historical operations
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
 
   const isGlobalLoading = isProfileLoading || isLoadingMarkets;
@@ -50,7 +49,7 @@ export default function AgentDashboard() {
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v38.1 [STERILIZED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v38.5 [STERILIZED]</p>
               </div>
           </div>
           <Link href="/agent/cockpit">
@@ -83,7 +82,6 @@ export default function AgentDashboard() {
 
         <TabsContent value="operations" className="space-y-6 animate-in slide-in-from-right-4 duration-500 m-0">
           <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
-            {/* [STERILIZED]: Radar now consumes URL state via internal hook */}
             <SmartRadar activeMarkets={activeMarkets} />
           </LocalErrorBoundary>
 

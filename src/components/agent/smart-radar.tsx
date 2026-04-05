@@ -29,9 +29,9 @@ interface SmartRadarProps {
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (V20.0 - SCR-975 STERILIZED)
- * [PROTOCOL 16]: Diamond Sterilized. Internalized logic via useSovereignSearch.
- * [PROTOCOL 88]: Memoized component to prevent parent pulse interference.
+ * @description THE REINFORCED VISUAL ISLAND (V20.5 - SCR-978 STERILIZED)
+ * [SCR-978]: Diamond Sterilization. Decoupled logic via useSovereignSearch.
+ * Protocol 16: Pure Functional UI. Protocol 88: Memoized to prevent pulse interference.
  */
 export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
   const locale = useLocale();

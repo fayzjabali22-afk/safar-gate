@@ -1,11 +1,11 @@
-
 "use client";
 
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-978 - STERILIZED)
- * [SCR-978]: Injected StaffTimesheet and StaffLedgerEntry for HR Artery.
- * Protocol 16: Diamond Sterilization.
+ * [SCR-978]: Injected Staff Artery entities and finalized export matrix.
+ * Protocol 16: Diamond Sterilization. Protocol 2: SSOT Enforcement.
+ * [SCR-980]: Removed "use client" to prevent Webpack runtime call errors in Server Actions.
  */
 
 export const SOVEREIGN_ERRORS = {

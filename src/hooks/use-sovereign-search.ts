@@ -9,9 +9,9 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 /**
  * @hook useSovereignSearch
- * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V21.0 - SCR-975)
- * [PROTOCOL 16]: Linked state to URL for context integrity.
- * [PROTOCOL 88]: Debounced queries to protect cloud resources.
+ * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V21.0 - SCR-978)
+ * [SCR-978]: Diamond Sterilization. Linked state to URL for absolute context integrity.
+ * Protocol 88: Debounced queries to protect cloud resources.
  */
 
 export interface SovereignSearchFilters {
@@ -50,7 +50,7 @@ export function useSovereignSearch() {
 
   const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
 
-  // [PROTOCOL 55]: Sync logic to URL without full refresh
+  // [PROTOCOL 55]: Sync logic to URL without full refresh for Context Integrity
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
     if (filters.originCity) params.set('o', filters.originCity);

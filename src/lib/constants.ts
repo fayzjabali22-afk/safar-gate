@@ -1,9 +1,8 @@
-'use client';
-
 /**
  * @file src/lib/constants.ts
  * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (STERILIZED - SC-806 V9.0)
  * [SCR-947]: Executive Liberation Pulse injected. 
+ * [SCR-980]: Removed "use client" to ensure edge/server compatibility.
  */
 
 export const SOVEREIGN_MASTER_EMAIL = 'fayzgabli22@gmail.com';
@@ -30,14 +29,14 @@ export const SOVEREIGN_GEO_REGISTRY: Record<string, { name: string; defaultCurre
 const CITY_NAMES: Record<string, string> = {
   amman: 'عمّان', zarqa: 'الزرقاء', irbid: 'إربد', aqaba: 'العقبة', tafilah: 'الطفيلة', maan: 'معان', salt: 'السلط', karak: 'الكرك', jerash: 'جرش', mafraq: 'المفرق', ajloun: 'عجلون', balqa: 'البلقاء', madaba: 'مأدبا',
   riyadh: 'الرياض', jeddah: 'جدة', dammam: 'الدمام', mecca: 'مكة المكرمة', medina: 'المدينة المنورة', tabuk: 'تبوك', hail: 'حائل', qassim: 'القصيم', abha: 'أبها',
-  dubai: 'دبي', abudhabi: 'أبو ظبي', sharjah: 'الشارقة', ajman: 'عجمان', rak: 'رأس الخيمة', fujairah: 'الفجيرة',
+  dubai: 'دبي', abudhabi: 'أبو ظبي', scrollarea: 'الشارقة', ajman: 'عجمان', rak: 'رأس الخيمة', fujairah: 'الفجيرة',
   cairo: 'القاهرة', alexandria: 'الإسكندرية', giza: 'الجيزة', sharm: 'شرم الشيخ', hurghada: 'الغردقة', luxor: 'الأقصر', aswan: 'أسوان',
   beirut: 'بيروت', tripoli: 'طرابلس', sidon: 'صيدا', tyre: 'صور', zahle: 'زحلة',
   damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', hama: 'حماة', latakia: 'اللاذقية', tartus: 'طرطوس',
   baghdad: 'بغداد', basra: 'البصرة', erbil: 'أربيل', mosul: 'الموصل', najaf: 'النجف',
-  istanbul: 'إسطنبول', anكرة: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
+  istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
   kuwait: 'الكويت', ahmadi: 'الأحمدي', hawalli: 'حولي',
-  manama: 'المنامة', muhارق: 'المحرق', riffa: 'الرفاع',
+  manama: 'المنامة', muharraq: 'المحرق', riffa: 'الرفاع',
   doha: 'الدوحة', rayyan: 'الريان', wakrah: 'الوكرة',
   muscat: 'مسقط', salalah: 'صلالة', sohar: 'صحار',
 };

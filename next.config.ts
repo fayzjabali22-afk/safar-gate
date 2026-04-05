@@ -1,4 +1,3 @@
-
 /** @type {import('next').NextConfig} */
 const withPWA = require('next-pwa')({
   dest: 'public',
@@ -40,8 +39,8 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-978]: Official External Shield - Optimized for Next.js 14
-    // Eradicates "Cannot find module ./xxxx.js" by isolating Node-only dependencies
+    // [SCR-980]: Strategic External Shield - Eradicates "reading call" runtime errors
+    // Ensures server-only modules are never leaked into the Webpack client bundle.
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -56,6 +55,8 @@ const nextConfig = {
       'node-fetch',
       'require-in-the-middle',
       'import-in-the-middle',
+      'firebase-admin',
+      'jose',
       '@opentelemetry/api',
       '@opentelemetry/sdk-node',
       '@opentelemetry/instrumentation',
