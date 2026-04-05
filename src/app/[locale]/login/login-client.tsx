@@ -26,6 +26,7 @@ import { triggerHaptic } from "@/lib/utils";
  * @page LoginPhone
  * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - V10.0 - SCR-960)
  * [SCR-960]: Conflict Resolution - Enforced 8-char password shield and terms sync.
+ * Protocol 30: Dictatorship of the Token. Protocol 16: Sterilized.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -56,6 +57,7 @@ export default function LoginPhone() {
   }));
 
   useEffect(() => {
+    // [SCR-952] NEURAL SYNC: Capturing the legal seal from local storage
     const agreed = localStorage.getItem("termsAgreed");
     if (agreed === "true") {
       setFormData((prev) => ({ ...prev, agreed: true }));
@@ -75,6 +77,7 @@ export default function LoginPhone() {
   if (!roleFromUrl) return null;
 
   const handleNext = async () => {
+    // [SCR-960] ATOMIC VALIDATION: 8-char password is non-negotiable
     if (
       !formData.email.trim() ||
       (formData.password?.length || 0) < 8 ||
@@ -82,8 +85,8 @@ export default function LoginPhone() {
     ) {
       toast({
         variant: "destructive",
-        title: "بيانات ناقصة",
-        description: "يجب إدخال الاسم و الإيميل وكلمة المرور (8 أحرف على الأقل)",
+        title: "بيانات ناقصة أو ضعيفة",
+        description: "يجب إدخال الاسم والبريد وكلمة مرور من 8 خانات على الأقل.",
       });
       return;
     }
@@ -246,6 +249,7 @@ export default function LoginPhone() {
               <Label>{t("auth.password")}</Label>
               <Input
                 type="password"
+                placeholder="8 characters min"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 disabled={loading}

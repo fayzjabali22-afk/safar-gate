@@ -62,6 +62,10 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // [SCR-962]: Marking Genkit and Native modules as external to prevent 'Cannot find module' in server chunks
+  experimental: {
+    serverComponentsExternalPackages: ['genkit', '@genkit-ai/google-genai', 'wav'],
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'firebasestorage.googleapis.com', pathname: '**' },

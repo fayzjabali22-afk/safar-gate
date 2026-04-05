@@ -16,15 +16,16 @@ export function generateStaticParams() {
  * @layout LocaleLayout
  * @description THE REINFORCED SOVEREIGN SHELL (SC-806 V6.0 - TRIANGLE CHECK)
  * [SC-806 V6.0]: Optimized for Core Web Vitals (Anti-CLS) and PWA persistence.
+ * [SCR-961]: Adjusted for Next.js 14 compatibility (params is an object, not a promise).
  */
 export default async function LocaleLayout({
   children,
   params
 }: {
   children: React.ReactNode;
-  params: Promise<{ locale: string }>;
+  params: { locale: string };
 }) {
-  const { locale } = await params;
+  const { locale } = params;
 
   if (!routing.locales.includes(locale as any)) {
     notFound();
