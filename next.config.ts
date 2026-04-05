@@ -39,7 +39,8 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-976]: Comprehensive Externals Shield to fix vendor-chunks/@genkit-ai.js
+    // [SCR-977]: Optimized External Shield - Relies on official Next.js resolution logic
+    // Prevents chunk corruption by avoiding conflicting manual webpack.externals
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -65,29 +66,6 @@ const nextConfig = {
       { protocol: 'https', hostname: 'images.unsplash.com', pathname: '**' },
       { protocol: 'https', hostname: 'i.postimg.cc', pathname: '**' }
     ],
-  },
-  webpack: (config: any, { isServer }: { isServer: boolean }) => {
-    // [SCR-976]: Nuclear Module Resolution Fix - Prevents chunk corruption
-    if (isServer) {
-      config.externals = [
-        ...(config.externals || []),
-        'genkit',
-        '@genkit-ai/ai',
-        '@genkit-ai/core',
-        '@genkit-ai/flow',
-        '@genkit-ai/google-genai',
-        '@genkit-ai/dotprompt',
-        '@genkit-ai/util',
-        '@google/generative-ai',
-        'wav',
-        'undici',
-        'node-fetch',
-        'require-in-the-middle',
-        '@opentelemetry/api'
-      ];
-    }
-
-    return config;
   },
 };
 

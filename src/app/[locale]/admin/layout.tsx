@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/skeleton';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { ReactNode, useEffect, useState, useMemo, useCallback } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useAuth, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -21,8 +21,9 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.2 - SCR-973)
- * [SCR-973]: Fixed Next.js Link resolution and removed invalid 'dir' prop from DropdownMenuContent.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.5 - SCR-976)
+ * [SCR-976]: Fixed UI Sheet import and removed invalid dir prop from DropdownMenuContent.
+ * [PROTOCOL 16]: Diamond Sterilized.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();

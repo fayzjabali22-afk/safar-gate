@@ -49,7 +49,7 @@ export default function MediaReachPage() {
   const [newUrl, setNewUrl] = useState('');
 
   const isAbsoluteOwner = useMemo(() => 
-    user?.email?.toLowerCase() === 'fayz@safar.com' || profile?.role === 'owner'
+    user?.email?.toLowerCase() === 'fayzgabli22@gmail.com' || profile?.role === 'owner'
   , [user, profile]);
 
   const isAuthority = useMemo(() => 
