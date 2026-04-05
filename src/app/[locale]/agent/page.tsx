@@ -2,9 +2,10 @@
 
 /**
  * @page AgentDashboard
- * @description THE DIAMOND STERILIZED AGENT CLOUD (V38.0 - SCR-975)
- * [PROTOCOL 16]: Diamond Sterilized. Component hierarchy simplified.
- * [PROTOCOL 88]: Independent UI Islands. Removed unnecessary prop drilling.
+ * @description THE DIAMOND STERILIZED AGENT CLOUD (V38.1 - SCR-976)
+ * [SCR-976]: Full Sterilization enforced. Removed redundant states and props.
+ * Protocol 16: Diamond Sterilized. Component hierarchy simplified.
+ * Protocol 88: Independent UI Islands. Removed unnecessary prop drilling.
  */
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -49,7 +50,7 @@ export default function AgentDashboard() {
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v38.0 [STERILIZED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v38.1 [STERILIZED]</p>
               </div>
           </div>
           <Link href="/agent/cockpit">

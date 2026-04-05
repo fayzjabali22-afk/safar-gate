@@ -2,9 +2,9 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-972 - ALIGNED)
- * [SCR-972]: Injected and EXPORTED PricingRule, LedgerEntry, FinanceSummary, and TopupRequest.
- * Enforced Protocol 16: Diamond Sterilization.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-976 - STERILIZED)
+ * [SCR-976]: Full Sterilization. Exported all financial and operational entities for SSOT.
+ * Protocol 16: Diamond Sterilization.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -81,7 +81,7 @@ export interface StaffLedgerEntry {
   createdAt: any;
 }
 
-/** [SCR-972] Sovereign Pricing & Financial Entities */
+/** [SCR-976] Sovereign Pricing & Financial Entities - FULL EXPORT */
 export interface PricingRule {
   id: string;
   countryName: string;
@@ -260,6 +260,8 @@ export type Trip = {
   agentId?: string;
   agentFee?: number;
   transferStatus?: TransferStatus; 
+  offersCount?: number;
+  viewedAt?: any;
 };
 
 export type Booking = {

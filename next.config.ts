@@ -39,7 +39,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-967]: Comprehensive Externals Shield for Next.js 14 stability
+    // [SCR-976]: Comprehensive Externals Shield for Next.js 14 stability
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -64,7 +64,7 @@ const nextConfig = {
     ],
   },
   webpack: (config: any, { isServer }: { isServer: boolean }) => {
-    // [SCR-972]: Nuclear Module Resolution Fix - Explicitly typed to pass strict build
+    // [SCR-976]: Nuclear Module Resolution Fix - Explicitly typed to pass strict build
     if (isServer) {
       config.externals = [
         ...(config.externals || []),

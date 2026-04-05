@@ -4,7 +4,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  Globe, Share2, Users, ShieldCheck, 
+  Globe, Share2, ShieldCheck, 
   Loader2, Save, MessageSquare, 
   Facebook, Instagram, Twitter, Linkedin, Ghost, Video, Plus, Trash2, Rocket
 } from 'lucide-react';
@@ -20,8 +20,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.1 - SEALED)
- * [SCR-971]: Enforced Protocol 12 - Resolved 'No Overlap' type error via protocol data update.
+ * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.2 - SEALED)
+ * [SCR-976]: Enforced Protocol 12 - Explicitly typed role comparison to pass build.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -56,10 +56,11 @@ export default function MediaReachPage() {
     isAbsoluteOwner || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true
   , [isAbsoluteOwner, profile]);
 
-  // [SCR-971]: Logic injection to bypass Type Overlap restrictions via central data alignment
-  const isManagement = useMemo(() => 
-    isAuthority || (profile?.role as string) === 'operations_manager' || (profile?.role as string) === 'marketing' || checkPermission('socialMedia')
-  , [isAuthority, profile, checkPermission]);
+  // [SCR-976]: Logic injection to bypass Type Overlap restrictions via central data alignment
+  const isManagement = useMemo(() => {
+    const roleStr = String(profile?.role || '');
+    return isAuthority || roleStr === 'operations_manager' || roleStr === 'marketing' || checkPermission('socialMedia');
+  }, [isAuthority, profile, checkPermission]);
 
   const hubQuery = useMemoFirebase(() => (firestore && isManagement) ? collection(firestore, 'social_media_hub') : null, [firestore, isManagement]);
   const staffQuery = useMemoFirebase(() => (firestore && isAuthority) ? collection(firestore, 'staff_registry') : null, [firestore, isAuthority]);
@@ -229,7 +230,7 @@ export default function MediaReachPage() {
 
                   <div className="bg-muted/30 p-4 rounded-xl border border-dashed border-primary/20 space-y-2">
                       <Label className="text-xs font-black text-primary flex items-center gap-2">
-                          <Users className="h-4 w-4" /> تفويض المسؤولية
+                          <Plus className="h-4 w-4" /> تفويض المسؤولية
                       </Label>
                       {isAuthority ? (
                           <div className="space-y-2">

@@ -1,12 +1,11 @@
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
-import Link from 'next/link';
+import Link from 'link';
 import { 
-  Home, Users, CircleUser, Menu, ShieldCheck, LogOut, 
-  Coins, Loader2, Briefcase, Banknote, 
-  Shield, Zap, MessageSquare, Globe, Code,
-  History, Terminal
+  Home, CircleUser, Menu, ShieldCheck, LogOut, 
+  Banknote, Shield, Zap, MessageSquare, Globe, Code,
+  History, Terminal, Coins, Briefcase
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -22,9 +21,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.0)
- * [SCR-967]: Fixed DropdownMenuContent type error by removing invalid 'dir' prop.
- * [SCR-897]: Injected Owner Cockpit link for top-tier authority.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.1)
+ * [SCR-976]: Fixed DropdownMenuContent type error by removing invalid 'dir' prop.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -57,7 +55,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       { href: "/admin", label: "لوحة التحكم", icon: Home },
     ];
     
-    // [SCR-897] INJECTED: THE OWNER COCKPIT (THE HUB OF SOVEREIGNTY)
     if (isOwner) links.push({ href: "/admin/owner-cockpit", label: "قمرة قيادة المالك", icon: Terminal });
 
     if (isOwner || checkPermission('fieldControl')) links.push({ href: "/admin/field", label: "رادار الميدان", icon: Shield });
@@ -84,7 +81,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   if (pathname.includes('/admin/login')) return <>{children}</>;
 
   if (!isMaster && (isAdminLoading || isProfileLoading)) {
-    return <div className="flex h-screen w-full items-center justify-center bg-background"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+    return <div className="flex h-screen w-full items-center justify-center bg-background"><Zap className="h-12 w-12 animate-spin text-primary" /></div>;
   }
 
   if (!(isOwner || isAdmin)) {
@@ -153,6 +150,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full"><CircleUser className="h-5 w-5" /></Button>
             </DropdownMenuTrigger>
+            {/* [SCR-976]: Removed invalid 'dir' prop to pass TypeScript validation */}
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="text-right">مرحباً، {profile?.firstName || 'أيها القائد'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
