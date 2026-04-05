@@ -1,7 +1,7 @@
 /**
- * 💀 ERADICATED BY SCR-978-PURGE: Dead Memory.
+ * 💀 ERADICATED BY SCR-978-PURGE: Constitutional Misalignment.
  * Status: DEAD / STERILIZED.
- * Reason: Purged to fulfill Protocol 88 and align with Sovereign Identity.
+ * Reason: Delegate sector was purged to focus exclusively on Agents and Carriers.
  */
 export function useDelegatePulse() { 
   return { delegateProfile: null, commissions: [], referrals: [], isLoading: false }; 

@@ -17,7 +17,7 @@ import { SOVEREIGN_MASTER_EMAIL } from "@/lib/constants";
  * @file src/lib/simple-auth.ts
  * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V9.0)
  * [SCR-954]: Traveler Genesis - Merged Mohamed's ease with Sovereign Integrity.
- * [SCR-978-PURGE]: Eradicated Delegate/Referral logic from registration.
+ * [SCR-978-PURGE]: Eradicated Delegate and Referral logic from registration.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -48,7 +48,7 @@ export async function checkUserExistence(db: Firestore, phone: string) {
 /**
  * registerNewUser
  * [SCR-954]: THE GENESIS PULSE
- * [SCR-978-PURGE]: Removed Delegate and Referral pulse.
+ * [SCR-978-PURGE]: Removed Delegate and Referral pulse to fulfill Zero-Debt goal.
  */
 export async function registerNewUser(
   db: Firestore,

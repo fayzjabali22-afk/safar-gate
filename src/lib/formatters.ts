@@ -1,13 +1,11 @@
-"use client";
-
 import { format as formatFns } from "date-fns";
 import { arSA } from "date-fns/locale";
 
 /**
  * @file src/lib/formatters.ts
- * @description THE REINFORCED TIME RESOLVER (SC-806 V5.8)
+ * @description THE REINFORCED TIME RESOLVER (STERILIZED - SC-806 V5.8)
  * Protocol 16: Sterilized Universal Date Resolver.
- * Handles Firestore Timestamps, ISO Strings, and Date objects.
+ * NO 'use client' - Must be accessible by Server Components and Middleware.
  */
 
 export const formatDate = (date: any, formatString: string = "d MMMM yyyy", locale: string): string => {
@@ -15,7 +13,6 @@ export const formatDate = (date: any, formatString: string = "d MMMM yyyy", loca
   try {
     let dateObj: Date;
 
-    // [SC-806 V5.8] Universal Resolution Logic
     if (typeof date?.toDate === "function") {
       dateObj = date.toDate();
     } else if (typeof date?.seconds === "number") {

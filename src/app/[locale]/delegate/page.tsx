@@ -1,8 +1,6 @@
 /**
- * 💀 ERADICATED BY SCR-978-PURGE: Constitutional Misalignment.
+ * 💀 ERADICATED BY SCR-978-PURGE: Dead Path.
  * Status: DEAD / STERILIZED.
- * Reason: Delegate sector was purged to focus exclusively on Agents and Carriers.
- * [DIAMOND SEAL APPLIED]
  */
 import { redirect } from 'next/navigation';
 

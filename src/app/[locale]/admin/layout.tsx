@@ -21,8 +21,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.6 - SCR-978)
- * [SCR-978]: Final UI Clean - Fixed Sheet imports and Dropdown dir prop.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.7 - SCR-978)
+ * [SCR-978]: Corrected UI Sheet imports and cleaned non-standard dir props.
  * Protocol 16: Diamond Sterilized.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -38,7 +38,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     setMounted(true);
   }, []);
 
-  // [PROTOCOL 88]: Sovereign Distress Sensor - Sterilized Query
   const activeCrashesQuery = useMemoFirebase(() => {
     if (!firestore || !isAdmin) return null;
     return query(collection(firestore, 'fatal_crashes'), where('status', '==', 'active'), limit(1));

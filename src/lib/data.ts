@@ -1,9 +1,8 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-978 - STERILIZED)
- * [SCR-978]: Injected Staff Artery entities and finalized export matrix.
- * [SCR-978-PURGE]: Eradicated Delegate and GPS/Map fields.
- * Protocol 16: Diamond Sterilization. Protocol 2: SSOT Enforcement.
+ * [SCR-978]: Finalized export matrix for Staff and Pricing entities.
+ * Protocol 16: Diamond Sterilization. No 'use client' allowed here.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -57,7 +56,6 @@ export type PassengerDetails = {
   type: "adult" | "minor" | "infant";
 };
 
-/** 👤 Staff Artery Entities [SCR-978] */
 export interface StaffTimesheet {
   id: string;
   staffId: string;

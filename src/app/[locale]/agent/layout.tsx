@@ -9,12 +9,10 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.1 - SCR-977)
- * [V11.1]: Applied SCR-977: Removed ghost property 'isUserLoading' to resolve TS conflict.
- * [V11.0]: Applied SCR-843: Mobile Touch Scroll Unfreeze.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.2 - SCR-978)
+ * [V11.2]: Final Sterilization. Unified loading state and removed obsolete ghost props.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
-  // Protocol 16: Sterilized. Removed ghost property 'isUserLoading' as it is not exported by useUserProfile.
   const { profile, user, isLoading, engagementType, isEngaged, securityLevel } = useUserProfile();
   const router = useRouter();
 
@@ -29,18 +27,13 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // [SCR-821] GOD MODE BYPASS: If Master (Fayz), avoid AppLayout to kill the "trips list" crash
   if (securityLevel === 'MASTER') {
     return (
-      <div 
-        className="h-[100dvh] w-full max-w-[100vw] bg-background relative flex flex-col overflow-x-hidden"
-      >
-        {/* Visual Cue for the Master */}
+      <div className="h-[100dvh] w-full max-w-[100vw] bg-background relative flex flex-col overflow-x-hidden">
         <div className="bg-orange-600/10 border-b border-orange-600/20 py-1.5 px-4 flex items-center justify-center gap-2 sticky top-0 z-[60] backdrop-blur-md shrink-0">
             <Terminal className="h-3 w-3 text-orange-600" />
             <span className="text-[9px] font-black uppercase text-orange-600 tracking-widest">Sovereign Developer Mode: Layout Shield Active</span>
         </div>
-        {/* [SCR-843] الجراحة الموضعية: تم حقن overflow-y-auto لتحرير حركة سحب الإصبع */}
         <main className="flex-1 w-full max-w-[100vw] pb-32 overflow-x-hidden overflow-y-auto">
           {children}
         </main>
@@ -48,7 +41,6 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // [SCR-820] THE PRE-EMPTIVE SHIELD: For non-agents/non-masters
   const isAuthorized = profile?.role === 'agent' || securityLevel === 'ADMIN';
 
   if (!isAuthorized) {
@@ -60,7 +52,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
         <div className="max-w-md space-y-3">
           <h2 className="text-3xl font-black text-foreground tracking-tighter">منطقة محظورة سيادياً</h2>
           <p className="text-muted-foreground font-bold leading-relaxed">
-            عذراً، محاولة الدخول إلى سحاب الوكيل مرفوضة من قبل حرس الحدود. حسابك لا يمتلك الختم الرقمي اللازم للعبور.
+            عذراً، محاولة الدخول إلى سحاب الوكيل مرفوضة من قبل حرس الحدود.
           </p>
         </div>
         <Button variant="outline" className="gap-2 rounded-2xl h-12 px-8 font-black shadow-lg" onClick={() => router.push('/')}>
@@ -77,10 +69,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
         isEngaged={isEngaged} 
         engagementType={engagementType}
     >
-      {/* [SCR-843] الجراحة الموضعية: إعادة h-[100dvh] وحقن overflow-y-auto لتحرير التمرير للوكيل */}
-      <div 
-        className="h-[100dvh] w-full max-w-full relative pb-32 overflow-x-hidden overflow-y-auto"
-      >
+      <div className="h-[100dvh] w-full max-w-full relative pb-32 overflow-x-hidden overflow-y-auto">
         <div className="w-full max-w-full overflow-x-hidden">
             {children}
         </div>

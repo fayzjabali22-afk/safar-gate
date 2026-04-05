@@ -1,6 +1,4 @@
 /**
- * 💀 ERADICATED BY SCR-978-PURGE: Component Waste.
- * Status: DEAD / STERILIZED.
- * Reason: Delegate features are no longer supported.
+ * 💀 ERADICATED BY SCR-978-PURGE: UI Waste.
  */
 export const DelegateStats = () => null;
