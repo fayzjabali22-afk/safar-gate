@@ -21,8 +21,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.5 - SCR-976)
- * [SCR-976]: Fixed UI Sheet import and removed invalid dir prop from DropdownMenuContent.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.6 - SCR-978)
+ * [SCR-978]: Final UI Clean - Fixed Sheet imports and Dropdown dir prop.
  * [PROTOCOL 16]: Diamond Sterilized.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {

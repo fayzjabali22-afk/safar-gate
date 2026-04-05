@@ -2,8 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-976 - STERILIZED)
- * [SCR-976]: Full Export of all entities to eradicate "no exported member" build errors.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-978 - STERILIZED)
+ * [SCR-978]: Injected StaffTimesheet and StaffLedgerEntry for HR Artery.
  * Protocol 16: Diamond Sterilization.
  */
 
@@ -58,18 +58,31 @@ export type PassengerDetails = {
   type: "adult" | "minor" | "infant";
 };
 
+// [SCR-978]: Injected Staff Artery Entities
+export interface StaffTimesheet {
+  id: string;
+  staffId: string;
+  checkIn?: any;
+  checkOut?: any;
+  date: string;
+  hours?: number;
+  task?: string;
+  status: 'active' | 'completed' | 'absent' | 'pending';
+  createdAt?: any;
+}
+
 export interface StaffLedgerEntry {
   id: string;
   staffId: string;
-  staffName: string;
+  staffName?: string;
   amount: number;
-  currency: string;
-  type: "salary" | "advance" | "bonus" | "deduction" | "commission";
-  status: "pending" | "paid" | "cancelled";
+  currency?: string;
+  type: 'salary' | 'bonus' | 'deduction' | 'advance' | 'commission';
+  status?: 'pending' | 'paid' | 'cancelled';
+  date: string;
   description: string;
-  approvedBy: string;
-  paidAt?: any;
-  createdAt: any;
+  approvedBy?: string;
+  createdAt?: any;
 }
 
 export interface PricingRule {
