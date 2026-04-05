@@ -58,7 +58,8 @@ interface AddTripDialogProps {
 
 /**
  * @component AddTripDialog
- * @description THE REINFORCED CARRIER TRIP FORGE [SCR-965 - STERILIZED]
+ * @description THE REINFORCED CARRIER TRIP FORGE [SCR-966 - STERILIZED]
+ * Protocol 16: Eradicated conflict markers and verified SSOT.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
@@ -166,7 +167,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       console.log('[AddTrip] expiryDate:', (profile as any)?.expiryDate);
       console.log('[AddTrip] tripData:', JSON.stringify(tripData, null, 2));
 
-      // [SCR-965]: Atomic injection - Direct addDoc to catch failures
+      // [SCR-966]: Resolved Conflict - Pure Atomic Creation
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
       try {
