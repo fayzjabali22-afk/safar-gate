@@ -2,9 +2,8 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V8.0 - PURIFIED)
- * [SCR-851]: Purified from Fictitious Agent Wallets and Commissions.
- * [SCR-927]: Injected expiryDate for Subscription Sovereignty.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V9.0 - PURIFIED)
+ * [SCR-971]: Injected 'marketing' and 'operations_manager' to the role union.
  * [SCR-967]: Injected and EXPORTED LedgerEntry, FinanceSummary, and TopupRequest for Judicial Finance.
  */
 
@@ -82,7 +81,7 @@ export interface StaffLedgerEntry {
   createdAt: any;
 }
 
-/** [SCR-967] Judicial Finance Entities - THE EXPORT SEAL APPLIED */
+/** [SCR-967] Judicial Finance Entities */
 export interface LedgerEntry {
   id: string;
   category: 'INCOME' | 'EXPENSE';
@@ -135,7 +134,7 @@ export interface UserProfile {
   phoneCountryCode?: string;
   phoneCountry?: string;
   photoURL?: string;
-  role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent";
+  role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent" | "marketing";
   isDeactivated?: boolean;
   ratingStats?: RatingStats;
   currentActiveTripId?: string | null;

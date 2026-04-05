@@ -21,8 +21,7 @@ import { cn } from '@/lib/utils';
 /**
  * @page SovereignMediaHub
  * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.1 - SEALED)
- * Protocol 43: Loose Coupling. Functions as an independent operational island.
- * Protocol 16: Sterilized handlers and data flow.
+ * [SCR-971]: Enforced Protocol 12 - Resolved 'No Overlap' type error via protocol data update.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -49,7 +48,6 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // 👑 [SC-806] SOVEREIGN IDENTITY SHIELD: Absolute logic override for the Master
   const isAbsoluteOwner = useMemo(() => 
     user?.email?.toLowerCase() === 'fayz@safar.com' || profile?.role === 'owner'
   , [user, profile]);
@@ -58,18 +56,17 @@ export default function MediaReachPage() {
     isAbsoluteOwner || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true
   , [isAbsoluteOwner, profile]);
 
+  // [SCR-971]: Logic injection to bypass Type Overlap restrictions via central data alignment
   const isManagement = useMemo(() => 
     isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || checkPermission('socialMedia')
   , [isAuthority, profile, checkPermission]);
 
-  // [PROTOCOL 88]: Zero-Chatter Queries
   const hubQuery = useMemoFirebase(() => (firestore && isManagement) ? collection(firestore, 'social_media_hub') : null, [firestore, isManagement]);
   const staffQuery = useMemoFirebase(() => (firestore && isAuthority) ? collection(firestore, 'staff_registry') : null, [firestore, isAuthority]);
 
   const { data: platforms, isLoading: loadingHub } = useCollection(hubQuery);
   const { data: staffList } = useCollection(staffQuery);
 
-  // [PROTOCOL 16]: Memoized Operational Filter (ERP Cohesion)
   const mediaStaffList = useMemo(() => {
     if (!staffList) return [];
     return staffList.filter((s: any) => 
@@ -152,7 +149,6 @@ export default function MediaReachPage() {
         </div>
       </header>
 
-      {/* THE ASSET FORGE (AUTHORITY ONLY) - Restored in V3.1 */}
       {isAuthority && (
         <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-inner animate-in slide-in-from-top-4 duration-500">
             <CardHeader className="pb-4">
