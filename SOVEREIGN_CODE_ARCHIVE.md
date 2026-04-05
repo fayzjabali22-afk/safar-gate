@@ -13,21 +13,21 @@
 - **[CMD-001 -> SCR-948]**: التأسيس، تثبيت الـ UID، وصهر الأرشيف المشتت. ✅
 - **[SCR-949]**: التزامن الميداني ودمج تعديلات المطور محمد. ✅
 - **[SCR-951]**: تنصيب الميثاق القانوني v1.5 والملحق التقني. ✅
-- **[SCR-952]**: الربط العصبي بين الموافقة القانونية وواجهات التسجيل. ✅
-- **[SCR-953]**: شجرة هوية المسافر وتحصين الهوية الجنائية. ✅
-- **[SCR-954]**: مفاعل "تكوين المسافر" (Genesis) ورصد الزوار صمتاً. ✅
-- **[SCR-955]**: التعقيم الماسي وتطهير قطاع المسافر من تكرار المنطق. ✅
-- **[SCR-956]**: تشميع بروتوكول الانتشار الميداني (IIS Reverse Proxy). ✅
-- **[SCR-957]**: كسر حصار التنسيقات (CSS) وتفعيل السيادة البصرية (SC-015). ✅
-- **[SCR-958]**: رفع الحقيقة البرمجية إلى GitHub وتوحيد الأرشيف الخارجي. ✅
-- **[SCR-959]**: معالجة تعارض السحاب (Git Pull Rebase) وتشميع بروتوكول المصالحة. ✅
-- **[SCR-960]**: إبادة تعارضات Git الميدانية وتثبيت شريان الهوية الموحد. ✅
-- **[SCR-961]**: تصحيح توافقية Next.js 14 واستعادة السيادة المودولية. ✅
-- **[SCR-962]**: التحصين السحابي للمودولات (Genkit Externals) وإبادة أخطاء Webpack. ✅
-- **[SCR-964]**: تعزيز التحصين المودولي (Expanded Genkit Externals) وإبادة أشباح vendor-chunks. ✅
-- **[SCR-965]**: استئصال ألغام Merge Conflict من ملفات الناقل وتطهير مسار البناء النهائي. ✅
-- **[SCR-966]**: ترميم المودولات المفقودة (Restoring lost chunks) وتثبيت إعدادات Webpack النهائية. ✅
-- **[SCR-967]**: التعقيم الهيكلي النهائي (Eradicating non-module ghosts) وإصلاح أخطاء البناء. ✅
+- **[SCR-952]**: الربط العصبي between Legal Approval and UI. ✅
+- **[SCR-953]**: Traveler Identity Tree & Forensic Fortification. ✅
+- **[SCR-954]**: Traveler Genesis & Silent Visitor Pulse Tracking. ✅
+- **[SCR-955]**: Diamond Sterilization & Logic Redundancy Purge. ✅
+- **[SCR-956]**: IIS Reverse Proxy Deployment Seal. ✅
+- **[SCR-957]**: Breaking CSS Siege & Activating Visual Sovereignty (SC-015). ✅
+- **[SCR-958]**: Lifting Code Truth to GitHub & Remote Consolidation. ✅
+- **[SCR-959]**: Cloud Reconciliation (Git Pull Rebase) & Pulse Sync. ✅
+- **[SCR-960]**: Eradicating Git Conflicts & Enforcing 8-char Password Shield. ✅
+- **[SCR-961]**: Next.js 14 Compatibility Fix (Params Object Resolution). ✅
+- **[SCR-962]**: Genkit Module Shielding & Webpack Externals Hardening. ✅
+- **[SCR-964]**: Final Module Victory: Eradicating vendor-chunks ghosts. ✅
+- **[SCR-965]**: Surgical Mine Clearance: Eradicating Merge Markers from Carrier Artery. ✅
+- **[SCR-966]**: Arterial Restoration: Fixing lost chunks and restoring building sync. ✅
+- **[SCR-967]**: Structural Sterilization: Eradicating non-module ghosts & final build fix. ✅
 
 ---
 
@@ -41,7 +41,7 @@
 ---
 
 ## 🌐 [PART 9] بروتوكول الانتشار الميداني (IIS & Deployment Strategy)
-**الموضوع:** إدارة "جسر العبور العكس العكسي" (Reverse Proxy) وحل نزاعات السيرفر.
+**الموضوع:** إدارة "جسر العبور العكسي" (Reverse Proxy) وحل نزاعات السيرفر.
 
 1. **إخماد تمرد MIME Types**: استخدام `<remove>` مسبوقاً بـ `<mimeMap>` لمنع تضارب الوراثة في IIS.
 2. **الحصانة البصرية (Double Escaping)**: تفعيل `allowDoubleEscaping` في إعدادات الأمان للسماح بقراءة ملفات Tailwind.

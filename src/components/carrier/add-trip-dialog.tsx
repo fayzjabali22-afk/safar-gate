@@ -58,8 +58,9 @@ interface AddTripDialogProps {
 
 /**
  * @component AddTripDialog
- * @description THE REINFORCED CARRIER TRIP FORGE [SCR-967 - DE-CONFLICTED]
+ * @description THE REINFORCED CARRIER TRIP FORGE [SCR-967 - STERILIZED]
  * Protocol 16: Sterilized. Protocol 18: Sovereign Fission.
+ * Resolved Merge Conflicts and Enforced Atomic Identity.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
@@ -163,7 +164,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       };
       delete (tripData as any).departureTime;
       
-      // [SCR-967]: Atomic Creation without Conflict Markers
+      // [SCR-967]: ATOMIC DEPLOYMENT - Using addDoc for strict error reporting
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
       try {
