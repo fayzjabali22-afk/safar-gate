@@ -18,6 +18,7 @@ import { SOVEREIGN_MASTER_EMAIL } from "@/lib/constants";
  * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V9.0)
  * [SCR-954]: Traveler Genesis - Merged Mohamed's ease with Sovereign Integrity.
  * [SCR-978-PURGE]: Eradicated Delegate and Referral logic from registration.
+ * [SCR-984]: Hardened role-assignment to Traveler only for public registration.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -48,16 +49,17 @@ export async function checkUserExistence(db: Firestore, phone: string) {
 /**
  * registerNewUser
  * [SCR-954]: THE GENESIS PULSE
- * [SCR-978-PURGE]: Removed Delegate and Referral pulse to fulfill Zero-Debt goal.
+ * [SCR-984]: Enforcement - Public registration is locked to role: 'traveler'.
+ * Agents and Carriers must be recruited via Admin Citadel.
  */
 export async function registerNewUser(
   db: Firestore,
   auth: Auth,
   phone: string,
   name: string,
-  role: string,
+  _ignoredRole: string, // Role input is ignored for public safety
   countryCode: string = "JO",
-  referralCode?: string,
+  _ignoredRef?: string,
   email?: string,
   password?: string,
 ) {
@@ -81,14 +83,15 @@ export async function registerNewUser(
     const batch = writeBatch(db);
     const userRef = doc(db, "users", user.uid);
 
-    // [SCR-954]: ATOMIC GENESIS SEAL
+    // [SCR-984]: ATOMIC TRAVELER SEAL
+    // Public signup strictly creates travelers.
     batch.set(userRef, {
       uid: user.uid,
       id: user.uid,
       phoneNumber: phone,
       firstName: name,
       email: email || user.email || "",
-      role: role,
+      role: 'traveler', // Hardcoded for security
       operatingCountry: countryCode.toLowerCase(),
       createdAt: serverTimestamp(),
       isPartial: false, 
