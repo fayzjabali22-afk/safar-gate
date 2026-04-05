@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { StaffSchema, type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,8 +36,7 @@ import { httpsCallable } from 'firebase/functions';
 /**
  * @component AddStaffDialog
  * @description THE REINFORCED RECRUITER (ERP CORE - SC-806 V7.0 - STERILIZED)
- * [SC-806 V7.0]: Diamond Sterilization. Cleaned effects and conditional logic.
- * [SC-701]: Agent Financial Genome Integration.
+ * [SCR-981]: Type Alignment with Zod Inference to prevent undefined role conflict.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -44,7 +44,8 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const functions = useFunctions();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const form = useForm<Partial<Staff>>({
+  // [SCR-981]: Strict Schema Enforcement
+  const form = useForm<z.infer<typeof StaffSchema>>({
     resolver: zodResolver(StaffSchema),
     defaultValues: {
       fullName: '',
@@ -60,6 +61,12 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       agentBonus: 100,
       commissionRate: 0,
       currency: 'JOD',
+      isActive: true,
+      isFirstLogin: true,
+      currentBalance: 0,
+      lifetimeEarnings: 0,
+      advancesBalance: 0,
+      pendingHours: 0,
       permissions: {
         fieldControl: false, sovereignComm: false, liveMonitoring: false,
         socialMedia: false, treasury: false, securityAdmin: false, financeVault: false,
@@ -72,7 +79,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const role = form.watch('role');
   const paymentSystem = form.watch('paymentSystem');
 
-  // [PROTOCOL 88]: Sterilized Identity Generation Pulse
   useEffect(() => {
     if (fullName && fullName.trim().split(' ').length >= 2) {
       const generatedEmail = generateSovereignEmail(fullName);
@@ -86,11 +92,10 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     }
   }, [fullName, form]);
 
-  const onSubmit = useCallback(async (data: Partial<Staff>) => {
+  const onSubmit = useCallback(async (data: z.infer<typeof StaffSchema>) => {
     if (!functions) return;
     setIsSubmitting(true);
     try {
-      // Logic: If agent, ensure permissions are minimal for security
       if (data.role === 'agent') {
           data.permissions = {
               fieldControl: false, sovereignComm: false, liveMonitoring: false,

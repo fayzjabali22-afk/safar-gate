@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 /**
  * @page SovereignMediaHub
  * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.3 - SEALED)
- * [SCR-978]: Injected "as string" cast to resolve type overlap conflict in role check.
+ * [SCR-981]: Applied explicit cast to role string to satisfy TypeScript.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -57,7 +57,8 @@ export default function MediaReachPage() {
   , [isAbsoluteOwner, profile]);
 
   const isManagement = useMemo(() => {
-    const roleStr = String(profile?.role || '');
+    // [SCR-981]: Explicit string cast for role comparison
+    const roleStr = (profile?.role as string) || '';
     return isAuthority || roleStr === 'operations_manager' || roleStr === 'marketing' || checkPermission('socialMedia');
   }, [isAuthority, profile, checkPermission]);
 
