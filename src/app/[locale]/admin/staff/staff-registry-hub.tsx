@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useFunctions } from '@/firebase';
 import { StaffService } from '@/services/staff-service';
 import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -36,6 +36,8 @@ import { cn } from '@/lib/utils';
  */
 export default function StaffRegistryHub() {
   const firestore = useFirestore();
+  const functions = useFunctions();
+  const { profile } = useUserProfile();
   const router = useRouter();
   const { toast } = useToast();
   
@@ -61,17 +63,29 @@ export default function StaffRegistryHub() {
   }, [staffList, searchTerm]);
 
   const handleToggleStatus = useCallback(async (staff: Staff) => {
-    if (!firestore) return;
+    if (!functions) return;
+
+    const actionLabel = staff.isActive ? 'تجميد' : 'تفعيل';
+    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel} الكادر\nيرجى كتابة سبب الإجراء لتوثيقه في السجل الجنائي:`);
+    
+    if (!reason || reason.trim().length < 5) {
+        if (reason !== null) {
+            toast({ variant: 'destructive', title: 'فشل الإجراء', description: 'يجب ذكر سبب واضح (5 أحرف على الأقل) للتوثيق.' });
+        }
+        return;
+    }
+
     setIsProcessing(staff.id);
     try {
-      await StaffService.toggleStaffStatus(firestore, staff, staff.isActive);
+      // [SCR-979]: Corrected Call Signature (Functions, ID, Status, Reason)
+      await StaffService.toggleStaffStatus(functions, staff.id, staff.isActive, reason);
       toast({ title: staff.isActive ? "تم تجميد الكادر ❄️" : "تم إعادة التفعيل ✅" });
     } catch (e: any) {
       toast({ variant: 'destructive', title: 'فشل الإجراء', description: e.message });
     } finally {
       setIsProcessing(null);
     }
-  }, [firestore, toast]);
+  }, [functions, toast]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 bg-white p-6 rounded-2xl border border-slate-200" dir="rtl">
