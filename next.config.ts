@@ -62,9 +62,17 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // [SCR-962]: Marking Genkit and Native modules as external to prevent 'Cannot find module' in server chunks
+  // [SCR-964]: Expanded Genkit and Native modules as external to prevent 'vendor-chunks' resolution errors
   experimental: {
-    serverComponentsExternalPackages: ['genkit', '@genkit-ai/google-genai', 'wav'],
+    serverComponentsExternalPackages: [
+      'genkit', 
+      '@genkit-ai/google-genai', 
+      '@genkit-ai/ai',
+      '@genkit-ai/core',
+      '@genkit-ai/dotprompt',
+      '@genkit-ai/flow',
+      'wav'
+    ],
   },
   images: {
     remotePatterns: [
