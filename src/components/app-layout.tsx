@@ -17,8 +17,7 @@ import {
   Archive,
   Trash2,
   Sparkles,
-  ArrowRight,
-  Award
+  ArrowRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -48,7 +47,7 @@ function SovereignPulseBanner({ isEngaged, engagementType }: { isEngaged: boolea
   const router = useRouter();
   const locale = useLocale();
 
-  if (!isEngaged || pathname.includes('/history') || pathname.includes('/delegate')) return null;
+  if (!isEngaged || pathname.includes('/history')) return null;
 
   const label = engagementType === 'BOOKING'
     ? (locale === 'ar' ? 'لديك رحلة نشطة جارية الآن' : 'You have an active trip')
@@ -84,7 +83,7 @@ interface AppLayoutProps {
 /**
  * @component AppLayout
  * @description THE REINFORCED PASSIVE SHELL (SC-700-ALIGNED)
- * [SC-700]: Injected Delegate Portal link into the main artery.
+ * [SC-700-PURGE]: Eradicated Delegate Portal link.
  */
 export function AppLayout({ children, profile, user, isEngaged = false, engagementType = 'NONE' }: AppLayoutProps) {
   const auth = useAuth();
@@ -93,7 +92,6 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
   const locale = useLocale();
   const { toast } = useToast();
   const t = useTranslations("nav");
-  // const tS = useTranslations("carrierLayout");
 
   const tCommon = useTranslations("common");
   const unreadChatsCount = useUnreadChats();
@@ -106,13 +104,8 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
       { href: "/history", label: t("history"), icon: Archive },
     ];
 
-    // [SC-700] DELEGATE ARTERY INJECTION
-    if (profile?.isDelegate) {
-      items.push({ href: "/delegate", label: "بوابة المندوب", icon: Award });
-    }
-
     return items;
-  }, [t, unreadChatsCount, profile?.isDelegate]);
+  }, [t, unreadChatsCount]);
 
   const handleLogout = async () => {
     try {
@@ -250,16 +243,6 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
       </header>
       <SovereignPulseBanner isEngaged={isEngaged} engagementType={engagementType} />
       <main className="flex-1 container py-6 px-4 md:px-6">{children}</main>
-
-      {/* <Sheet open={isSocialOpen} onOpenChange={setIsSocialOpen}>
-        <SheetContent side="top" className="max-w-sm mx-auto mt-12 p-6 rounded-2xl shadow-lg bg-background/95 backdrop-blur-md border border-muted-foreground/10">
-          <h3 className="text-lg font-semibold mb-4 text-center">{locale === "ar" ? "تابعنا على السوشيال ميديا" : "Follow us"}</h3>
-          <div className="flex flex-col gap-4">
-            <a href="#" className="flex items-center gap-3 p-2 rounded-lg hover:bg-black hover:text-white transition-colors"><Facebook /><span className="font-medium">Facebook</span></a>
-            <a href="#" className="flex items-center gap-3 p-2 rounded-lg hover:bg-black hover:text-white transition-colors"><Instagram /><span className="font-medium">Instagram</span></a>
-          </div>
-        </SheetContent>
-      </Sheet> */}
     </div>
   );
 }

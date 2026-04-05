@@ -3,7 +3,7 @@
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
 import { 
-  Home, CircleUser, Menu, ShieldCheck, LogOut, 
+  Home, CircleUser, ShieldCheck, LogOut, 
   Banknote, Shield, Zap, MessageSquare, Globe, Code,
   History, Terminal, Coins, Briefcase
 } from 'lucide-react';
@@ -23,7 +23,7 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
  * @layout AdminLayout
  * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.6 - SCR-978)
  * [SCR-978]: Final UI Clean - Fixed Sheet imports and Dropdown dir prop.
- * [PROTOCOL 16]: Diamond Sterilized.
+ * Protocol 16: Diamond Sterilized.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();

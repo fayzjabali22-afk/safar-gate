@@ -1,8 +1,8 @@
-
 /**
- * 💀 ERADICATED BY SCR-923: Shadow Twin.
+ * 💀 ERADICATED BY SCR-978-PURGE: Dead Memory.
  * Status: DEAD / STERILIZED.
- * Reason: Merged with useAgentArchive to fulfill Protocol 88.
- * [DIAMOND SEAL APPLIED]
+ * Reason: Purged to fulfill Protocol 88 and align with Sovereign Identity.
  */
-export function useDelegatePulse() { return { metrics: null, isLoading: false }; }
+export function useDelegatePulse() { 
+  return { delegateProfile: null, commissions: [], referrals: [], isLoading: false }; 
+}

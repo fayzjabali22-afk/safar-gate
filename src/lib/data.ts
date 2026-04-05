@@ -1,11 +1,9 @@
-"use client";
-
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-978 - STERILIZED)
  * [SCR-978]: Injected Staff Artery entities and finalized export matrix.
+ * [SCR-978-PURGE]: Eradicated Delegate and GPS/Map fields.
  * Protocol 16: Diamond Sterilization. Protocol 2: SSOT Enforcement.
- * [SCR-980]: Removed "use client" to prevent Webpack runtime call errors in Server Actions.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -188,14 +186,6 @@ export interface UserProfile {
   expiryDate?: any; 
   permissions?: any;
   isAdmin?: boolean;
-  isDelegate?: boolean;
-  referredByCode?: string | null;
-  delegateUid?: string | null;
-  agentTarget?: number;
-  agentBonus?: number;
-  lifetimeEarnings?: number;
-  currentBalance?: number;
-  withdrawnAmount?: number;
 }
 
 export type Message = {

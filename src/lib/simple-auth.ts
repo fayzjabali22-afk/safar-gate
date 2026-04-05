@@ -1,4 +1,3 @@
-
 "use client";
 import { type Firestore, collection, query, where, getDocs, limit, doc, setDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import {
@@ -18,7 +17,7 @@ import { SOVEREIGN_MASTER_EMAIL } from "@/lib/constants";
  * @file src/lib/simple-auth.ts
  * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V9.0)
  * [SCR-954]: Traveler Genesis - Merged Mohamed's ease with Sovereign Integrity.
- * Logic: Registration now seals terms agreement and clears isPartial in one atomic step.
+ * [SCR-978-PURGE]: Eradicated Delegate/Referral logic from registration.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -49,7 +48,7 @@ export async function checkUserExistence(db: Firestore, phone: string) {
 /**
  * registerNewUser
  * [SCR-954]: THE GENESIS PULSE
- * Merges Full Identity, Terms Agreement, and Clears Partial status.
+ * [SCR-978-PURGE]: Removed Delegate and Referral pulse.
  */
 export async function registerNewUser(
   db: Firestore,
@@ -65,7 +64,6 @@ export async function registerNewUser(
   try {
     let user = auth.currentUser;
     
-    // TRANSITION: Only create user if visitor pulse decides to engage
     if (!user) {
       if (email && password) {
         const result = await createUserWithEmailAndPassword(auth, email, password);
@@ -83,29 +81,6 @@ export async function registerNewUser(
     const batch = writeBatch(db);
     const userRef = doc(db, "users", user.uid);
 
-    let delegateUid = "";
-
-    if (referralCode) {
-      const delegateQuery = query(collection(db, "users"), where("isDelegate", "==", true), limit(100));
-      const delegatesSnap = await getDocs(delegateQuery);
-
-      for (const dDoc of delegatesSnap.docs) {
-        const profileSnap = await getDocs(collection(db, "users", dDoc.id, "delegateProfile"));
-        if (!profileSnap.empty && profileSnap.docs[0].data().referralCode === referralCode) {
-          delegateUid = dDoc.id;
-          const referralRef = doc(collection(db, "users", delegateUid, "referrals"));
-          batch.set(referralRef, {
-            id: referralRef.id,
-            referredUserId: user.uid,
-            status: "PENDING",
-            referralCodeUsed: referralCode,
-            referredAt: serverTimestamp(),
-          });
-          break;
-        }
-      }
-    }
-
     // [SCR-954]: ATOMIC GENESIS SEAL
     batch.set(userRef, {
       uid: user.uid,
@@ -115,10 +90,8 @@ export async function registerNewUser(
       email: email || user.email || "",
       role: role,
       operatingCountry: countryCode.toLowerCase(),
-      referredByCode: referralCode || null,
-      delegateUid: delegateUid || null,
       createdAt: serverTimestamp(),
-      isPartial: false, // IDENTITY IS NOW COMPLETE
+      isPartial: false, 
       status: "active",
       termsAgreed: true,
       termsVersion: "1.5",
