@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation';
  * Protocol 16: Diamond Sterilized.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
-  const { profile, user, isLoading, engagementType, isEngaged, securityLevel } = useUserProfile();
+  const { profile, user, isLoading, engagementType, isEngaged, securityLevel, isMaster } = useUserProfile();
   const router = useRouter();
 
   if (isLoading) {
@@ -42,7 +42,8 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const isAuthorized = profile?.role === 'agent' || securityLevel === 'ADMIN' || securityLevel === 'MASTER';
+  // [SC-55] Unified Authorization Protocol: Agents and Master carry the Seal.
+  const isAuthorized = profile?.role === 'agent' || isMaster;
 
   if (!isAuthorized) {
     return (
