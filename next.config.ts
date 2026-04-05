@@ -1,4 +1,7 @@
 /** @type {import('next').NextConfig} */
+const createNextIntlPlugin = require('next-intl/plugin');
+const withNextIntl = createNextIntlPlugin();
+
 const withPWA = require('next-pwa')({
   dest: 'public',
   disable: process.env.NODE_ENV === 'development',
@@ -39,8 +42,8 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-986]: REINFORCED MODULAR SHIELD (ULTRA)
-    // Isolates server-only modules to prevent chunk corruption (1682.js error).
+    // [SCR-988]: REINFORCED MODULAR SHIELD (DIAMOND)
+    // Absolute isolation of server-only modules to eradicate 1682.js errors.
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -57,6 +60,10 @@ const nextConfig = {
       'import-in-the-middle',
       'firebase-admin',
       'jose',
+      'pino-pretty',
+      'thread-stream',
+      'debug',
+      'ms',
       '@opentelemetry/api',
       '@opentelemetry/sdk-node',
       '@opentelemetry/instrumentation',
@@ -75,7 +82,7 @@ const nextConfig = {
     ],
   },
   webpack: (config: any, { isServer }: { isServer: boolean }) => {
-    // [SCR-986]: Webpack Artery Protection
+    // [SCR-988]: Webpack Artery Protection & Chunk Integrity
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -83,10 +90,20 @@ const nextConfig = {
         net: false,
         tls: false,
         perf_hooks: false,
+        async_hooks: false,
+        dns: false,
+        child_process: false,
       };
     }
+    
+    // Direct external enforcement for binary modules
+    config.externals.push({
+      'utf-8-validate': 'commonjs utf-8-validate',
+      'bufferutil': 'commonjs bufferutil',
+    });
+
     return config;
   },
 };
 
-module.exports = withPWA(nextConfig);
+module.exports = withNextIntl(withPWA(nextConfig));

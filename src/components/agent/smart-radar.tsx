@@ -29,16 +29,16 @@ interface SmartRadarProps {
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (V20.5 - SCR-978 STERILIZED)
- * [SCR-978]: Diamond Sterilization. Decoupled logic via useSovereignSearch.
- * Protocol 16: Pure Functional UI. Protocol 88: Memoized to prevent pulse interference.
+ * @description THE REINFORCED VISUAL ISLAND (V22.0 - SCR-987 DIAMOND)
+ * [SCR-987]: Diamond Sterilization. Linked state to URL for absolute context integrity.
+ * Protocol 16: Pure Functional UI. Protocol 88: Memoized reactor.
  */
 export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
   const locale = useLocale();
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // [SSOT]: Consume filters and matched data directly from the reactor hook
+  // [SSOT REACTOR]: Consume filters and matched data directly from the URL reactor hook
   const { filters, recentRoutes, updateFilters, matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch();
 
   const applyRecentSnipe = useCallback((route: any) => {
@@ -110,11 +110,13 @@ export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
                                         <CommandList>
                                             <CommandEmpty>لا نتائج.</CommandEmpty>
                                             <CommandGroup>
-                                                {activeMarkets.map(m => (
-                                                    <CommandItem key={m.id} onSelect={() => handleOriginChange(m.id)} className="text-xs font-bold">
-                                                        <Check className={cn("mr-2 h-3 w-3", filters.originCountry === m.id ? "opacity-100" : "opacity-0")} /> {m.name}
-                                                    </CommandItem>
-                                                ))}
+                                                <CommandList>
+                                                    {activeMarkets.map(m => (
+                                                        <CommandItem key={m.id} onSelect={() => handleOriginChange(m.id)} className="text-xs font-bold">
+                                                            <Check className={cn("mr-2 h-3 w-3", filters.originCountry === m.id ? "opacity-100" : "opacity-0")} /> {m.name}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandList>
                                             </CommandGroup>
                                         </CommandList>
                                     </Command>
@@ -138,7 +140,7 @@ export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
                         <div className="flex flex-col gap-2">
                             <Popover open={openDest} onOpenChange={setOpenDest}>
                                 <PopoverTrigger asChild>
-                                    <Button variant="outline" className="w-full justify-between h-11 bg-background text-xs font-bold border-primary/10 rounded-xl">
+                                    <Button variant="outline" disabled={!filters.originCountry} className="w-full justify-between h-11 bg-background text-xs font-bold border-primary/10 rounded-xl">
                                         {filters.destCountry ? activeMarkets.find(m => m.id === filters.destCountry)?.name : "اختر دولة"}
                                         <ChevronsUpDown className="h-3 w-3 opacity-50" />
                                     </Button>
@@ -149,11 +151,13 @@ export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
                                         <CommandList>
                                             <CommandEmpty>لا نتائج.</CommandEmpty>
                                             <CommandGroup>
-                                                {activeMarkets.filter(m => m.id !== filters.originCountry).map(m => (
-                                                    <CommandItem key={m.id} onSelect={() => handleDestChange(m.id)} className="text-xs font-bold">
-                                                        <Check className={cn("mr-2 h-3 w-3", filters.destCountry === m.id ? "opacity-100" : "opacity-0")} /> {m.name}
-                                                    </CommandItem>
-                                                ))}
+                                                <CommandList>
+                                                    {activeMarkets.filter(m => m.id !== filters.originCountry).map(m => (
+                                                        <CommandItem key={m.id} onSelect={() => handleDestChange(m.id)} className="text-xs font-bold">
+                                                            <Check className={cn("mr-2 h-3 w-3", filters.destCountry === m.id ? "opacity-100" : "opacity-0")} /> {m.name}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandList>
                                             </CommandGroup>
                                         </CommandList>
                                     </Command>

@@ -6,9 +6,9 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (REINFORCED - SCR-986)
- * [SCR-986]: OFFICIAL EMAIL FIREWALL - Mandates @safaryat.net for all staff roles.
- * Protocol 30: Dictatorship of the Token.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (REINFORCED - SCR-987)
+ * [SCR-987]: OFFICIAL EMAIL FIREWALL - Mandates @safaryat.net for all staff roles.
+ * Protocol 30: Dictatorship of the Token. Protocol 16: Sterilized.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -28,7 +28,7 @@ export default function middleware(request: NextRequest) {
   const isAdminZone = pathWithoutLocale.startsWith('/admin');
   const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
   
-  // Arterial Path Whitelist
+  // Protected Arteries
   const isProtectedRoute = isAdminZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile', '/agent'].some(p => pathWithoutLocale.startsWith(p));
 
   if (!session) {
@@ -53,7 +53,7 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // 🛡️ [THE SOVEREIGN FIREWALL]: Enforce official email domain for Staff
+    // 🛡️ [THE SOVEREIGN FIREWALL]: Enforce official email domain for Elite Staff
     const isOfficialEmail = email.endsWith('@safaryat.net');
     const staffRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
     

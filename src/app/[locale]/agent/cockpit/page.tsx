@@ -12,9 +12,9 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentCockpit
- * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V16.5 - SCR-983)
- * [PROTOCOL 88]: Unified Artery Integration. Eradicated Ghost Twin pulse.
- * [SSOT]: Achievement counter mirrors the Dashboard exactly via useAgentArchive.
+ * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V18.0 - SCR-987)
+ * [SCR-987]: Diamond Sterilized logic. Typed genome consumption.
+ * [PROTOCOL 16]: Dumb Shell. [PROTOCOL 88]: SSOT Pulse.
  */
 export default function AgentCockpit() {
   const { profile, isMaster } = useUserProfile();
@@ -65,7 +65,7 @@ export default function AgentCockpit() {
 
       <div className="p-4 bg-primary/5 rounded-3xl border border-dashed border-primary/20 text-center">
           <p className="text-[9px] font-bold text-muted-foreground leading-relaxed">
-            <strong>ميثاق القمة [SCR-983]:</strong> قمرة القيادة مرتبطة بوحدة الحقيقة التاريخية. تمَّ إعدام كافة الأشباح البرمجية لضمان نزاهة العدادات الميدانية.
+            <strong>ميثاق القمة [SCR-987]:</strong> قمرة القيادة مرتبطة بوحدة الحقيقة التاريخية. تمَّ إعدام كافة الأشباح البرمجية لضمان نزاهة العدادات الميدانية.
           </p>
       </div>
 

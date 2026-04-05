@@ -9,9 +9,9 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.3 - SCR-984)
- * [V11.3]: Eradicated ghost property isUserLoading. Unified loading pulse.
- * Protocol 16: Diamond Sterilized.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V12.0 - SCR-987)
+ * [SCR-987]: Diamond Sterilized loading pulse. Eradicated shadow properties.
+ * Protocol 16: Pure Shell. Protocol 30: Token Dictatorship.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
   const { profile, user, isLoading, engagementType, isEngaged, securityLevel, isMaster } = useUserProfile();

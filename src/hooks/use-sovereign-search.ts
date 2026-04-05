@@ -9,9 +9,9 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 /**
  * @hook useSovereignSearch
- * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V21.0 - SCR-978)
- * [SCR-978]: Diamond Sterilization. Linked state to URL for absolute context integrity.
- * Protocol 88: Debounced queries to protect cloud resources.
+ * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V22.0 - SCR-987 DIAMOND)
+ * [SCR-987]: Diamond Sterilization. Linked state to URL for absolute context integrity.
+ * Protocol 88: Debounced queries to protect cloud resources. Protocol 16: Logic Only.
  */
 
 export interface SovereignSearchFilters {

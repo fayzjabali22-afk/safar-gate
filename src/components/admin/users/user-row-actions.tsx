@@ -22,8 +22,9 @@ interface UserRowActionsProps {
 
 /**
  * @component UserRowActions
- * @description THE REINFORCED COMMAND MENU (DIAMOND LINKED - SC-719 - SCR-982 PATCHED)
- * [SCR-982]: Removed unsupported 'dir' prop from DropdownMenuContent to satisfy Radix UI Schema.
+ * @description THE REINFORCED COMMAND MENU (DIAMOND STERILIZED - SC-988)
+ * [SCR-988]: Purged unsupported 'dir' prop to prevent hydration/type errors.
+ * Protocol 16: Sterilized UI Logic.
  */
 export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, onAction }: UserRowActionsProps) => {
   const router = useRouter();
@@ -36,7 +37,6 @@ export const UserRowActions = ({ userId, isFinancialFrozen, isSecurityFrozen, on
           <MoreHorizontal className="h-4 w-4 text-emerald-600" />
         </Button>
       </DropdownMenuTrigger>
-      {/* [SCR-982]: Direct alignment fix - removing dir="rtl" and using text-right */}
       <DropdownMenuContent align="end" className="w-64 text-right">
         <DropdownMenuLabel className="text-right">العمليات السيادية</DropdownMenuLabel>
         

@@ -2,9 +2,9 @@
 
 /**
  * @page AgentDashboard
- * @description THE DIAMOND STERILIZED AGENT CLOUD (V38.5 - SCR-978)
- * [SCR-978]: Pure Diamond Sterilization. Decoupled UI from reactor logic.
- * Protocol 16: Dumb UI Shell. Protocol 88: Zero Prop-Drilling.
+ * @description THE DIAMOND STERILIZED AGENT CLOUD (V40.0 - SCR-987)
+ * [SCR-987]: Pure Protocol 16 Sterilization. Decoupled UI Shell.
+ * Protocol 88: Zero Prop-Drilling. SSOT Artery Integration.
  */
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -25,7 +25,7 @@ export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
-  // [SSOT]: Consolidated data artery for recent and historical operations
+  // [SSOT ARTERY]: Consolidated data flow for recent and historical operations
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
 
   const isGlobalLoading = isProfileLoading || isLoadingMarkets;
@@ -49,7 +49,7 @@ export default function AgentDashboard() {
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v38.5 [STERILIZED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v40.0 [DIAMOND]</p>
               </div>
           </div>
           <Link href="/agent/cockpit">

@@ -21,8 +21,8 @@ import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA CENTER (REINFORCED - SCR-986)
- * [SCR-986]: Master Identity updated to Official @safaryat.net domain.
+ * @description THE REINFORCED MEDIA CENTER (STERILIZED - V5.0 - SCR-987)
+ * [SCR-987]: Corrected CardFooter import. Enforced official domain.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -49,7 +49,7 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
-  // [SCR-986]: Official Master Email Check
+  // [SCR-987]: Official Master Email Sync
   const isAbsoluteOwner = useMemo(() => 
     user?.email?.toLowerCase() === SOVEREIGN_MASTER_EMAIL.toLowerCase() || profile?.role === 'owner'
   , [user, profile]);
@@ -146,7 +146,7 @@ export default function MediaReachPage() {
           </h1>
           <p className="text-muted-foreground text-sm mt-1 flex items-center gap-2 font-bold">
             <ShieldCheck className="h-4 w-4 text-green-600" />
-            إدارة الأصول الرقمية، تفويض المهام، ورصد الصدى الميداني [SC-806].
+            إدارة الأصول الرقمية، تفويض المهام، ورصد الصدى الميداني [SCR-987].
           </p>
         </div>
       </header>

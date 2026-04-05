@@ -1,8 +1,8 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-984 - STERILIZED)
- * [SCR-984]: Final Export validation. Ensures all records flow through the Artery.
- * Protocol 16: Diamond Sterilization. 
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V10.0 - SCR-987)
+ * [SCR-987]: Diamond Sterilization. Unified Agent & Staff genome.
+ * Protocol 16: Pure SSOT. No logic, only identity.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -170,7 +170,6 @@ export interface UserProfile {
   sidePanelNumber?: string;
   vehicleClass?: VehicleClass;
   subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
-  subscriptionExpiresAt?: any;
   walletBalance?: number;
   isFinancialFrozen?: boolean;
   operatingCountry?: string;
@@ -185,6 +184,7 @@ export interface UserProfile {
   agentTarget?: number;
   agentBonus?: number;
   commissionRate?: number;
+  atomicId?: string;
 }
 
 export type Message = {
@@ -211,7 +211,6 @@ export type Chat = {
 };
 
 export type Trip = {
-  departureTime: string;
   id: string;
   userId: string;
   carrierId?: string;
@@ -219,11 +218,8 @@ export type Trip = {
   origin: string;
   destination: string;
   departureDate: string;
-  arrivalDate?: string;
   estimatedDurationHours?: number;
-  durationHours?: number;
   status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment";
-  cargoDetails?: string;
   passengers?: number;
   passengersDetails?: PassengerDetails[];
   price?: number;
@@ -252,9 +248,10 @@ export type Trip = {
   updatedAt?: any;
   agentId?: string;
   agentFee?: number;
-  transferStatus?: TransferStatus; 
+  transferStatus?: string; 
   offersCount?: number;
   viewedAt?: any;
+  atomicId?: string;
 };
 
 export type Booking = {
@@ -266,10 +263,11 @@ export type Booking = {
   passengersDetails: PassengerDetails[];
   status: "Confirmed" | "Pending-Payment" | "Cancelled" | "Completed" | "Pending-Carrier-Confirmation" | "Rated";
   totalPrice: number;
-  currency?: "JOD" | "SAR" | "USD";
+  currency?: string;
   createdAt?: any;
   updatedAt?: any;
   bookedByCarrier?: boolean;
+  atomicId?: string;
 };
 
 export type Offer = {
@@ -280,7 +278,7 @@ export type Offer = {
   currency?: string;
   notes?: string;
   status: "Pending" | "Accepted" | "Rejected";
-  createdAt: string;
+  createdAt: any;
   passengerIntentId?: string; 
   carrierTripId?: string; 
   conditions?: string; 
@@ -309,30 +307,7 @@ export type Notification = {
     | "group_chat_message"
     | "SOVEREIGN";
   isRead: boolean;
-  createdAt: string;
+  createdAt: any;
   link?: string;
   isSovereign?: boolean;
-};
-
-export type TransferStatus = "Pending" | "Accepted" | "Rejected" | "Cancelled" | "Completed" | "Transferred";
-
-export type TransferRequest = {
-  id: string;
-  tripId: string;
-  originalTripId: string;
-  fromCarrierId: string;
-  toCarrierId: string;
-  fromCarrierName?: string;
-  toCarrierName?: string;
-  status: TransferStatus;
-  reason?: string;
-  createdAt?: any;
-  updatedAt?: any;
-  resolvedAt?: any;
-  tripDetails: {
-    origin: string;
-    destination: string;
-    departureDate: string;
-    passengerCount: number;
-  };
 };
