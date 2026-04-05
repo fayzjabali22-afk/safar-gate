@@ -39,7 +39,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-966]: Reinforced Externals Shield for Next.js 14 stability
+    // [SCR-967]: Comprehensive Externals Shield for Next.js 14 stability
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -51,7 +51,8 @@ const nextConfig = {
       '@google/generative-ai',
       'wav',
       'undici',
-      'node-fetch'
+      'node-fetch',
+      'require-in-the-middle'
     ],
   },
   images: {
@@ -63,13 +64,7 @@ const nextConfig = {
     ],
   },
   webpack: (config, { isServer }) => {
-    // [SCR-966]: Nuclear Module Resolution Fix
-    // Ensures internal dependencies like undici are not bundled into server chunks
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      "undici": false,
-    };
-
+    // [SCR-967]: Nuclear Module Resolution Fix
     if (isServer) {
       config.externals = [
         ...(config.externals || []),
@@ -83,7 +78,8 @@ const nextConfig = {
         '@google/generative-ai',
         'wav',
         'undici',
-        'node-fetch'
+        'node-fetch',
+        'require-in-the-middle'
       ];
     }
 

@@ -58,8 +58,8 @@ interface AddTripDialogProps {
 
 /**
  * @component AddTripDialog
- * @description THE REINFORCED CARRIER TRIP FORGE [SCR-966 - STERILIZED]
- * Protocol 16: Eradicated conflict markers and verified SSOT.
+ * @description THE REINFORCED CARRIER TRIP FORGE [SCR-967 - DE-CONFLICTED]
+ * Protocol 16: Sterilized. Protocol 18: Sovereign Fission.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
@@ -163,11 +163,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       };
       delete (tripData as any).departureTime;
       
-      console.log('[AddTrip] user.uid:', user.uid);
-      console.log('[AddTrip] expiryDate:', (profile as any)?.expiryDate);
-      console.log('[AddTrip] tripData:', JSON.stringify(tripData, null, 2));
-
-      // [SCR-966]: Resolved Conflict - Pure Atomic Creation
+      // [SCR-967]: Atomic Creation without Conflict Markers
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
       try {
@@ -176,18 +172,18 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
           updatedAt: serverTimestamp(),
         });
       } catch (updateError) {
-        console.warn('[AddTrip] Could not update currentActiveTripId:', updateError);
+        console.warn('[AddTrip] Current trip update silenced.');
       }
 
       toast({ title: 'تمت إضافة الرحلة بنجاح! ✅' });
       onOpenChange(false);
       form.reset();
     } catch (error: any) {
-      console.error('[AddTrip] Failed:', error?.code, error?.message, error);
+      console.error('[AddTrip] Failed:', error?.message);
       toast({
         variant: 'destructive',
         title: 'فشل الإضافة',
-        description: error?.message || 'تحقق من صلاحيات Firestore.',
+        description: error?.message || 'حدث خطأ في النواة السحابية.',
       });
     } finally {
       setIsSubmitting(false);
