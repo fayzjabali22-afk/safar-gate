@@ -5,7 +5,7 @@
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V8.0 - PURIFIED)
  * [SCR-851]: Purified from Fictitious Agent Wallets and Commissions.
  * [SCR-927]: Injected expiryDate for Subscription Sovereignty.
- * [SCR-967]: Injected and EXPORTED LedgerEntry and FinanceSummary for Judicial Finance.
+ * [SCR-967]: Injected and EXPORTED LedgerEntry, FinanceSummary, and TopupRequest for Judicial Finance.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -53,6 +53,7 @@ export const SOVEREIGN_ERRORS = {
 
 export type VehicleClass = "BUS" | "MINIBUS" | "VAN" | "SEDAN" | "SUV";
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
+export type PaymentMethod = "CLIQ" | "BANK" | "CASH" | "OTHER";
 
 export interface RatingStats {
   average: number;
@@ -81,7 +82,7 @@ export interface StaffLedgerEntry {
   createdAt: any;
 }
 
-/** [SCR-967] Judicial Finance Entities - EXPORTED */
+/** [SCR-967] Judicial Finance Entities - THE EXPORT SEAL APPLIED */
 export interface LedgerEntry {
   id: string;
   category: 'INCOME' | 'EXPENSE';
@@ -101,6 +102,22 @@ export interface FinanceSummary {
   totalExpense: number;
   sovereignBalance: number;
   updatedAt: any;
+}
+
+export interface TopupRequest {
+  id: string;
+  carrierId: string;
+  carrierName: string;
+  amount: number;
+  currency: string;
+  method: PaymentMethod;
+  proofImageUrl: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: any;
+  processedAt?: any;
+  processedBy?: string;
+  rejectionReason?: string;
+  adminNote?: string;
 }
 
 export interface UserProfile {

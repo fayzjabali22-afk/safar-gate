@@ -9,7 +9,7 @@ import React from 'react';
 export default function OpportunitiesPage() {
   return (
     <div className="p-8 text-center opacity-40">
-      <p className="font-black italic">Operatonal sector migrated to the Unified Dispatch Center.</p>
+      <p className="font-black italic">Operational sector migrated to the Unified Dispatch Center.</p>
     </div>
   );
 }
