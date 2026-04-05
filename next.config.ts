@@ -39,7 +39,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-981]: REINFORCED MODULAR SHIELD
+    // [SCR-984]: REINFORCED MODULAR SHIELD
     // Isolates server-only modules to prevent chunk corruption (1682.js error).
     serverComponentsExternalPackages: [
       'genkit', 

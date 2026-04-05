@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-983 - STERILIZED)
- * [SCR-983]: Injected missing Agent & Staff properties to ensure SSOT.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-984 - STERILIZED)
+ * [SCR-984]: Final Export validation. Ensures all records flow through the Artery.
  * Protocol 16: Diamond Sterilization. 
  */
 

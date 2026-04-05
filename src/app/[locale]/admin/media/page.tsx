@@ -4,7 +4,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, doc, deleteDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 /**
  * @page SovereignMediaHub
  * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.3 - SEALED)
- * [SCR-981]: Applied explicit cast to role string to satisfy TypeScript.
+ * [SCR-984]: Injected missing CardFooter import to ensure build stability.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -57,7 +57,6 @@ export default function MediaReachPage() {
   , [isAbsoluteOwner, profile]);
 
   const isManagement = useMemo(() => {
-    // [SCR-981]: Explicit string cast for role comparison
     const roleStr = (profile?.role as string) || '';
     return isAuthority || roleStr === 'operations_manager' || roleStr === 'marketing' || checkPermission('socialMedia');
   }, [isAuthority, profile, checkPermission]);
