@@ -159,15 +159,12 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         updatedAt: serverTimestamp(),
       };
       delete (tripData as any).departureTime;
+      
       console.log('[AddTrip] user.uid:', user.uid);
       console.log('[AddTrip] expiryDate:', (profile as any)?.expiryDate);
       console.log('[AddTrip] tripData:', JSON.stringify(tripData, null, 2));
 
-<<<<<<< HEAD
-=======
-      // const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
-      // ✅ addDoc بدل addDocumentNonBlocking — بيرمي error لو فشل
->>>>>>> origin/new-mohamed-branch
+      // [SCR-965]: Atomic resolved injection - Unified use of addDoc
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
       try {
@@ -202,7 +199,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
           <DialogDescription>أدخل تفاصيل رحلتك. تحديد المدة إلزامي لضمان دقة مواعيد الوصول والتحرير الآلي.</DialogDescription>
         </DialogHeader>
 
-        {/* [SCR-927] UI GUARD: Locked Gate for Expired Carriers */}
         {isExpired ? (
             <div className="p-10 flex flex-col items-center text-center space-y-6 animate-in fade-in zoom-in duration-500 bg-destructive/5 rounded-[2.5rem] border-2 border-destructive/20 my-4">
                 <div className="w-20 h-20 bg-destructive/10 text-destructive rounded-full flex items-center justify-center shadow-inner">
