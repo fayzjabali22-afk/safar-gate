@@ -41,6 +41,7 @@ const nextConfig = {
   experimental: {
     // [SCR-981]: REINFORCED MODULAR SHIELD
     // Isolates server-only modules to prevent chunk corruption (1682.js error).
+    // Specifically targets require-in-the-middle and telemetry packages.
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',

@@ -1,4 +1,4 @@
-'use client';
+ 'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { SecurityVault } from '@/components/agent/cockpit/security-vault';
@@ -20,7 +20,7 @@ export default function AgentCockpit() {
   const { profile, isMaster } = useUserProfile();
   
   // [SSOT]: Welded to the Unified Archive Artery (Eradicated useDelegatePulse)
-  const { counts, isLoading } = useAgentArchive();
+  const { counts } = useAgentArchive();
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-700 p-4 pb-32" dir="rtl">
@@ -38,7 +38,7 @@ export default function AgentCockpit() {
               </div>
           </div>
           <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 font-black text-[9px] gap-1 px-3 py-1 rounded-full shadow-inner">
-              <ShieldCheck className="h-3 w-3" /> إدارة الحساب
+              < ShieldCheck className="h-3 w-3" /> إدارة الحساب
           </Badge>
       </header>
 

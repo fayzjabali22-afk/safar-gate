@@ -1,4 +1,4 @@
-'use client';
+ 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useFunctions } from '@/firebase';
@@ -22,7 +22,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { 
-  Search, Power, Eye, Loader2, Fingerprint, 
+  Search, Power, Eye, Loader2, 
   ShieldAlert, Target, Zap
 } from 'lucide-react';
 import { AddStaffDialog } from '@/components/admin/staff/add-staff-dialog';
