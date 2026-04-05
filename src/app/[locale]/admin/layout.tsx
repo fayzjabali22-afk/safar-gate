@@ -22,7 +22,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V6.9)
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.0)
+ * [SCR-967]: Fixed DropdownMenuContent type error by removing invalid 'dir' prop.
  * [SCR-897]: Injected Owner Cockpit link for top-tier authority.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -152,7 +153,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full"><CircleUser className="h-5 w-5" /></Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56" dir="rtl">
+            <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="text-right">مرحباً، {profile?.firstName || 'أيها القائد'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut} className="text-destructive font-black cursor-pointer flex justify-between">
