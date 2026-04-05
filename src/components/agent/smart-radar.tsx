@@ -18,33 +18,28 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { format } from 'date-fns';
 import { cn, triggerHaptic } from '@/lib/utils';
 import { getCityName } from '@/lib/constants';
-import { SovereignSearchFilters } from '@/hooks/use-sovereign-search';
+import { useSovereignSearch } from '@/hooks/use-sovereign-search';
 import { formatDate } from '@/lib/formatters';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useLocale } from 'next-intl';
 
 interface SmartRadarProps {
   activeMarkets: any[];
-  locale: string;
-  filters: SovereignSearchFilters;
-  recentRoutes: any[];
-  updateFilters: (updates: Partial<SovereignSearchFilters>) => void;
-  matchedTrips: any[];
-  matchedCarriers: any[];
-  radarStatus: 'idle' | 'loading' | 'success';
 }
 
 /**
  * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (V19.0 - SCR-943 STERILIZED)
- * [PROTOCOL 16]: Diamond Sterilized. Handlers wrapped in useCallback.
+ * @description THE REINFORCED VISUAL ISLAND (V20.0 - SCR-975 STERILIZED)
+ * [PROTOCOL 16]: Diamond Sterilized. Internalized logic via useSovereignSearch.
  * [PROTOCOL 88]: Memoized component to prevent parent pulse interference.
  */
-export const SmartRadar = memo(({ 
-  activeMarkets, locale, filters, recentRoutes, updateFilters, 
-  matchedTrips, matchedCarriers, radarStatus 
-}: SmartRadarProps) => {
+export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
+  const locale = useLocale();
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
+
+  // [SSOT]: Consume filters and matched data directly from the reactor hook
+  const { filters, recentRoutes, updateFilters, matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch();
 
   const applyRecentSnipe = useCallback((route: any) => {
     triggerHaptic('success');

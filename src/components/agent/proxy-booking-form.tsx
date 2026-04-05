@@ -17,27 +17,16 @@ import { usePassengerShield } from '@/hooks/use-passenger-shield';
 import { usePassengerMemory } from '@/hooks/use-passenger-memory';
 import { useLocale } from 'next-intl';
 import { useAgentOps } from '@/hooks/use-agent-ops';
+import { useSovereignSearch } from '@/hooks/use-sovereign-search';
 
 /**
  * @component ProxyBookingForm
- * @description THE REINFORCED DUMB UI (STERILIZED - V31.0 - SCR-949)
- * [SC-949]: Cleaned Merge Conflicts. Eradicated Shadow State (isSubmitting/magicLink).
- * Logic strictly encapsulated in useAgentOps reactor.
+ * @description THE REINFORCED DUMB UI (STERILIZED - V32.0 - SCR-975)
+ * [PROTOCOL 16]: Diamond Sterilized. Consumes URL state via useSovereignSearch.
+ * [PROTOCOL 88]: Minimalist logic. SSOT for prefilled data.
  */
 
-interface ProxyBookingFormProps {
-  prefilledData?: {
-    originCountry?: string;
-    originCity?: string;
-    destCountry?: string;
-    destCity?: string;
-    travelDate?: Date;
-    seats?: number;
-    vehicleCategory?: 'any' | 'small' | 'bus';
-  };
-}
-
-export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
+export function ProxyBookingForm() {
   const { user } = useUser();
   const firestore = useFirestore();
   const locale = useLocale();
@@ -45,7 +34,9 @@ export function ProxyBookingForm({ prefilledData }: ProxyBookingFormProps) {
   const [carrierSearch, setCarrierSearch] = useState('');
   const [selectedCarrier, setSelectedCarrier] = useState<{ id: string, name: string } | null>(null);
 
-  // [SCR-913] Sovereign Reactor Hook - Consolidated Authority
+  // [SSOT]: Pull prefilled data from the radar reactor (URL persistent)
+  const { filters: prefilledData } = useSovereignSearch();
+
   const { isSubmitting, magicLink, setMagicLink, submitProxyBooking } = useAgentOps(user?.uid || '');
 
   const form = useForm({

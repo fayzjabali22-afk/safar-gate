@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemoFirebase, useCollection, useFirestore } from '@/firebase';
@@ -6,12 +5,13 @@ import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import type { Trip, UserProfile } from '@/lib/data';
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { useDebounce } from './use-debounce';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 /**
  * @hook useSovereignSearch
- * @description THE DIAMOND STERILIZED SEARCH ENGINE (V20.0 - SCR-890)
- * [PROTOCOL 16]: Memoized filters and handlers.
- * [PROTOCOL 88]: O(n) local filtering to avoid secondary network requests.
+ * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V21.0 - SCR-975)
+ * [PROTOCOL 16]: Linked state to URL for context integrity.
+ * [PROTOCOL 88]: Debounced queries to protect cloud resources.
  */
 
 export interface SovereignSearchFilters {
@@ -24,48 +24,52 @@ export interface SovereignSearchFilters {
   vehicleCategory: 'any' | 'small' | 'bus';
 }
 
-const INITIAL_FILTERS: SovereignSearchFilters = {
-  originCountry: '',
-  originCity: '',
-  destCountry: '',
-  destCity: '',
-  travelDate: undefined,
-  seats: 1,
-  vehicleCategory: 'any'
-};
-
 export function useSovereignSearch() {
   const firestore = useFirestore();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const [filters, setFilters] = useState<SovereignSearchFilters>(INITIAL_FILTERS);
+  // [SSOT]: Build initial filters from URL params or LocalStorage (Arterial Persistence)
+  const [filters, setFilters] = useState<SovereignSearchFilters>(() => {
+    if (typeof window === 'undefined') return { originCountry: '', originCity: '', destCountry: '', destCity: '', seats: 1, vehicleCategory: 'any' };
+    
+    const saved = localStorage.getItem('safar_agent_radar_memory');
+    const parsed = saved ? JSON.parse(saved) : {};
+    
+    return {
+      originCountry: searchParams.get('oc') || parsed.originCountry || '',
+      originCity: searchParams.get('o') || parsed.originCity || '',
+      destCountry: searchParams.get('dc') || parsed.destCountry || '',
+      destCity: searchParams.get('d') || parsed.destCity || '',
+      seats: parseInt(searchParams.get('s') || parsed.seats || '1'),
+      vehicleCategory: (searchParams.get('v') as any) || parsed.vehicleCategory || 'any',
+      travelDate: searchParams.get('dt') ? new Date(searchParams.get('dt')!) : (parsed.travelDate ? new Date(parsed.travelDate) : undefined)
+    };
+  });
+
   const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
 
-  // [PROTOCOL 55]: Solid Persistence Recall
+  // [PROTOCOL 55]: Sync logic to URL without full refresh
   useEffect(() => {
-    const savedRadar = localStorage.getItem('safar_agent_radar_memory');
-    const savedRoutes = localStorage.getItem('safar_agent_recent_routes');
+    const params = new URLSearchParams(searchParams.toString());
+    if (filters.originCity) params.set('o', filters.originCity);
+    if (filters.destCity) params.set('d', filters.destCity);
+    if (filters.travelDate) params.set('dt', filters.travelDate.toISOString().split('T')[0]);
     
-    if (savedRadar) {
-      try {
-        const parsed = JSON.parse(savedRadar);
-        if (parsed.travelDate) parsed.travelDate = new Date(parsed.travelDate);
-        setFilters(parsed);
-      } catch (e) { /* Pulse noise ignored */ }
-    }
+    localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
-    if (savedRoutes) {
-      try { setRecentRoutes(JSON.parse(savedRoutes)); } 
-      catch (e) { /* Pulse noise ignored */ }
+    const currentQuery = params.toString();
+    if (currentQuery !== searchParams.toString()) {
+        router.replace(`${pathname}?${currentQuery}`, { scroll: false });
     }
-  }, []);
+  }, [filters, searchParams, router, pathname]);
 
-  // [PROTOCOL 88]: Pulse Dampers
   const debouncedOrigin = useDebounce(filters.originCity, 500);
   const debouncedDest = useDebounce(filters.destCity, 500);
 
   const isRadarActive = useMemo(() => Boolean(debouncedOrigin && debouncedDest), [debouncedOrigin, debouncedDest]);
 
-  // [PATH A]: Inventory Artery
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -78,7 +82,6 @@ export function useSovereignSearch() {
     );
   }, [firestore, debouncedOrigin, debouncedDest, isRadarActive]);
 
-  // [PATH B]: Fleet Artery
   const carriersQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -93,27 +96,10 @@ export function useSovereignSearch() {
   const { data: rawTrips, isLoading: loadingTrips } = useCollection<Trip>(tripsQuery);
   const { data: rawCarriers, isLoading: loadingCarriers } = useCollection<UserProfile>(carriersQuery);
 
-  // [PROTOCOL 16]: Arterial Sync
-  useEffect(() => {
-    localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
-    
-    if (isRadarActive && rawTrips && rawTrips.length > 0) {
-      const newRoute = { oc: filters.originCountry, o: filters.originCity, dc: filters.destCountry, d: filters.destCity };
-      setRecentRoutes(prev => {
-        const filtered = prev.filter(r => r.o !== newRoute.o || r.d !== newRoute.d);
-        const updated = [newRoute, ...filtered].slice(0, 3);
-        localStorage.setItem('safar_agent_recent_routes', JSON.stringify(updated));
-        return updated;
-      });
-    }
-  }, [filters, isRadarActive, rawTrips]);
-
-  // [PROTOCOL 16]: Sterilized Handler
   const updateFilters = useCallback((updates: Partial<SovereignSearchFilters>) => {
     setFilters(prev => ({ ...prev, ...updates }));
   }, []);
 
-  // [PROTOCOL 88]: In-Memory Reactor for fine-grained filtering
   const processedData = useMemo(() => {
     if (!isRadarActive) return { trips: [], carriers: [] };
 

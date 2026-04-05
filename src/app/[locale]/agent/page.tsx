@@ -1,5 +1,12 @@
 'use client';
 
+/**
+ * @page AgentDashboard
+ * @description THE DIAMOND STERILIZED AGENT CLOUD (V38.0 - SCR-975)
+ * [PROTOCOL 16]: Diamond Sterilized. Component hierarchy simplified.
+ * [PROTOCOL 88]: Independent UI Islands. Removed unnecessary prop drilling.
+ */
+
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { ProxyBookingForm } from '@/components/agent/proxy-booking-form';
 import { SmartRadar } from '@/components/agent/smart-radar';
@@ -12,26 +19,14 @@ import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from '@/i18n/routing';
-import { useSovereignSearch } from '@/hooks/use-sovereign-search';
 import { useAgentArchive } from '@/hooks/use-agent-archive';
 
-/**
- * @page AgentDashboard
- * @description THE DIAMOND STERILIZED AGENT CLOUD (V37.0 - SCR-943)
- * [PROTOCOL 16]: Diamond Sterilized. Purged all unused local state and dead imports.
- * [PROTOCOL 88]: Unified Artery Pulse fed to children to eliminate duplicate network requests.
- * [SSOT]: Absolute truth sourced from useAgentArchive.
- */
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   
+  // [SSOT]: Single source for historical and recent data
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
-
-  const { 
-    filters, recentRoutes, updateFilters, 
-    matchedTrips, matchedCarriers, radarStatus 
-  } = useSovereignSearch();
 
   const isGlobalLoading = isProfileLoading || isLoadingMarkets;
 
@@ -54,7 +49,7 @@ export default function AgentDashboard() {
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v37.0 [STERILIZED]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v38.0 [STERILIZED]</p>
               </div>
           </div>
           <Link href="/agent/cockpit">
@@ -87,16 +82,8 @@ export default function AgentDashboard() {
 
         <TabsContent value="operations" className="space-y-6 animate-in slide-in-from-right-4 duration-500 m-0">
           <LocalErrorBoundary fallbackTitle="تعثر رادار الاستكشاف">
-            <SmartRadar 
-              activeMarkets={activeMarkets} 
-              locale={profile?.operatingCountry || 'ar'} 
-              filters={filters}
-              recentRoutes={recentRoutes}
-              updateFilters={updateFilters}
-              matchedTrips={matchedTrips}
-              matchedCarriers={matchedCarriers}
-              radarStatus={radarStatus}
-            />
+            {/* [STERILIZED]: Radar now consumes URL state via internal hook */}
+            <SmartRadar activeMarkets={activeMarkets} />
           </LocalErrorBoundary>
 
           <div className="space-y-3">
@@ -107,7 +94,7 @@ export default function AgentDashboard() {
             <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
                 <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة
             </h3>
-            <ProxyBookingForm prefilledData={filters} />
+            <ProxyBookingForm />
           </div>
         </TabsContent>
 
