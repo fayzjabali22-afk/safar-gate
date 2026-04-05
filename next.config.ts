@@ -41,7 +41,7 @@ const nextConfig = {
   },
   experimental: {
     // [SCR-978]: Official External Shield - Optimized for Next.js 14
-    // Prevents chunk corruption and vendor-chunks errors for Genkit and Telemetry
+    // Eradicates "Cannot find module ./xxxx.js" by isolating Node-only dependencies
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -55,14 +55,15 @@ const nextConfig = {
       'undici',
       'node-fetch',
       'require-in-the-middle',
+      'import-in-the-middle',
       '@opentelemetry/api',
       '@opentelemetry/sdk-node',
-      '@opentelemetry/instrumentation'
+      '@opentelemetry/instrumentation',
+      '@opentelemetry/resources',
+      '@opentelemetry/semantic-conventions',
+      '@opentelemetry/sdk-trace-base',
+      '@opentelemetry/sdk-trace-node'
     ],
-  },
-  // [SCR-978]: Pure Webpack Configuration - Removed manual externals to prevent ChunkLoadError
-  webpack: (config: any, { isServer }: { isServer: boolean }) => {
-    return config;
   },
   images: {
     remotePatterns: [

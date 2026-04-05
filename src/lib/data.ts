@@ -59,12 +59,12 @@ export type PassengerDetails = {
   type: "adult" | "minor" | "infant";
 };
 
-// [SCR-978]: Injected Staff Artery Entities
+/** 👤 Staff Artery Entities [SCR-978] */
 export interface StaffTimesheet {
   id: string;
   staffId: string;
-  checkIn?: any;
-  checkOut?: any;
+  checkIn: string;
+  checkOut?: string;
   date: string;
   hours?: number;
   task?: string;

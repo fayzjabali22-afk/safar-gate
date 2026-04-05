@@ -9,16 +9,16 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.0 - SCR-843 UNFREEZE)
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.1 - SCR-977)
+ * [V11.1]: Applied SCR-977: Removed ghost property 'isUserLoading' to resolve TS conflict.
  * [V11.0]: Applied SCR-843: Mobile Touch Scroll Unfreeze.
- * Injected overflow-y-auto and h-[100dvh] to restore native scrolling behavior.
- * Protocol 16: Zero dead code. Protocol 14: Surgical Injection.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
-  const { profile, user, isUserLoading, isLoading, engagementType, isEngaged, securityLevel } = useUserProfile();
+  // Protocol 16: Sterilized. Removed ghost property 'isUserLoading' as it is not exported by useUserProfile.
+  const { profile, user, isLoading, engagementType, isEngaged, securityLevel } = useUserProfile();
   const router = useRouter();
 
-  if (isUserLoading || isLoading) {
+  if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-slate-950">
         <div className="flex flex-col items-center gap-4 text-center">

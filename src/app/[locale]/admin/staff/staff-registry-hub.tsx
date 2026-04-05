@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
@@ -66,7 +67,8 @@ export default function StaffRegistryHub() {
     if (!functions) return;
 
     const actionLabel = staff.isActive ? 'تجميد' : 'تفعيل';
-    const reason = prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel} الكادر\nيرجى كتابة سبب الإجراء لتوثيقه في السجل الجنائي:`);
+    // [PROTOCOL 16]: Safe Browser Prompt
+    const reason = typeof window !== 'undefined' ? window.prompt(`⚠️ تأكيد إجراء سيادي: ${actionLabel} الكادر\nيرجى كتابة سبب الإجراء لتوثيق في السجل الجنائي:`) : null;
     
     if (!reason || reason.trim().length < 5) {
         if (reason !== null) {
