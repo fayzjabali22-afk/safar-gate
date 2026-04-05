@@ -1,13 +1,11 @@
 /**
  * @file src/lib/constants.ts
- * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (STERILIZED - SC-806 V9.0)
- * [SCR-947]: Executive Liberation Pulse injected. 
- * [SCR-980]: Removed "use client" to ensure edge/server compatibility.
+ * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (REINFORCED - SCR-986)
+ * [SCR-986]: Official Domain Enforcement. Master Email migrated to @safaryat.net.
  */
 
-export const SOVEREIGN_MASTER_EMAIL = 'fayzgabli22@gmail.com';
+export const SOVEREIGN_MASTER_EMAIL = 'master@safaryat.net';
 
-// [SCR-947] SYSTEM PULSE SETTINGS
 export const SYSTEM_PULSE_FREQUENCY = 'MAXIMUM';
 export const EXECUTIVE_LIBERATION_STATUS = 'ACTIVE';
 

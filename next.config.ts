@@ -39,7 +39,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-984]: REINFORCED MODULAR SHIELD
+    // [SCR-986]: REINFORCED MODULAR SHIELD (ULTRA)
     // Isolates server-only modules to prevent chunk corruption (1682.js error).
     serverComponentsExternalPackages: [
       'genkit', 
@@ -73,6 +73,19 @@ const nextConfig = {
       { protocol: 'https', hostname: 'images.unsplash.com', pathname: '**' },
       { protocol: 'https', hostname: 'i.postimg.cc', pathname: '**' }
     ],
+  },
+  webpack: (config: any, { isServer }: { isServer: boolean }) => {
+    // [SCR-986]: Webpack Artery Protection
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        net: false,
+        tls: false,
+        perf_hooks: false,
+      };
+    }
+    return config;
   },
 };
 

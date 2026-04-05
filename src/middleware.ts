@@ -6,9 +6,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SC-812)
- * [SC-812]: PURGE BLACK HOLES - Prioritized Agent Zone Enforcement to prevent Traveler Redirection.
- * [SCR-984]: Hardened check for Agent role to force Hidden Artery usage.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (REINFORCED - SCR-986)
+ * [SCR-986]: OFFICIAL EMAIL FIREWALL - Mandates @safaryat.net for all staff roles.
  * Protocol 30: Dictatorship of the Token.
  */
 
@@ -54,8 +53,17 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // --- 🛡️ DOMAIN 1: AGENT CLOUD [SC-812 - HIGH PRIORITY LOCK] ---
-    // [PROTOCOL 30]: Injected magnetic lock for Agents to prevent falling into Traveler trap
+    // 🛡️ [THE SOVEREIGN FIREWALL]: Enforce official email domain for Staff
+    const isOfficialEmail = email.endsWith('@safaryat.net');
+    const staffRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
+    
+    if (staffRoles.includes(role) && !isOfficialEmail) {
+      const response = NextResponse.redirect(new URL(`/${locale}/login?error=OFFICIAL_EMAIL_REQUIRED`, request.url));
+      response.cookies.delete('__session');
+      return response;
+    }
+
+    // --- 🛡️ DOMAIN 1: AGENT CLOUD ---
     if (role === 'agent') {
       const isAllowedAgentPath = pathWithoutLocale.startsWith('/agent') || 
                                pathWithoutLocale.startsWith('/chats') || 

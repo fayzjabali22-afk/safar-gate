@@ -17,11 +17,12 @@ import {
   Facebook, Instagram, Twitter, Linkedin, Ghost, Video, Plus, Trash2, Rocket
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
 
 /**
  * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA CENTER (DIAMOND STERILIZED - SC-806 V3.3 - SEALED)
- * [SCR-984]: Injected missing CardFooter import to ensure build stability.
+ * @description THE REINFORCED MEDIA CENTER (REINFORCED - SCR-986)
+ * [SCR-986]: Master Identity updated to Official @safaryat.net domain.
  */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
@@ -48,8 +49,9 @@ export default function MediaReachPage() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
 
+  // [SCR-986]: Official Master Email Check
   const isAbsoluteOwner = useMemo(() => 
-    user?.email?.toLowerCase() === 'fayzgabli22@gmail.com' || profile?.role === 'owner'
+    user?.email?.toLowerCase() === SOVEREIGN_MASTER_EMAIL.toLowerCase() || profile?.role === 'owner'
   , [user, profile]);
 
   const isAuthority = useMemo(() => 
