@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.3 - SCR-981)
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V11.3 - SCR-983)
  * [V11.3]: Eradicated ghost property isUserLoading. Unified loading pulse.
  * Protocol 16: Diamond Sterilized.
  */
@@ -42,7 +42,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const isAuthorized = profile?.role === 'agent' || securityLevel === 'ADMIN';
+  const isAuthorized = profile?.role === 'agent' || securityLevel === 'ADMIN' || securityLevel === 'MASTER';
 
   if (!isAuthorized) {
     return (

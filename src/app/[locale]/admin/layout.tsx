@@ -21,8 +21,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.8 - SCR-981)
- * [SCR-981]: Fixed Sheet imports and purged invalid dir attributes.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.8 - SCR-983)
+ * [SCR-983]: Fixed Sheet imports and purged invalid dir attributes.
  * Protocol 16: Diamond Sterilized.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {

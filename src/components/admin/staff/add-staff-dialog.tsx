@@ -36,7 +36,7 @@ import { httpsCallable } from 'firebase/functions';
 /**
  * @component AddStaffDialog
  * @description THE REINFORCED RECRUITER (ERP CORE - SC-806 V7.0 - STERILIZED)
- * [SCR-981]: Type Alignment with Zod Inference to prevent undefined role conflict.
+ * [SCR-983]: Type Alignment with Zod Inference to prevent undefined role conflict.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -44,7 +44,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const functions = useFunctions();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // [SCR-981]: Strict Schema Enforcement
+  // [SCR-983]: Strict Schema Enforcement
   const form = useForm<z.infer<typeof StaffSchema>>({
     resolver: zodResolver(StaffSchema),
     defaultValues: {

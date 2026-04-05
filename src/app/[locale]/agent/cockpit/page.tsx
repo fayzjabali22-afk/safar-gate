@@ -1,4 +1,4 @@
- 'use client';
+'use client';
 
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { SecurityVault } from '@/components/agent/cockpit/security-vault';
@@ -12,14 +12,14 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
  * @page AgentCockpit
- * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V16.5 - SCR-868-FINAL)
- * [PROTOCOL 88]: Unified Artery Integration. Eradicated Ghost Twin pulse (useDelegatePulse).
+ * @description THE REINFORCED SOVEREIGN COCKPIT (STERILIZED - V16.5 - SCR-983)
+ * [PROTOCOL 88]: Unified Artery Integration. Eradicated Ghost Twin pulse.
  * [SSOT]: Achievement counter mirrors the Dashboard exactly via useAgentArchive.
  */
 export default function AgentCockpit() {
   const { profile, isMaster } = useUserProfile();
   
-  // [SSOT]: Welded to the Unified Archive Artery (Eradicated useDelegatePulse)
+  // [SSOT]: Welded to the Unified Archive Artery
   const { counts } = useAgentArchive();
 
   return (
@@ -65,7 +65,7 @@ export default function AgentCockpit() {
 
       <div className="p-4 bg-primary/5 rounded-3xl border border-dashed border-primary/20 text-center">
           <p className="text-[9px] font-bold text-muted-foreground leading-relaxed">
-            <strong>ميثاق القمة [SCR-868]:</strong> قمرة القيادة مرتبطة بوحدة الحقيقة التاريخية. تمَّ إعدام كافة الأشباح البرمجية لضمان نزاهة العدادات الميدانية.
+            <strong>ميثاق القمة [SCR-983]:</strong> قمرة القيادة مرتبطة بوحدة الحقيقة التاريخية. تمَّ إعدام كافة الأشباح البرمجية لضمان نزاهة العدادات الميدانية.
           </p>
       </div>
 

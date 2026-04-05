@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-978 - STERILIZED)
- * [SCR-978]: Exporting all Staff and Pricing entities to ensure SSOT across the fortress.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-983 - STERILIZED)
+ * [SCR-983]: Injected missing Agent & Staff properties to ensure SSOT.
  * Protocol 16: Diamond Sterilization. 
  */
 
