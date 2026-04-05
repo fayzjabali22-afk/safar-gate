@@ -24,8 +24,8 @@ import { triggerHaptic } from "@/lib/utils";
 
 /**
  * @page LoginPhone
- * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - V10.0 - SCR-952)
- * [SCR-952]: Neural Sync - Integrated auto-check after returning from Terms.
+ * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - V10.0 - SCR-960)
+ * [SCR-960]: Conflict Resolution - Enforced 8-char password shield and terms sync.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -55,12 +55,10 @@ export default function LoginPhone() {
     code: getCountryCallingCode(country)
   }));
 
-  // [SCR-952] NEURAL SYNC: Detect approval pulse from Terms page
   useEffect(() => {
     const agreed = localStorage.getItem("termsAgreed");
     if (agreed === "true") {
       setFormData((prev) => ({ ...prev, agreed: true }));
-      // Do not remove yet, let the user see the check first
     }
   }, [setFormData]);
 
@@ -110,7 +108,6 @@ export default function LoginPhone() {
   const goToTerms = () => {
     triggerHaptic('light');
     setRedirectingToTerms(true);
-    // Save current state before jumping
     localStorage.setItem("tempFirstName", formData.firstName);
     router.push("/terms?from=login");
   };
