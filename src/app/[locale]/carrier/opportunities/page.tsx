@@ -4,8 +4,12 @@ import React from 'react';
  * @page OpportunitiesPage
  * @description THE STERILIZED PLACEHOLDER [SCR-967]
  * Ensures structural integrity for retired routes.
- * Resolves 'is not a module' type error.
+ * Resolves 'is not a module' type error by providing an explicit export.
  */
 export default function OpportunitiesPage() {
-  return null;
+  return (
+    <div className="p-8 text-center opacity-40">
+      <p className="font-black italic">Operatonal sector migrated to the Unified Dispatch Center.</p>
+    </div>
+  );
 }

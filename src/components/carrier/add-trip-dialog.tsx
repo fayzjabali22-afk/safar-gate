@@ -164,7 +164,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       };
       delete (tripData as any).departureTime;
       
-      // [SCR-967]: ATOMIC DEPLOYMENT - Using addDoc for strict error reporting
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
       try {

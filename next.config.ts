@@ -63,8 +63,8 @@ const nextConfig = {
       { protocol: 'https', hostname: 'i.postimg.cc', pathname: '**' }
     ],
   },
-  webpack: (config, { isServer }) => {
-    // [SCR-967]: Nuclear Module Resolution Fix
+  webpack: (config: any, { isServer }: { isServer: boolean }) => {
+    // [SCR-967]: Nuclear Module Resolution Fix - Explicitly typed to pass strict build
     if (isServer) {
       config.externals = [
         ...(config.externals || []),
