@@ -64,6 +64,7 @@ const nextConfig = {
   },
   webpack: (config, { isServer }) => {
     // [SCR-966]: Nuclear Module Resolution Fix
+    // Ensures internal dependencies like undici are not bundled into server chunks
     config.resolve.alias = {
       ...config.resolve.alias,
       "undici": false,

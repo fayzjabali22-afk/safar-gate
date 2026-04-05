@@ -39,8 +39,8 @@ const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
   destination: z.string().min(1, 'مدينة الوصول مطلوبة'),
   departureDate: z.date({ required_error: 'تاريخ المغادرة مطلوب' }),
-  departureTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
-    message: "الرجاء إدخال وقت صالح (صيغة 24 ساعة HH:MM)",
+  departureTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-5]$/, {
+    message: "الرجاء إدخل وقت صالح (صيغة 24 ساعة HH:MM)",
   }),
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
   meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
