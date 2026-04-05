@@ -3,7 +3,7 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-976 - STERILIZED)
- * [SCR-976]: Full Export of all entities to eradicate "no exported member" errors.
+ * [SCR-976]: Full Export of all entities to eradicate "no exported member" build errors.
  * Protocol 16: Diamond Sterilization.
  */
 

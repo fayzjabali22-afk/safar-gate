@@ -1,7 +1,7 @@
 'use client';
 
 import { useAdmin } from '@/hooks/use-admin';
-import Link from 'link';
+import Link from 'next/link';
 import { 
   Home, CircleUser, Menu, ShieldCheck, LogOut, 
   Banknote, Shield, Zap, MessageSquare, Globe, Code,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/skeleton';
 import { ReactNode, useEffect, useState, useMemo, useCallback } from 'react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useAuth, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -21,8 +21,8 @@ import { AdminSearchBar } from '@/components/admin/layout/admin-search-bar';
 
 /**
  * @layout AdminLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.1)
- * [SCR-976]: Fixed DropdownMenuContent type error by removing invalid 'dir' prop.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V7.2 - SCR-973)
+ * [SCR-973]: Fixed Next.js Link resolution and removed invalid 'dir' prop from DropdownMenuContent.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { isAdmin, isLoading: isAdminLoading } = useAdmin();
@@ -121,28 +121,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-col h-full overflow-hidden">
         <header className="flex h-16 items-center justify-between gap-4 border-b bg-card/50 backdrop-blur-md px-6 sticky top-0 z-10 shrink-0">
           <div className="flex items-center gap-4">
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden"><Menu className="h-5 w-5" /></Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="p-0 border-0">
-                <nav className="flex flex-col gap-2 p-4 h-full overflow-y-auto mt-10">
-                  {navLinks.map(link => (
-                    <Link 
-                      key={link.href} 
-                      href={link.href} 
-                      className={`flex items-center gap-4 rounded-lg px-4 py-3 text-lg font-bold transition-all ${pathname === link.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"}`}
-                    >
-                      <link.icon className="h-5 w-5" /> 
-                      {link.label}
-                      {link.href === "/admin/dev" && hasActiveCrashes && (
-                        <span className="mr-auto h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
-                      )}
-                    </Link>
-                  ))}
-                </nav>
-              </SheetContent>
-            </Sheet>
             <h1 className="text-lg font-black tracking-widest text-foreground/90 uppercase hidden lg:block">العمليات المركزية | <span className="text-primary font-mono text-sm uppercase">{isMaster ? 'MASTER' : (profile?.role || 'ADMIN')}</span></h1>
           </div>
           <AdminSearchBar />

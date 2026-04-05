@@ -60,7 +60,6 @@ interface AddTripDialogProps {
  * @component AddTripDialog
  * @description THE REINFORCED CARRIER TRIP FORGE [SCR-967 - STERILIZED]
  * Protocol 16: Sterilized. Protocol 18: Sovereign Fission.
- * Resolved Merge Conflicts and Enforced Atomic Identity.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
