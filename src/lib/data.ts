@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-981 - STERILIZED)
- * [SCR-981]: Finalizing Agent Profile DNA (agentTarget, agentBonus, currency).
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-978 - STERILIZED)
+ * [SCR-978]: Exporting all Staff and Pricing entities to ensure SSOT across the fortress.
  * Protocol 16: Diamond Sterilization. 
  */
 
@@ -144,8 +144,6 @@ export interface UserProfile {
   lastName: string;
   email: string;
   phoneNumber?: string;
-  phoneCountryCode?: string;
-  phoneCountry?: string;
   photoURL?: string;
   role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent" | "marketing";
   isDeactivated?: boolean;
