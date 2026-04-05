@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation';
  * Protocol 16: Pure Shell. Protocol 30: Token Dictatorship.
  */
 export default function AgentLayout({ children }: { children: ReactNode }) {
-  const { profile, user, isLoading, engagementType, isEngaged, securityLevel, isMaster } = useUserProfile();
+  const { profile, user, isLoading, engagementType, isEngaged, isMaster } = useUserProfile();
   const router = useRouter();
 
   if (isLoading) {
@@ -24,20 +24,6 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
             <Cloud className="h-12 w-12 text-primary animate-pulse" />
             <p className="text-primary font-mono text-[10px] uppercase tracking-[0.3em] animate-pulse">Initializing Agent Cloud...</p>
         </div>
-      </div>
-    );
-  }
-
-  if (securityLevel === 'MASTER') {
-    return (
-      <div className="h-[100dvh] w-full max-w-[100vw] bg-background relative flex flex-col overflow-x-hidden">
-        <div className="bg-orange-600/10 border-b border-orange-600/20 py-1.5 px-4 flex items-center justify-center gap-2 sticky top-0 z-[60] backdrop-blur-md shrink-0">
-            <Terminal className="h-3 w-3 text-orange-600" />
-            <span className="text-[9px] font-black uppercase text-orange-600 tracking-widest">Sovereign Developer Mode: Layout Shield Active</span>
-        </div>
-        <main className="flex-1 w-full max-w-[100vw] pb-32 overflow-x-hidden overflow-y-auto">
-          {children}
-        </main>
       </div>
     );
   }

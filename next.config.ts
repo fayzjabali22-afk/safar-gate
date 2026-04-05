@@ -42,8 +42,8 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-988]: REINFORCED MODULAR SHIELD (DIAMOND)
-    // Absolute isolation of server-only modules to eradicate 1682.js errors.
+    // [SCR-987]: THE REINFORCED MODULAR SHIELD (DIAMOND)
+    // Absolute isolation of server-only modules to eradicate 1682.js and telemetry errors.
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -82,7 +82,7 @@ const nextConfig = {
     ],
   },
   webpack: (config: any, { isServer }: { isServer: boolean }) => {
-    // [SCR-988]: Webpack Artery Protection & Chunk Integrity
+    // [SCR-987]: Webpack Artery Protection & Chunk Integrity
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -103,6 +103,11 @@ const nextConfig = {
     });
 
     return config;
+  },
+  logging: {
+    fetches: {
+      fullUrl: true,
+    },
   },
 };
 
