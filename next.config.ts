@@ -6,14 +6,13 @@ const withPWA = require('next-pwa')({
   skipWaiting: true,
   runtimeCaching: [
     {
-      // [SCR-842] Sovereign Firestore Caching Strategy
       urlPattern: /^https:\/\/firestore\.googleapis\.com\/.*/i,
       handler: 'CacheFirst',
       options: {
         cacheName: 'sovereign-firestore-cache',
         expiration: {
           maxEntries: 200,
-          maxAgeSeconds: 24 * 60 * 60, // 24 Hours
+          maxAgeSeconds: 24 * 60 * 60,
         },
       },
     },
@@ -28,51 +27,28 @@ const withPWA = require('next-pwa')({
         },
       },
     },
-    {
-      urlPattern: /\.(?:eot|otf|ttc|ttf|woff|woff2|font.css)$/i,
-      handler: 'StaleWhileRevalidate',
-      options: {
-        cacheName: 'static-font-assets',
-        expiration: {
-          maxEntries: 4,
-          maxAgeSeconds: 7 * 24 * 60 * 60,
-        },
-      },
-    },
-    {
-      urlPattern: /\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i,
-      handler: 'StaleWhileRevalidate',
-      options: {
-        cacheName: 'static-image-assets',
-        expiration: {
-          maxEntries: 64,
-          maxAgeSeconds: 24 * 60 * 60,
-        },
-      },
-    },
   ],
 });
 
 const nextConfig = {
   reactStrictMode: true,
-  // [SCR-842]: Ignore build errors and warnings related to specific modules to ensure server start
   typescript: {
     ignoreBuildErrors: true,
   },
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // [SCR-964]: Expanded Genkit and Native modules as external to prevent 'vendor-chunks' resolution errors
-  // This is the primary mechanism to keep these packages out of the Webpack bundle.
   experimental: {
+    // [SCR-964]: Reinforced Externals Shield - Explicitly keeping Genkit out of the bundle
     serverComponentsExternalPackages: [
       'genkit', 
-      '@genkit-ai/google-genai', 
       '@genkit-ai/ai',
       '@genkit-ai/core',
       '@genkit-ai/dotprompt',
       '@genkit-ai/flow',
+      '@genkit-ai/google-genai', 
       '@genkit-ai/util',
+      '@google/generative-ai',
       'wav'
     ],
   },
@@ -90,8 +66,7 @@ const nextConfig = {
       "undici": false,
     };
 
-    // [SCR-964]: Double Artery Shield
-    // Forcing externals in Webpack config directly to bypass any transitive bundling attempt.
+    // [SCR-964]: Dual Artery Shield - Force modules to be external at the Webpack layer to prevent vendor-chunks errors
     if (isServer) {
       config.externals = [
         ...(config.externals || []),
@@ -101,12 +76,12 @@ const nextConfig = {
         '@genkit-ai/flow',
         '@genkit-ai/google-genai',
         '@genkit-ai/dotprompt',
+        '@genkit-ai/util',
+        '@google/generative-ai',
         'wav'
       ];
     }
 
-    // [SCR-842]: Suppress cache warnings for build dependencies
-    config.infrastructureLogging = { level: 'error' };
     return config;
   },
 };
