@@ -2,9 +2,9 @@
 
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SC-806 V9.0 - PURIFIED)
- * [SCR-971]: Injected 'marketing' and 'operations_manager' to the role union.
- * [SCR-967]: Injected and EXPORTED LedgerEntry, FinanceSummary, and TopupRequest for Judicial Finance.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-972 - ALIGNED)
+ * [SCR-972]: Injected and EXPORTED PricingRule, LedgerEntry, FinanceSummary, and TopupRequest.
+ * Enforced Protocol 16: Diamond Sterilization.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -81,7 +81,20 @@ export interface StaffLedgerEntry {
   createdAt: any;
 }
 
-/** [SCR-967] Judicial Finance Entities */
+/** [SCR-972] Sovereign Pricing & Financial Entities */
+export interface PricingRule {
+  id: string;
+  countryName: string;
+  currency: string;
+  carrierSubscriptionFee: number;
+  travelerCommissionFee: number;
+  travelerDiscount: number;
+  trialOverrideDays: number;
+  isActive: boolean;
+  createdAt?: any;
+  updatedAt?: any;
+}
+
 export interface LedgerEntry {
   id: string;
   category: 'INCOME' | 'EXPENSE';

@@ -64,7 +64,7 @@ const nextConfig = {
     ],
   },
   webpack: (config: any, { isServer }: { isServer: boolean }) => {
-    // [SCR-967]: Nuclear Module Resolution Fix - Explicitly typed to pass strict build
+    // [SCR-972]: Nuclear Module Resolution Fix - Explicitly typed to pass strict build
     if (isServer) {
       config.externals = [
         ...(config.externals || []),

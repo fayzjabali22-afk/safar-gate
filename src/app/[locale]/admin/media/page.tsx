@@ -58,7 +58,7 @@ export default function MediaReachPage() {
 
   // [SCR-971]: Logic injection to bypass Type Overlap restrictions via central data alignment
   const isManagement = useMemo(() => 
-    isAuthority || profile?.role === 'operations_manager' || profile?.role === 'marketing' || checkPermission('socialMedia')
+    isAuthority || (profile?.role as string) === 'operations_manager' || (profile?.role as string) === 'marketing' || checkPermission('socialMedia')
   , [isAuthority, profile, checkPermission]);
 
   const hubQuery = useMemoFirebase(() => (firestore && isManagement) ? collection(firestore, 'social_media_hub') : null, [firestore, isManagement]);
