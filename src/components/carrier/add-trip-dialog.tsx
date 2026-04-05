@@ -56,6 +56,10 @@ interface AddTripDialogProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
+/**
+ * @component AddTripDialog
+ * @description THE REINFORCED CARRIER TRIP FORGE [SCR-965 - STERILIZED]
+ */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -66,7 +70,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const locale = useLocale();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
-  // [SCR-927] SOVEREIGN SUBSCRIPTION GUARD
   const { isExpired } = useCarrierStatus(profile?.expiryDate);
 
   const [originCountry, setOriginCountry] = useState('');
@@ -124,7 +127,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   }, [form]);
 
   const onSubmit = async (data: AddTripFormValues) => {
-
     if (!firestore || !user || !profile) return;
 
     if (profile.isPartial || !profile.vehicleType || !profile.vehicleCapacity) {
@@ -164,7 +166,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       console.log('[AddTrip] expiryDate:', (profile as any)?.expiryDate);
       console.log('[AddTrip] tripData:', JSON.stringify(tripData, null, 2));
 
-      // [SCR-965]: Atomic resolved injection - Unified use of addDoc
+      // [SCR-965]: Atomic injection - Direct addDoc to catch failures
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
       try {

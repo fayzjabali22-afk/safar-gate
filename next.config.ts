@@ -39,7 +39,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-964]: Reinforced Externals Shield - Explicitly keeping Genkit out of the bundle
+    // [SCR-966]: Reinforced Externals Shield for Next.js 14 stability
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -49,7 +49,9 @@ const nextConfig = {
       '@genkit-ai/google-genai', 
       '@genkit-ai/util',
       '@google/generative-ai',
-      'wav'
+      'wav',
+      'undici',
+      'node-fetch'
     ],
   },
   images: {
@@ -61,12 +63,12 @@ const nextConfig = {
     ],
   },
   webpack: (config, { isServer }) => {
+    // [SCR-966]: Nuclear Module Resolution Fix
     config.resolve.alias = {
       ...config.resolve.alias,
       "undici": false,
     };
 
-    // [SCR-964]: Dual Artery Shield - Force modules to be external at the Webpack layer to prevent vendor-chunks errors
     if (isServer) {
       config.externals = [
         ...(config.externals || []),
@@ -78,7 +80,9 @@ const nextConfig = {
         '@genkit-ai/dotprompt',
         '@genkit-ai/util',
         '@google/generative-ai',
-        'wav'
+        'wav',
+        'undici',
+        'node-fetch'
       ];
     }
 
