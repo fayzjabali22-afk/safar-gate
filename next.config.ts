@@ -39,7 +39,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-976]: Comprehensive Externals Shield for Next.js 14 stability
+    // [SCR-976]: Comprehensive Externals Shield to fix vendor-chunks/@genkit-ai.js
     serverComponentsExternalPackages: [
       'genkit', 
       '@genkit-ai/ai',
@@ -52,7 +52,10 @@ const nextConfig = {
       'wav',
       'undici',
       'node-fetch',
-      'require-in-the-middle'
+      'require-in-the-middle',
+      '@opentelemetry/api',
+      '@opentelemetry/sdk-node',
+      '@opentelemetry/instrumentation'
     ],
   },
   images: {
@@ -64,7 +67,7 @@ const nextConfig = {
     ],
   },
   webpack: (config: any, { isServer }: { isServer: boolean }) => {
-    // [SCR-976]: Nuclear Module Resolution Fix - Explicitly typed to pass strict build
+    // [SCR-976]: Nuclear Module Resolution Fix - Prevents chunk corruption
     if (isServer) {
       config.externals = [
         ...(config.externals || []),
@@ -79,7 +82,8 @@ const nextConfig = {
         'wav',
         'undici',
         'node-fetch',
-        'require-in-the-middle'
+        'require-in-the-middle',
+        '@opentelemetry/api'
       ];
     }
 

@@ -3,20 +3,17 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (REINFORCED - SCR-976 - STERILIZED)
- * [SCR-976]: Full Sterilization. Exported all financial and operational entities for SSOT.
+ * [SCR-976]: Full Export of all entities to eradicate "no exported member" errors.
  * Protocol 16: Diamond Sterilization.
  */
 
 export const SOVEREIGN_ERRORS = {
-  // Identity & Auth
   AUTH_REQUIRED: "AUTH_REQUIRED",
   TRAVELER_ONLY: "TRAVELER_ONLY",
   CARRIER_ONLY: "CARRIER_ONLY",
   UNAUTHORIZED_ACCESS: "UNAUTHORIZED_ACCESS",
   ADMIN_ONLY: "ADMIN_ONLY",
   USER_NOT_FOUND: "USER_NOT_FOUND",
-
-  // Trip Operations
   TRIP_NOT_FOUND: "TRIP_NOT_FOUND",
   TRIP_ID_REQUIRED: "TRIP_ID_REQUIRED",
   STALE_TRIP: "STALE_TRIP",
@@ -28,21 +25,15 @@ export const SOVEREIGN_ERRORS = {
   ACTIVE_ENGAGEMENT_EXISTS: "ACTIVE_ENGAGEMENT_EXISTS",
   ACTIVE_BOOKING_EXISTS: "ACTIVE_BOOKING_EXISTS",
   SYSTEM_REPAIR: "SYSTEM_REPAIR",
-
-  // Bookings & Tokens
   BOOKING_NOT_FOUND: "BOOKING_NOT_FOUND",
   TOKEN_INVALID: "TOKEN_INVALID",
   TOKEN_USED: "TOKEN_USED",
   TOKEN_EXPIRED: "TOKEN_EXPIRED",
   VERIFICATION_FAILED: "VERIFICATION_FAILED",
-
-  // Transfers & Requests
   INVALID_REQUEST: "INVALID_REQUEST",
   REQUEST_NOT_FOUND: "REQUEST_NOT_FOUND",
   REQUEST_NOT_PENDING: "REQUEST_NOT_PENDING",
   NOT_TARGET_CARRIER: "NOT_TARGET_CARRIER",
-
-  // System & Financial
   MANIFEST_FAILED: "MANIFEST_FAILED",
   SYSTEM_OVERRIDE: "SYSTEM_OVERRIDE",
   MISSING_DATA: "MISSING_DATA",
@@ -81,7 +72,6 @@ export interface StaffLedgerEntry {
   createdAt: any;
 }
 
-/** [SCR-976] Sovereign Pricing & Financial Entities - FULL EXPORT */
 export interface PricingRule {
   id: string;
   countryName: string;

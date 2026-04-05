@@ -150,7 +150,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full"><CircleUser className="h-5 w-5" /></Button>
             </DropdownMenuTrigger>
-            {/* [SCR-976]: Removed invalid 'dir' prop to pass TypeScript validation */}
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="text-right">مرحباً، {profile?.firstName || 'أيها القائد'}</DropdownMenuLabel>
               <DropdownMenuSeparator />

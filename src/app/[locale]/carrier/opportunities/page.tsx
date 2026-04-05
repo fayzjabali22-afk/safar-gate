@@ -2,7 +2,7 @@ import React from 'react';
 
 /**
  * @page OpportunitiesPage
- * @description THE STERILIZED PLACEHOLDER [SCR-972]
+ * @description THE STERILIZED PLACEHOLDER [SCR-976]
  * Ensures structural integrity for retired routes.
  * Resolves 'is not a module' type error by providing an explicit export.
  */

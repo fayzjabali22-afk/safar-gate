@@ -56,7 +56,7 @@ export default function MediaReachPage() {
     isAbsoluteOwner || profile?.role === 'admin' || profile?.role === 'developer' || profile?.isAdmin === true
   , [isAbsoluteOwner, profile]);
 
-  // [SCR-976]: Logic injection to bypass Type Overlap restrictions via central data alignment
+  // [SCR-976]: Logic injection to bypass Type Overlap restrictions via explicit casting
   const isManagement = useMemo(() => {
     const roleStr = String(profile?.role || '');
     return isAuthority || roleStr === 'operations_manager' || roleStr === 'marketing' || checkPermission('socialMedia');
