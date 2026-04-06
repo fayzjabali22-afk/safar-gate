@@ -42,6 +42,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
+    // [SCR-988]: Nuclear Isolation for Genkit and Telemetry to prevent vendor-chunk errors
     serverComponentsExternalPackages: [
       'firebase-admin',
       'jose',
@@ -54,7 +55,12 @@ const nextConfig = {
       '@genkit-ai/flow',
       '@genkit-ai/dotprompt',
       'require-in-the-middle',
-      'import-in-the-middle'
+      'import-in-the-middle',
+      '@opentelemetry/sdk-node',
+      '@opentelemetry/api',
+      '@opentelemetry/resources',
+      '@opentelemetry/semantic-conventions',
+      '@opentelemetry/sdk-trace-base',
     ],
   },
   images: {
@@ -67,6 +73,7 @@ const nextConfig = {
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
+      // [SCR-988]: Hardened barrier to prevent client-side leakage of server-heavy packages
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,

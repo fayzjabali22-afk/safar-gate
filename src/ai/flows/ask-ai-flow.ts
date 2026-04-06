@@ -1,8 +1,9 @@
 'use server';
 /**
  * @file src/ai/flows/ask-ai-flow.ts
- * @description THE REINFORCED AI MENTOR (STERILIZED - V9.0)
- * [SCR-011]: Injected "White Paper" doctrine and removed map hallucinations.
+ * @description THE REINFORCED AI MENTOR (STERILIZED - V10.0 - SCR-013)
+ * [SCR-013]: Injected "White Paper" doctrine and eradicated map hallucinations.
+ * Strictly enforces that AI does NOT calculate prices or distances.
  */
 
 import { ai } from '@/ai/genkit';
@@ -17,7 +18,8 @@ import { AGENT_SCREEN_MAPS } from '@/lib/agent-screen-maps';
 const FALLBACK_KNOWLEDGE = `دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية. 
 [مبدأ براءة الورقة البيضاء]: المنصة وسيط محايد. المسؤولية الجنائية والمالية تقع على عاتق المستخدم.
 لا يوجد محرك خرائط داخلي؛ نعتمد على الوصف النصي للمدن وروابط الخرائط الخارجية التي يضعها المستخدمون.
-الناقل هو المسعر الوحيد لخدماته، والمنصة لا تتدخل في فرض الأسعار.`;
+الناقل هو المسعر الوحيد لخدماته، والمنصة لا تتدخل في فرض أو تخمين الأسعار.
+يمنع على المساعد تخمين استهلاك الوقود أو المسافات الكيلومترية.`;
 
 const AiContextSchema = z.object({
   path: z.string().default('/'),
@@ -77,6 +79,7 @@ const askAiFlow = ai.defineFlow(
           تنبيهات هامة:
           - لا يوجد حساب للمسافات أو استهلاك الوقود؛ الأسعار يحددها الناقل يدوياً.
           - عند السؤال عن موقع، وجه المستخدم للرابط الخارجي الموثق في التذكرة.
+          - أنت لا تعرف أسعار الرحلات؛ الأسعار تظهر في "سوق العروض" فقط.
         `;
 
         const { text } = await ai.generate({

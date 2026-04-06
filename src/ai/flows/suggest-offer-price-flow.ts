@@ -1,9 +1,9 @@
 'use server';
 /**
- * @fileOverview An AI flow to suggest a competitive price for a trip offer.
- * 
- * - suggestOfferPrice - A function that suggests a price based on market sentiment.
- * - [SCR-011]: Purged Distance/Map hallucinations. Re-aligned with Manual Pricing.
+ * @file src/ai/flows/suggest-offer-price-flow.ts
+ * @description THE STERILIZED PRICE ADVISOR (EVISCERATED - SCR-013)
+ * [SCR-013]: Hallucination Purge. This file no longer suggests distances or map-based prices.
+ * It strictly reminds the carrier that pricing is a manual sovereign decision.
  */
 
 import { ai } from '@/ai/genkit';
@@ -18,34 +18,14 @@ const SuggestOfferPriceInputSchema = z.object({
 export type SuggestOfferPriceInput = z.infer<typeof SuggestOfferPriceInputSchema>;
 
 const SuggestOfferPriceOutputSchema = z.object({
-  suggestedPrice: z.number().describe('The suggested price in JOD. This is strictly an advisory value.'),
-  justification: z.string().describe('A brief encouraging note for the carrier.'),
+  suggestedPrice: z.number().describe('A zero placeholder to enforce manual entry.'),
+  justification: z.string().describe('A message enforcing manual sovereign pricing.'),
 });
 export type SuggestOfferPriceOutput = z.infer<typeof SuggestOfferPriceOutputSchema>;
 
 export async function suggestOfferPrice(input: SuggestOfferPriceInput): Promise<SuggestOfferPriceOutput> {
   return suggestOfferPriceFlow(input);
 }
-
-const suggestOfferPricePrompt = ai.definePrompt({
-    name: 'suggestOfferPricePrompt',
-    input: { schema: SuggestOfferPriceInputSchema },
-    output: { schema: SuggestOfferPriceOutputSchema },
-    prompt: `You are a logistics assistant for "Safaryat". 
-Your task is to suggest a competitive price in JOD for a carrier.
-
-Trip Details:
-- Route: {{{origin}}} to {{{destination}}}
-- Passengers: {{{passengers}}}
-- Date: {{{departureDate}}}
-
-Constitution:
-1. You DO NOT have map access. Do not calculate distances or fuel.
-2. Prices are manually set by carriers. Your suggestion is just a starting point.
-3. Suggest a price that feels fair for the market (e.g., between 15-60 JOD per seat depending on international borders).
-
-Provide a single numeric value and a short justification.`,
-});
 
 const suggestOfferPriceFlow = ai.defineFlow(
   {
@@ -54,10 +34,9 @@ const suggestOfferPriceFlow = ai.defineFlow(
     outputSchema: SuggestOfferPriceOutputSchema,
   },
   async (input) => {
-    const { output } = await suggestOfferPricePrompt(input);
-    if (!output) {
-      throw new Error('The AI model did not return a valid output.');
-    }
-    return output;
+    return {
+      suggestedPrice: 0,
+      justification: "أيها القائد، التسعير هو سيادتك المطلقة. نظام 'سفريات' لا يتدخل في تخمين الأسعار أو المسافات. يرجى إدخال السعر العادل بناءً على خبرتك الميدانية وتكاليفك الحقيقية."
+    };
   }
 );

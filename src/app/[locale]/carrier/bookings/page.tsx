@@ -1,28 +1,28 @@
+/**
+ * @page BookingRequestsPage
+ * @description THE REINFORCED OPS BOX (SC-806 V2.7)
+ * [SCR-988]: Fixed TransferRequest type leak.
+ * Enforced useMemoFirebase for arterial stability.
+ */
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useUser, useFirestore, useCollection, useFunctions, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useFunctions, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Inbox, ArrowRightLeft, Zap, Check, Loader2 } from 'lucide-react';
+import { Inbox, ArrowRightLeft, Zap } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { Booking, Trip, TransferRequest, UserProfile } from '@/lib/data';
+import type { Booking, Trip, TransferRequest } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getCityName } from '@/lib/constants';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useOfferDialog } from '@/hooks/use-offer-dialog';
 import { useTranslations, useLocale } from 'next-intl';
 import { TransferRequestCard } from '@/components/carrier/transfer-request-card';
 
-/**
- * @page BookingRequestsPage
- * @description THE REINFORCED OPS BOX (SC-806 V2.6)
- * Enforced useMemoFirebase for arterial stability.
- */
 export default function BookingRequestsPage() {
     const { user } = useUser();
     const firestore = useFirestore();
@@ -33,7 +33,6 @@ export default function BookingRequestsPage() {
     const tError = useTranslations('errorDictionary');
     const locale = useLocale();
     const [isProcessingTransfer, setIsProcessingTransfer] = useState<string | null>(null);
-    const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState('');
 
     const {
         selectedTrip,
@@ -175,7 +174,7 @@ export default function BookingRequestsPage() {
                     suggestion={priceSuggestion}
                     onSuggestPrice={handleSuggestPrice}
                     isSuggestingPrice={isSuggestingPrice}
-                    onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)}
+                    onSendOffer={(offerData) => handleSendOffer(offerData, '')}
                 />
             )}
 

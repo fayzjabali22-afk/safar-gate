@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V14.1 - RECOVERY)
- * [SCR-006]: Injected TransferRequest export to resolve Type Leak and Build failure.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V14.2 - RECOVERY)
+ * [SCR-988]: Enforced Type Integrity for TransferRequest and UserProfile.
  * Protocol 16: Pure SSOT. No logic, only identity.
  */
 
