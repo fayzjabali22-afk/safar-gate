@@ -18,8 +18,8 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [RECOVERY-005]: العزل النووي الشامل لحماية المعاينة من خطأ 1682.js
-    // حظر حزم السيرفر من دخول حزم العميل (Chunks) نهائياً
+    // [RECOVERY-006]: العزل النووي الشامل لإبادة خطأ 1682.js و vendor-chunks
+    // حظر كافة حزم السيرفر والذكاء الاصطناعي من دخول حزم العميل نهائياً
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -37,6 +37,7 @@ const nextConfig = {
       '@opentelemetry/sdk-trace-base',
       '@opentelemetry/sdk-trace-node',
       '@opentelemetry/instrumentation',
+      'google-auth-library',
     ],
   },
   images: {

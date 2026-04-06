@@ -1,8 +1,8 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V14.5 - THE DIAMOND SHIELD)
- * [SCR-014]: Pure Type Artery. Eradicated all logic and server-only imports to prevent build leakage.
- * [RECOVERY-005]: Reinforced exports for TransferRequest and UserProfile.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V14.6 - THE DIAMOND SHIELD)
+ * [SCR-014]: Pure Type Artery. Eradicated all logic and server-only imports.
+ * [RECOVERY-006]: Reinforced exports for all entities to prevent Build Leaks.
  */
 
 export const SOVEREIGN_ERRORS = {
