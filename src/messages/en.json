@@ -48,6 +48,9 @@
     "NOT_TARGET_CARRIER": "This request is assigned to another carrier.",
     "MANIFEST_FAILED": "Failed to generate the passenger list. Please try again later.",
     "SYSTEM_OVERRIDE": "Operation suspended by system for protection.",
+    "PAGE_NOT_FOUND_TITLE": "Sovereign Path Not Found",
+    "PAGE_NOT_FOUND_DESC": "User, you have requested coordinates not documented in the fortress records. This transit attempt has been logged for review.",
+    "RETURN_TO_BASE": "Return to Dashboard",
     "DEFAULT": "An unexpected error occurred. Please try again.",
     "INTERNAL": "Unexpected error occurred"
   },

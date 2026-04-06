@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { useUser, useFirebase } from "@/firebase/provider";
-import { doc, onSnapshot, getDoc, updateDoc, deleteField, serverTimestamp, type DocumentReference, type DocumentData } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc, deleteField, serverTimestamp, type DocumentReference, type DocumentData } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 import type { UserProfile } from "@/lib/data";
 import { SOVEREIGN_MASTER_EMAIL } from "@/lib/constants";
@@ -10,8 +10,9 @@ import { logVisitorPulse } from "@/lib/analytics";
 
 /**
  * @hook useUserProfile
- * @description THE STERILIZED SOVEREIGN SENSOR (V6.1 - PROTOCOL 16 CLEANUP)
- * [SCR-955]: Diamond Sterilization. Purged legacy isPartial checks and redundant pulse echoes.
+ * @description THE STERILIZED SOVEREIGN SENSOR (V6.2 - PROTOCOL 20 IMMUNITY)
+ * [SCR-955]: Diamond Sterilization.
+ * [PROTOCOL 20]: Digital Immune System - Eradicated silent empty catch blocks.
  * Protocol 88: Resource Protection. Context Integrity enforced.
  */
 
@@ -88,7 +89,9 @@ export function useUserProfile() {
           
           if (firestore && userProfileRef) {
             const field = type === "BOOKING" ? "activeBookingId" : type === "INTENT" ? "activeIntentId" : "currentActiveTripId";
-            updateDoc(userProfileRef, { [field]: deleteField(), updatedAt: serverTimestamp() }).catch(() => {});
+            // [PROTOCOL 20]: No silent catch. Document failure.
+            updateDoc(userProfileRef, { [field]: deleteField(), updatedAt: serverTimestamp() })
+              .catch((err) => console.warn(`[Immune System] Failed to purge stale engagement field (${field}):`, err.message));
           }
         } else {
           setActiveEngagement({ id: snap.id, data });

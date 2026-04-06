@@ -48,6 +48,9 @@
     "NOT_TARGET_CARRIER": "عذراً، هذا الطلب موجه لناقل آخر ولا يقع ضمن نطاق صلاحيتك.",
     "MANIFEST_FAILED": "فشل توليد كشف الركاب الرسمي، يرجى التواصل مع الدعم الفني.",
     "SYSTEM_OVERRIDE": "تم تعليق العملية بواسطة النظام لحماية النزاهة الهيكلية.",
+    "PAGE_NOT_FOUND_TITLE": "المسار مفقود سيادياً",
+    "PAGE_NOT_FOUND_DESC": "أيها المستخدم، يبدو أنك طلبت إحداثيات غير موثقة في سجلات القلعة. تم تسجيل محاولة العبور الفاشلة للتدقيق.",
+    "RETURN_TO_BASE": "العودة للساحة العامة",
     "DEFAULT": "حدث خطأ غير متوقع في النبض السحابي، يرجى المحاولة مجدداً.",
     "INTERNAL": "حدث خطأ غير متوقع"
   },
@@ -323,10 +326,10 @@
     "startTrip": "بدء الرحلة",
     "pauseTrip": "إيقاف مؤقت",
     "completeTrip": "وصول وإنهاء الرحلة",
-    "manifest": "كشف الركاب",
+    "manifest": "كشف الركابة",
     "cancelTrip": "إلغاء الرحلة",
     "confirmCancelTitle": "تأكيد الإلغاء",
-    "confirmCancelDesc": "سيقوم النظام بالتحقق من وجود ركاب وتوجيهك للإجراء المناسب.",
+    "confirmCancelDesc": "سيقوم النظام بالتحقق من وجود ركابة وتوجيهك للإجراء المناسب.",
     "cancel": "تراجع",
     "continue": "متابعة"
   },
@@ -348,7 +351,7 @@
     "vehicleType": "نوع المركبة",
     "vehicleYear": "سنة الصنع",
     "plateNumber": "رقم اللوحة",
-    "vehicleCapacity": "سعة الركاب",
+    "vehicleCapacity": "سعة الركابة",
     "officeSection": "المكتب التشغيلي",
     "officeName": "اسم المكتب / الشركة",
     "officePhone": "رقم هاتف المكتب",
@@ -390,13 +393,13 @@
     "generalMarketTitle": "سوق الطلبات",
     "generalMarketDescription": "تصفح جميع طلبات الركابة المتاحة وقدم عروضك.",
     "opportunitiesMarketTitle": "سوق الفرص",
-    "opportunitiesMarketSubtitle": "طلبات الركاب المتاحة ضمن نطاقك ({origin} - {destination})",
+    "opportunitiesMarketSubtitle": "طلبات الركابة المتاحة ضمن نطاقك ({origin} - {destination})",
     "noOpportunitiesTitle": "لا توجد فرص متاحة حالياً",
     "noOpportunitiesDescription": "سيتم إعلامك فور وصول طلبات جديدة تناسب مسارك وسعة مركبتك."
   },
   "bookingRequests": {
     "inboxCleanTitle": "صندوق الوارد نظيف",
-    "inboxCleanDesc": "لا توجد طلبات معلقة حالياً. استمتع بوقتك أو ابحث عن ركاب في السوق.",
+    "inboxCleanDesc": "لا توجد طلبات معلقة حالياً. استمتع بوقتك أو ابحث عن ركابة في السوق.",
     "emergencyTransfers": "طلبات نقل طارئة",
     "acceptAndReceive": "قبول واستلام",
     "directRequests": "طلبات خاصة مباشرة",
@@ -406,10 +409,10 @@
     "unknownCarrier": "ناقل غير معروف",
     "fellowCarrier": "زميل ناقل",
     "tripLabel": "الرحلة",
-    "passengersLabel": "عدد الركاب",
+    "passengersLabel": "عدد الركابة",
     "dateLabel": "التاريخ",
     "title": "صندوق المهام",
-    "description": "إدارة جميع الطلبات الجديدة في مكان واحد: طلبات الحجز، الطلبات المباشرة، وطلبات نقل الركاب."
+    "description": "إدارة جميع الطلبات الجديدة في مكان واحد: طلبات الحجز، الطلبات المباشرة، وطلبات نقل الركابة."
   },
   "chatsPage": {
     "headerTitle": "مركز الاتصالات",
@@ -501,7 +504,7 @@
     "messageCarrier": "مراسلة الناقل"
   },
   "bookingDialog": {
-    "title": "تأكيد الحجز: تفاصيل الركاب",
+    "title": "تأكيد الحجز: تفاصيل الركابة",
     "description": "أنت على وشك حجز {seats} مقعد(مقاعد) لرحلة {origin} - {destination}.",
     "passenger": "الراكب",
     "fullName": "الاسم الكامل (كما في الوثيقة)",
