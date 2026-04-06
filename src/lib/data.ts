@@ -78,6 +78,8 @@ export interface UserProfile {
   fullName?: string;
   email: string;
   phoneNumber?: string;
+  phoneCountryCode?: string;
+  phoneCountry?: string;
   photoURL?: string;
   role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent";
   isAdmin?: boolean;
