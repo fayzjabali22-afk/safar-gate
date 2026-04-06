@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.1 - THE DIAMOND SHIELD)
- * [SCR-988]: Reinforced UserProfile with management fields to fix Build Type Errors.
+ * [SCR-988]: Reinforced UserProfile and PricingRule with management fields to fix Build Type Errors.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -63,6 +63,8 @@ export interface PricingRule {
   currency: string;
   carrierSubscriptionFee: number;
   travelerCommissionFee: number;
+  travelerDiscount: number; // [FIX]: الحقل المفقود لخصومات المسافرين
+  trialOverrideDays: number; // [FIX]: الحقل المفقود لفترات السماح
   isActive: boolean;
   createdAt?: any;
 }
@@ -230,4 +232,4 @@ export type StaffTimesheet = {
   task: string;
   status: 'pending' | 'approved' | 'rejected';
   createdAt: any;
-};
+}
