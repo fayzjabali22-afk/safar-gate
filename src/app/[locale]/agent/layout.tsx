@@ -1,18 +1,18 @@
-'use client';
-
-import { ReactNode } from 'react';
-import { AppLayout } from '@/components/app-layout';
-import { useUserProfile } from '@/hooks/use-user-profile';
-import { Cloud, ShieldAlert, ArrowRight, Terminal } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useRouter } from 'next/navigation';
-
 /**
  * @layout AgentLayout
  * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V12.0 - SCR-987)
  * [SCR-987]: Diamond Sterilized loading pulse. Eradicated shadow properties.
  * Protocol 16: Pure Shell. Protocol 30: Token Dictatorship.
  */
+'use client';
+
+import { ReactNode } from 'react';
+import { AppLayout } from '@/components/app-layout';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import { Cloud, ShieldAlert, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
+
 export default function AgentLayout({ children }: { children: ReactNode }) {
   const { profile, user, isLoading, engagementType, isEngaged, isMaster } = useUserProfile();
   const router = useRouter();

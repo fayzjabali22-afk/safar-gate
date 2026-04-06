@@ -1,3 +1,8 @@
+/**
+ * @page SovereignMediaHub
+ * @description THE REINFORCED MEDIA CENTER (STERILIZED - V5.0 - SCR-987)
+ * [SCR-987]: Corrected CardFooter import. Enforced official domain.
+ */
 'use client';
 
 import { useState, useCallback, useMemo } from 'react';
@@ -18,12 +23,6 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SOVEREIGN_MASTER_EMAIL } from '@/lib/constants';
-
-/**
- * @page SovereignMediaHub
- * @description THE REINFORCED MEDIA CENTER (STERILIZED - V5.0 - SCR-987)
- * [SCR-987]: Corrected CardFooter import. Enforced official domain.
- */
 
 const PLATFORM_CONFIG: Record<string, { icon: any, color: string, label: string }> = {
   facebook: { icon: Facebook, color: 'bg-blue-600 hover:bg-blue-700', label: 'فيسبوك' },

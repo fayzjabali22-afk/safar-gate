@@ -1,3 +1,9 @@
+/**
+ * @component SmartRadar
+ * @description THE REINFORCED VISUAL ISLAND (V22.0 - SCR-987 DIAMOND)
+ * [SCR-987]: Diamond Sterilization. Linked state to URL for absolute context integrity.
+ * Protocol 16: Pure Functional UI. Protocol 88: Memoized reactor.
+ */
 'use client';
 
 import React, { useState, useCallback, memo } from 'react';
@@ -27,12 +33,6 @@ interface SmartRadarProps {
   activeMarkets: any[];
 }
 
-/**
- * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (V22.0 - SCR-987 DIAMOND)
- * [SCR-987]: Diamond Sterilization. Linked state to URL for absolute context integrity.
- * Protocol 16: Pure Functional UI. Protocol 88: Memoized reactor.
- */
 export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
   const locale = useLocale();
   const [openOrigin, setOpenOrigin] = useState(false);

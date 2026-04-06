@@ -1,3 +1,9 @@
+/**
+ * @hook useSovereignSearch
+ * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V22.0 - SCR-987 DIAMOND)
+ * [SCR-987]: Diamond Sterilization. Linked state to URL for absolute context integrity.
+ * Protocol 88: Debounced queries to protect cloud resources. Protocol 16: Logic Only.
+ */
 'use client';
 
 import { useMemoFirebase, useCollection, useFirestore } from '@/firebase';
@@ -6,13 +12,6 @@ import type { Trip, UserProfile } from '@/lib/data';
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { useDebounce } from './use-debounce';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-
-/**
- * @hook useSovereignSearch
- * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V22.0 - SCR-987 DIAMOND)
- * [SCR-987]: Diamond Sterilization. Linked state to URL for absolute context integrity.
- * Protocol 88: Debounced queries to protect cloud resources. Protocol 16: Logic Only.
- */
 
 export interface SovereignSearchFilters {
   originCountry: string;
