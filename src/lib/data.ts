@@ -184,6 +184,7 @@ export type Trip = {
   chatArchive?: string;
   tripChatArchive?: string;
   atomicId?: string;
+  conditions?: string; // [FIX]: الحقل المطلوب لنافذة الحجز (Booking Dialog)
 };
 
 export type Booking = {
