@@ -3,7 +3,7 @@
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.2 - THE FINAL DIAMOND SEAL)
  * [SCR-988]: Ultimate Consolidation of User, Pricing, Chat, and Trip Genomes.
  * Re-injected Geographic, Communication, and Detailed Vehicle fields to resolve build hemorrhage.
- * Added expiryDate to UserProfile for subscription management.
+ * Added expiryDate to UserProfile and vehicleCapacity to Trip for atomic integrity.
  * Protocol 16: Diamond Sterilized. Source of Truth for all types.
  */
 
@@ -111,7 +111,7 @@ export interface UserProfile {
   isDeactivated?: boolean;
   isFinancialFrozen?: boolean;
   subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
-  expiryDate?: any; // [FIX]: Added for subscription status checking (SC-806)
+  expiryDate?: any; 
   operatingCountry?: string;
   currentActiveTripId?: string | null;
   activeBookingId?: string | null;
@@ -165,6 +165,7 @@ export type Trip = {
   currency?: string;
   depositPercentage?: number;
   availableSeats?: number;
+  vehicleCapacity?: number; // [SCR-988-FINAL-FIX]: Re-injected for Edit Trip Dialog
   vehicleCategory?: "small" | "bus";
   meetingPoint?: string;
   createdAt?: any;
