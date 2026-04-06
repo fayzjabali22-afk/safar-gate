@@ -21,7 +21,7 @@ import { useFirestore, useUser } from '@/firebase';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { collection, serverTimestamp, doc, updateDoc, addDoc } from 'firebase/firestore';
 import {
-  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon, Lock, Facebook, Instagram, Video, Info
+  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon, Lock, Facebook, Instagram, Video, Info, ShieldCheck
 } from 'lucide-react';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
@@ -47,7 +47,6 @@ const addTripSchema = z.object({
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
   estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إجبارية'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
-  // [SCR-2026-001]
   facebookProfile: z.string().url('رابط فيسبوك غير صالح').optional().or(z.literal('')),
   instagramProfile: z.string().url('رابط إنستغرام غير صالح').optional().or(z.literal('')),
   tiktokProfile: z.string().url('رابط تيك توك غير صالح').optional().or(z.literal('')),
@@ -172,21 +171,16 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
       // [SCR-2026-001] Sync social profiles back to user profile if provided for the first time
-      if (data.facebookProfile || data.instagramProfile || data.tiktokProfile) {
-          const userRef = doc(firestore, 'users', user.uid);
-          await updateDoc(userRef, {
-              currentActiveTripId: newTripRef.id,
-              facebookProfile: data.facebookProfile || profile.facebookProfile || '',
-              instagramProfile: data.instagramProfile || profile.instagramProfile || '',
-              tiktokProfile: data.tiktokProfile || profile.tiktokProfile || '',
-              updatedAt: serverTimestamp(),
-          });
-      } else {
-          await updateDoc(doc(firestore, 'users', user.uid), {
-            currentActiveTripId: newTripRef.id,
-            updatedAt: serverTimestamp(),
-          });
-      }
+      const userUpdates: any = {
+          currentActiveTripId: newTripRef.id,
+          updatedAt: serverTimestamp(),
+      };
+      
+      if (data.facebookProfile) userUpdates.facebookProfile = data.facebookProfile;
+      if (data.instagramProfile) userUpdates.instagramProfile = data.instagramProfile;
+      if (data.tiktokProfile) userUpdates.tiktokProfile = data.tiktokProfile;
+
+      await updateDoc(doc(firestore, 'users', user.uid), userUpdates);
 
       toast({ title: 'تمت إضافة الرحلة بنجاح! ✅' });
       onOpenChange(false);
@@ -260,15 +254,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                 </Card>
 
                 <Accordion type="single" collapsible className="w-full" defaultValue='social'>
-                  {/* [SCR-2026-001] SOCIAL TRUST ACCORDION */}
                   <AccordionItem value="social" className="border rounded-lg bg-primary/5 border-primary/20">
                     <AccordionTrigger className="p-4 font-black text-sm hover:no-underline text-primary">
-                      <div className='flex items-center gap-2'><ShieldCheck className='h-4 w-4' />هوية الثقة الاجتماعية (مطلوب)</div>
+                      <div className='flex items-center gap-2'><ShieldCheck className='h-4 w-4' />هوية الثقة الاجتماعية (جسور التواصل)</div>
                     </AccordionTrigger>
                     <AccordionContent className="p-4 pt-0 space-y-4">
                       <div className="bg-background/50 p-3 rounded-xl border border-dashed border-primary/20 flex gap-2 items-start mb-4">
                         <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                        <p className="text-[10px] leading-relaxed text-muted-foreground">أضف روابط حساباتك العامة لتعزيز ثقة المسافرين بك. هذا الإجراء يغنيك عن رفع صور المركبة ويسرّع عملية القبول.</p>
+                        <p className="text-[10px] leading-relaxed text-muted-foreground">أضف روابط حساباتك العامة لتعزيز ثقة المسافرين بك. هذا الإجراء يغنيك عن رفع صور المركبة ويسرّع عملية القبول الميداني.</p>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <FormField control={form.control} name="facebookProfile" render={({ field }) => (

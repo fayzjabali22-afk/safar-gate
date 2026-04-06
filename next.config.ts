@@ -19,8 +19,8 @@ const nextConfig = {
     ignoreDuringBuilds: true 
   },
   experimental: {
-    // [PROTOCOL 20]: تحصين النخاع - عزل الحزم الثقيلة لمنع انفجار الـ Chunks
-    // [SCR-988]: نفي حزم gRPC و google-auth لضمان استقرار السيرفر ومنع أخطاء vendor-chunks
+    // [PROTOCOL 16]: عزل نووي شامل للمكتبات الثقيلة لمنع انفجار الـ vendor-chunks
+    // تم إضافة كافة الحزم المتمردة التي تسبب أخطاء التحميل
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -36,7 +36,9 @@ const nextConfig = {
       '@grpc/grpc-js',
       'google-auth-library',
       'undici',
-      'node-fetch'
+      'node-fetch',
+      '@google-cloud/firestore',
+      '@google-cloud/storage'
     ],
   },
   images: {
@@ -48,11 +50,7 @@ const nextConfig = {
     ],
   },
   webpack: (config, { isServer }) => {
-    // [SC-527]: تحسين معالجة الملفات لضمان استقرار الـ vendor-chunks
-    if (isServer) {
-      config.externals = [...(config.externals || []), '@grpc/grpc-js', 'google-auth-library'];
-    }
-    
+    // [SC-527]: تحصين السيرفر ومنع تجميع مكتبات Node في شريان العميل
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,

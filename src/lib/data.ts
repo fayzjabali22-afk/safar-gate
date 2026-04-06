@@ -1,9 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V16.0 - SCR-2026-001)
- * [SCR-2026-001]: Executed Strategic Purge of Image Arrays. 
- * Injected Social Identity Genome: Facebook, Instagram, TikTok, and Professional Bio.
- * Protocol 16: Diamond Sterilized. Protocol 88: Resource Protected.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V16.5 - SCR-988)
+ * [SCR-988]: التثبيت النهائي لكافة الحقول الجينية المفقودة وتوحيد الـ SSOT.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -11,24 +9,15 @@ export const SOVEREIGN_ERRORS = {
   TRAVELER_ONLY: "TRAVELER_ONLY",
   CARRIER_ONLY: "CARRIER_ONLY",
   UNAUTHORIZED_ACCESS: "UNAUTHORIZED_ACCESS",
-  ADMIN_ONLY: "ADMIN_ONLY",
   USER_NOT_FOUND: "USER_NOT_FOUND",
   TRIP_NOT_FOUND: "TRIP_NOT_FOUND",
-  TRIP_ID_REQUIRED: "TRIP_ID_REQUIRED",
   ALREADY_CANCELLED: "ALREADY_CANCELLED",
   INSUFFICIENT_CAPACITY: "INSUFFICIENT_CAPACITY",
-  CARRIER_BUSY: "CARRIER_BUSY",
-  ACTIVE_TRIP_EXISTS: "ACTIVE_TRIP_EXISTS",
-  ACTIVE_BOOKING_EXISTS: "ACTIVE_BOOKING_EXISTS",
-  TOKEN_INVALID: "TOKEN_INVALID",
-  TOKEN_USED: "TOKEN_USED",
-  TOKEN_EXPIRED: "TOKEN_EXPIRED",
   DEFAULT: "DEFAULT",
-};
+} as const;
 
 export type VehicleClass = "BUS" | "MINIBUS" | "VAN" | "SEDAN" | "SUV";
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
-export type PaymentMethod = "CLIQ" | "BANK" | "CASH" | "OTHER";
 
 export interface RatingStats {
   average: number;
@@ -43,60 +32,6 @@ export type PassengerDetails = {
   type: "adult" | "minor" | "infant";
 };
 
-export interface Message {
-  id: string;
-  content: string;
-  senderId: string;
-  senderName: string;
-  senderRole?: 'carrier' | 'traveler' | 'agent' | 'system';
-  timestamp: any;
-  type?: 'text' | 'system';
-}
-
-export interface Chat {
-  id: string;
-  isGroupChat: boolean;
-  participants: string[];
-  lastMessage?: string;
-  lastMessageSenderId?: string;
-  lastMessageTimestamp?: any;
-  unreadCounts?: Record<string, number>;
-  tripId?: string;
-  isClosed?: boolean;
-  status?: 'active' | 'archived';
-}
-
-export interface TransferRequest {
-  id: string;
-  originalTripId: string;
-  fromCarrierId: string;
-  toCarrierId: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'Pending' | 'cancelled';
-  tripId: string;
-  tripDetails: {
-    origin: string;
-    destination: string;
-    departureDate: any;
-    passengerCount: number;
-    price?: number;
-  };
-  createdAt: any;
-  updatedAt: any;
-}
-
-export interface PricingRule {
-  id: string;
-  countryName: string;
-  currency: string;
-  carrierSubscriptionFee: number;
-  travelerCommissionFee: number;
-  travelerDiscount: number; 
-  trialOverrideDays: number; 
-  isActive: boolean;
-  createdAt?: any;
-  updatedAt?: any;
-}
-
 export interface UserProfile {
   id: string;
   firstName: string;
@@ -104,21 +39,22 @@ export interface UserProfile {
   fullName?: string;
   email: string;
   phoneNumber?: string;
-  phoneCountryCode?: string; 
-  phoneCountry?: string;     
+  phoneCountryCode?: string;
+  phoneCountry?: string;
   photoURL?: string;
-  role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent";
+  role?: "traveler" | "carrier" | "admin" | "owner" | "agent" | "developer" | "operations_manager" | "support";
   isAdmin?: boolean;
   isDeactivated?: boolean;
   isFinancialFrozen?: boolean;
   subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
-  expiryDate?: any; 
-  operatingCountry?: string;
-  currentActiveTripId?: string | null;
-  activeBookingId?: string | null;
-  activeIntentId?: string | null;
+  expiryDate?: any; // [SSOT]: تاريخ انتهاء الصلاحية الميدانية
   
-  // Carrier Genome - Social Trust Core
+  // [SCR-2026-001]: الجسور الاجتماعية السيادية
+  facebookProfile?: string;
+  instagramProfile?: string;
+  tiktokProfile?: string;
+  professionalBio?: string;
+  
   vehicleType?: string;
   vehicleModel?: string;
   vehicleYear?: string;
@@ -126,179 +62,109 @@ export interface UserProfile {
   vehicleCategory?: "small" | "bus";
   plateNumber?: string;
   paymentInformation?: string;
-  bagsPerSeat?: number | string;
-  numberOfStops?: number | string;
-  officeName?: string;
-  officePhone?: string;
-  sidePanelNumber?: string;
-  price?: number;
-  depositPercentage?: number;
-  conditions?: string;
-  savedTemplates?: any[];
   
-  // [SCR-2026-001] SOCIAL IDENTITY FIELDS
-  facebookProfile?: string;
-  instagramProfile?: string;
-  tiktokProfile?: string;
-  professionalBio?: string;
-  
-  jurisdiction?: { origin: string; destination: string };
+  operatingCountry?: string;
   createdAt?: any;
   updatedAt?: any;
-  agentTarget?: number;
-  agentBonus?: number;
-  currency?: string;
-  ratingStats?: RatingStats;
   walletBalance?: number;
-  trialEndsAt?: any;
-  isPartial?: boolean;
-  permissions?: any;
+  activeBookingId?: string;
+  activeIntentId?: string;
+  currentActiveTripId?: string;
+  permissions?: Record<string, boolean>;
+  savedTemplates?: any[];
 }
 
-export type Trip = {
+export interface Trip {
   id: string;
   userId: string;
   carrierId?: string;
   carrierName?: string;
-  passengerName?: string; 
   origin: string;
   destination: string;
   departureDate: string;
-  status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment" | "Offer-Received";
+  // [STERILIZED]: توحيد حالات الرحلة السيادية
+  status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Offer-Received" | "Has_Offers" | "Negotiating" | "Pending-Carrier-Confirmation";
   passengers?: number;
-  passengersDetails?: PassengerDetails[];
   price?: number;
   currency?: string;
-  depositPercentage?: number;
   availableSeats?: number;
-  vehicleCapacity?: number; 
-  vehicleCategory?: "small" | "bus";
+  vehicleCapacity?: number;
   meetingPoint?: string;
-  createdAt?: any;
-  updatedAt?: any;
-  agentId?: string;
-  agentFee?: number;
-  viewedAt?: any;
-  offersCount?: number;
-  transferStatus?: string;
-  originalCarrierId?: string;
-  targetPrice?: number;
-  requestType?: string;
-  targetCarrierId?: string;
-  notes?: string;
-  bookingIds?: string[];
-  vehicleType?: string;
-  vehiclePlateNumber?: string;
+  meetingPointLink?: string;
   estimatedDurationHours?: number;
-  chatArchive?: string;
-  tripChatArchive?: string;
-  atomicId?: string;
+  numberOfStops?: number;
+  bagsPerSeat?: number;
   conditions?: string;
-
-  // [SCR-2026-001] Carriers social links mapped to trip
+  passengerName?: string; // [FIX]: الحقل المطلوب لأرشيف الوكلاء
+  passengerPhone?: string;
+  passengersDetails?: PassengerDetails[];
+  bookingIds?: string[];
+  originalCarrierId?: string;
+  transferStatus?: 'Transferred' | 'Normal';
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
-};
+  viewedAt?: any;
+  createdAt?: any;
+  updatedAt?: any;
+}
 
-export type Booking = {
+export interface Booking {
   id: string;
   tripId: string;
+  carrierTripId?: string;
   userId: string;
   carrierId: string;
   seats: number;
-  passengersDetails: PassengerDetails[];
-  status: "Confirmed" | "Pending-Payment" | "Cancelled" | "Completed" | "Pending-Carrier-Confirmation" | "Rated";
+  status: "Confirmed" | "Pending-Payment" | "Pending-Carrier-Confirmation" | "Cancelled" | "Completed" | "Rated";
   totalPrice: number;
   currency?: string;
-  createdAt?: any;
+  passengersDetails?: PassengerDetails[];
   bookedByCarrier?: boolean;
-  carrierTripId?: string;
   verifiedEmail?: string;
+  paidAt?: any;
+  cancelledAt?: any;
+  cancelReason?: string;
+  cancelledBy?: 'traveler' | 'carrier' | 'system';
+  createdAt?: any;
   updatedAt?: any;
-  atomicId?: string;
-};
-
-export type Offer = {
-  id: string;
-  passengerIntentId: string;
-  carrierId: string;
-  carrierTripId: string;
-  price: number;
-  currency?: string;
-  status: "Pending" | "Accepted" | "Rejected";
-  createdAt: any;
-  vehicleType?: string;
-  depositPercentage?: number;
-  notes?: string;
-  conditions?: string;
-  estimatedDurationHours?: number;
-  carrierName?: string;
-};
-
-export type Notification = {
-  id: string;
-  userId: string;
-  title: string;
-  message: string;
-  type: string;
-  isRead: boolean;
-  isSovereign?: boolean;
-  link?: string;
-  createdAt: any;
-};
-
-export type LedgerEntry = {
-  id: string;
-  category: 'INCOME' | 'EXPENSE';
-  type: string;
-  amount: number;
-  currency: string;
-  sourceDetails: string;
-  constitutionalReason: string;
-  adminEmail: string;
-  createdAt: any;
-};
-
-export interface FinanceSummary {
-  id: string;
-  totalIncome: number;
-  totalExpense: number;
-  sovereignBalance: number;
 }
 
-export interface TopupRequest {
+export interface Chat {
   id: string;
-  carrierId: string;
-  carrierName: string;
-  amount: number;
-  currency: string;
-  method: string;
-  proofImageUrl: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  createdAt: any;
-  processedAt?: any;
-  processedBy?: any;
-  rejectionReason?: string;
+  isGroupChat: boolean;
+  tripId?: string;
+  participants: string[];
+  unreadCounts?: Record<string, number>;
+  lastMessage?: string;
+  lastMessageSenderId?: string;
+  lastMessageTimestamp?: any;
+  isClosed?: boolean;
 }
 
-export type StaffLedgerEntry = {
+export interface Message {
   id: string;
-  staffId: string;
-  type: 'SALARY' | 'BONUS' | 'ADVANCE' | 'ADJUSTMENT';
-  amount: number;
-  currency: string;
-  status: 'PENDING' | 'APPROVED' | 'PAID';
-  judicialReason: string;
-  createdAt: any;
-};
+  content: string;
+  senderId: string;
+  senderName?: string;
+  timestamp: any;
+  type?: 'text' | 'system';
+}
 
-export type StaffTimesheet = {
+export interface TransferRequest {
   id: string;
-  staffId: string;
-  date: string;
-  hours: number;
-  task: string;
-  status: 'pending' | 'approved' | 'rejected';
+  originalTripId: string;
+  tripId?: string;
+  fromCarrierId: string;
+  toCarrierId: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
+  tripDetails: {
+    origin: string;
+    destination: string;
+    departureDate: any;
+    passengerCount: number;
+  };
   createdAt: any;
+  updatedAt: any;
+  acceptedAt?: any;
 }
