@@ -1,10 +1,9 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.2 - THE FINAL DIAMOND SEAL)
- * [SCR-988]: Ultimate Consolidation of User, Pricing, Chat, and Trip Genomes.
- * Re-injected Geographic, Communication, and Detailed Vehicle fields to resolve build hemorrhage.
- * Added expiryDate to UserProfile and vehicleCapacity to Trip for atomic integrity.
- * Protocol 16: Diamond Sterilized. Source of Truth for all types.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.5 - FINAL DIAMOND SEAL)
+ * [SCR-988]: The Ultimate Fusion. Consolidated User, Pricing, Chat, Message, Trip, and Transfer Genomes.
+ * This is the SINGLE SOURCE OF TRUTH (SSOT) for the entire Safar Gate ecosystem.
+ * Protocol 16: Diamond Sterilized. Protocol 88: Resource Protected.
  */
 
 export const SOVEREIGN_ERRORS = {

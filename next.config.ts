@@ -19,7 +19,8 @@ const nextConfig = {
     ignoreDuringBuilds: true 
   },
   experimental: {
-    // [PROTOCOL 20]: تحصين النخاع - عزل الحزم الثقيلة لمنع انفجار الـ Chunks والـ Refresh
+    // [PROTOCOL 20]: تحصين النخاع - عزل الحزم الثقيلة لمنع انفجار الـ Chunks
+    // [SCR-988]: إضافة gRPC و google-auth لضمان استقرار السيرفر
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -32,7 +33,8 @@ const nextConfig = {
       'import-in-the-middle',
       'jose',
       'opentelemetry',
-      'tailwind-merge'
+      '@grpc/grpc-js',
+      'google-auth-library'
     ],
   },
   images: {
@@ -44,8 +46,8 @@ const nextConfig = {
     ],
   },
   webpack: (config: any, { isServer }: { isServer: boolean }) => {
+    // [SC-527]: تحسين معالجة الملفات لضمان استقرار الـ vendor-chunks
     if (!isServer) {
-      // [SC-527]: منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime وخطأ vendor-chunks
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
@@ -55,8 +57,6 @@ const nextConfig = {
         child_process: false,
         perf_hooks: false,
         async_hooks: false,
-        'require-in-the-middle': false,
-        'import-in-the-middle': false,
       };
     }
     return config;
