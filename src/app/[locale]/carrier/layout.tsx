@@ -65,7 +65,6 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const unreadChatsCount = useUnreadChats();
 
-  // const hasActiveTrip = isEngaged && engagementType === 'ACTIVE_TRIP';
   const { user } = useUser();
   const firestore = useFirestore();
 
@@ -80,7 +79,6 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const { data: activeTrips } = useCollection<Trip>(activeTripQuery);
 
-  // ✅ بدل السطر القديم
   const hasActiveTrip = useMemo(() => {
     if (!activeTrips || activeTrips.length === 0) return false;
     return activeTrips.some(trip => {
@@ -89,9 +87,10 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
         : new Date(trip.departureDate || 0);
       const durationHours = (trip as any).estimatedDurationHours || 0;
       const endDate = new Date(depDate.getTime() + durationHours * 60 * 60 * 1000);
-      return endDate > new Date(); // ✅ لو الرحلة لسه ما انتهتش
+      return endDate > new Date(); 
     });
   }, [activeTrips]);
+
   const handleAddTripClick = () => {
     if (!isMarketActive) {
       toast({
@@ -121,8 +120,6 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const navLinks = [
     { href: "/carrier", label: t("command"), icon: LayoutDashboard, exact: true, count: 0, mobile: true },
-    // { href: "/carrier/opportunities", label: t("market"), icon: Map, exact: false, count: 0, mobile: true },
-    // { href: "/carrier/bookings", label: t("requests"), icon: List, exact: false, count: 0, mobile: true },
     { href: "/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
     { href: "/carrier/trips", label: t("myTrips"), icon: List, exact: false, count: 0 },
     { href: "/carrier/archive", label: t("archive"), icon: Archive, exact: true, count: 0 },
@@ -147,7 +144,15 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
           </Sheet>
 
           <div className="flex items-center gap-2 ">
-            <Image src="/logo.png" alt="Safar Gate" width={150} height={40} priority className="w-[110px] md:w-[150px] h-auto mt-5" />
+            <Image 
+              src="/logo.png" 
+              alt="Safar Gate" 
+              width={150} 
+              height={150} 
+              style={{ height: 'auto' }}
+              priority 
+              className="w-[110px] md:w-[150px] mt-5" 
+            />
           </div>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">

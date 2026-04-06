@@ -1,3 +1,4 @@
+
 "use client";
 
 import { ReactNode, useState, useMemo } from "react";
@@ -183,7 +184,15 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
 
           <div className={`flex items-center gap-2 absolute left-1/2 transform -translate-x-1/2 ${locale === "ar" ? "ml-8" : "-ml-10"} md:static md:transform-none mt-5`}>
             <div>
-              <Image src="/logo.png" alt="Logo" width={180} height={50} priority className="w-[110px] md:w-[180px] h-auto" />
+              <Image 
+                src="/logo.png" 
+                alt="Logo" 
+                width={180} 
+                height={180} 
+                style={{ height: 'auto' }}
+                priority 
+                className="w-[110px] md:w-[180px]" 
+              />
             </div>
           </div>
 

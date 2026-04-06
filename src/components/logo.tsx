@@ -7,6 +7,7 @@ export function Logo() {
       alt="Safar Gate"
       width={150}
       height={150}
+      style={{ height: 'auto' }}
       priority
     />
   );
