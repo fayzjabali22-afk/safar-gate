@@ -72,8 +72,8 @@ export interface TransferRequest {
   originalTripId: string;
   fromCarrierId: string;
   toCarrierId: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'Pending';
-  tripId: string; // [FIX]: Required for arterial linking in dialogs
+  status: 'pending' | 'accepted' | 'rejected' | 'Pending' | 'cancelled';
+  tripId: string;
   tripDetails: {
     origin: string;
     destination: string;
