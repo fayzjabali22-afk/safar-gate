@@ -73,11 +73,13 @@ export interface TransferRequest {
   fromCarrierId: string;
   toCarrierId: string;
   status: 'pending' | 'accepted' | 'rejected' | 'Pending';
+  tripId: string; // [FIX]: Required for arterial linking in dialogs
   tripDetails: {
     origin: string;
     destination: string;
     departureDate: any;
     passengerCount: number;
+    price?: number;
   };
   createdAt: any;
   updatedAt: any;
@@ -165,7 +167,7 @@ export type Trip = {
   currency?: string;
   depositPercentage?: number;
   availableSeats?: number;
-  vehicleCapacity?: number; // [SCR-988-FINAL-FIX]: Re-injected for Edit Trip Dialog
+  vehicleCapacity?: number; 
   vehicleCategory?: "small" | "bus";
   meetingPoint?: string;
   createdAt?: any;
