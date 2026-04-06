@@ -62,6 +62,7 @@ export default function middleware(request: NextRequest) {
     }
 
     // 4. 🛡️ [The Sovereign Firewall]: Official Domain Enforcement
+    // [SCR-987]: Elite roles MUST use @safaryat.net
     const isOfficialEmail = email.endsWith('@safaryat.net');
     const eliteRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
     
