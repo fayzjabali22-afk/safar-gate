@@ -1,8 +1,8 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.5 - FINAL DIAMOND SEAL)
- * [SCR-988]: The Ultimate Fusion. Consolidated User, Pricing, Chat, Message, Trip, and Transfer Genomes.
- * This is the SINGLE SOURCE OF TRUTH (SSOT) for the entire Safar Gate ecosystem.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V16.0 - SCR-2026-001)
+ * [SCR-2026-001]: Executed Strategic Purge of Image Arrays. 
+ * Injected Social Identity Genome: Facebook, Instagram, TikTok, and Professional Bio.
  * Protocol 16: Diamond Sterilized. Protocol 88: Resource Protected.
  */
 
@@ -118,14 +118,13 @@ export interface UserProfile {
   activeBookingId?: string | null;
   activeIntentId?: string | null;
   
-  // Carrier Genome
+  // Carrier Genome - Social Trust Core
   vehicleType?: string;
   vehicleModel?: string;
   vehicleYear?: string;
   vehicleCapacity?: number;
   vehicleCategory?: "small" | "bus";
   plateNumber?: string;
-  vehiclePlateNumber?: string; 
   paymentInformation?: string;
   bagsPerSeat?: number | string;
   numberOfStops?: number | string;
@@ -136,6 +135,12 @@ export interface UserProfile {
   depositPercentage?: number;
   conditions?: string;
   savedTemplates?: any[];
+  
+  // [SCR-2026-001] SOCIAL IDENTITY FIELDS
+  facebookProfile?: string;
+  instagramProfile?: string;
+  tiktokProfile?: string;
+  professionalBio?: string;
   
   jurisdiction?: { origin: string; destination: string };
   createdAt?: any;
@@ -189,6 +194,11 @@ export type Trip = {
   tripChatArchive?: string;
   atomicId?: string;
   conditions?: string;
+
+  // [SCR-2026-001] Carriers social links mapped to trip
+  facebookProfile?: string;
+  instagramProfile?: string;
+  tiktokProfile?: string;
 };
 
 export type Booking = {

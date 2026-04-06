@@ -20,7 +20,7 @@ const nextConfig = {
   },
   experimental: {
     // [PROTOCOL 20]: تحصين النخاع - عزل الحزم الثقيلة لمنع انفجار الـ Chunks
-    // [SCR-988]: إضافة gRPC و google-auth لضمان استقرار السيرفر
+    // [SCR-988]: نفي حزم gRPC و google-auth لضمان استقرار السيرفر ومنع أخطاء vendor-chunks
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -34,7 +34,9 @@ const nextConfig = {
       'jose',
       'opentelemetry',
       '@grpc/grpc-js',
-      'google-auth-library'
+      'google-auth-library',
+      'undici',
+      'node-fetch'
     ],
   },
   images: {
@@ -45,8 +47,12 @@ const nextConfig = {
       { protocol: 'https', hostname: 'i.postimg.cc', pathname: '**' }
     ],
   },
-  webpack: (config: any, { isServer }: { isServer: boolean }) => {
+  webpack: (config, { isServer }) => {
     // [SC-527]: تحسين معالجة الملفات لضمان استقرار الـ vendor-chunks
+    if (isServer) {
+      config.externals = [...(config.externals || []), '@grpc/grpc-js', 'google-auth-library'];
+    }
+    
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,

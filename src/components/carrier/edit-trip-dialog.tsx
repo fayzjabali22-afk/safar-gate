@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -24,7 +23,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { Trip } from '@/lib/data';
-import { Loader2, Save, Calendar as CalendarIcon, AlertCircle } from 'lucide-react';
+import { Loader2, Save, Calendar as CalendarIcon, AlertCircle, Facebook, Instagram, Video } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
@@ -41,15 +40,18 @@ const editTripSchema = z.object({
   price: z.coerce.number().positive('السعر يجب أن يكون رقماً موجباً'),
   availableSeats: z.coerce.number().int().min(0, 'عدد المقاعد لا يمكن أن يكون سالباً'),
   departureDate: z.date({ required_error: 'تاريخ المغادرة مطلوب' }),
+  // [SCR-2026-001]
+  facebookProfile: z.string().url('رابط فيسبوك غير صالح').optional().or(z.literal('')),
+  instagramProfile: z.string().url('رابط إنستغرام غير صالح').optional().or(z.literal('')),
+  tiktokProfile: z.string().url('رابط تيك توك غير صالح').optional().or(z.literal('')),
 });
 
 export type EditTripFormValues = z.infer<typeof editTripSchema>;
 
 /**
  * @component EditTripDialog
- * @description THE REINFORCED EDIT ISLAND (STERILIZED - SC-887)
- * [PROTOCOL 16]: Pure presentation. [PROTOCOL 88]: Minimalist logic.
- * Displays total bookings warning to the captain.
+ * @description THE REINFORCED EDIT ISLAND (STERILIZED - V17.0 - SCR-2026-001)
+ * [SCR-2026-001]: Injected social trust links for carrier verification.
  */
 export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTripDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,6 +61,9 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     defaultValues: {
       price: 0,
       availableSeats: 0,
+      facebookProfile: '',
+      instagramProfile: '',
+      tiktokProfile: '',
     },
   });
 
@@ -67,12 +72,14 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
       form.reset({
         price: trip.price || 0,
         availableSeats: trip.availableSeats || 0,
-        // departureDate: trip.departureDate ? new Date(trip.departureDate) : new Date(),
         departureDate: trip.departureDate
           ? (trip.departureDate as any)?.toDate?.()
             ? (trip.departureDate as any).toDate()
             : new Date(trip.departureDate)
           : new Date(),
+        facebookProfile: trip.facebookProfile || '',
+        instagramProfile: trip.instagramProfile || '',
+        tiktokProfile: trip.tiktokProfile || '',
       });
     }
   }, [trip, isOpen, form]);
@@ -95,9 +102,9 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">تعديل الرحلة السيادية</DialogTitle>
-          <DialogDescription className="pt-2">
-            قم بتحديث موازين الرحلة. سيتم تحديث التذاكر الذكية للمسافرين آلياً.
+          <DialogTitle className="flex items-center gap-2 font-black">تعديل الرحلة السيادية</DialogTitle>
+          <DialogDescription className="pt-2 text-xs font-bold">
+            تحديث موازين الرحلة والروابط الاجتماعية.
           </DialogDescription>
         </DialogHeader>
 
@@ -106,7 +113,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
             <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
             <div>
               <p className="text-[10px] font-black text-amber-800 uppercase">تنبيه المقاعد المحجوزة</p>
-              <p className="text-[11px] text-amber-700 font-bold">لديك حالياً {bookedCount} ركاب مؤكدين. لا يمكنك تقليل المقاعد المتاحة بشكل يضر بحقوقهم.</p>
+              <p className="text-[11px] text-amber-700 font-bold">لديك حالياً {bookedCount} ركاب مؤكدين.</p>
             </div>
           </div>
         )}
@@ -125,12 +132,10 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                         <Button
                           variant={"outline"}
                           className={cn(
-                            "w-full h-12 justify-between font-bold",
+                            "w-full h-12 justify-between font-bold rounded-xl",
                             !field.value && "text-muted-foreground"
                           )}
                         >
-                          {/* {field.value ? format(field.value, "PPP") : <span>اختر تاريخاً</span>} */}
-                          {/* {field.value ? format(new Date(field.value), "PPP") : <span>اختر تاريخاً</span>} */}
                           {field.value && !isNaN(new Date(field.value).getTime())
                             ? format(new Date(field.value), "PPP")
                             : <span>اختر تاريخاً</span>
@@ -143,7 +148,6 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                       <Calendar
                         mode="single"
                         selected={field.value}
-                        // onSelect={field.onChange}
                         onSelect={(date) => {
                           if (date) {
                             date.setHours(12, 0, 0, 0);
@@ -165,9 +169,9 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                 name="price"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-bold">السعر الجديد ({trip?.currency})</FormLabel>
+                    <FormLabel className="text-xs font-bold">السعر ({trip?.currency})</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg" />
+                      <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg rounded-xl" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -180,7 +184,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                   <FormItem>
                     <FormLabel className="text-xs font-bold">المقاعد المتاحة</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg" />
+                      <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg rounded-xl" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -188,9 +192,22 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
               />
             </div>
 
+            {/* [SCR-2026-001] SOCIAL LINKS IN EDIT */}
+            <div className="space-y-4 bg-primary/5 p-4 rounded-2xl border border-primary/10">
+                <p className="text-[10px] font-black text-primary uppercase">روابط الثقة الاجتماعية</p>
+                <div className="space-y-3">
+                    <FormField control={form.control} name="facebookProfile" render={({ field }) => (
+                        <FormItem><FormControl><div className="relative"><Facebook className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-600" /><Input placeholder="Facebook Link" className="pl-10 h-10 text-[10px] ltr rounded-xl" {...field} /></div></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="instagramProfile" render={({ field }) => (
+                        <FormItem><FormControl><div className="relative"><Instagram className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-pink-600" /><Input placeholder="Instagram Link" className="pl-10 h-10 text-[10px] ltr rounded-xl" {...field} /></div></FormControl><FormMessage /></FormItem>
+                    )} />
+                </div>
+            </div>
+
             <DialogFooter className="gap-2 sm:gap-0 pt-4">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
-              <Button type="submit" disabled={isSubmitting} className="font-black h-12 shadow-lg">
+              <Button type="submit" disabled={isSubmitting} className="font-black h-12 shadow-lg rounded-xl px-8">
                 {isSubmitting ? (
                   <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري الحفظ...</>
                 ) : (

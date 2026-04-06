@@ -21,7 +21,7 @@ import { useFirestore, useUser } from '@/firebase';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { collection, serverTimestamp, doc, updateDoc, addDoc } from 'firebase/firestore';
 import {
-  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon, Lock
+  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon, Lock, Facebook, Instagram, Video, Info
 } from 'lucide-react';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
@@ -47,6 +47,10 @@ const addTripSchema = z.object({
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
   estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إجبارية'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
+  // [SCR-2026-001]
+  facebookProfile: z.string().url('رابط فيسبوك غير صالح').optional().or(z.literal('')),
+  instagramProfile: z.string().url('رابط إنستغرام غير صالح').optional().or(z.literal('')),
+  tiktokProfile: z.string().url('رابط تيك توك غير صالح').optional().or(z.literal('')),
 });
 
 type AddTripFormValues = z.infer<typeof addTripSchema>;
@@ -58,8 +62,8 @@ interface AddTripDialogProps {
 
 /**
  * @component AddTripDialog
- * @description THE REINFORCED CARRIER TRIP FORGE [SCR-967 - STERILIZED]
- * Protocol 16: Sterilized. Protocol 18: Sovereign Fission.
+ * @description THE REINFORCED CARRIER TRIP FORGE [STERILIZED - V17.0 - SCR-2026-001]
+ * [SCR-2026-001]: Purged Image Uploaders. Injected Social Trust inputs.
  */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
@@ -87,6 +91,9 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       availableSeats: 4,
       estimatedDurationHours: 3,
       conditions: '',
+      facebookProfile: '',
+      instagramProfile: '',
+      tiktokProfile: '',
     }
   });
 
@@ -103,6 +110,9 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         meetingPointLink: '',
         availableSeats: profile.vehicleCapacity || 4,
         conditions: profile.conditions || '',
+        facebookProfile: profile.facebookProfile || '',
+        instagramProfile: profile.instagramProfile || '',
+        tiktokProfile: profile.tiktokProfile || '',
       });
     }
   }, [isOpen, profile, form]);
@@ -131,11 +141,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     if (!firestore || !user || !profile) return;
 
     if (profile.isPartial || !profile.vehicleType || !profile.vehicleCapacity) {
-      toast({
-        variant: 'destructive',
-        title: 'الملف الشخصي غير مكتمل ⚠️',
-        description: 'يجب إكمال بيانات المركبة في ملفك الشخصي أولاً.',
-      });
+      toast({ variant: 'destructive', title: 'الملف الشخصي غير مكتمل ⚠️', description: 'يجب إكمال بيانات المركبة في ملفك الشخصي أولاً.' });
       onOpenChange(false);
       router.push('/carrier/profile');
       return;
@@ -165,25 +171,28 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
-      try {
-        await updateDoc(doc(firestore, 'users', user.uid), {
-          currentActiveTripId: newTripRef.id,
-          updatedAt: serverTimestamp(),
-        });
-      } catch (updateError) {
-        console.warn('[AddTrip] Current trip update silenced.');
+      // [SCR-2026-001] Sync social profiles back to user profile if provided for the first time
+      if (data.facebookProfile || data.instagramProfile || data.tiktokProfile) {
+          const userRef = doc(firestore, 'users', user.uid);
+          await updateDoc(userRef, {
+              currentActiveTripId: newTripRef.id,
+              facebookProfile: data.facebookProfile || profile.facebookProfile || '',
+              instagramProfile: data.instagramProfile || profile.instagramProfile || '',
+              tiktokProfile: data.tiktokProfile || profile.tiktokProfile || '',
+              updatedAt: serverTimestamp(),
+          });
+      } else {
+          await updateDoc(doc(firestore, 'users', user.uid), {
+            currentActiveTripId: newTripRef.id,
+            updatedAt: serverTimestamp(),
+          });
       }
 
       toast({ title: 'تمت إضافة الرحلة بنجاح! ✅' });
       onOpenChange(false);
       form.reset();
     } catch (error: any) {
-      console.error('[AddTrip] Failed:', error?.message);
-      toast({
-        variant: 'destructive',
-        title: 'فشل الإضافة',
-        description: error?.message || 'حدث خطأ في النواة السحابية.',
-      });
+      toast({ variant: 'destructive', title: 'فشل الإضافة', description: error?.message || 'حدث خطأ في النواة السحابية.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -194,23 +203,17 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>تأسيس رحلة جديدة</DialogTitle>
-          <DialogDescription>أدخل تفاصيل رحلتك. تحديد المدة إلزامي لضمان دقة مواعيد الوصول والتحرير الآلي.</DialogDescription>
+          <DialogDescription>أدخل تفاصيل رحلتك. تحديد المدة والروابط الاجتماعية إلزامي لتعزيز ثقة المسافرين.</DialogDescription>
         </DialogHeader>
 
         {isExpired ? (
             <div className="p-10 flex flex-col items-center text-center space-y-6 animate-in fade-in zoom-in duration-500 bg-destructive/5 rounded-[2.5rem] border-2 border-destructive/20 my-4">
-                <div className="w-20 h-20 bg-destructive/10 text-destructive rounded-full flex items-center justify-center shadow-inner">
-                    <Lock className="w-10 h-10 animate-pulse" />
-                </div>
+                <div className="w-20 h-20 bg-destructive/10 text-destructive rounded-full flex items-center justify-center shadow-inner"><Lock className="w-10 h-10 animate-pulse" /></div>
                 <div className="space-y-2">
                     <h3 className="text-2xl font-black text-foreground tracking-tight uppercase">انتهت صلاحية التصريح</h3>
-                    <p className="text-sm text-muted-foreground font-bold leading-relaxed max-w-sm mx-auto">
-                        عذراً كابتن، لا يمكنك إضافة رحلات جديدة أو الظهور في سوق الفرص حالياً. يرجى تجديد اشتراكك الماسي لاستعادة سيادتك الميدانية.
-                    </p>
+                    <p className="text-sm text-muted-foreground font-bold leading-relaxed max-w-sm mx-auto">عذراً كابتن، لا يمكنك إضافة رحلات جديدة أو الظهور في سوق الفرص حالياً. يرجى تجديد اشتراكك الماسي لاستعادة سيادتك الميدانية.</p>
                 </div>
-                <Button className="w-full h-14 rounded-2xl bg-primary text-black font-black text-lg shadow-xl hover:scale-[1.02] active:scale-95 transition-all" onClick={() => router.push('/carrier/Permanent')}>
-                    تجديد الاشتراك الآن
-                </Button>
+                <Button className="w-full h-14 rounded-2xl bg-primary text-black font-black text-lg shadow-xl hover:scale-[1.02] active:scale-95 transition-all" onClick={() => router.push('/carrier/Permanent')}>تجديد الاشتراك الآن</Button>
             </div>
         ) : (
             <Form {...form}>
@@ -221,20 +224,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                       <Label className='flex items-center gap-2 font-bold text-accent'><PlaneTakeoff className='h-4 w-4' /> من</Label>
                       <Select onValueChange={handleOriginCountryChange} value={originCountry} disabled={isLoadingMarkets}>
                         <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الانطلاق" /></SelectTrigger>
-                        <SelectContent>
-                          {activeMarkets.map((m) => (<SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>))}
-                        </SelectContent>
+                        <SelectContent>{activeMarkets.map((m) => (<SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>))}</SelectContent>
                       </Select>
                       <FormField control={form.control} name="origin" render={({ field }) => (
                         <FormItem>
                           <FormControl>
                             <Select onValueChange={field.onChange} value={field.value} disabled={!originCountry}>
                               <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الانطلاق" /></SelectTrigger>
-                              <SelectContent>
-                                {originCities.map(cityKey => (
-                                  <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
-                                ))}
-                              </SelectContent>
+                              <SelectContent>{originCities.map(cityKey => (<SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>))}</SelectContent>
                             </Select>
                           </FormControl>
                           <FormMessage />
@@ -245,22 +242,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                       <Label className='flex items-center gap-2 font-bold text-accent'><PlaneLanding className='h-4 w-4' /> إلى</Label>
                       <Select onValueChange={handleDestCountryChange} value={destinationCountry} disabled={isLoadingMarkets}>
                         <SelectTrigger className="bg-background"><SelectValue placeholder="دولة الوصول" /></SelectTrigger>
-                        <SelectContent>
-                          {activeMarkets.filter(m => m.id !== originCountry).map((m) => (
-                            <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
-                          ))}
-                        </SelectContent>
+                        <SelectContent>{activeMarkets.filter(m => m.id !== originCountry).map((m) => (<SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>))}</SelectContent>
                       </Select>
                       <FormField control={form.control} name="destination" render={({ field }) => (
                         <FormItem>
                           <FormControl>
                             <Select onValueChange={field.onChange} value={field.value} disabled={!destinationCountry}>
                               <SelectTrigger className="bg-background"><SelectValue placeholder="مدينة الوصول" /></SelectTrigger>
-                              <SelectContent>
-                                {destinationCities.map(cityKey => (
-                                  <SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>
-                                ))}
-                              </SelectContent>
+                              <SelectContent>{destinationCities.map(cityKey => (<SelectItem key={cityKey} value={cityKey}>{getCityName(cityKey, locale)}</SelectItem>))}</SelectContent>
                             </Select>
                           </FormControl>
                           <FormMessage />
@@ -270,8 +259,44 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                   </CardContent>
                 </Card>
 
-                <Accordion type="single" collapsible className="w-full" defaultValue='details'>
-                  <AccordionItem value="details" className="border rounded-lg bg-muted/30">
+                <Accordion type="single" collapsible className="w-full" defaultValue='social'>
+                  {/* [SCR-2026-001] SOCIAL TRUST ACCORDION */}
+                  <AccordionItem value="social" className="border rounded-lg bg-primary/5 border-primary/20">
+                    <AccordionTrigger className="p-4 font-black text-sm hover:no-underline text-primary">
+                      <div className='flex items-center gap-2'><ShieldCheck className='h-4 w-4' />هوية الثقة الاجتماعية (مطلوب)</div>
+                    </AccordionTrigger>
+                    <AccordionContent className="p-4 pt-0 space-y-4">
+                      <div className="bg-background/50 p-3 rounded-xl border border-dashed border-primary/20 flex gap-2 items-start mb-4">
+                        <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                        <p className="text-[10px] leading-relaxed text-muted-foreground">أضف روابط حساباتك العامة لتعزيز ثقة المسافرين بك. هذا الإجراء يغنيك عن رفع صور المركبة ويسرّع عملية القبول.</p>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <FormField control={form.control} name="facebookProfile" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-1 text-[10px] font-black"><Facebook className="h-3 w-3 text-blue-600" /> فيسبوك</FormLabel>
+                            <FormControl><Input placeholder="https://facebook.com/..." className="bg-card text-[10px] ltr" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="instagramProfile" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-1 text-[10px] font-black"><Instagram className="h-3 w-3 text-pink-600" /> إنستغرام</FormLabel>
+                            <FormControl><Input placeholder="https://instagram.com/..." className="bg-card text-[10px] ltr" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="tiktokProfile" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-1 text-[10px] font-black"><Video className="h-3 w-3 text-foreground" /> تيك توك</FormLabel>
+                            <FormControl><Input placeholder="https://tiktok.com/@..." className="bg-card text-[10px] ltr" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  <AccordionItem value="details" className="border rounded-lg bg-muted/30 mt-4">
                     <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
                       <div className='flex items-center gap-2'><Settings className='h-4 w-4' />التفاصيل والوقت</div>
                     </AccordionTrigger>
@@ -310,8 +335,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
 
                 <DialogFooter className="gap-2 sm:gap-0 pt-4">
                   <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري النشر...</> : <><Send className="ml-2 h-4 w-4" /> نشر الرحلة</>}
+                  <Button type="submit" disabled={isSubmitting} className="font-black text-lg h-14 rounded-2xl shadow-xl">
+                    {isSubmitting ? <><Loader2 className="ml-2 h-5 w-5 animate-spin" /> جاري النشر...</> : <><Send className="ml-2 h-5 w-5" /> إرسال الرحلة للسوق</>}
                   </Button>
                 </DialogFooter>
               </form>
