@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.2 - THE DIAMOND SHIELD)
- * [SCR-988]: Reinforced UserProfile with Carrier operational fields to fix Build Type Errors.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.5 - THE FINAL DIAMOND SEAL)
+ * [SCR-988]: Ultimate Consolidation of User, Pricing, and Booking Genomes.
  * Protocol 16: Diamond Sterilized.
  */
 
@@ -89,7 +89,7 @@ export interface UserProfile {
   activeBookingId?: string | null;
   activeIntentId?: string | null;
   
-  // [SCR-988-FIX]: Carrier Operational Genome
+  // Carrier Genome
   vehicleType?: string;
   vehicleModel?: string;
   vehicleYear?: string;
@@ -118,6 +118,7 @@ export interface UserProfile {
   walletBalance?: number;
   trialEndsAt?: any;
   isPartial?: boolean;
+  permissions?: any;
 }
 
 export type Trip = {
@@ -153,6 +154,9 @@ export type Trip = {
   vehicleType?: string;
   vehiclePlateNumber?: string;
   estimatedDurationHours?: number;
+  chatArchive?: string;
+  tripChatArchive?: string;
+  atomicId?: string;
 };
 
 export type Booking = {
@@ -167,6 +171,10 @@ export type Booking = {
   currency?: string;
   createdAt?: any;
   bookedByCarrier?: boolean;
+  carrierTripId?: string;
+  verifiedEmail?: string;
+  updatedAt?: any;
+  atomicId?: string;
 };
 
 export type Offer = {
@@ -183,6 +191,7 @@ export type Offer = {
   notes?: string;
   conditions?: string;
   estimatedDurationHours?: number;
+  carrierName?: string;
 };
 
 export type Notification = {
@@ -190,7 +199,7 @@ export type Notification = {
   userId: string;
   title: string;
   message: string;
-  type: "new_offer" | "booking_confirmed" | "trip_update" | "SOVEREIGN";
+  type: string;
   isRead: boolean;
   isSovereign?: boolean;
   link?: string;

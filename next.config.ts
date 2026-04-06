@@ -30,7 +30,8 @@ const nextConfig = {
       '@genkit-ai/google-genai',
       'require-in-the-middle', 
       'import-in-the-middle',
-      'jose'
+      'jose',
+      'opentelemetry'
     ],
   },
   images: {
@@ -43,7 +44,7 @@ const nextConfig = {
   },
   webpack: (config: any, { isServer }: { isServer: boolean }) => {
     if (!isServer) {
-      // [SC-527]: منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime وطلب الـ error components
+      // [SC-527]: منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,

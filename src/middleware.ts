@@ -6,7 +6,7 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SCR-987)
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V15.5 - FINAL SEAL)
  * Protocol 30: Dictatorship of the Token.
  * Protocol 88: Resource Protected (Early Exit).
  */
@@ -61,10 +61,10 @@ export default function middleware(request: NextRequest) {
     }
 
     // 4. 🛡️ [The Sovereign Firewall]: Official Domain Enforcement (@safaryat.net)
-    const isOfficialEmail = email.endsWith('@safaryat.net');
+    const isOfficialEmail = email.endsWith('@safaryat.net') || email.endsWith('@safar-gate.com');
     const eliteRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
     
-    // [SCR-987]: السماح للمالك (DNA) بتجاوز فحص النطاق لو بريده مختلف
+    // السماح للمالك بالدخول مهما كان بريده
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
 
     if (eliteRoles.includes(role) && !isOfficialEmail && !isRootOwner) {
