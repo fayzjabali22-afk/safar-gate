@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * @page NotFound
+ * @file src/app/[locale]/not-found.tsx
  * @description THE REINFORCED SOVEREIGN FALLBACK (PROTOCOL 20 - SC-404)
- * Sovereign 404 page that replaces default Next.js error UI.
+ * Handles 404 within the locale scope.
  */
 
 import { useTranslations } from 'next-intl';
