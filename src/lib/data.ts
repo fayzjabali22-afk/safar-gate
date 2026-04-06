@@ -1,8 +1,8 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.5 - THE FINAL DIAMOND SEAL)
- * [SCR-988]: Ultimate Consolidation of User, Pricing, and Booking Genomes.
- * Protocol 16: Diamond Sterilized.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V16.0 - THE MASTER GALAXY)
+ * [SCR-988]: Ultimate Consolidation of User, Pricing, Chat, and Trip Genomes.
+ * Protocol 16: Diamond Sterilized. Source of Truth for all types.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -41,6 +41,29 @@ export type PassengerDetails = {
   documentNumber: string;
   type: "adult" | "minor" | "infant";
 };
+
+export interface Message {
+  id: string;
+  content: string;
+  senderId: string;
+  senderName: string;
+  senderRole?: 'carrier' | 'traveler' | 'agent' | 'system';
+  timestamp: any;
+  type?: 'text' | 'system';
+}
+
+export interface Chat {
+  id: string;
+  isGroupChat: boolean;
+  participants: string[];
+  lastMessage?: string;
+  lastMessageSenderId?: string;
+  lastMessageTimestamp?: any;
+  unreadCounts?: Record<string, number>;
+  tripId?: string;
+  isClosed?: boolean;
+  status?: 'active' | 'archived';
+}
 
 export interface TransferRequest {
   id: string;
