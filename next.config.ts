@@ -41,7 +41,7 @@ const nextConfig = {
       { protocol: 'https', hostname: 'i.postimg.cc', pathname: '**' }
     ],
   },
-  webpack: (config, { isServer }) => {
+  webpack: (config: any, { isServer }: { isServer: boolean }) => {
     if (!isServer) {
       // [SC-527]: منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime وطلب الـ error components
       config.resolve.fallback = {

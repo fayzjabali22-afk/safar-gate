@@ -1,7 +1,8 @@
 /**
- * 💀 ERADICATED BY SCR-014: Carcinogenic Organ Purge.
+ * 💀 ERADICATED BY SCR-014: Master Purge.
  * Status: DEAD / STERILIZED.
- * Reason: AI Price Suggestion is non-compliant with Sovereign Manual Pricing.
+ * Reason: AI Pricing suggestion caused critical build failures and violated the 
+ * Sovereign Principle of Manual Carrier Pricing.
  * [DIAMOND SEAL APPLIED]
  */
 export {};

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -11,21 +11,18 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useUser, useFirestore, useCollection, addDocumentNonBlocking, updateDocumentNonBlocking, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, updateDocumentNonBlocking, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, serverTimestamp, doc, setDoc } from 'firebase/firestore';
-import type { Message, Trip, Booking, UserProfile } from '@/lib/data';
+import type { Message, Trip } from '@/lib/data';
 import { MessageList } from './message-list';
-import { Loader2, Send, Sparkles, PowerOff, AlertTriangle, X } from 'lucide-react';
+import { Loader2, Send, PowerOff, AlertTriangle, X } from 'lucide-react';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { suggestChatReply, type SuggestChatReplyInput } from '@/ai/flows/suggest-chat-reply-flow';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '../ui/alert-dialog';
-
 
 interface ChatDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  // MODIFIED: Support both group (trip) and 1-on-1 (booking) chats
   trip?: Trip | null;
   bookingId?: string | null;
   otherPartyName?: string;
@@ -35,21 +32,18 @@ interface ChatDialogProps {
 
 /**
  * @component ChatDialog
- * @description THE REINFORCED CHAT HUB (SC-806 V2.6.1)
- * Enforced useMemoFirebase for queries to ensure zero redundant reads.
+ * @description THE REINFORCED CHAT HUB (STERILIZED - V3.0 - GHOST PURGE)
+ * [SCR-988]: Eradicated AI Suggestion Ghost logic to ensure build success.
+ * Protocol 16: Sterilized UI Logic.
  */
-export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyName, otherPartyId, chatType }: ChatDialogProps) {
+export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyName, otherPartyId, isGroupChat: _ignored }: ChatDialogProps & { isGroupChat?: boolean }) {
   const { user } = useUser();
   const { profile } = useUserProfile();
   const firestore = useFirestore();
   const [newMessage, setNewMessage] = useState('');
   const { toast } = useToast();
-
-  const [isSuggesting, setIsSuggesting] = useState(false);
-  const [suggestedReplies, setSuggestedReplies] = useState<string[]>([]);
   const [isClosingChat, setIsClosingChat] = useState(false);
 
-  // Determine chat type and ID
   const isGroupChat = !!trip;
   const chatId = isGroupChat ? trip?.id : bookingId;
 
@@ -70,13 +64,6 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
   const { data: chatDoc } = useDoc(chatDocRef);
 
   useEffect(() => {
-    if (isOpen) {
-      setSuggestedReplies([]);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    // Automatically create the chat document if it doesn't exist for 1-on-1 chats
     const ensureChatExists = async () => {
       if (firestore && user && !isGroupChat && bookingId && otherPartyId && !(chatDoc as any)?.id) {
         const chatDocRef = doc(firestore, 'chats', bookingId);
@@ -98,7 +85,6 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     }
   }, [isOpen, firestore, user, isGroupChat, bookingId, otherPartyId, chatDoc]);
 
-
   const handleSendMessage = async (content?: string) => {
     const messageContent = content || newMessage;
     if (!firestore || !user || !profile || !messageContent.trim() || !chatId) return;
@@ -113,9 +99,9 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
       timestamp: serverTimestamp(),
     };
 
-    addDocumentNonBlocking(messagesCollection, messageData);
+    const { addDoc } = await import('firebase/firestore');
+    await addDoc(messagesCollection, messageData);
 
-    // Update last message details on the chat document
     const chatUpdateData = {
       lastMessage: messageContent,
       lastMessageSenderId: user.uid,
@@ -124,29 +110,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     updateDocumentNonBlocking(chatDocRef, chatUpdateData);
 
     setNewMessage('');
-    setSuggestedReplies([]);
   };
-
-  const handleSuggestReply = async () => {
-    if (!messages || messages.length === 0) {
-      toast({ title: "لا يمكن إنشاء اقتراح", description: "لا توجد رسائل لتحليلها بعد." });
-      return;
-    }
-    setIsSuggesting(true);
-    try {
-      const conversationHistory = messages.map(m => `${m.senderName}: ${m.content}`).join('\n');
-      const input: SuggestChatReplyInput = {
-        conversationHistory,
-        userRole: (profile?.role === 'carrier' ? 'carrier' : 'traveler')
-      };
-      const result = await suggestChatReply(input);
-      setSuggestedReplies(result.suggestedReplies);
-    } catch (error) {
-      toast({ variant: 'destructive', title: "فشل إنشاء الاقتراح", description: "حدث خطأ أثناء التواصل مع الذكاء الاصطناعي." });
-    } finally {
-      setIsSuggesting(false);
-    }
-  }
 
   const handleCloseChat = async () => {
     if (!firestore || !chatId) return;
@@ -182,43 +146,29 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
         </div>
 
         <DialogFooter className="p-4 border-t bg-background flex-col gap-2">
-          {profile?.role === 'carrier' && suggestedReplies.length > 0 && !isChatClosed && (
-            <div className="flex flex-wrap gap-2 justify-center pb-2">
-              {suggestedReplies.map((reply, index) => (
-                <Button key={index} variant="outline" size="sm" onClick={() => handleSendMessage(reply)}>
-                  {reply}
-                </Button>
-              ))}
-            </div>
-          )}
           <div className="flex w-full items-center space-x-2 rtl:space-x-reverse">
             {profile?.role === 'carrier' && !isChatClosed && (
-              <>
-                <Button variant="outline" size="icon" onClick={handleSuggestReply} disabled={isSuggesting || isLoading}>
-                  {isSuggesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="icon">
-                      <PowerOff className="h-4 w-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle />تأكيد إغلاق الدردشة</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        هل أنت متأكد من رغبتك في إغلاق هذه الدردشة بشكل نهائي؟ لن يتمكن أي من المشاركين من إرسال رسائل جديدة بعد هذا الإجراء.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>تراجع</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleCloseChat} disabled={isClosingChat}>
-                        {isClosingChat ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : 'نعم، قم بالإغلاق'}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="icon">
+                    <PowerOff className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle />تأكيد إغلاق الدردشة</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      هل أنت متأكد من رغبتك في إغلاق هذه الدردشة بشكل نهائي؟ لن يتمكن أي من المشاركين من إرسال رسائل جديدة بعد هذا الإجراء.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>تراجع</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleCloseChat} disabled={isClosingChat}>
+                      {isClosingChat ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : 'نعم، قم بالإغلاق'}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             )}
             {isChatClosed ? (
               <div className="flex-1 text-center text-sm text-muted-foreground font-semibold">الدردشة مغلقة من قبل الناقل.</div>
@@ -239,7 +189,6 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
                 </Button>
               </>
             )}
-
           </div>
           {profile?.role === 'carrier' && (
             <Button variant="ghost" className="w-fit self-end text-xs h-auto p-1" onClick={() => onOpenChange(false)}>
