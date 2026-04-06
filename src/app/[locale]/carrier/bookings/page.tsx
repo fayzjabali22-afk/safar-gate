@@ -17,31 +17,6 @@ import { OfferDialog } from '@/components/carrier/offer-dialog';
 import { useOfferDialog } from '@/hooks/use-offer-dialog';
 import { useTranslations, useLocale } from 'next-intl';
 import { TransferRequestCard } from '@/components/carrier/transfer-request-card';
-// function FromCarrierInfo({ carrierId }: { carrierId: string }) {
-//     const firestore = useFirestore();
-//     const carrierRef = useMemoFirebase(() => {
-//         if (!firestore) return null;
-//         return doc(firestore, 'users', carrierId);
-//     }, [firestore, carrierId]);
-
-//     const { data: carrier, isLoading } = useDoc<UserProfile>(carrierRef);
-//     const t = useTranslations('bookingRequests');
-
-//     if (isLoading) return <Skeleton className="h-8 w-32 rounded-full" />;
-//     if (!carrier) return <p className="text-xs text-muted-foreground">{t('unknownCarrier')}</p>;
-
-//     return (
-//         <div className="flex items-center gap-3">
-//             <Avatar className="h-8 w-8">
-//                 <AvatarFallback>{carrier.firstName?.charAt(0) || 'U'}</AvatarFallback>
-//             </Avatar>
-//             <div>
-//                 <p className="text-sm font-bold">{carrier.firstName} {carrier.lastName}</p>
-//                 <p className="text-xs text-muted-foreground">{t('fellowCarrier')}</p>
-//             </div>
-//         </div>
-//     );
-// }
 
 /**
  * @page BookingRequestsPage
@@ -134,33 +109,6 @@ export default function BookingRequestsPage() {
             )}
 
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
-                {/* {transfers && transfers.length > 0 && (
-                    <section className="space-y-3">
-                        <h2 className="text-sm font-bold text-red-600 flex items-center gap-2">
-                            <ArrowRightLeft className="h-4 w-4" /> {t('emergencyTransfers')}
-                            <Badge variant="destructive" className="h-5 px-1.5">{transfers.length}</Badge>
-                        </h2>
-                        {transfers.map(req => (
-                            <div key={req.id} className="border-2 border-red-100 bg-red-50/50 rounded-xl p-4 space-y-3 shadow-sm">
-                                <FromCarrierInfo carrierId={req.fromCarrierId} />
-                                <div className="text-xs text-muted-foreground bg-background/60 p-2 rounded">
-                                    <p><strong>{t('tripLabel')}:</strong> {getCityName(req.tripDetails.origin, locale)} ➝ {getCityName(req.tripDetails.destination, locale)}</p>
-                                    <p><strong>{t('passengersLabel')}:</strong> {rِِeq.tripDetails.passengerCount}</p>
-                                    <p><strong>{t('dateLabel')}:</strong> {new Date(req.tripDetails.departureDate).toLocaleDateString()}</p>
-                                </div>
-                                <Button
-                                    variant="destructive"
-                                    className="w-full"
-                                    onClick={() => handleAcceptTransfer(req)}
-                                    disabled={!!isProcessingTransfer}
-                                >
-                                    {isProcessingTransfer === req.id ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Check className="ml-2 h-4 w-4" />}
-                                    {t('acceptAndReceive')}
-                                </Button>
-                            </div>
-                        ))}
-                    </section>
-                )} */}
                 {transfers && transfers.length > 0 && (
                     <section className="space-y-3">
                         <h2 className="text-sm font-bold text-red-600 flex items-center gap-2">
@@ -227,7 +175,7 @@ export default function BookingRequestsPage() {
                     suggestion={priceSuggestion}
                     onSuggestPrice={handleSuggestPrice}
                     isSuggestingPrice={isSuggestingPrice}
-                    onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)} // ✅ 
+                    onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)}
                 />
             )}
 

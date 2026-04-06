@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V10.0 - SCR-987)
- * [SCR-987]: Diamond Sterilization. Unified Agent & Staff genome.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V11.0 - SCR-006)
+ * [SCR-006]: Injected TransferRequest export to resolve Type Leak and Build failure.
  * Protocol 16: Pure SSOT. No logic, only identity.
  */
 
@@ -80,6 +80,24 @@ export interface StaffLedgerEntry {
   description: string;
   approvedBy?: string;
   createdAt?: any;
+}
+
+export interface TransferRequest {
+  id: string;
+  originalTripId: string;
+  fromCarrierId: string;
+  toCarrierId: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'Pending';
+  tripId?: string;
+  tripDetails: {
+    origin: string;
+    destination: string;
+    departureDate: any;
+    passengerCount: number;
+  };
+  createdAt: any;
+  updatedAt: any;
+  acceptedAt?: any;
 }
 
 export interface PricingRule {
