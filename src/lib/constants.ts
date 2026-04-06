@@ -1,7 +1,7 @@
 /**
  * @file src/lib/constants.ts
- * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (REINFORCED - SCR-986)
- * [SCR-986]: Official Domain Enforcement. Master Email migrated to @safaryat.net.
+ * @description THE GEOGRAPHIC & SECURITY CONSTITUTION (REINFORCED - SCR-987)
+ * [SCR-987]: Official Domain Enforcement. Master Email migrated to @safaryat.net.
  */
 
 export const SOVEREIGN_MASTER_EMAIL = 'master@safaryat.net';

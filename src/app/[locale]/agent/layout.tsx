@@ -1,7 +1,7 @@
 /**
  * @layout AgentLayout
- * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V12.0 - SCR-987)
- * [SCR-987]: Diamond Sterilized loading pulse. Eradicated shadow properties.
+ * @description THE REINFORCED SOVEREIGN SHELL (STERILIZED - V13.0 - SCR-987)
+ * [SCR-987]: Diamond Sterilized logic. Eradicated shadow properties and isUserLoading redundancy.
  * Protocol 16: Pure Shell. Protocol 30: Token Dictatorship.
  */
 'use client';
@@ -9,7 +9,7 @@
 import { ReactNode } from 'react';
 import { AppLayout } from '@/components/app-layout';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { Cloud, ShieldAlert, ArrowRight } from 'lucide-react';
+import { Cloud, ShieldAlert, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 
@@ -21,7 +21,7 @@ export default function AgentLayout({ children }: { children: ReactNode }) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-slate-950">
         <div className="flex flex-col items-center gap-4 text-center">
-            <Cloud className="h-12 w-12 text-primary animate-pulse" />
+            <Loader2 className="h-12 w-12 text-primary animate-spin" />
             <p className="text-primary font-mono text-[10px] uppercase tracking-[0.3em] animate-pulse">Initializing Agent Cloud...</p>
         </div>
       </div>
