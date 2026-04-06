@@ -1,6 +1,6 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V16.0 - THE MASTER GALAXY)
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V17.0 - THE FINAL MASTER SEAL)
  * [SCR-988]: Ultimate Consolidation of User, Pricing, Chat, and Trip Genomes.
  * Protocol 16: Diamond Sterilized. Source of Truth for all types.
  */
@@ -151,10 +151,11 @@ export type Trip = {
   userId: string;
   carrierId?: string;
   carrierName?: string;
+  passengerName?: string; // [FIX]: Added for Agent & History views
   origin: string;
   destination: string;
   departureDate: string;
-  status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment";
+  status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment" | "Offer-Received";
   passengers?: number;
   passengersDetails?: PassengerDetails[];
   price?: number;
@@ -191,7 +192,7 @@ export type Booking = {
   carrierId: string;
   seats: number;
   passengersDetails: PassengerDetails[];
-  status: "Confirmed" | "Pending-Payment" | "Cancelled" | "Completed" | "Pending-Carrier-Confirmation";
+  status: "Confirmed" | "Pending-Payment" | "Cancelled" | "Completed" | "Pending-Carrier-Confirmation" | "Rated";
   totalPrice: number;
   currency?: string;
   createdAt?: any;
