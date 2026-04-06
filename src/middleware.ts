@@ -6,14 +6,14 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SCR-987)
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SCR-988)
  * Protocol 16: Diamond Sterilization Applied.
  * Protocol 30: Dictatorship of the Token.
+ * Protocol 88: Resource Protected (Early Exit).
  */
 
 const intlMiddleware = createMiddleware(routing);
 
-// 🛠️ [Helper: URL Parser] - التطهير الهيكلي لمنع التكرار
 function parseSovereignPath(url: string) {
   const { pathname, search } = new URL(url);
   const segments = pathname.split('/').filter(Boolean);
@@ -62,7 +62,6 @@ export default function middleware(request: NextRequest) {
     }
 
     // 4. 🛡️ [The Sovereign Firewall]: Official Domain Enforcement
-    // [SCR-987]: Elite roles MUST use @safaryat.net
     const isOfficialEmail = email.endsWith('@safaryat.net');
     const eliteRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
     
@@ -74,14 +73,12 @@ export default function middleware(request: NextRequest) {
 
     // 5. 🛡️ [Domain Isolation Logic]
     
-    // AGENT CLOUD
     if (role === 'agent') {
       const isAgentZone = ['/agent', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
       if (!isAgentZone) return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
       return intlMiddleware(request);
     }
 
-    // ADMIN CITADEL
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
     const hasAdminPower = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
 
@@ -91,7 +88,6 @@ export default function middleware(request: NextRequest) {
       return intlMiddleware(request);
     }
 
-    // CARRIER & TRAVELER AUTO-ROUTING
     if (role === 'carrier' && (pathWithoutLocale === '/' || pathWithoutLocale.startsWith('/dashboard'))) {
       return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
     } 

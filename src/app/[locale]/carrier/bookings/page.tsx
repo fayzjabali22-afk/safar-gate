@@ -2,11 +2,11 @@
  * @page BookingRequestsPage
  * @description THE REINFORCED OPS BOX (SC-806 V2.7)
  * [SCR-988]: Fixed TransferRequest type leak.
- * Enforced useMemoFirebase for arterial stability.
+ * [DIAMOND-STERILIZED]: Applied Protocol 16 & 88 for maximum performance and stability.
  */
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useUser, useFirestore, useCollection, useFunctions, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -45,20 +45,34 @@ export default function BookingRequestsPage() {
         handleSendOffer,
     } = useOfferDialog();
 
+    // [PROTOCOL-88]: Arterial Stability with useMemoFirebase - Fixed dependency to user.uid
     const bookingReqQuery = useMemoFirebase(() => {
         if (!user?.uid || !firestore) return null;
-        return query(collection(firestore, 'bookings'), where('carrierId', '==', user.uid), where('status', '==', 'Pending-Carrier-Confirmation'));
-    }, [user, firestore]);
+        return query(
+            collection(firestore, 'bookings'), 
+            where('carrierId', '==', user.uid), 
+            where('status', '==', 'Pending-Carrier-Confirmation')
+        );
+    }, [user?.uid, firestore]);
 
     const directReqQuery = useMemoFirebase(() => {
         if (!user?.uid || !firestore) return null;
-        return query(collection(firestore, 'trips'), where('targetCarrierId', '==', user.uid), where('requestType', '==', 'Direct'), where('status', '==', 'Awaiting-Offers'));
-    }, [user, firestore]);
+        return query(
+            collection(firestore, 'trips'), 
+            where('targetCarrierId', '==', user.uid), 
+            where('requestType', '==', 'Direct'), 
+            where('status', '==', 'Awaiting-Offers')
+        );
+    }, [user?.uid, firestore]);
 
     const transferReqQuery = useMemoFirebase(() => {
         if (!user?.uid || !firestore) return null;
-        return query(collection(firestore, 'transferRequests'), where('toCarrierId', '==', user.uid), where('status', '==', 'pending'));
-    }, [user, firestore]);
+        return query(
+            collection(firestore, 'transferRequests'), 
+            where('toCarrierId', '==', user.uid), 
+            where('status', '==', 'pending')
+        );
+    }, [user?.uid, firestore]);
 
     const { data: bookings, isLoading: loadBookings } = useCollection<Booking>(bookingReqQuery);
     const { data: directTrips, isLoading: loadDirect } = useCollection<Trip>(directReqQuery);
@@ -66,7 +80,8 @@ export default function BookingRequestsPage() {
 
     const isLoading = loadBookings || loadDirect || loadTransfers;
 
-    const handleAcceptTransfer = async (request: TransferRequest) => {
+    // [DIAMOND-STERILIZATION]: Memoizing handlers to prevent child re-renders
+    const handleAcceptTransfer = useCallback(async (request: TransferRequest) => {
         if (!functions) return;
         setIsProcessingTransfer(request.id);
 
@@ -75,7 +90,7 @@ export default function BookingRequestsPage() {
             await acceptFn({ transferRequestId: request.id });
             toast({ title: tCommon('success') });
         } catch (error: any) {
-            console.error(error);
+            console.error("[Transfer Error]:", error);
             toast({
                 variant: "destructive",
                 title: tCommon('error'),
@@ -84,9 +99,15 @@ export default function BookingRequestsPage() {
         } finally {
             setIsProcessingTransfer(null);
         }
-    };
+    }, [functions, tCommon, tError, toast]);
 
-    const hasItems = (bookings?.length || 0) + (directTrips?.length || 0) + (transfers?.length || 0) > 0;
+    const handleStaticReject = useCallback(async () => {
+        // [ZERO-WASTE]: Placeholder for future logic, memoized to stay silent
+    }, []);
+
+    const hasItems = useMemo(() => 
+        (bookings?.length || 0) + (directTrips?.length || 0) + (transfers?.length || 0) > 0,
+    [bookings, directTrips, transfers]);
 
     return (
         <>
@@ -119,11 +140,12 @@ export default function BookingRequestsPage() {
                                 key={req.id}
                                 request={req}
                                 onAccept={handleAcceptTransfer}
-                                onReject={async () => { }}
+                                onReject={handleStaticReject}
                             />
                         ))}
                     </section>
                 )}
+                
                 {directTrips && directTrips.length > 0 && (
                     <section className="space-y-3">
                         <h2 className="text-sm font-bold text-blue-600 flex items-center gap-2">
@@ -158,7 +180,7 @@ export default function BookingRequestsPage() {
                                 <BookingActionCard
                                     key={booking.id}
                                     booking={booking}
-                                    onReject={async () => { }}
+                                    onReject={handleStaticReject}
                                 />
                             ))}
                         </div>
@@ -177,7 +199,6 @@ export default function BookingRequestsPage() {
                     onSendOffer={(offerData) => handleSendOffer(offerData, '')}
                 />
             )}
-
         </>
     );
 }

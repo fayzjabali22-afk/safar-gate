@@ -1,8 +1,8 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V14.2 - RECOVERY)
- * [SCR-988]: Enforced Type Integrity for TransferRequest and UserProfile.
- * Protocol 16: Pure SSOT. No logic, only identity.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V14.5 - THE DIAMOND SHIELD)
+ * [SCR-014]: Pure Type Artery. Eradicated all logic and server-only imports to prevent build leakage.
+ * [RECOVERY-005]: Reinforced exports for TransferRequest and UserProfile.
  */
 
 export const SOVEREIGN_ERRORS = {

@@ -1,6 +1,7 @@
 /**
- * 💀 ERADICATED BY SCR-988: Structural Schism.
+ * 💀 ERADICATED BY SCR-988: Master Structural Fix.
  * Status: DEAD / STERILIZED.
- * Reason: Duplicate configuration file. Root next.config.ts is the SSOT.
+ * Reason: Duplicate config at sub-path was causing build schisms.
+ * Root directory next.config.ts is the ONLY source of truth.
  */
 export {};

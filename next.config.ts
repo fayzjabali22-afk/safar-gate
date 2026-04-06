@@ -7,30 +7,6 @@ const withPWA = require('next-pwa')({
   disable: process.env.NODE_ENV === 'development',
   register: true,
   skipWaiting: true,
-  runtimeCaching: [
-    {
-      urlPattern: /^https:\/\/firestore\.googleapis\.com\/.*/i,
-      handler: 'CacheFirst',
-      options: {
-        cacheName: 'sovereign-firestore-cache',
-        expiration: {
-          maxEntries: 200,
-          maxAgeSeconds: 24 * 60 * 60,
-        },
-      },
-    },
-    {
-      urlPattern: /^https:\/\/fonts\.(?:googleapis)\.com\/.*/i,
-      handler: 'CacheFirst',
-      options: {
-        cacheName: 'google-fonts',
-        expiration: {
-          maxEntries: 4,
-          maxAgeSeconds: 365 * 24 * 60 * 60,
-        },
-      },
-    },
-  ],
 });
 
 const nextConfig = {
@@ -42,12 +18,10 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-988]: Nuclear Isolation for Genkit and Telemetry to prevent vendor-chunk errors
+    // [RECOVERY-005]: العزل النووي الشامل لحماية المعاينة من خطأ 1682.js
+    // حظر حزم السيرفر من دخول حزم العميل (Chunks) نهائياً
     serverComponentsExternalPackages: [
       'firebase-admin',
-      'jose',
-      'undici',
-      'node-fetch',
       'genkit',
       '@genkit-ai/google-genai',
       '@genkit-ai/ai',
@@ -56,11 +30,13 @@ const nextConfig = {
       '@genkit-ai/dotprompt',
       'require-in-the-middle',
       'import-in-the-middle',
-      '@opentelemetry/sdk-node',
       '@opentelemetry/api',
+      '@opentelemetry/sdk-node',
       '@opentelemetry/resources',
       '@opentelemetry/semantic-conventions',
       '@opentelemetry/sdk-trace-base',
+      '@opentelemetry/sdk-trace-node',
+      '@opentelemetry/instrumentation',
     ],
   },
   images: {
@@ -73,24 +49,20 @@ const nextConfig = {
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      // [SCR-988]: Hardened barrier to prevent client-side leakage of server-heavy packages
+      // [SCR-014]: الدرع النووي - إبادة خطأ vendor-chunks و page.js failure
+      // منع تسرب ملفات السيرفر إلى المتصفح والتي تسبب انهيار الـ runtime
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
         net: false,
         tls: false,
-        perf_hooks: false,
-        async_hooks: false,
         dns: false,
         child_process: false,
+        'require-in-the-middle': false,
+        'import-in-the-middle': false,
       };
     }
     return config;
-  },
-  logging: {
-    fetches: {
-      fullUrl: true,
-    },
   },
 };
 
