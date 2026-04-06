@@ -1,8 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V14.6 - THE DIAMOND SHIELD)
- * [SCR-014]: Pure Type Artery. Eradicated all logic and server-only imports.
- * [RECOVERY-006]: Reinforced exports for all entities to prevent Build Leaks.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.0 - THE DIAMOND SHIELD)
+ * [SCR-987]: Reinforced exports for all entities to prevent Build Leaks.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -14,28 +13,14 @@ export const SOVEREIGN_ERRORS = {
   USER_NOT_FOUND: "USER_NOT_FOUND",
   TRIP_NOT_FOUND: "TRIP_NOT_FOUND",
   TRIP_ID_REQUIRED: "TRIP_ID_REQUIRED",
-  STALE_TRIP: "STALE_TRIP",
   ALREADY_CANCELLED: "ALREADY_CANCELLED",
-  DURATION_REQUIRED: "DURATION_REQUIRED",
   INSUFFICIENT_CAPACITY: "INSUFFICIENT_CAPACITY",
   CARRIER_BUSY: "CARRIER_BUSY",
   ACTIVE_TRIP_EXISTS: "ACTIVE_TRIP_EXISTS",
-  ACTIVE_ENGAGEMENT_EXISTS: "ACTIVE_ENGAGEMENT_EXISTS",
   ACTIVE_BOOKING_EXISTS: "ACTIVE_BOOKING_EXISTS",
-  SYSTEM_REPAIR: "SYSTEM_REPAIR",
-  BOOKING_NOT_FOUND: "BOOKING_NOT_FOUND",
   TOKEN_INVALID: "TOKEN_INVALID",
   TOKEN_USED: "TOKEN_USED",
   TOKEN_EXPIRED: "TOKEN_EXPIRED",
-  VERIFICATION_FAILED: "VERIFICATION_FAILED",
-  INVALID_REQUEST: "INVALID_REQUEST",
-  REQUEST_NOT_FOUND: "REQUEST_NOT_FOUND",
-  REQUEST_NOT_PENDING: "REQUEST_NOT_PENDING",
-  NOT_TARGET_CARRIER: "NOT_TARGET_CARRIER",
-  MANIFEST_FAILED: "MANIFEST_FAILED",
-  SYSTEM_OVERRIDE: "SYSTEM_OVERRIDE",
-  MISSING_DATA: "MISSING_DATA",
-  INSUFFICIENT_BALANCE: "INSUFFICIENT_BALANCE",
   DEFAULT: "DEFAULT",
 };
 
@@ -56,39 +41,12 @@ export type PassengerDetails = {
   type: "adult" | "minor" | "infant";
 };
 
-export interface StaffTimesheet {
-  id: string;
-  staffId: string;
-  checkIn: string;
-  checkOut?: string;
-  date: string;
-  hours?: number;
-  task?: string;
-  status: 'active' | 'completed' | 'absent' | 'pending';
-  createdAt?: any;
-}
-
-export interface StaffLedgerEntry {
-  id: string;
-  staffId: string;
-  staffName?: string;
-  amount: number;
-  currency?: string;
-  type: 'salary' | 'bonus' | 'deduction' | 'advance' | 'commission';
-  status?: 'pending' | 'paid' | 'cancelled';
-  date: string;
-  description: string;
-  approvedBy?: string;
-  createdAt?: any;
-}
-
 export interface TransferRequest {
   id: string;
   originalTripId: string;
   fromCarrierId: string;
   toCarrierId: string;
   status: 'pending' | 'accepted' | 'rejected' | 'Pending';
-  tripId?: string;
   tripDetails: {
     origin: string;
     destination: string;
@@ -97,7 +55,6 @@ export interface TransferRequest {
   };
   createdAt: any;
   updatedAt: any;
-  acceptedAt?: any;
 }
 
 export interface PricingRule {
@@ -106,127 +63,35 @@ export interface PricingRule {
   currency: string;
   carrierSubscriptionFee: number;
   travelerCommissionFee: number;
-  travelerDiscount: number;
-  trialOverrideDays: number;
   isActive: boolean;
   createdAt?: any;
-  updatedAt?: any;
-}
-
-export interface LedgerEntry {
-  id: string;
-  category: 'INCOME' | 'EXPENSE';
-  type: string;
-  amount: number;
-  currency: string;
-  sourceDetails: string;
-  constitutionalReason: string;
-  adminId: string;
-  adminEmail: string;
-  createdAt: any;
-}
-
-export interface FinanceSummary {
-  id: string;
-  totalIncome: number;
-  totalExpense: number;
-  sovereignBalance: number;
-  updatedAt: any;
-}
-
-export interface TopupRequest {
-  id: string;
-  carrierId: string;
-  carrierName: string;
-  amount: number;
-  currency: string;
-  method: PaymentMethod;
-  proofImageUrl: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  createdAt: any;
-  processedAt?: any;
-  processedBy?: string;
-  rejectionReason?: string;
-  adminNote?: string;
 }
 
 export interface UserProfile {
-  conditions: string;
-  depositPercentage: number;
-  currency: string;
-  price: any;
-  vehicleCategory: string;
-  fullName: string;
   id: string;
   firstName: string;
   lastName: string;
   email: string;
   phoneNumber?: string;
   photoURL?: string;
-  role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent" | "marketing";
+  role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent";
+  isAdmin?: boolean;
   isDeactivated?: boolean;
-  ratingStats?: RatingStats;
+  operatingCountry?: string;
   currentActiveTripId?: string | null;
+  activeBookingId?: string | null;
+  activeIntentId?: string | null;
   vehicleType?: string;
-  vehicleModel?: string;
-  vehicleYear?: string;
-  plateNumber?: string;
   vehicleCapacity?: number;
-  vehicleImageUrls?: string[];
+  vehicleCategory?: "small" | "bus";
+  plateNumber?: string;
   jurisdiction?: { origin: string; destination: string };
-  paymentInformation?: string;
-  bagsPerSeat?: number;
-  numberOfStops?: number;
   createdAt?: any;
   updatedAt?: any;
-  fcmTokens?: string[];
-  lastTokenUpdate?: any;
-  isPartial?: boolean;
-  savedTemplates?: { name: string; price: number; notes: string }[];
-  officeName?: string;
-  officePhone?: string;
-  sidePanelNumber?: string;
-  vehicleClass?: VehicleClass;
-  subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
-  walletBalance?: number;
-  isFinancialFrozen?: boolean;
-  operatingCountry?: string;
-  baseCity?: string;
-  jurisdictionType?: string;
-  hasUsedEmergencyCredit?: boolean;
-  nationalId?: string;
-  trialEndsAt?: any;
-  expiryDate?: any; 
-  permissions?: any;
-  isAdmin?: boolean;
   agentTarget?: number;
   agentBonus?: number;
-  commissionRate?: number;
-  atomicId?: string;
+  currency?: string;
 }
-
-export type Message = {
-  id: string;
-  senderId: string;
-  senderName?: string;
-  content: string;
-  timestamp: any;
-  isRead?: boolean;
-  type?: "text" | "system";
-};
-
-export type Chat = {
-  id: string;
-  isGroupChat: boolean;
-  participants: string[];
-  unreadCounts?: Record<string, number>;
-  isClosed?: boolean;
-  lastMessage?: string;
-  lastMessageSenderId?: string;
-  lastMessageTimestamp?: any;
-  createdAt?: any;
-  updatedAt?: any;
-};
 
 export type Trip = {
   id: string;
@@ -236,7 +101,6 @@ export type Trip = {
   origin: string;
   destination: string;
   departureDate: string;
-  estimatedDurationHours?: number;
   status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Pending-Carrier-Confirmation" | "Pending-Payment";
   passengers?: number;
   passengersDetails?: PassengerDetails[];
@@ -244,32 +108,14 @@ export type Trip = {
   currency?: string;
   depositPercentage?: number;
   availableSeats?: number;
-  acceptedOfferId?: string | null;
-  bookingIds?: string[];
-  vehicleType?: string;
-  vehiclePlateNumber?: string;
-  vehicleImageUrls?: string[];
   vehicleCategory?: "small" | "bus";
-  vehicleCapacity?: number;
-  conditions?: string;
   meetingPoint?: string;
-  meetingPointLink?: string;
-  bagsPerSeat?: number;
-  numberOfStops?: number;
-  notes?: string;
-  requestType?: "General" | "Direct";
-  targetCarrierId?: string;
-  preferredVehicle?: "any" | "small" | "bus";
-  isShared?: boolean;
-  targetPrice?: number;
   createdAt?: any;
   updatedAt?: any;
   agentId?: string;
   agentFee?: number;
-  transferStatus?: string; 
-  offersCount?: number;
   viewedAt?: any;
-  atomicId?: string;
+  offersCount?: number;
 };
 
 export type Booking = {
@@ -279,35 +125,21 @@ export type Booking = {
   carrierId: string;
   seats: number;
   passengersDetails: PassengerDetails[];
-  status: "Confirmed" | "Pending-Payment" | "Cancelled" | "Completed" | "Pending-Carrier-Confirmation" | "Rated";
+  status: "Confirmed" | "Pending-Payment" | "Cancelled" | "Completed" | "Pending-Carrier-Confirmation";
   totalPrice: number;
   currency?: string;
   createdAt?: any;
-  updatedAt?: any;
-  bookedByCarrier?: boolean;
-  atomicId?: string;
 };
 
 export type Offer = {
   id: string;
-  tripId: string;
+  passengerIntentId: string;
   carrierId: string;
+  carrierTripId: string;
   price: number;
   currency?: string;
-  notes?: string;
   status: "Pending" | "Accepted" | "Rejected";
   createdAt: any;
-  passengerIntentId?: string; 
-  carrierTripId?: string; 
-  conditions?: string; 
-  vehicleType?: string; 
-  estimatedDurationHours?: number; 
-  depositPercentage?: number; 
-  availableSeats?: number; 
-  vehicleCategory?: string; 
-  vehicleModelYear?: number; 
-  carrierName?: string; 
-  meetingPoint?: string; 
 };
 
 export type Notification = {
@@ -315,17 +147,9 @@ export type Notification = {
   userId: string;
   title: string;
   message: string;
-  type:
-    | "new_offer"
-    | "booking_confirmed"
-    | "trip_update"
-    | "payment_reminder"
-    | "new_booking_request"
-    | "rating_request"
-    | "group_chat_message"
-    | "SOVEREIGN";
+  type: "new_offer" | "booking_confirmed" | "trip_update" | "SOVEREIGN";
   isRead: boolean;
-  createdAt: any;
-  link?: string;
   isSovereign?: boolean;
+  link?: string;
+  createdAt: any;
 };

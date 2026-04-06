@@ -19,7 +19,7 @@ const nextConfig = {
     ignoreDuringBuilds: true 
   },
   experimental: {
-    // [SCR-014]: الدرع النووي - عزل حزم السيرفر لمنع انفجار الـ vendor-chunks
+    // [SCR-987]: العزل النووي - نفي حزم السيرفر سحابياً لمنع انفجار الـ vendor-chunks
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -42,7 +42,7 @@ const nextConfig = {
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      // [SCR-014]: منع تسرب ملفات السيرفر إلى المتصفح والتي تسبب انهيار الـ runtime
+      // [SCR-987]: تحصين العميل - منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,

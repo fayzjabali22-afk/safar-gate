@@ -6,8 +6,7 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SCR-988)
- * Protocol 16: Diamond Sterilization Applied.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - SCR-987)
  * Protocol 30: Dictatorship of the Token.
  * Protocol 88: Resource Protected (Early Exit).
  */
@@ -61,25 +60,26 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // 4. 🛡️ [The Sovereign Firewall]: Official Domain Enforcement
+    // 4. 🛡️ [The Sovereign Firewall]: Official Domain Enforcement (@safaryat.net)
     const isOfficialEmail = email.endsWith('@safaryat.net');
     const eliteRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
     
-    if (eliteRoles.includes(role) && !isOfficialEmail) {
+    // [SCR-987]: السماح للمالك (DNA) بتجاوز فحص النطاق لو بريده مختلف
+    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
+
+    if (eliteRoles.includes(role) && !isOfficialEmail && !isRootOwner) {
       const response = NextResponse.redirect(new URL(`/${locale}/login?error=OFFICIAL_EMAIL_REQUIRED`, request.url));
       response.cookies.delete('__session');
       return response;
     }
 
     // 5. 🛡️ [Domain Isolation Logic]
-    
     if (role === 'agent') {
       const isAgentZone = ['/agent', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
       if (!isAgentZone) return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
       return intlMiddleware(request);
     }
 
-    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
     const hasAdminPower = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
 
     if (isAdminZone) {
