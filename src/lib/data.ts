@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.0 - THE DIAMOND SHIELD)
- * [SCR-987]: Reinforced exports for all entities to prevent Build Leaks.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.1 - THE DIAMOND SHIELD)
+ * [SCR-988]: Reinforced UserProfile with management fields to fix Build Type Errors.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -71,12 +71,15 @@ export interface UserProfile {
   id: string;
   firstName: string;
   lastName: string;
+  fullName?: string;
   email: string;
   phoneNumber?: string;
   photoURL?: string;
   role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent";
   isAdmin?: boolean;
   isDeactivated?: boolean;
+  isFinancialFrozen?: boolean;
+  subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
   operatingCountry?: string;
   currentActiveTripId?: string | null;
   activeBookingId?: string | null;
@@ -91,6 +94,10 @@ export interface UserProfile {
   agentTarget?: number;
   agentBonus?: number;
   currency?: string;
+  savedTemplates?: any[];
+  ratingStats?: RatingStats;
+  walletBalance?: number;
+  trialEndsAt?: any;
 }
 
 export type Trip = {
@@ -116,6 +123,16 @@ export type Trip = {
   agentFee?: number;
   viewedAt?: any;
   offersCount?: number;
+  transferStatus?: string;
+  originalCarrierId?: string;
+  targetPrice?: number;
+  requestType?: string;
+  targetCarrierId?: string;
+  notes?: string;
+  bookingIds?: string[];
+  vehicleType?: string;
+  vehiclePlateNumber?: string;
+  estimatedDurationHours?: number;
 };
 
 export type Booking = {
@@ -129,6 +146,7 @@ export type Booking = {
   totalPrice: number;
   currency?: string;
   createdAt?: any;
+  bookedByCarrier?: boolean;
 };
 
 export type Offer = {
@@ -140,6 +158,11 @@ export type Offer = {
   currency?: string;
   status: "Pending" | "Accepted" | "Rejected";
   createdAt: any;
+  vehicleType?: string;
+  depositPercentage?: number;
+  notes?: string;
+  conditions?: string;
+  estimatedDurationHours?: number;
 };
 
 export type Notification = {
@@ -151,5 +174,60 @@ export type Notification = {
   isRead: boolean;
   isSovereign?: boolean;
   link?: string;
+  createdAt: any;
+};
+
+export type LedgerEntry = {
+  id: string;
+  category: 'INCOME' | 'EXPENSE';
+  type: string;
+  amount: number;
+  currency: string;
+  sourceDetails: string;
+  constitutionalReason: string;
+  adminEmail: string;
+  createdAt: any;
+};
+
+export interface FinanceSummary {
+  id: string;
+  totalIncome: number;
+  totalExpense: number;
+  sovereignBalance: number;
+}
+
+export interface TopupRequest {
+  id: string;
+  carrierId: string;
+  carrierName: string;
+  amount: number;
+  currency: string;
+  method: string;
+  proofImageUrl: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: any;
+  processedAt?: any;
+  processedBy?: any;
+  rejectionReason?: string;
+}
+
+export type StaffLedgerEntry = {
+  id: string;
+  staffId: string;
+  type: 'SALARY' | 'BONUS' | 'ADVANCE' | 'ADJUSTMENT';
+  amount: number;
+  currency: string;
+  status: 'PENDING' | 'APPROVED' | 'PAID';
+  judicialReason: string;
+  createdAt: any;
+};
+
+export type StaffTimesheet = {
+  id: string;
+  staffId: string;
+  date: string;
+  hours: number;
+  task: string;
+  status: 'pending' | 'approved' | 'rejected';
   createdAt: any;
 };
