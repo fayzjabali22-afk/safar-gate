@@ -42,35 +42,19 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // [SCR-987]: THE REINFORCED MODULAR SHIELD (DIAMOND)
-    // Absolute isolation of server-only modules to eradicate 1682.js and telemetry errors.
     serverComponentsExternalPackages: [
-      'genkit', 
-      '@genkit-ai/ai',
-      '@genkit-ai/core',
-      '@genkit-ai/dotprompt',
-      '@genkit-ai/flow',
-      '@genkit-ai/google-genai', 
-      '@genkit-ai/util',
-      '@google/generative-ai',
-      'wav',
-      'undici',
-      'node-fetch',
-      'require-in-the-middle',
-      'import-in-the-middle',
       'firebase-admin',
       'jose',
-      'pino-pretty',
-      'thread-stream',
-      'debug',
-      'ms',
-      '@opentelemetry/api',
-      '@opentelemetry/sdk-node',
-      '@opentelemetry/instrumentation',
-      '@opentelemetry/resources',
-      '@opentelemetry/semantic-conventions',
-      '@opentelemetry/sdk-trace-base',
-      '@opentelemetry/sdk-trace-node'
+      'undici',
+      'node-fetch',
+      'genkit',
+      '@genkit-ai/google-genai',
+      '@genkit-ai/ai',
+      '@genkit-ai/core',
+      '@genkit-ai/flow',
+      '@genkit-ai/dotprompt',
+      'require-in-the-middle',
+      'import-in-the-middle'
     ],
   },
   images: {
@@ -81,8 +65,7 @@ const nextConfig = {
       { protocol: 'https', hostname: 'i.postimg.cc', pathname: '**' }
     ],
   },
-  webpack: (config: any, { isServer }: { isServer: boolean }) => {
-    // [SCR-987]: Webpack Artery Protection & Chunk Integrity
+  webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -95,13 +78,6 @@ const nextConfig = {
         child_process: false,
       };
     }
-    
-    // Direct external enforcement for binary modules
-    config.externals.push({
-      'utf-8-validate': 'commonjs utf-8-validate',
-      'bufferutil': 'commonjs bufferutil',
-    });
-
     return config;
   },
   logging: {

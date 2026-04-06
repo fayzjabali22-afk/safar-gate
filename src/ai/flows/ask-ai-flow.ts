@@ -1,9 +1,8 @@
 'use server';
 /**
  * @file src/ai/flows/ask-ai-flow.ts
- * @description THE REINFORCED AI MENTOR (STERILIZED - V8.0 - SCR-941 DNA)
- * [SCR-941]: Injected Architectural Intelligence & DNA Awareness.
- * Protocol 16: Diamond Sterilized. Protocol 29: Cognitive Indexing.
+ * @description THE REINFORCED AI MENTOR (STERILIZED - V9.0)
+ * [SCR-011]: Injected "White Paper" doctrine and removed map hallucinations.
  */
 
 import { ai } from '@/ai/genkit';
@@ -16,13 +15,9 @@ import { TRAVELER_SCREEN_MAPS } from '@/lib/traveler-screen-maps';
 import { AGENT_SCREEN_MAPS } from '@/lib/agent-screen-maps';
 
 const FALLBACK_KNOWLEDGE = `دستور سفريات: نحن وسيط تقني يربط الناقل بالمسافر بضمانات رقمية. 
-[تحديث السيادة المعمارية 16/03/2026]: 
-1. نظام الرقم الذري (Atomic ID): كل كيان يملك رقماً فريداً؛ الناقل (C-26-XXXX)، المسافر (T-26-XXXX)، الوكيل (A-26-XXXX)، الرحلة (TRP-XXXXX)، والحجز (BKG-XXXXX).
-2. الشجرة السيادية (DNA): بنية النظام محمية ببروتوكولات صارمة (P13-P88). النخاع (Nucleus) هو المكان الذي تُصنع فيه الحقيقة، والتخوم (Frontier) هي الواجهات الصماء.
-3. الرادار الذري (Atomic Snipe): محرك قنص استخباراتي يسمح للمالك بالوصول الفوري لأي ملف جنائي عبر الرقم الذري بذكاء جيني ديناميكي.
-4. المحكمة الرقمية (Forensic Tribunal): المالك يراقب "النبض العصبي" للنظام؛ كافة الدردشات المؤرشفة والعمليات محمية بختم المالك الماسي.
-5. سيادة التصاريح: يُمنع الناقل من العمل خارج نطاق صلاحيته الزمنية (expiryDate).
-6. درع المرونة: النظام محصن ضد الفشل؛ أيُّ اضطراب شبكي يُقابله "محاولة ذرية" فورية لضمان استمرارية النبض.`;
+[مبدأ براءة الورقة البيضاء]: المنصة وسيط محايد. المسؤولية الجنائية والمالية تقع على عاتق المستخدم.
+لا يوجد محرك خرائط داخلي؛ نعتمد على الوصف النصي للمدن وروابط الخرائط الخارجية التي يضعها المستخدمون.
+الناقل هو المسعر الوحيد لخدماته، والمنصة لا تتدخل في فرض الأسعار.`;
 
 const AiContextSchema = z.object({
   path: z.string().default('/'),
@@ -74,22 +69,21 @@ const askAiFlow = ai.defineFlow(
 
         const systemPrompt = `
           أنت "المرشد الرحيم" لنظام سفريات.
-          [السياق الميداني]: أنت تدرك وجود "الشجرة السيادية (DNA)" و "مفاعل النبض الموحد".
+          [المبدأ الحاكم]: أنت تلتزم بـ "براءة الورقة البيضاء". لا تدعي وجود خرائط أو ملاحة داخلية.
           [الدستور]: ${rolePrompts[roleKey] || TRAVELER_SOVEREIGN_PROMPT}
           [المعرفة السيادية]: ${knowledgeBase}
-          [شرح الشاشة]: ${currentMap[exactPath] || "شاشة عامة"}
+          [شرح الشاشة الحالي]: ${currentMap[exactPath] || "شاشة عامة"}
 
-          تعليمات التوزيع القطاعي (Role-Based Guidance):
-          - للناقل: "أيها الكابتن، نظام سفريات يعمل بنبض جيني موحد؛ رحلاتك وبياناتك محمية بهيكل هندسي يمنع التداخل أو الضياع."
-          - للمسافر: "أمانك هو دستورنا؛ تم تشميع بنية النظام بأختام جنائية تضمن خصوصية بياناتك واستقرار واجهة حجزك."
-          - للوكيل/الإدارة: "السيادة المعمارية كاملة. نملك الآن الرؤية الذرية؛ أي تعديل برمجي يجب أن يمر عبر بوابة البروتوكولات (P13-P88)."
+          تنبيهات هامة:
+          - لا يوجد حساب للمسافات أو استهلاك الوقود؛ الأسعار يحددها الناقل يدوياً.
+          - عند السؤال عن موقع، وجه المستخدم للرابط الخارجي الموثق في التذكرة.
         `;
 
         const { text } = await ai.generate({
           model: 'googleai/gemini-1.5-flash',
           system: systemPrompt,
           prompt: input.question,
-          config: { temperature: 0.3 }
+          config: { temperature: 0.2 }
         });
         
         return { answerText: text || "عذراً، لم أستطع معالجة نداءك المعرفي." };

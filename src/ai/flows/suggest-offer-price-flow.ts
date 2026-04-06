@@ -1,30 +1,28 @@
 'use server';
 /**
  * @fileOverview An AI flow to suggest a competitive price for a trip offer.
- *
- * - suggestOfferPrice - A function that calls the Genkit flow to get a price suggestion.
- * - SuggestOfferPriceInput - The input type for the flow.
- * - SuggestOfferPriceOutput - The return type for the flow.
+ * 
+ * - suggestOfferPrice - A function that suggests a price based on market sentiment.
+ * - [SCR-011]: Purged Distance/Map hallucinations. Re-aligned with Manual Pricing.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
 const SuggestOfferPriceInputSchema = z.object({
-  origin: z.string().describe('The starting city of the trip.'),
-  destination: z.string().describe('The destination city of the trip.'),
-  passengers: z.number().describe('The number of passengers for the trip.'),
-  departureDate: z.string().describe('The departure date of the trip in ISO format.'),
+  origin: z.string().describe('The starting city.'),
+  destination: z.string().describe('The destination city.'),
+  passengers: z.number().describe('The number of passengers.'),
+  departureDate: z.string().describe('The departure date in ISO format.'),
 });
 export type SuggestOfferPriceInput = z.infer<typeof SuggestOfferPriceInputSchema>;
 
 const SuggestOfferPriceOutputSchema = z.object({
-  suggestedPrice: z.number().describe('The suggested competitive price for the trip in Jordanian Dinars (JOD).'),
-  justification: z.string().describe('A brief justification for the suggested price, mentioning factors like distance, demand, and date.'),
+  suggestedPrice: z.number().describe('The suggested price in JOD. This is strictly an advisory value.'),
+  justification: z.string().describe('A brief encouraging note for the carrier.'),
 });
 export type SuggestOfferPriceOutput = z.infer<typeof SuggestOfferPriceOutputSchema>;
 
-// This is the function that will be called from the UI
 export async function suggestOfferPrice(input: SuggestOfferPriceInput): Promise<SuggestOfferPriceOutput> {
   return suggestOfferPriceFlow(input);
 }
@@ -33,22 +31,20 @@ const suggestOfferPricePrompt = ai.definePrompt({
     name: 'suggestOfferPricePrompt',
     input: { schema: SuggestOfferPriceInputSchema },
     output: { schema: SuggestOfferPriceOutputSchema },
-    prompt: `You are a logistics and pricing expert for a ride-sharing app in the Middle East, specifically operating between Jordan, Syria, KSA, and Egypt. Your task is to suggest a competitive but profitable price in Jordanian Dinars (JOD) for a carrier making an offer for a requested trip.
+    prompt: `You are a logistics assistant for "Safaryat". 
+Your task is to suggest a competitive price in JOD for a carrier.
 
-Analyze the following trip details:
-- Origin: {{{origin}}}
-- Destination: {{{destination}}}
-- Number of Passengers: {{{passengers}}}
-- Departure Date: {{{departureDate}}}
+Trip Details:
+- Route: {{{origin}}} to {{{destination}}}
+- Passengers: {{{passengers}}}
+- Date: {{{departureDate}}}
 
-Consider these factors:
-- Distance between cities.
-- Typical fuel and operational costs.
-- Demand (e.g., weekends, holidays might be higher).
-- Number of passengers (more passengers might slightly reduce the per-seat cost but increase the total price).
+Constitution:
+1. You DO NOT have map access. Do not calculate distances or fuel.
+2. Prices are manually set by carriers. Your suggestion is just a starting point.
+3. Suggest a price that feels fair for the market (e.g., between 15-60 JOD per seat depending on international borders).
 
-Based on your analysis, provide a suggested total price and a short, encouraging justification for the carrier. The price should be a single numeric value.
-`,
+Provide a single numeric value and a short justification.`,
 });
 
 const suggestOfferPriceFlow = ai.defineFlow(
