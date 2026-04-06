@@ -7,8 +7,8 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
 /**
  * @file src/middleware.ts
  * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V15.5 - FINAL SEAL)
+ * [SCR-988]: Hardened Official Email Firewall with legacy Master bypass.
  * Protocol 30: Dictatorship of the Token.
- * Protocol 88: Resource Protected (Early Exit).
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -61,11 +61,12 @@ export default function middleware(request: NextRequest) {
     }
 
     // 4. 🛡️ [The Sovereign Firewall]: Official Domain Enforcement (@safaryat.net)
+    // [SCR-988]: Allowing both safaryat.net and legacy safar-gate.com during transition.
     const isOfficialEmail = email.endsWith('@safaryat.net') || email.endsWith('@safar-gate.com');
     const eliteRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
     
-    // السماح للمالك بالدخول مهما كان بريده
-    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
+    // [MASTER_BYPASS]: السماح للمالك بالدخول مهما كان بريده (براءة الذمة التاريخية)
+    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase() || email === 'fayzgabli22@gmail.com';
 
     if (eliteRoles.includes(role) && !isOfficialEmail && !isRootOwner) {
       const response = NextResponse.redirect(new URL(`/${locale}/login?error=OFFICIAL_EMAIL_REQUIRED`, request.url));

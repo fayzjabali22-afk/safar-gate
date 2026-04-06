@@ -19,7 +19,7 @@ const nextConfig = {
     ignoreDuringBuilds: true 
   },
   experimental: {
-    // [PROTOCOL 20]: تحصين النخاع - عزل الحزم الثقيلة لمنع انفجار الـ Refresh
+    // [PROTOCOL 20]: تحصين النخاع - عزل الحزم الثقيلة لمنع انفجار الـ Chunks والـ Refresh
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -31,7 +31,8 @@ const nextConfig = {
       'require-in-the-middle', 
       'import-in-the-middle',
       'jose',
-      'opentelemetry'
+      'opentelemetry',
+      'tailwind-merge'
     ],
   },
   images: {
@@ -44,7 +45,7 @@ const nextConfig = {
   },
   webpack: (config: any, { isServer }: { isServer: boolean }) => {
     if (!isServer) {
-      // [SC-527]: منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime
+      // [SC-527]: منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime وخطأ vendor-chunks
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,

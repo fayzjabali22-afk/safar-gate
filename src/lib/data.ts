@@ -1,7 +1,8 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V17.0 - THE FINAL MASTER SEAL)
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.1 - THE FINAL DIAMOND SEAL)
  * [SCR-988]: Ultimate Consolidation of User, Pricing, Chat, and Trip Genomes.
+ * Re-injected Geographic, Communication, and Detailed Vehicle fields to resolve build hemorrhage.
  * Protocol 16: Diamond Sterilized. Source of Truth for all types.
  */
 
@@ -101,8 +102,8 @@ export interface UserProfile {
   fullName?: string;
   email: string;
   phoneNumber?: string;
-  phoneCountryCode?: string;
-  phoneCountry?: string;
+  phoneCountryCode?: string; 
+  phoneCountry?: string;     
   photoURL?: string;
   role?: "traveler" | "carrier" | "admin" | "owner" | "operations_manager" | "developer" | "agent";
   isAdmin?: boolean;
@@ -151,7 +152,7 @@ export type Trip = {
   userId: string;
   carrierId?: string;
   carrierName?: string;
-  passengerName?: string; // [FIX]: Added for Agent & History views
+  passengerName?: string; 
   origin: string;
   destination: string;
   departureDate: string;
