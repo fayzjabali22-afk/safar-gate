@@ -172,3 +172,74 @@ export interface TransferRequest {
   createdAt: any;
   updatedAt: any;
 }
+
+// [SCR-2026-005]: حقن تعاريف النظام المالي المفقودة (SSOT)
+
+export interface FinanceSummary {
+  id: string;
+  totalIncome: number;
+  totalExpense: number;
+  sovereignBalance: number;
+  currency: string;
+  lastUpdated?: any;
+  // Extended fields from User Request
+  totalRevenue?: number;
+  totalExpenses?: number;
+  netProfit?: number;
+  pendingClearance?: number;
+}
+
+export interface LedgerEntry {
+  id: string;
+  category: 'INCOME' | 'EXPENSE';
+  type: string;
+  amount: number;
+  currency: string;
+  constitutionalReason: string;
+  sourceDetails: string;
+  adminEmail: string;
+  createdAt: any;
+  // Extended fields from User Request
+  date?: any; 
+  description?: string;
+  referenceId?: string;
+  status?: 'pending' | 'completed' | 'failed' | string;
+}
+
+export interface StaffLedgerEntry {
+  id: string;
+  staffId: string;
+  amount: number;
+  currency: string;
+  type: 'salary' | 'bonus' | 'advance' | 'deduction';
+  status: 'pending' | 'approved' | 'paid';
+  judicialReason?: string;
+  createdAt: any;
+}
+
+export interface StaffTimesheet {
+  id: string;
+  staffId: string;
+  date: string;
+  hours: number;
+  task: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: any;
+}
+
+export type PaymentMethod = 'CASH' | 'CLIQ' | 'WALLET' | 'STRIPE';
+
+export interface TopupRequest {
+  id: string;
+  carrierId: string;
+  carrierName: string;
+  amount: number;
+  currency: string;
+  method: PaymentMethod;
+  proofImageUrl: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  rejectionReason?: string;
+  processedAt?: any;
+  processedBy?: string;
+  createdAt: any;
+}
