@@ -19,7 +19,7 @@ const nextConfig = {
     ignoreDuringBuilds: true 
   },
   experimental: {
-    // [SCR-987]: العزل النووي - نفي حزم السيرفر سحابياً لمنع انفجار الـ vendor-chunks
+    // [PROTOCOL 20]: تحصين النخاع - عزل الحزم الثقيلة لمنع انفجار الـ Refresh
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -29,7 +29,8 @@ const nextConfig = {
       '@genkit-ai/dotprompt',
       '@genkit-ai/google-genai',
       'require-in-the-middle', 
-      'import-in-the-middle'
+      'import-in-the-middle',
+      'jose'
     ],
   },
   images: {
@@ -42,7 +43,7 @@ const nextConfig = {
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      // [SCR-987]: تحصين العميل - منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime
+      // [SC-527]: منع تسرب ملفات السيرفر التي تسبب انهيار الـ runtime وطلب الـ error components
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
