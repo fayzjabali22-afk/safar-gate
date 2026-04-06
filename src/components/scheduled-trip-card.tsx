@@ -3,7 +3,7 @@
 import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Star, Ticket, ChevronDown, Phone, Car, Facebook, Instagram, Video, Building2, User, MessageSquare, Flag, Ban, Globe, ShieldCheck } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback, memo } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -15,7 +15,12 @@ import { useTranslations, useLocale } from 'next-intl';
 import { cn, triggerHaptic } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
-function CarrierInfo({ trip }: { trip: Trip }) {
+/**
+ * @component CarrierInfo
+ * @description SOCIAL TRUST TERMINAL (STERILIZED)
+ * [PROTOCOL 88]: حماية الموارد - منع إعادة إنشاء المرجع في كل رندرة
+ */
+const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
   const t = useTranslations('scheduledTripCard');
   const firestore = useFirestore();
   const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
@@ -25,24 +30,24 @@ function CarrierInfo({ trip }: { trip: Trip }) {
     return doc(firestore, 'users', trip.carrierId);
   }, [firestore, trip.carrierId]);
 
-  const { data: liveCarrier } = useDoc<UserProfile>(carrierProfileRef);
-  const carrier = liveCarrier;
+  const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
 
-  const handleOpenTrustSheet = (e: React.MouseEvent) => {
+  const handleOpenTrustSheet = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
+    triggerHaptic('light'); // تفاعل فيزيائي سيادي
     setIsTrustSheetOpen(true);
-  };
+  }, []);
 
   return (
     <>
-      <button onClick={handleOpenTrustSheet} className="flex items-center gap-3 w-full text-right hover:bg-muted/50 p-2 rounded-md transition-colors">
-        <Avatar className="h-10 w-10 border-2 border-background shadow-md">
+      <button onClick={handleOpenTrustSheet} className="flex items-center gap-3 w-full text-right hover:bg-muted/50 p-2 rounded-xl transition-all group">
+        <Avatar className="h-10 w-10 border-2 border-background shadow-md group-hover:border-primary/20 transition-all">
           <AvatarImage src={carrier?.photoURL || "/default-avatar.png"} alt={carrier?.officeName || carrier?.firstName || "Carrier Avatar"} />
           <AvatarFallback className="bg-primary/10 text-primary font-black">{carrier?.officeName?.[0] || carrier?.firstName?.[0] || "C"}</AvatarFallback>
         </Avatar>
         <div className="flex-1">
           <div className="flex items-center gap-1.5">
-            <p className="text-sm font-bold">
+            <p className="text-sm font-bold group-hover:text-primary transition-colors">
               {carrier?.officeName || carrier?.firstName || trip.carrierName || '...'}
             </p>
             {carrier?.isVerifiedByAgent && <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 fill-emerald-500/10" />}
@@ -60,8 +65,14 @@ function CarrierInfo({ trip }: { trip: Trip }) {
       <CarrierTrustSheet isOpen={isTrustSheetOpen} onClose={() => setIsTrustSheetOpen(false)} carrierId={carrier?.id || null} carrierName={carrier?.officeName || carrier?.firstName} carrierTier={carrier?.ratingStats?.tier} />
     </>
   );
-}
+});
 
+CarrierInfo.displayName = 'CarrierInfo';
+
+/**
+ * @component CarrierDetailsAccordion
+ * @description THE SOCIAL BRIDGE [STERILIZED]
+ */
 function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   const [isOpen, setIsOpen] = useState(false);
   const firestore = useFirestore();
@@ -86,7 +97,6 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
 
       {isOpen && (
         <div className="p-4 space-y-4 bg-background animate-in slide-in-from-top-2 duration-300">
-          {/* [SCR-2026-001] THE SOCIAL BRIDGE (Replaces old image grid) */}
           <div className="grid grid-cols-3 gap-2">
             {carrier?.facebookProfile ? (
               <Button variant="outline" size="sm" className="h-10 rounded-xl border-blue-500/20 text-blue-600 bg-blue-50/10 hover:bg-blue-500 hover:text-white transition-all shadow-sm" onClick={() => window.open(carrier.facebookProfile, '_blank')}>
@@ -135,6 +145,10 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   );
 }
 
+/**
+ * @component ScheduledTripCard
+ * @description THE REINFORCED SCHEDULING UNIT (STERILIZED)
+ */
 export function ScheduledTripCard({
   trip, booking, onBookNow, onClosureAction, onCancelBooking, onMessageCarrier, context = 'dashboard'
 }: {
@@ -175,17 +189,17 @@ export function ScheduledTripCard({
     return carrierProfile?.operatingCountry || 'JO';
   }, [carrierProfile]);
 
-  const handleBookClick = () => {
+  const handleBookClick = useCallback(() => {
     triggerHaptic('light');
     setIsBookingSheetOpen(true);
-  };
+  }, []);
 
-  const handleSheetConfirm = () => {
+  const handleSheetConfirm = useCallback(() => {
     setIsBookingSheetOpen(false);
     setIsEmailDialogOpen(true);
-  };
+  }, []);
 
-  const handleEmailConfirmed = async (email: string) => {
+  const handleEmailConfirmed = useCallback(async (email: string) => {
     if (!firestore) return;
     setIsSendingEmail(true);
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -243,7 +257,7 @@ export function ScheduledTripCard({
     } finally {
       setIsSendingEmail(false);
     }
-  };
+  }, [firestore, trip, locale, toast]);
 
   const hasSeats = trip.availableSeats && trip.availableSeats > 0;
 

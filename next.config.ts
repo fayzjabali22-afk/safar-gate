@@ -20,7 +20,6 @@ const nextConfig = {
   },
   experimental: {
     // [PROTOCOL 16]: عزل نووي شامل للمكتبات الثقيلة لمنع انفجار الـ vendor-chunks
-    // تم إضافة كافة الحزم المتمردة التي تسبب أخطاء التحميل
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -38,20 +37,24 @@ const nextConfig = {
       'undici',
       'node-fetch',
       '@google-cloud/firestore',
-      '@google-cloud/storage'
+      '@google-cloud/storage',
+      'protobufjs'
     ],
   },
   images: {
     remotePatterns: [
-      { protocol: 'https', hostname: 'firebasestorage.googleapis.com', pathname: '**' },
-      { protocol: 'https', hostname: 'lh3.googleusercontent.com', pathname: '**' },
-      { protocol: 'https', hostname: 'images.unsplash.com', pathname: '**' },
-      { protocol: 'https', hostname: 'i.postimg.cc', pathname: '**' }
+      { protocol: 'https', hostname: 'firebasestorage.googleapis.com' },
+      { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'i.postimg.cc' }
     ],
   },
   webpack: (config, { isServer }) => {
     // [SC-527]: تحصين السيرفر ومنع تجميع مكتبات Node في شريان العميل
-    if (!isServer) {
+    if (isServer) {
+      // فرض التعامل مع gRPC كـ External لمنع خطأ vendor-chunks المفقودة
+      config.externals = [...(config.externals || []), '@grpc/grpc-js', 'google-auth-library'];
+    } else {
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,

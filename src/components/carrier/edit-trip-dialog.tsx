@@ -40,7 +40,6 @@ const editTripSchema = z.object({
   price: z.coerce.number().positive('السعر يجب أن يكون رقماً موجباً'),
   availableSeats: z.coerce.number().int().min(0, 'عدد المقاعد لا يمكن أن يكون سالباً'),
   departureDate: z.date({ required_error: 'تاريخ المغادرة مطلوب' }),
-  // [SCR-2026-001]
   facebookProfile: z.string().url('رابط فيسبوك غير صالح').optional().or(z.literal('')),
   instagramProfile: z.string().url('رابط إنستغرام غير صالح').optional().or(z.literal('')),
   tiktokProfile: z.string().url('رابط تيك توك غير صالح').optional().or(z.literal('')),
@@ -50,8 +49,8 @@ export type EditTripFormValues = z.infer<typeof editTripSchema>;
 
 /**
  * @component EditTripDialog
- * @description THE REINFORCED EDIT ISLAND (STERILIZED - V17.0 - SCR-2026-001)
- * [SCR-2026-001]: Injected social trust links for carrier verification.
+ * @description THE REINFORCED EDIT ISLAND (STERILIZED - V17.0)
+ * [PROTOCOL 16]: Diamond Sterilized. Enforced atomic updates and success handlers.
  */
 export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTripDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,16 +66,19 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     },
   });
 
+  // [PROTOCOL 88]: رصد التغييرات وحقن البيانات بدقة جراحية
   useEffect(() => {
     if (trip && isOpen) {
+      const departureDate = trip.departureDate 
+        ? (typeof (trip.departureDate as any).toDate === 'function' 
+            ? (trip.departureDate as any).toDate() 
+            : new Date(trip.departureDate))
+        : new Date();
+
       form.reset({
         price: trip.price || 0,
         availableSeats: trip.availableSeats || 0,
-        departureDate: trip.departureDate
-          ? (trip.departureDate as any)?.toDate?.()
-            ? (trip.departureDate as any).toDate()
-            : new Date(trip.departureDate)
-          : new Date(),
+        departureDate,
         facebookProfile: trip.facebookProfile || '',
         instagramProfile: trip.instagramProfile || '',
         tiktokProfile: trip.tiktokProfile || '',
@@ -89,6 +91,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     setIsSubmitting(true);
     try {
       await onConfirm(trip, data);
+      onOpenChange(false); // [UX]: إغلاق تلقائي بعد النجاح
     } catch (e) {
       console.error("[Sovereign Edit] Update Rupture:", e);
     } finally {
@@ -192,7 +195,6 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
               />
             </div>
 
-            {/* [SCR-2026-001] SOCIAL LINKS IN EDIT */}
             <div className="space-y-4 bg-primary/5 p-4 rounded-2xl border border-primary/10">
                 <p className="text-[10px] font-black text-primary uppercase">روابط الثقة الاجتماعية</p>
                 <div className="space-y-3">

@@ -3,7 +3,10 @@
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2, QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users } from 'lucide-react';
+import { 
+    UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2, 
+    QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users 
+} from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
@@ -37,12 +40,6 @@ const STATE_STYLES = {
     archived: { card: "border-muted-foreground/30 grayscale opacity-90", header: "from-slate-700 to-slate-900", badge: "bg-muted-foreground", badgeText: "مكتملة" }
 };
 
-/**
- * @component HeroTicket
- * @description THE REINFORCED SOVEREIGN TICKET (V16.5 - SCR-988-ICON-FIX)
- * [SCR-988]: Added 'Users' icon to lucide-react imports to resolve build failure.
- * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
- */
 export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
     const { travelerConfirmArrival } = useTripActions();

@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V16.5 - SCR-988)
- * [SCR-988]: التثبيت النهائي لكافة الحقول الجينية المفقودة وتوحيد الـ SSOT.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (MASTER FUSION - V2026.1)
+ * [SSOT]: مصدر الحقيقة المطلق لكافة الكيانات الجينية في القلعة.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -16,7 +16,6 @@ export const SOVEREIGN_ERRORS = {
   DEFAULT: "DEFAULT",
 } as const;
 
-export type VehicleClass = "BUS" | "MINIBUS" | "VAN" | "SEDAN" | "SUV";
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
 
 export interface RatingStats {
@@ -42,19 +41,21 @@ export interface UserProfile {
   phoneCountryCode?: string;
   phoneCountry?: string;
   photoURL?: string;
-  role?: "traveler" | "carrier" | "admin" | "owner" | "agent" | "developer" | "operations_manager" | "support";
+  role?: "traveler" | "carrier" | "admin" | "owner" | "agent" | "developer";
   isAdmin?: boolean;
   isDeactivated?: boolean;
   isFinancialFrozen?: boolean;
   subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
-  expiryDate?: any; // [SSOT]: تاريخ انتهاء الصلاحية الميدانية
+  expiryDate?: any; 
+  trialEndsAt?: any;
   
-  // [SCR-2026-001]: الجسور الاجتماعية السيادية
+  // الجسور الاجتماعية
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
   professionalBio?: string;
   
+  // بيانات المركبة
   vehicleType?: string;
   vehicleModel?: string;
   vehicleYear?: string;
@@ -82,20 +83,22 @@ export interface Trip {
   origin: string;
   destination: string;
   departureDate: string;
-  // [STERILIZED]: توحيد حالات الرحلة السيادية
   status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Offer-Received" | "Has_Offers" | "Negotiating" | "Pending-Carrier-Confirmation";
   passengers?: number;
   price?: number;
   currency?: string;
   availableSeats?: number;
   vehicleCapacity?: number;
+  vehicleType?: string;
+  vehiclePlateNumber?: string;
+  vehicleCategory?: "small" | "bus";
   meetingPoint?: string;
   meetingPointLink?: string;
   estimatedDurationHours?: number;
   numberOfStops?: number;
   bagsPerSeat?: number;
   conditions?: string;
-  passengerName?: string; // [FIX]: الحقل المطلوب لأرشيف الوكلاء
+  passengerName?: string; 
   passengerPhone?: string;
   passengersDetails?: PassengerDetails[];
   bookingIds?: string[];
@@ -107,6 +110,7 @@ export interface Trip {
   viewedAt?: any;
   createdAt?: any;
   updatedAt?: any;
+  offersCount?: number;
 }
 
 export interface Booking {
@@ -124,8 +128,6 @@ export interface Booking {
   verifiedEmail?: string;
   paidAt?: any;
   cancelledAt?: any;
-  cancelReason?: string;
-  cancelledBy?: 'traveler' | 'carrier' | 'system';
   createdAt?: any;
   updatedAt?: any;
 }
@@ -154,10 +156,10 @@ export interface Message {
 export interface TransferRequest {
   id: string;
   originalTripId: string;
-  tripId?: string;
   fromCarrierId: string;
   toCarrierId: string;
   status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
+  tripId?: string; // التوافق مع العمليات القديمة
   tripDetails: {
     origin: string;
     destination: string;
@@ -166,5 +168,4 @@ export interface TransferRequest {
   };
   createdAt: any;
   updatedAt: any;
-  acceptedAt?: any;
 }
