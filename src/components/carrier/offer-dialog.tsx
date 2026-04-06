@@ -55,8 +55,9 @@ interface OfferDialogProps {
 
 /**
  * @component OfferDialog
- * @description THE STERILIZED OFFER HANDLER (V3.0 - SCR-014)
- * [SCR-014]: Eradicated AI Price Suggestion to ensure Sovereign Manual Pricing.
+ * @description THE STERILIZED OFFER HANDLER (V4.0 - SCR-988 - AI PURGED)
+ * [SCR-988]: Surgical Removal of AI props to fix build. Sovereign manual pricing only.
+ * Protocol 16: Sterilized. Protocol 88: Zero-Waste.
  */
 export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);

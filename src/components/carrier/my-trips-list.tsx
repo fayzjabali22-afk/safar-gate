@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -46,7 +45,6 @@ function DirectBookingDialog({ trip, isOpen, onClose }: { trip: Trip; isOpen: bo
 
   const handleSubmit = async () => {
     if (!firestore || !user) return;
-    // ✅ منع الحجز بعد الإقلاع
     const depDate = (trip.departureDate as any)?.toDate?.()
       ? (trip.departureDate as any).toDate()
       : new Date(trip.departureDate);
@@ -151,137 +149,6 @@ function DirectBookingDialog({ trip, isOpen, onClose }: { trip: Trip; isOpen: bo
 }
 
 // ── Passengers List ────────────────────────────────────────────────
-// function TripPassengers({ trip }: { trip: Trip }) {
-//   const firestore = useFirestore();
-//   const { toast } = useToast();
-//   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-//   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
-//   const [loadingCancel, setLoadingCancel] = useState(false);
-
-//   // const bookingsQuery = useMemoFirebase(() => {
-//   //   if (!firestore || !trip.id) return null;
-//   //   return query(collection(firestore, 'bookings'), where('tripId', '==', trip.id), where('status', 'in', ['Confirmed', 'Pending-Carrier-Confirmation', 'Pending-Payment']));
-//   // }, [firestore, trip.id]);
-//   // ✅ حجوزات الداشبورد العادية
-//   const bookingsQuery1 = useMemoFirebase(() => {
-//     if (!firestore || !trip.id) return null;
-//     return query(
-//       collection(firestore, 'bookings'),
-//       where('tripId', '==', trip.id),
-//       where('status', 'in', ['Confirmed', 'Pending-Carrier-Confirmation', 'Pending-Payment'])
-//     );
-//   }, [firestore, trip.id]);
-
-//   // ✅ حجوزات الطلب الخاص
-//   const bookingsQuery2 = useMemoFirebase(() => {
-//     if (!firestore || !trip.id) return null;
-//     return query(
-//       collection(firestore, 'bookings'),
-//       where('carrierTripId', '==', trip.id),
-//       where('status', 'in', ['Confirmed', 'Pending-Carrier-Confirmation', 'Pending-Payment'])
-//     );
-//   }, [firestore, trip.id]);
-
-//   const { data: bookings1 } = useCollection<Booking>(bookingsQuery1);
-//   const { data: bookings2 } = useCollection<Booking>(bookingsQuery2);
-
-//   // ✅ دمج بدون تكرار
-//   const bookings = useMemo(() => {
-//     const all = [...(bookings1 || []), ...(bookings2 || [])];
-//     const seen = new Set<string>();
-//     return all.filter(b => {
-//       if (seen.has(b.id)) return false;
-//       seen.add(b.id);
-//       return true;
-//     });
-//   }, [bookings1, bookings2]);
-
-//   const allPassengers = bookings.flatMap((b) =>
-//     (b.passengersDetails || []).map((p, idx) => ({
-//       ...p,
-//       bookingId: b.id,
-//       bookingStatus: b.status,
-//       seats: b.seats,
-//       passengerIndex: idx,
-//       bookedByCarrier: b.bookedByCarrier || false
-//     }))
-//   );
-//   const { data: bookings } = useCollection<Booking>(bookingsQuery);
-//   const allPassengers = (bookings || []).flatMap((b) =>
-//     (b.passengersDetails || []).map((p, idx) => ({ ...p, bookingId: b.id, bookingStatus: b.status, seats: b.seats, passengerIndex: idx, bookedByCarrier: b.bookedByCarrier || false }))
-//   );
-
-//   const handleCancelBooking = async () => {
-//     if (!firestore || !cancellingBookingId) return;
-//     setLoadingCancel(true);
-//     try {
-//       const booking = bookings?.find(b => b.id === cancellingBookingId);
-//       if (!booking) return;
-//       await updateDoc(doc(firestore, 'bookings', cancellingBookingId), { status: 'Cancelled', cancelledBy: 'carrier', cancelledAt: serverTimestamp(), updatedAt: serverTimestamp() });
-//       await updateDoc(doc(firestore, 'trips', trip.id), { availableSeats: increment(booking.seats), updatedAt: serverTimestamp() });
-//       if (booking.userId) {
-//         await addDoc(collection(firestore, 'notifications'), { userId: booking.userId, title: 'تم إلغاء حجزك 🚫', message: 'قام الناقل بإلغاء حجزك.', type: 'trip_update', isRead: false, createdAt: serverTimestamp() });
-//       }
-//       toast({ title: 'تم إلغاء الحجز ✅' });
-//       setCancellingBookingId(null);
-//       setSelectedIndex(null);
-//     } catch {
-//       toast({ variant: 'destructive', title: 'فشل الإلغاء' });
-//     } finally {
-//       setLoadingCancel(false);
-//     }
-//   };
-
-//   if (allPassengers.length === 0) return <p className="text-xs text-muted-foreground text-center py-2">لا يوجد مقاعد محجوزة بعد</p>;
-
-//   return (
-//     <>
-//       <div className="space-y-2">
-//         {allPassengers.map((p, i) => (
-//           <div key={i}>
-//             <button onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
-//               className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-muted/30 border hover:bg-muted/60 transition-colors text-sm">
-//               <span className="flex items-center gap-2">
-//                 <span className="font-mono text-xs text-muted-foreground">#{i + 1}</span>
-//                 <span className="font-semibold">{p.name}</span>
-//               </span>
-//               <Badge variant={p.bookingStatus === 'Confirmed' ? 'default' : 'secondary'} className="text-[10px]">
-//                 {p.bookingStatus === 'Confirmed' ? 'مؤكد' : p.bookingStatus === 'Pending-Carrier-Confirmation' ? 'بانتظار التأكيد' : 'بانتظار الدفع'}
-//               </Badge>
-//             </button>
-//             {selectedIndex === i && (
-//               <div className="bg-muted/20 border border-t-0 rounded-b-lg px-3 py-2 space-y-2 text-sm animate-in fade-in duration-150">
-//                 <div className="flex justify-between"><span className="text-muted-foreground">عدد المقاعد</span><span className="font-semibold">{p.seats}</span></div>
-//                 <div className="flex justify-between"><span className="text-muted-foreground">الجنسية</span><span className="font-semibold">{p.nationality}</span></div>
-//                 <div className="flex justify-between"><span className="text-muted-foreground">رقم الوثيقة</span><span className="font-mono font-semibold">{p.documentNumber}</span></div>
-//                 <div className="flex justify-between"><span className="text-muted-foreground">النوع</span><span className="font-semibold">{p.type === 'adult' ? 'بالغ' : p.type === 'minor' ? 'قاصر' : 'رضيع'}</span></div>
-//                 {p.bookedByCarrier && (
-//                   <Button variant="destructive" size="sm" className="w-full gap-2 mt-1" onClick={() => setCancellingBookingId(p.bookingId)}>
-//                     <Ban className="h-3.5 w-3.5" /> إلغاء حجز هذا الراكب
-//                   </Button>
-//                 )}
-//               </div>
-//             )}
-//           </div>
-//         ))}
-//       </div>
-//       <AlertDialog open={!!cancellingBookingId} onOpenChange={(o) => !o && setCancellingBookingId(null)}>
-//         <AlertDialogContent>
-//           <AlertDialogHeader>
-//             <AlertDialogTitle className="text-destructive flex items-center gap-2"><AlertTriangle className="h-5 w-5" /> تأكيد إلغاء الحجز</AlertDialogTitle>
-//             <AlertDialogDescription>هل أنت متأكد من إلغاء هذا الحجز؟ سيتم تحرير المقعد وإبلاغ المسافر.</AlertDialogDescription>
-//           </AlertDialogHeader>
-//           <AlertDialogFooter>
-//             <AlertDialogCancel disabled={loadingCancel}>تراجع</AlertDialogCancel>
-//             <AlertDialogAction onClick={handleCancelBooking} disabled={loadingCancel} className="bg-destructive">
-//               {loadingCancel ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد الإلغاء'}
-//             </AlertDialogAction>
-//           </AlertDialogFooter>
-//         </AlertDialogContent>
-//       </AlertDialog>
-//     </>
-//   );
-// }
 function TripPassengers({ trip }: { trip: Trip }) {
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -289,7 +156,6 @@ function TripPassengers({ trip }: { trip: Trip }) {
   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
   const [loadingCancel, setLoadingCancel] = useState(false);
 
-  // ✅ حجوزات الداشبورد العادية
   const bookingsQuery1 = useMemoFirebase(() => {
     if (!firestore || !trip.id) return null;
     return query(
@@ -299,7 +165,6 @@ function TripPassengers({ trip }: { trip: Trip }) {
     );
   }, [firestore, trip.id]);
 
-  // ✅ حجوزات الطلب الخاص
   const bookingsQuery2 = useMemoFirebase(() => {
     if (!firestore || !trip.id) return null;
     return query(
@@ -312,7 +177,6 @@ function TripPassengers({ trip }: { trip: Trip }) {
   const { data: bookings1 } = useCollection<Booking>(bookingsQuery1);
   const { data: bookings2 } = useCollection<Booking>(bookingsQuery2);
 
-  // ✅ دمج بدون تكرار
   const bookings = useMemo(() => {
     const all = [...(bookings1 || []), ...(bookings2 || [])];
     const seen = new Set<string>();
@@ -323,7 +187,6 @@ function TripPassengers({ trip }: { trip: Trip }) {
     });
   }, [bookings1, bookings2]);
 
-  // ✅ واحدة بس
   const allPassengers = bookings.flatMap((b) =>
     (b.passengersDetails || []).map((p, idx) => ({
       ...p,
@@ -439,6 +302,7 @@ function TripPassengers({ trip }: { trip: Trip }) {
     </>
   );
 }
+
 // ── صف طلب واحد ──
 function OpportunityRow({ opportunity, carrierId, isOpen, onToggle, onOffer }: {
   opportunity: Trip; carrierId: string; isOpen: boolean; onToggle: () => void; onOffer: (passengerIntentId: string) => void;
@@ -486,7 +350,6 @@ function OpportunityRow({ opportunity, carrierId, isOpen, onToggle, onOffer }: {
             onClick={() => onOffer(opportunity.id)}>
             إرسال عرض سعر للمسافر
           </Button>
-          {/* <Button size="sm" className="w-full mt-2" onClick={onOffer(opportunity.id)}>إرسال عرض سعر للمسافر</Button> */}
         </div>
       )}
     </div>
@@ -494,58 +357,13 @@ function OpportunityRow({ opportunity, carrierId, isOpen, onToggle, onOffer }: {
 }
 
 // ── ✅ طلبات Direct — عميل طلب الناقل بالاسم ──
-// function DirectOpportunities({ trip, carrierId }: { trip: Trip; carrierId: string }) {
-//   const firestore = useFirestore();
-//   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-//   const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState('');
-//   const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, priceSuggestion, isSuggestingPrice, handleSuggestPrice, handleSendOffer } = useOfferDialog();
-//   const q = useMemoFirebase(() => {
-//     if (!firestore) return null;
-//     return query(
-//       collection(firestore, 'trips'),
-//       where('status', '==', 'Awaiting-Offers'),
-//       where('origin', '==', trip.origin),
-//       where('destination', '==', trip.destination),
-//       where('requestType', '==', 'Direct'),
-//       where('targetCarrierId', '==', carrierId),
-//       where('departureDate', '>=', trip.departureDate), // ✅ بعد وقت إقلاع الناقل
-//       limit(10)
-//     );
-//   }, [firestore, trip.origin, trip.destination, carrierId]);
-
-//   const { data: opps } = useCollection<Trip>(q);
-
-//   if (!opps || opps.length === 0) return <p className="text-xs text-muted-foreground text-center py-2">لا يوجد طلبات مباشرة لك حالياً</p>;
-
-//   return (
-//     <>
-//       <div className="space-y-2">
-//         {opps.map((opp, i) => (
-//           <OpportunityRow key={opp.id} opportunity={opp} carrierId={carrierId}
-//             isOpen={selectedIndex === i} onToggle={() => setSelectedIndex(selectedIndex === i ? null : i)}
-//             onOffer={(passengerIntentId) => {
-//               openOfferDialog(trip);
-//               setCurrentPassengerIntentId(passengerIntentId); // ✅ نحفظه
-//             }}
-//           />
-//         ))}
-//       </div>
-//       {selectedTrip && (
-//         <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip}
-//           suggestion={priceSuggestion} isSuggestingPrice={isSuggestingPrice}
-//           onSuggestPrice={handleSuggestPrice}
-//           // onSendOffer={handleSendOffer}
-//           onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)} // ✅ 
-//         />
-//       )}
-//     </>
-//   );
-// }
 function DirectOpportunities({ trip, carrierId }: { trip: Trip; carrierId: string }) {
   const firestore = useFirestore();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState('');
-  const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, priceSuggestion, isSuggestingPrice, handleSuggestPrice, handleSendOffer } = useOfferDialog();
+  
+  // [PROTOCOL 16]: Clean Hook Consumption - AI Residue Purged
+  const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, handleSendOffer } = useOfferDialog();
 
   const q = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -554,39 +372,18 @@ function DirectOpportunities({ trip, carrierId }: { trip: Trip; carrierId: strin
       where('status', '==', 'Awaiting-Offers'),
       where('origin', '==', trip.origin),
       where('destination', '==', trip.destination),
-      // where('requestType', '==', 'Direct'),
-      // where('targetCarrierId', '==', carrierId),
-      // ❌ امسح where departureDate من هنا
       limit(10)
     );
   }, [firestore, trip.origin, trip.destination, carrierId]);
 
   const { data: opps } = useCollection<Trip>(q);
 
-  // ✅ فلتر في الكود بدل الـ query
-  // const filteredOpps = useMemo(() => {
-  //   if (!opps) return [];
-  //   const tripDate = (trip.departureDate as any)?.toDate?.()
-  //     ? (trip.departureDate as any).toDate()
-  //     : new Date(trip.departureDate);
-  //   return opps.filter(opp => {
-  //     const oppDate = (opp.departureDate as any)?.toDate?.()
-  //       ? (opp.departureDate as any).toDate()
-  //       : new Date(opp.departureDate);
-  //     return oppDate >= tripDate;
-  //   });
-  // }, [opps, trip.departureDate]);
   const filteredOpps = useMemo(() => {
     if (!opps) return [];
-
-    const tripDate = (trip.departureDate as any)?.toDate?.()
-      ? (trip.departureDate as any).toDate()
-      : new Date(trip.departureDate as string);
-
     return opps.filter(opp =>
       opp.requestType === 'Direct' && opp.targetCarrierId === carrierId
     );
-  }, [opps, trip.departureDate]);
+  }, [opps, carrierId]);
 
   if (!filteredOpps || filteredOpps.length === 0) return (
     <p className="text-xs text-muted-foreground text-center py-2">لا يوجد طلبات مباشرة لك حالياً</p>
@@ -607,64 +404,21 @@ function DirectOpportunities({ trip, carrierId }: { trip: Trip; carrierId: strin
       </div>
       {selectedTrip && (
         <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip}
-          suggestion={priceSuggestion} isSuggestingPrice={isSuggestingPrice}
-          onSuggestPrice={handleSuggestPrice}
           onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)}
         />
       )}
     </>
   );
 }
-// // ── ✅ طلبات General — طلبات عامة على نفس المسار ──
-// function GeneralOpportunities({ trip, carrierId }: { trip: Trip; carrierId: string }) {
-//   const firestore = useFirestore();
-//   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-//   const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, priceSuggestion, isSuggestingPrice, handleSuggestPrice, handleSendOffer } = useOfferDialog();
 
-//   const q = useMemoFirebase(() => {
-//     if (!firestore) return null;
-//     return query(
-//       collection(firestore, 'trips'),
-//       where('status', '==', 'Awaiting-Offers'),
-//       where('origin', '==', trip.origin),
-//       where('destination', '==', trip.destination),
-//       where('requestType', '==', 'General'),
-//       limit(10)
-//     );
-//   }, [firestore, trip.origin, trip.destination]);
-
-//   const { data: opps } = useCollection<Trip>(q);
-
-//   if (!opps || opps.length === 0) return <p className="text-xs text-muted-foreground text-center py-2">لا يوجد طلبات عامة على هذا المسار</p>;
-
-//   return (
-//     <>
-//       <div className="space-y-2">
-//         {opps.map((opp, i) => (
-//           <OpportunityRow key={opp.id} opportunity={opp} carrierId={carrierId}
-//             isOpen={selectedIndex === i} onToggle={() => setSelectedIndex(selectedIndex === i ? null : i)}
-//             onOffer={(passengerIntentId) => {
-//               openOfferDialog(opp);
-//               setCurrentPassengerIntentId(passengerIntentId); // ✅ نحفظه
-//             }}
-//           />
-//         ))}
-//       </div>
-//       {selectedTrip && (
-//         <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip}
-//           suggestion={priceSuggestion} isSuggestingPrice={isSuggestingPrice}
-//           onSuggestPrice={handleSuggestPrice} onSendOffer={handleSendOffer} />
-//       )}
-//     </>
-//   );
-// }
-
-// ── Single Trip Card ───────────────────────────────────────────────
+// ── ✅ طلبات General — طلبات عامة على نفس المسار ──
 function GeneralOpportunities({ trip, carrierId }: { trip: Trip; carrierId: string }) {
   const firestore = useFirestore();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState(''); // ✅ أضفناه
-  const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, priceSuggestion, isSuggestingPrice, handleSuggestPrice, handleSendOffer } = useOfferDialog();
+  const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState('');
+  
+  // [PROTOCOL 16]: Clean Hook Consumption - AI Residue Purged
+  const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, handleSendOffer } = useOfferDialog();
 
   const q = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -673,44 +427,17 @@ function GeneralOpportunities({ trip, carrierId }: { trip: Trip; carrierId: stri
       where('status', '==', 'Awaiting-Offers'),
       where('origin', '==', trip.origin),
       where('destination', '==', trip.destination),
-
-      // where('requestType', '==', 'General'),
-      // where('departureDate', '>=', trip.departureDate), // ✅ بعد وقت إقلاع الناقل
       limit(10)
     );
   }, [firestore, trip.origin, trip.destination]);
 
   const { data: opps } = useCollection<Trip>(q);
-  // const filteredOpps = useMemo(() => {
-  //   if (!opps) return [];
-  //   const tripDate = (trip.departureDate as any)?.toDate?.()
-  //     ? (trip.departureDate as any).toDate()
-  //     : new Date(trip.departureDate);
-  //   return opps.filter(opp => {
-  //     const oppDate = (opp.departureDate as any)?.toDate?.()
-  //       ? (opp.departureDate as any).toDate()
-  //       : new Date(opp.departureDate);
-  //     return oppDate >= tripDate;
-  //   });
-  // }, [opps, trip.departureDate]);
+  
   const filteredOpps = useMemo(() => {
     if (!opps) return [];
     return opps.filter(opp => opp.requestType === 'General');
-    // const tripDate = (trip.departureDate as any)?.toDate?.()
-    //   ? (trip.departureDate as any).toDate()
-    //   : new Date(trip.departureDate as string);
+  }, [opps]);
 
-    // return opps.filter(opp => {
-    //   // ✅ الطلب محفوظ كـ string مش Timestamp
-    //   const oppDate = typeof opp.departureDate === 'string'
-    //     ? new Date(opp.departureDate)
-    //     : (opp.departureDate as any)?.toDate?.()
-    //       ? (opp.departureDate as any).toDate()
-    //       : new Date(opp.departureDate as string);
-
-    //   return oppDate >= tripDate;
-    // });
-  }, [opps, trip.departureDate]);
   if (!filteredOpps || filteredOpps.length === 0) return <p className="text-xs text-muted-foreground text-center py-2">لا يوجد طلبات عامة على هذا المسار</p>;
 
   return (
@@ -721,21 +448,21 @@ function GeneralOpportunities({ trip, carrierId }: { trip: Trip; carrierId: stri
             isOpen={selectedIndex === i} onToggle={() => setSelectedIndex(selectedIndex === i ? null : i)}
             onOffer={(passengerIntentId) => {
               openOfferDialog(trip);
-              setCurrentPassengerIntentId(passengerIntentId); // ✅
+              setCurrentPassengerIntentId(passengerIntentId);
             }}
           />
         ))}
       </div>
       {selectedTrip && (
         <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip}
-          suggestion={priceSuggestion} isSuggestingPrice={isSuggestingPrice}
-          onSuggestPrice={handleSuggestPrice}
-          onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)} // ✅ عدّلناه
+          onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)}
         />
       )}
     </>
   );
 }
+
+// ── Single Trip Card ───────────────────────────────────────────────
 function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip: Trip) => void; carrierProfile: UserProfile | null }) {
   const locale = useLocale();
   const { user } = useUser();
@@ -744,7 +471,7 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
   const [showBlockingAlert, setShowBlockingAlert] = useState(false);
   const [directBookingOpen, setDirectBookingOpen] = useState(false);
   const { isProcessing, completeTrip, cancelTrip } = useTripActions();
-  // const isCompleted = ['Completed', 'Cancelled'].includes(trip.status);
+
   const isCompleted = useMemo(() => {
     if (['Completed', 'Cancelled'].includes(trip.status)) return true;
     const depDate = (trip.departureDate as any)?.toDate?.()
@@ -752,10 +479,9 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
       : new Date(trip.departureDate || 0);
     const durationHours = (trip as any).estimatedDurationHours || 0;
     const endDate = new Date(depDate.getTime() + durationHours * 60 * 60 * 1000);
-    return endDate < new Date(); // ✅ انتهى وقتها
+    return endDate < new Date();
   }, [trip.status, trip.departureDate, (trip as any).estimatedDurationHours]);
 
-  // ✅ هل وقت الإقلاع فات؟
   const isDeparted = useMemo(() => {
     const depDate = (trip.departureDate as any)?.toDate?.()
       ? (trip.departureDate as any).toDate()
@@ -779,10 +505,6 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
 
   return (
     <>
-      {/* <Card
-       className="overflow-hidden border-0 shadow-md"
-      
-      > */}
       <Card className={cn(
         "overflow-hidden border-0 shadow-md",
         isCompleted && "opacity-50 pointer-events-none grayscale"
@@ -813,27 +535,20 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
         </div>
 
         <div className="p-4 space-y-4 bg-white dark:bg-slate-950">
-          {/* شريط المقاعد */}
           <div className="h-3 w-full bg-secondary/50 rounded-full overflow-hidden border border-border/50">
             <div className={cn("h-full transition-all duration-500", isFull ? "bg-red-500" : fillPct > 80 ? "bg-orange-500" : "bg-emerald-500")}
               style={{ width: `${fillPct}%` }} />
           </div>
 
-          {/* المقاعد الفارغة + زرار الحجز المباشر */}
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold">{isFull ? '🚫 الرحلة ممتلئة' : `🪑 المقاعد الفارغة: ${available}`}</h3>
-            {/* {!isFull && (
-              <Button size="sm" variant="outline" className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10 text-xs" onClick={() => setDirectBookingOpen(true)}>
-                <UserPlus className="h-3.5 w-3.5" /> يمكن الحجز لعملائك
-              </Button>
-            )} */}
             {!isFull && (
               <Button
                 size="sm"
                 variant="outline"
                 className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10 text-xs"
                 onClick={() => setDirectBookingOpen(true)}
-                disabled={isDeparted} // ✅ disabled بعد الإقلاع
+                disabled={isDeparted}
                 title={isDeparted ? 'انتهى وقت الإقلاع' : ''}
               >
                 <UserPlus className="h-3.5 w-3.5" /> يمكن الحجز لعملائك
@@ -841,7 +556,6 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
             )}
           </div>
 
-          {/* ✅ عميل طلب الناقل بالاسم — Direct */}
           <div className="space-y-2">
             <div className="flex gap-1 items-center">
               <UserCircle className="size-4 text-primary" />
@@ -850,7 +564,6 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
             <DirectOpportunities trip={trip} carrierId={carrierId} />
           </div>
 
-          {/* ✅ طلبات عامة من السوق — General */}
           <div className="space-y-2">
             <div className="flex gap-1 items-center">
               <Store className="size-4 text-amber-500" />
@@ -859,7 +572,6 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
             <GeneralOpportunities trip={trip} carrierId={carrierId} />
           </div>
 
-          {/* المقاعد المحجوزة */}
           <div className="space-y-2">
             <h3 className="text-sm font-bold flex items-center gap-2">
               <User className="h-4 w-4 text-primary" />المقاعد المحجوزة  ({booked})
@@ -867,13 +579,11 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
             <TripPassengers trip={trip} />
           </div>
 
-          {/* معلومات إضافية */}
           <div className="grid grid-cols-2 gap-3 text-sm pt-1 border-t">
             <div><p className="text-xs text-muted-foreground">السعر</p><p className="font-semibold">{trip.price} {trip.currency}</p></div>
             <div><p className="text-xs text-muted-foreground">نقطة الالتقاء</p><p className="font-semibold text-xs truncate">{trip.meetingPoint || '—'}</p></div>
           </div>
 
-          {/* الأزرار */}
           {trip.status === 'In-Transit' ? (
             <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-white gap-2" onClick={() => completeTrip(trip)} disabled={!!isThisProcessing}>
               {isThisProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} إنهاء الرحلة

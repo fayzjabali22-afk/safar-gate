@@ -1,8 +1,8 @@
 /**
  * @page BookingRequestsPage
- * @description THE REINFORCED OPS BOX (SC-806 V2.7)
- * [SCR-988]: Fixed TransferRequest type leak.
- * [DIAMOND-STERILIZED]: Applied Protocol 16 & 88 for maximum performance and stability.
+ * @description THE REINFORCED OPS BOX (SC-806 V2.8)
+ * [SCR-988]: AI RESIDUE PURGE. Eradicated defunct priceSuggestion logic.
+ * [DIAMOND-STERILIZED]: Applied Protocol 16 & 88.
  */
 'use client';
 
@@ -34,18 +34,15 @@ export default function BookingRequestsPage() {
     const locale = useLocale();
     const [isProcessingTransfer, setIsProcessingTransfer] = useState<string | null>(null);
 
+    // [PROTOCOL 16]: Clean Hook Consumption - AI Residue Purged
     const {
         selectedTrip,
         isDialogOpen,
-        priceSuggestion,
-        isSuggestingPrice,
         openOfferDialog,
         setIsDialogOpen,
-        handleSuggestPrice,
         handleSendOffer,
     } = useOfferDialog();
 
-    // [PROTOCOL-88]: Arterial Stability with useMemoFirebase - Fixed dependency to user.uid
     const bookingReqQuery = useMemoFirebase(() => {
         if (!user?.uid || !firestore) return null;
         return query(
@@ -80,7 +77,6 @@ export default function BookingRequestsPage() {
 
     const isLoading = loadBookings || loadDirect || loadTransfers;
 
-    // [DIAMOND-STERILIZATION]: Memoizing handlers to prevent child re-renders
     const handleAcceptTransfer = useCallback(async (request: TransferRequest) => {
         if (!functions) return;
         setIsProcessingTransfer(request.id);
@@ -102,7 +98,7 @@ export default function BookingRequestsPage() {
     }, [functions, tCommon, tError, toast]);
 
     const handleStaticReject = useCallback(async () => {
-        // [ZERO-WASTE]: Placeholder for future logic, memoized to stay silent
+        // [ZERO-WASTE]: Silent placeholder
     }, []);
 
     const hasItems = useMemo(() => 
@@ -150,7 +146,7 @@ export default function BookingRequestsPage() {
                     <section className="space-y-3">
                         <h2 className="text-sm font-bold text-blue-600 flex items-center gap-2">
                             <Zap className="h-4 w-4" /> {t('directRequests')}
-                            <Badge className="bg-blue-100 text-blue-700 h-5 px-1.5 hover:bg-blue-200">{directTrips.length}</Badge>
+                            <Badge className="bg-blue-100 text-blue-700 h-5 px-1.5">{directTrips.length}</Badge>
                         </h2>
                         {directTrips.map(trip => (
                             <div key={trip.id} className="border border-blue-200 bg-blue-50/30 rounded-xl p-4 shadow-sm">
@@ -193,9 +189,6 @@ export default function BookingRequestsPage() {
                     isOpen={isDialogOpen}
                     onOpenChange={setIsDialogOpen}
                     trip={selectedTrip}
-                    suggestion={priceSuggestion}
-                    onSuggestPrice={handleSuggestPrice}
-                    isSuggestingPrice={isSuggestingPrice}
                     onSendOffer={(offerData) => handleSendOffer(offerData, '')}
                 />
             )}
