@@ -20,6 +20,7 @@ const nextConfig = {
   },
   experimental: {
     // [PROTOCOL 16]: عزل نووي شامل للمكتبات الثقيلة لمنع انفجار الـ vendor-chunks
+    // نعتمد على serverComponentsExternalPackages كطريقة سيادية وحيدة لعزل مكتبات Node في App Router.
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -38,7 +39,8 @@ const nextConfig = {
       'node-fetch',
       '@google-cloud/firestore',
       '@google-cloud/storage',
-      'protobufjs'
+      'protobufjs',
+      'encoding'
     ],
   },
   images: {
@@ -51,10 +53,7 @@ const nextConfig = {
   },
   webpack: (config, { isServer }) => {
     // [SC-527]: تحصين السيرفر ومنع تجميع مكتبات Node في شريان العميل
-    if (isServer) {
-      // فرض التعامل مع gRPC كـ External لمنع خطأ vendor-chunks المفقودة
-      config.externals = [...(config.externals || []), '@grpc/grpc-js', 'google-auth-library'];
-    } else {
+    if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
@@ -66,6 +65,8 @@ const nextConfig = {
         async_hooks: false,
       };
     }
+    // ملاحظة سيادية: تم استئصال config.externals اليدوية لـ @grpc/grpc-js 
+    // لأنها تسبب تعارضاً في مسارات الـ vendor-chunks عند دمجها مع experimental.serverComponentsExternalPackages.
     return config;
   },
 };

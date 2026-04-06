@@ -2,7 +2,7 @@
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
-import { Star, Ticket, ChevronDown, Phone, Car, Facebook, Instagram, Video, Building2, User, MessageSquare, Flag, Ban, Globe, ShieldCheck } from 'lucide-react';
+import { Star, Ticket, ChevronDown, Phone, Car, Facebook, Instagram, Video, ShieldCheck, Globe } from 'lucide-react';
 import { useMemo, useState, useCallback, memo } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -34,7 +34,7 @@ const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
 
   const handleOpenTrustSheet = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    triggerHaptic('light'); // تفاعل فيزيائي سيادي
+    triggerHaptic('light');
     setIsTrustSheetOpen(true);
   }, []);
 
@@ -71,23 +71,19 @@ CarrierInfo.displayName = 'CarrierInfo';
 
 /**
  * @component CarrierDetailsAccordion
- * @description THE SOCIAL BRIDGE [STERILIZED]
+ * @description THE REINFORCED SOCIAL BRIDGE [SCR-2026-002]
+ * [PROTOCOL 88]: Uses trip data directly to avoid redundant Firestore reads.
  */
 function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   const [isOpen, setIsOpen] = useState(false);
-  const firestore = useFirestore();
   const locale = useLocale();
-
-  const carrierProfileRef = useMemoFirebase(() => {
-    if (!firestore || !trip.carrierId) return null;
-    return doc(firestore, 'users', trip.carrierId);
-  }, [firestore, trip.carrierId]);
-
-  const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
 
   return (
     <div className="border rounded-xl overflow-hidden text-xs bg-muted/5">
-      <button onClick={() => setIsOpen(!isOpen)} className="w-full flex items-center justify-between px-4 py-3 bg-muted/20 hover:bg-muted/40 transition-colors">
+      <button 
+        onClick={() => { triggerHaptic('light'); setIsOpen(!isOpen); }} 
+        className="w-full flex items-center justify-between px-4 py-3 bg-muted/20 hover:bg-muted/40 transition-colors"
+      >
         <div className="flex items-center gap-2 font-black text-primary uppercase tracking-tighter">
           <Globe className="h-4 w-4" />
           <span>هوية الثقة والجسور الاجتماعية</span>
@@ -97,47 +93,54 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
 
       {isOpen && (
         <div className="p-4 space-y-4 bg-background animate-in slide-in-from-top-2 duration-300">
+          {/* [P14]: الجراحة الموضعية - تم استئصال قطاع الصور وحقن روابط الثقة */}
           <div className="grid grid-cols-3 gap-2">
-            {carrier?.facebookProfile ? (
-              <Button variant="outline" size="sm" className="h-10 rounded-xl border-blue-500/20 text-blue-600 bg-blue-50/10 hover:bg-blue-500 hover:text-white transition-all shadow-sm" onClick={() => window.open(carrier.facebookProfile, '_blank')}>
-                <Facebook className="h-4 w-4" />
-              </Button>
-            ) : <div className="h-10 border border-dashed rounded-xl flex items-center justify-center opacity-20"><Facebook className="h-4 w-4" /></div>}
-            
-            {carrier?.instagramProfile ? (
-              <Button variant="outline" size="sm" className="h-10 rounded-xl border-pink-500/20 text-pink-600 bg-pink-50/10 hover:bg-pink-500 hover:text-white transition-all shadow-sm" onClick={() => window.open(carrier.instagramProfile, '_blank')}>
-                <Instagram className="h-4 w-4" />
-              </Button>
-            ) : <div className="h-10 border border-dashed rounded-xl flex items-center justify-center opacity-20"><Instagram className="h-4 w-4" /></div>}
-            
-            {carrier?.tiktokProfile ? (
-              <Button variant="outline" size="sm" className="h-10 rounded-xl border-slate-500/20 text-slate-600 bg-slate-50/10 hover:bg-slate-900 hover:text-white transition-all shadow-sm" onClick={() => window.open(carrier.tiktokProfile, '_blank')}>
-                <Video className="h-4 w-4" />
-              </Button>
-            ) : <div className="h-10 border border-dashed rounded-xl flex items-center justify-center opacity-20"><Video className="h-4 w-4" /></div>}
+            {/* Facebook */}
+            {trip.facebookProfile ? (
+              <a href={trip.facebookProfile} target="_blank" rel="noreferrer" 
+                 className="flex items-center justify-center h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 hover:bg-blue-100 transition-colors">
+                <Facebook className="h-5 w-5" />
+              </a>
+            ) : (
+              <div className="flex items-center justify-center h-10 rounded-xl bg-muted/20 opacity-40 grayscale"><Facebook className="h-5 w-5" /></div>
+            )}
+
+            {/* Instagram */}
+            {trip.instagramProfile ? (
+              <a href={trip.instagramProfile} target="_blank" rel="noreferrer" 
+                 className="flex items-center justify-center h-10 rounded-xl bg-pink-50 border border-pink-100 text-pink-600 hover:bg-pink-100 transition-colors">
+                <Instagram className="h-5 w-5" />
+              </a>
+            ) : (
+              <div className="flex items-center justify-center h-10 rounded-xl bg-muted/20 opacity-40 grayscale"><Instagram className="h-5 w-5" /></div>
+            )}
+
+            {/* TikTok */}
+            {trip.tiktokProfile ? (
+              <a href={trip.tiktokProfile} target="_blank" rel="noreferrer" 
+                 className="flex items-center justify-center h-10 rounded-xl bg-muted/10 border border-muted/20 text-foreground hover:bg-muted/20 transition-colors">
+                <Video className="h-5 w-5" />
+              </a>
+            ) : (
+              <div className="flex items-center justify-center h-10 rounded-xl bg-muted/20 opacity-40 grayscale"><Video className="h-5 w-5" /></div>
+            )}
           </div>
 
-          {carrier?.professionalBio && (
-            <div className="bg-primary/5 p-3 rounded-xl border border-primary/10">
-              <p className="text-[10px] text-muted-foreground font-black mb-1 flex items-center gap-1 uppercase tracking-widest"><ShieldCheck className="h-3 w-3" /> نبذة مهنية موثقة:</p>
-              <p className="text-xs leading-relaxed italic text-foreground/80">{carrier.professionalBio}</p>
-            </div>
-          )}
+          <div className="bg-primary/5 p-3 rounded-xl flex gap-2 items-start border border-primary/10">
+            <ShieldCheck className="h-3 w-3 text-primary shrink-0 mt-0.5" />
+            <p className="text-[9px] leading-tight text-muted-foreground font-bold text-right">
+              هذا الناقل مسجل بهوية اجتماعية موثقة. يمكنك مراجعة حساباته الرسمية للتحقق من جودة الخدمة بدلاً من الصور التقليدية.
+            </p>
+          </div>
 
           <div className="space-y-3 pt-2">
             <div className="flex items-center gap-2">
               <Car className="h-3.5 w-3.5 text-primary shrink-0" />
               <div className="flex flex-col">
-                <span className="font-bold">{carrier?.vehicleType || trip.vehicleType}</span>
-                <span className="text-[10px] text-muted-foreground ltr">{carrier?.plateNumber || trip.vehiclePlateNumber || 'لوحة رسمية'}</span>
+                <span className="font-bold">{trip.vehicleType || 'مركبة معتمدة'}</span>
+                <span className="text-[10px] text-muted-foreground ltr">{trip.vehiclePlateNumber || 'لوحة رسمية'}</span>
               </div>
             </div>
-            {(carrier?.phoneNumber || carrier?.officePhone) && (
-              <div className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 text-primary shrink-0" />
-                <a href={`tel:${carrier?.phoneNumber || carrier?.officePhone}`} className="font-bold ltr text-blue-600 hover:underline" onClick={e => e.stopPropagation()}>{carrier?.phoneNumber || carrier?.officePhone}</a>
-              </div>
-            )}
           </div>
         </div>
       )}
