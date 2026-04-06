@@ -19,8 +19,6 @@ const nextConfig = {
     ignoreDuringBuilds: true 
   },
   experimental: {
-    // [PROTOCOL 16]: عزل نووي شامل للمكتبات الثقيلة لمنع انفجار الـ vendor-chunks
-    // نعتمد على serverComponentsExternalPackages كطريقة سيادية وحيدة لعزل مكتبات Node في App Router.
     serverComponentsExternalPackages: [
       'firebase-admin',
       'genkit',
@@ -52,7 +50,6 @@ const nextConfig = {
     ],
   },
   webpack: (config, { isServer }) => {
-    // [SC-527]: تحصين السيرفر ومنع تجميع مكتبات Node في شريان العميل
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -65,8 +62,6 @@ const nextConfig = {
         async_hooks: false,
       };
     }
-    // ملاحظة سيادية: تم استئصال config.externals اليدوية لـ @grpc/grpc-js 
-    // لأنها تسبب تعارضاً في مسارات الـ vendor-chunks عند دمجها مع experimental.serverComponentsExternalPackages.
     return config;
   },
 };

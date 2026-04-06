@@ -59,11 +59,6 @@ interface AddTripDialogProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
-/**
- * @component AddTripDialog
- * @description THE REINFORCED CARRIER TRIP FORGE [STERILIZED - V17.0]
- * [PROTOCOL 16]: Sterilized संरचना. دمج منطق التحديث الاجتماعي ومنع البيانات الملوثة.
- */
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -139,7 +134,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
-    // [PROTOCOL 16]: التحقق الاستباقي لمنع البيانات الملوثة
     if (profile.isPartial || !profile.vehicleType || !profile.vehicleCapacity) {
       toast({ variant: 'destructive', title: 'الملف الشخصي غير مكتمل ⚠️', description: 'يجب إكمال بيانات المركبة في ملفك الشخصي أولاً.' });
       onOpenChange(false);
@@ -151,7 +145,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     try {
       const combinedDepartureDateTime = combineDateAndTime(data.departureDate, data.departureTime);
       
-      // [SSOT]: بناء كائن الرحلة من مصدر حقيقة واحد (بروفايل المستخدم)
       const tripData = {
         ...data,
         departureDate: combinedDepartureDateTime.toISOString(),
@@ -170,12 +163,10 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         updatedAt: serverTimestamp(),
       };
 
-      // [STERILIZATION]: تنظيف حقول الواجهة قبل الإرسال لقاعدة البيانات
       delete (tripData as any).departureTime;
       
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
-      // [PROTOCOL 16]: تحديث متوازي ونظيف للملف الشخصي مع روابط الجسور الاجتماعية
       const userUpdates: any = {
           currentActiveTripId: newTripRef.id,
           updatedAt: serverTimestamp(),

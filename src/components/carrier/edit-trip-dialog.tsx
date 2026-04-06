@@ -47,11 +47,6 @@ const editTripSchema = z.object({
 
 export type EditTripFormValues = z.infer<typeof editTripSchema>;
 
-/**
- * @component EditTripDialog
- * @description THE REINFORCED EDIT ISLAND (STERILIZED - V17.0)
- * [PROTOCOL 16]: Diamond Sterilized. Enforced atomic updates and success handlers.
- */
 export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTripDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -66,7 +61,6 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     },
   });
 
-  // [PROTOCOL 88]: رصد التغييرات وحقن البيانات بدقة جراحية
   useEffect(() => {
     if (trip && isOpen) {
       const departureDate = trip.departureDate 
@@ -91,7 +85,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     setIsSubmitting(true);
     try {
       await onConfirm(trip, data);
-      onOpenChange(false); // [UX]: إغلاق تلقائي بعد النجاح
+      onOpenChange(false);
     } catch (e) {
       console.error("[Sovereign Edit] Update Rupture:", e);
     } finally {

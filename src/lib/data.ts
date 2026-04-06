@@ -49,7 +49,7 @@ export interface UserProfile {
   expiryDate?: any; 
   trialEndsAt?: any;
   
-  // الجسور الاجتماعية
+  // [SCR-2026-001]: الجسور الاجتماعية (بديل الصور)
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
@@ -104,9 +104,12 @@ export interface Trip {
   bookingIds?: string[];
   originalCarrierId?: string;
   transferStatus?: 'Transferred' | 'Normal';
+  
+  // [SCR-2026-001]: الجسور الاجتماعية
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
+  
   viewedAt?: any;
   createdAt?: any;
   updatedAt?: any;
@@ -159,7 +162,7 @@ export interface TransferRequest {
   fromCarrierId: string;
   toCarrierId: string;
   status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
-  tripId?: string; // التوافق مع العمليات القديمة
+  tripId?: string; 
   tripDetails: {
     origin: string;
     destination: string;

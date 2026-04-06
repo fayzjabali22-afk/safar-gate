@@ -2,7 +2,10 @@
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
-import { Star, Ticket, ChevronDown, Phone, Car, Facebook, Instagram, Video, ShieldCheck, Globe } from 'lucide-react';
+import { 
+  Star, Ticket, ChevronDown, Car, Facebook, 
+  Instagram, Video, ShieldCheck, Globe 
+} from 'lucide-react';
 import { useMemo, useState, useCallback, memo } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -15,11 +18,6 @@ import { useTranslations, useLocale } from 'next-intl';
 import { cn, triggerHaptic } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
-/**
- * @component CarrierInfo
- * @description SOCIAL TRUST TERMINAL (STERILIZED)
- * [PROTOCOL 88]: حماية الموارد - منع إعادة إنشاء المرجع في كل رندرة
- */
 const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
   const t = useTranslations('scheduledTripCard');
   const firestore = useFirestore();
@@ -69,19 +67,35 @@ const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
 
 CarrierInfo.displayName = 'CarrierInfo';
 
-/**
- * @component CarrierDetailsAccordion
- * @description THE REINFORCED SOCIAL BRIDGE [SCR-2026-002]
- * [PROTOCOL 88]: Uses trip data directly to avoid redundant Firestore reads.
- */
+const SocialLink = ({ href, icon, color }: { href?: string, icon: React.ReactNode, color: 'blue' | 'pink' | 'default' }) => {
+  if (!href) return <div className="flex items-center justify-center h-10 rounded-xl bg-muted/10 opacity-30 grayscale">{icon}</div>;
+  
+  const colors = {
+    blue: "bg-blue-50 border-blue-100 text-blue-600 hover:bg-blue-100",
+    pink: "bg-pink-50 border-pink-100 text-pink-600 hover:bg-pink-100",
+    default: "bg-muted/10 border-muted/20 text-foreground hover:bg-muted/20"
+  };
+
+  return (
+    <a href={href} target="_blank" rel="noreferrer" 
+       className={cn("flex items-center justify-center h-10 rounded-xl border transition-all active:scale-95", colors[color])}>
+      {icon}
+    </a>
+  );
+};
+
 function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   const [isOpen, setIsOpen] = useState(false);
-  const locale = useLocale();
+  
+  const toggleAccordion = useCallback(() => {
+    triggerHaptic('light');
+    setIsOpen(prev => !prev);
+  }, []);
 
   return (
     <div className="border rounded-xl overflow-hidden text-xs bg-muted/5">
       <button 
-        onClick={() => { triggerHaptic('light'); setIsOpen(!isOpen); }} 
+        onClick={toggleAccordion} 
         className="w-full flex items-center justify-between px-4 py-3 bg-muted/20 hover:bg-muted/40 transition-colors"
       >
         <div className="flex items-center gap-2 font-black text-primary uppercase tracking-tighter">
@@ -92,38 +106,11 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
       </button>
 
       {isOpen && (
-        <div className="p-4 space-y-4 bg-background animate-in slide-in-from-top-2 duration-300">
-          {/* [P14]: الجراحة الموضعية - تم استئصال قطاع الصور وحقن روابط الثقة */}
+        <div className="p-4 space-y-4 bg-background animate-in slide-in-from-top-2 duration-300 border-t border-muted/10">
           <div className="grid grid-cols-3 gap-2">
-            {/* Facebook */}
-            {trip.facebookProfile ? (
-              <a href={trip.facebookProfile} target="_blank" rel="noreferrer" 
-                 className="flex items-center justify-center h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 hover:bg-blue-100 transition-colors">
-                <Facebook className="h-5 w-5" />
-              </a>
-            ) : (
-              <div className="flex items-center justify-center h-10 rounded-xl bg-muted/20 opacity-40 grayscale"><Facebook className="h-5 w-5" /></div>
-            )}
-
-            {/* Instagram */}
-            {trip.instagramProfile ? (
-              <a href={trip.instagramProfile} target="_blank" rel="noreferrer" 
-                 className="flex items-center justify-center h-10 rounded-xl bg-pink-50 border border-pink-100 text-pink-600 hover:bg-pink-100 transition-colors">
-                <Instagram className="h-5 w-5" />
-              </a>
-            ) : (
-              <div className="flex items-center justify-center h-10 rounded-xl bg-muted/20 opacity-40 grayscale"><Instagram className="h-5 w-5" /></div>
-            )}
-
-            {/* TikTok */}
-            {trip.tiktokProfile ? (
-              <a href={trip.tiktokProfile} target="_blank" rel="noreferrer" 
-                 className="flex items-center justify-center h-10 rounded-xl bg-muted/10 border border-muted/20 text-foreground hover:bg-muted/20 transition-colors">
-                <Video className="h-5 w-5" />
-              </a>
-            ) : (
-              <div className="flex items-center justify-center h-10 rounded-xl bg-muted/20 opacity-40 grayscale"><Video className="h-5 w-5" /></div>
-            )}
+             <SocialLink href={trip.facebookProfile} icon={<Facebook className="h-5 w-5" />} color="blue" />
+             <SocialLink href={trip.instagramProfile} icon={<Instagram className="h-5 w-5" />} color="pink" />
+             <SocialLink href={trip.tiktokProfile} icon={<Video className="h-5 w-5" />} color="default" />
           </div>
 
           <div className="bg-primary/5 p-3 rounded-xl flex gap-2 items-start border border-primary/10">
@@ -133,12 +120,12 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
             </p>
           </div>
 
-          <div className="space-y-3 pt-2">
-            <div className="flex items-center gap-2">
+          <div className="pt-2">
+            <div className="flex items-center gap-2 bg-muted/20 p-2 rounded-lg">
               <Car className="h-3.5 w-3.5 text-primary shrink-0" />
               <div className="flex flex-col">
                 <span className="font-bold">{trip.vehicleType || 'مركبة معتمدة'}</span>
-                <span className="text-[10px] text-muted-foreground ltr">{trip.vehiclePlateNumber || 'لوحة رسمية'}</span>
+                <span className="text-[10px] text-muted-foreground ltr font-medium">{trip.vehiclePlateNumber || 'لوحة رسمية'}</span>
               </div>
             </div>
           </div>
@@ -148,10 +135,6 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   );
 }
 
-/**
- * @component ScheduledTripCard
- * @description THE REINFORCED SCHEDULING UNIT (STERILIZED)
- */
 export function ScheduledTripCard({
   trip, booking, onBookNow, onClosureAction, onCancelBooking, onMessageCarrier, context = 'dashboard'
 }: {
@@ -288,18 +271,18 @@ export function ScheduledTripCard({
           <div className="flex flex-col gap-3">
             {onClosureAction && (
               <Button size="lg" variant="default" className="w-full bg-primary text-black font-black h-12 rounded-xl" onClick={() => onClosureAction(trip)}>
-                <Flag className="ml-2 h-4 w-4" />{t('closure')}
+                {t('closure')}
               </Button>
             )}
             <div className="grid grid-cols-2 gap-2">
                 {onCancelBooking && booking && (
                 <Button size="sm" variant="destructive" className="rounded-xl h-10 font-bold" onClick={() => onCancelBooking(trip, booking)}>
-                    <Ban className="ml-2 h-4 w-4" />{t('cancel')}
+                    {t('cancel')}
                 </Button>
                 )}
                 {booking?.status === 'Confirmed' && onMessageCarrier && (
                 <Button size="sm" variant="outline" className="rounded-xl h-10 font-bold border-primary/20" onClick={() => onMessageCarrier(booking, trip)}>
-                    <MessageSquare className="ml-2 h-4 w-4" />{t('messageCarrier')}
+                    {t('messageCarrier')}
                 </Button>
                 )}
             </div>
