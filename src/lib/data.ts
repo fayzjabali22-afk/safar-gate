@@ -1,7 +1,8 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.1 - THE DIAMOND SHIELD)
- * [SCR-988]: Reinforced UserProfile and PricingRule with management fields to fix Build Type Errors.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (STERILIZED - V15.2 - THE DIAMOND SHIELD)
+ * [SCR-988]: Reinforced UserProfile with Carrier operational fields to fix Build Type Errors.
+ * Protocol 16: Diamond Sterilized.
  */
 
 export const SOVEREIGN_ERRORS = {
@@ -63,10 +64,11 @@ export interface PricingRule {
   currency: string;
   carrierSubscriptionFee: number;
   travelerCommissionFee: number;
-  travelerDiscount: number; // [FIX]: الحقل المفقود لخصومات المسافرين
-  trialOverrideDays: number; // [FIX]: الحقل المفقود لفترات السماح
+  travelerDiscount: number; 
+  trialOverrideDays: number; 
   isActive: boolean;
   createdAt?: any;
+  updatedAt?: any;
 }
 
 export interface UserProfile {
@@ -86,20 +88,36 @@ export interface UserProfile {
   currentActiveTripId?: string | null;
   activeBookingId?: string | null;
   activeIntentId?: string | null;
+  
+  // [SCR-988-FIX]: Carrier Operational Genome
   vehicleType?: string;
+  vehicleModel?: string;
+  vehicleYear?: string;
   vehicleCapacity?: number;
   vehicleCategory?: "small" | "bus";
   plateNumber?: string;
+  vehiclePlateNumber?: string; 
+  paymentInformation?: string;
+  bagsPerSeat?: number | string;
+  numberOfStops?: number | string;
+  officeName?: string;
+  officePhone?: string;
+  sidePanelNumber?: string;
+  price?: number;
+  depositPercentage?: number;
+  conditions?: string;
+  savedTemplates?: any[];
+  
   jurisdiction?: { origin: string; destination: string };
   createdAt?: any;
   updatedAt?: any;
   agentTarget?: number;
   agentBonus?: number;
   currency?: string;
-  savedTemplates?: any[];
   ratingStats?: RatingStats;
   walletBalance?: number;
   trialEndsAt?: any;
+  isPartial?: boolean;
 }
 
 export type Trip = {
