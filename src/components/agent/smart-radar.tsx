@@ -1,14 +1,15 @@
+'use client';
+
 /**
  * @component SmartRadar
- * @description THE REINFORCED VISUAL ISLAND (V22.0 - SCR-987 DIAMOND)
- * [SCR-987]: Diamond Sterilization. Linked state to URL for absolute context integrity.
- * Protocol 16: Pure Functional UI. Protocol 88: Memoized reactor.
+ * @description THE STERILIZED RADAR VIEW (V23.0 - DIAMOND)
+ * [PROTOCOL 16]: Dumb UI Island. Logic completely moved to useSovereignSearch.
+ * [PROTOCOL 88]: Memoized layout to prevent unnecessary redraws.
  */
-'use client';
 
 import React, { useState, useCallback, memo } from 'react';
 import { 
-  Filter, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Zap, History, MapPin, Calendar as CalendarIcon
+  Filter, PlaneTakeoff, PlaneLanding, ChevronsUpDown, Check, Zap, MapPin, Calendar as CalendarIcon, XCircle
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,16 +39,7 @@ export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
   const [openOrigin, setOpenOrigin] = useState(false);
   const [openDest, setOpenDest] = useState(false);
 
-  // [SSOT REACTOR]: Consume filters and matched data directly from the URL reactor hook
-  const { filters, recentRoutes, updateFilters, matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch();
-
-  const applyRecentSnipe = useCallback((route: any) => {
-    triggerHaptic('success');
-    updateFilters({ 
-      originCountry: route.oc, originCity: route.o, 
-      destCountry: route.dc, destCity: route.d 
-    });
-  }, [updateFilters]);
+  const { filters, updateFilters, clearFilters, matchedTrips, matchedCarriers, radarStatus } = useSovereignSearch();
 
   const handleOriginChange = useCallback((mId: string) => {
     updateFilters({ originCountry: mId, originCity: '' });
@@ -59,35 +51,23 @@ export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
     setOpenDest(false);
   }, [updateFilters]);
 
+  const handleClear = useCallback(() => {
+    triggerHaptic('heavy');
+    clearFilters();
+  }, [clearFilters]);
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-in fade-in duration-500">
         <div className="flex items-center justify-between px-2">
             <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] flex items-center gap-2">
                 <Filter className="h-3 w-3 text-primary" /> رادار الاستكشاف الميداني
             </h3>
-            {recentRoutes.length > 0 && (
-                <Badge variant="outline" className="text-[8px] bg-primary/5 text-primary border-primary/10 gap-1 rounded-full px-2">
-                    <History className="h-2 w-2" /> الذاكرة نشطة
-                </Badge>
+            {radarStatus !== 'idle' && (
+                <button onClick={handleClear} className="text-[10px] font-black text-destructive hover:opacity-70 flex items-center gap-1 transition-all">
+                    <XCircle className="h-3 w-3" /> ترسيت الفلاتر
+                </button>
             )}
         </div>
-
-        {recentRoutes.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1 px-2 no-scrollbar animate-in slide-in-from-right-4">
-                {recentRoutes.map((route, i) => (
-                    <Button 
-                      key={i} 
-                      variant="secondary" 
-                      size="sm" 
-                      className="h-8 rounded-full text-[9px] font-black gap-1.5 shrink-0 bg-background border border-primary/10 hover:border-primary/40 transition-all" 
-                      onClick={() => applyRecentSnipe(route)}
-                    >
-                        <MapPin className="h-3 w-3 text-primary" /> 
-                        {getCityName(route.o, locale)} ➝ {getCityName(route.d, locale)}
-                    </Button>
-                ))}
-            </div>
-        )}
         
         <Card className="border-primary/10 bg-card/50 backdrop-blur-md rounded-[2.5rem] overflow-hidden shadow-2xl border-2">
             <CardContent className="p-6 space-y-4">
@@ -208,8 +188,8 @@ export const SmartRadar = memo(({ activeMarkets }: SmartRadarProps) => {
         <LocalErrorBoundary fallbackTitle="تعثر محرك الاستكشاف الميداني">
             <Tabs defaultValue="trips" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-4 shadow-sm">
-                    <TabsTrigger value="trips" className="font-black text-xs gap-2 rounded-2xl transition-all"><Zap className="h-4 w-4" /> رحلات مجدولة</TabsTrigger>
-                    <TabsTrigger value="carriers" className="font-black text-xs gap-2 rounded-2xl transition-all"><History className="h-4 w-4" /> أسطول الناقلين</TabsTrigger>
+                    <TabsTrigger value="trips" className="font-black text-xs gap-2 rounded-2xl transition-all"><Zap className="h-4 w-4" /> رحلات مجدولة ({matchedTrips.length})</TabsTrigger>
+                    <TabsTrigger value="carriers" className="font-black text-xs gap-2 rounded-2xl transition-all"><MapPin className="h-4 w-4" /> الأسطول المتاح ({matchedCarriers.length})</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="trips" className="animate-in slide-in-from-bottom-2 duration-500 min-h-[100px]">

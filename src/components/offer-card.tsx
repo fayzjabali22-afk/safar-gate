@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Trip, UserProfile } from '@/lib/data';
@@ -52,9 +51,9 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 email,
                 tripId: trip.id,
                 carrierId: offer.carrierId,
-                carrierTripId: offer.carrierTripId, // ✅ جديد
-                price: offer.price,                 // ✅ جديد
-                currency: offer.currency,           // ✅ جديد
+                carrierTripId: offer.carrierTripId, 
+                price: offer.price,                 
+                currency: offer.currency,           
                 seatCount: trip.passengers || 1,
                 status: 'pending',
                 createdAt: serverTimestamp(),
@@ -96,7 +95,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 duration: 8000,
             });
 
-            onAccept(); // ✅ قبول العرض بعد الإيميل
+            onAccept(); 
 
         } catch (error: any) {
             console.error('Email error:', error);
@@ -114,7 +113,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                     ),
                 });
                 setIsEmailDialogOpen(false);
-                onAccept(); // ✅ قبول العرض حتى لو الإيميل فشل
+                onAccept(); 
             } else {
                 toast({
                     variant: 'destructive',
@@ -149,8 +148,11 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
             <div className="p-5 pt-12 flex-1 flex flex-col space-y-4">
                 <div className="flex flex-col items-center text-center space-y-2">
                     <Avatar className="h-16 w-16 border-2 border-background shadow-sm">
-                        <AvatarImage src={carrier.photoURL || "/default-avatar.png"} alt={carrier.firstName} />
-                        <AvatarFallback>{carrier.firstName?.charAt(0)}</AvatarFallback>
+                        <AvatarImage 
+                            src={carrier.photoURL || "/default-avatar.png"} 
+                            alt={carrier.firstName || "Carrier"} 
+                        />
+                        <AvatarFallback>{carrier.firstName?.charAt(0) || "C"}</AvatarFallback>
                     </Avatar>
                     <div>
                         <h3 className="font-bold text-lg leading-none">{carrier.firstName} {carrier.lastName}</h3>

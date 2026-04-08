@@ -10,6 +10,7 @@ import type { PricingRule } from '@/lib/data';
  * @description CACHE-FIRST GEOGRAPHIC PRICING ARTERY [SC-676]
  * Protocol 88: $0 Reads via single document fetch (getDoc).
  * [SC-676]: Eradicated getDocs collection fetch to prevent resource waste.
+ * [SCR-2026-038]: Fixed ID duplication type error for build stability.
  */
 export function useCountryPricing(countryCode: string = 'JO') {
   const firestore = useFirestore();
@@ -39,8 +40,12 @@ export function useCountryPricing(countryCode: string = 'JO') {
       const snap = await getDoc(docRef);
       
       if (snap.exists()) {
-        const ruleData = snap.data() as PricingRule;
-        const enrichedRule = { id: countryCode.toUpperCase(), ...ruleData } as PricingRule;
+        // [SCR-2026-038]: Atomic Data Merge - إبادة خطأ تكرار التعريف
+        const enrichedRule = { 
+          ...snap.data(), 
+          id: snap.id 
+        } as PricingRule;
+
         setRule(enrichedRule);
         if (typeof window !== 'undefined') {
           localStorage.setItem(cacheKey, JSON.stringify(enrichedRule)); // تحديث الذاكرة

@@ -3,8 +3,8 @@
 /**
  * @component SovereignSystemTree
  * @description THE REINFORCED ARCHITECTURAL VISUALIZER [SCR-941 - WING BASED]
+ * [SCR-2026-024]: تأمين استدعاء أيقونة المنطقة بقيمة افتراضية لمنع الانهيار.
  * Protocol 16: Dumb UI. Visualizes the link between code, law, and history.
- * Protocol 13: High-contrast Tactical Interface with Wing-based layout.
  */
 
 import React, { useState, useMemo } from 'react';
@@ -32,7 +32,9 @@ export function SovereignSystemTree() {
             case 'NUCLEUS': return <Fingerprint className="h-4 w-4 text-red-500 animate-pulse" />;
             case 'ARTERY': return <Activity className="h-4 w-4 text-amber-500" />;
             case 'BORDER_GUARD': return <ShieldCheck className="h-4 w-4 text-blue-500" />;
-            default: return <Zap className="h-4 w-4 text-slate-400" />;
+            case 'red': return <Lock className="h-4 w-4 text-red-600" />;
+            case 'yellow': return <AlertTriangle className="h-4 w-4 text-amber-500" />;
+            default: return <Zap className="h-4 w-4 text-emerald-500" />;
         }
     };
 
@@ -55,8 +57,8 @@ export function SovereignSystemTree() {
                     >
                         <div className={cn(
                             "absolute top-0 left-0 w-1 h-full opacity-30",
-                            dna.zone === 'NUCLEUS' ? "bg-red-500" : 
-                            dna.zone === 'ARTERY' ? "bg-amber-500" : "bg-blue-500"
+                            dna.zone === 'NUCLEUS' || dna.zone === 'red' ? "bg-red-500" : 
+                            dna.zone === 'ARTERY' || dna.zone === 'yellow' ? "bg-amber-500" : "bg-blue-500"
                         )} />
                         <CardContent className="p-4 flex items-center justify-between">
                             <div className="flex items-center gap-3 min-w-0">
@@ -68,7 +70,8 @@ export function SovereignSystemTree() {
                                     <p className="text-[8px] font-mono text-muted-foreground truncate" dir="ltr">{dna.path}</p>
                                 </div>
                             </div>
-                            {renderZoneIcon(dna.zone)}
+                            {/* [SCR-2026-024]: Secure zone icon call with fallback */}
+                            {renderZoneIcon(dna.zone || 'green')}
                         </CardContent>
                     </Card>
                 ))}
@@ -95,7 +98,7 @@ export function SovereignSystemTree() {
                                         <span className={cn(
                                             "text-[10px] font-black uppercase tracking-widest",
                                             selectedFile.risk === 'CRITICAL' ? "text-red-500" : "text-emerald-500"
-                                        )}>{selectedFile.risk} RISK</span>
+                                        )}>{selectedFile.risk || 'STABLE'} RISK</span>
                                     </div>
                                     <p className="text-[8px] font-black text-slate-600 uppercase tracking-widest">Sovereign Artifact</p>
                                 </div>
@@ -110,10 +113,10 @@ export function SovereignSystemTree() {
                             <Card className="bg-zinc-900/40 border-primary/10 rounded-[2rem] overflow-hidden">
                                 <div className="p-4 border-b border-white/5 bg-primary/5 flex items-center justify-between">
                                     <span className="text-[10px] font-black uppercase text-primary flex items-center gap-2"><Scale className="h-3 w-3" /> Governing Laws</span>
-                                    <Badge variant="outline" className="text-[8px] font-mono border-primary/20 text-primary">{selectedFile.protocols.length} ACTIVE</Badge>
+                                    <Badge variant="outline" className="text-[8px] font-mono border-primary/20 text-primary">{selectedFile.protocols?.length || 0} ACTIVE</Badge>
                                 </div>
                                 <CardContent className="p-4 space-y-3">
-                                    {selectedFile.protocols.map(pId => {
+                                    {selectedFile.protocols?.map(pId => {
                                         const proto = SOVEREIGN_PROTOCOLS.find(p => p.id === pId);
                                         return (
                                             <div key={pId} className="p-3 bg-black/40 rounded-xl border border-white/5 space-y-1 group hover:border-primary/30 transition-all">

@@ -29,10 +29,12 @@ function CarrierListItem({ carrier, onSelect, isSelected }: { carrier: UserProfi
         >
             <div className="flex items-center gap-3">
                 <Avatar>
-                    <AvatarFallback>{carrier.firstName.charAt(0)}</AvatarFallback>
+                    {/* [SCR-2026-031]: تأمين استخراج الحرف الأول من الاسم */}
+                    <AvatarFallback>{carrier.firstName?.charAt(0) || 'U'}</AvatarFallback>
                 </Avatar>
                 <div>
-                    <p className="font-bold text-sm">{carrier.firstName} {carrier.lastName}</p>
+                    {/* [SCR-2026-031]: تأمين عرض الاسم الكامل لمنع ظهور undefined */}
+                    <p className="font-bold text-sm">{carrier.firstName || ''} {carrier.lastName || ''}</p>
                     <p className="text-xs text-muted-foreground">يعمل على نفس الخط</p>
                 </div>
             </div>

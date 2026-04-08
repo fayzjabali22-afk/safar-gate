@@ -1,5 +1,13 @@
 'use client';
 
+/**
+ * @component ProxyBookingForm
+ * @description THE STERILIZED AGENT INTAKE (V32.0 - DIAMOND)
+ * [PROTOCOL 16]: Diamond Sterilized. Pure functional island.
+ * [PROTOCOL 88]: Minimalist logic. Consumes unified search artery.
+ * Loose Coupling: Syncs with SmartRadar via shared useSovereignSearch pulse.
+ */
+
 import React, { useState, useCallback, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
@@ -19,25 +27,18 @@ import { useLocale } from 'next-intl';
 import { useAgentOps } from '@/hooks/use-agent-ops';
 import { useSovereignSearch } from '@/hooks/use-sovereign-search';
 
-/**
- * @component ProxyBookingForm
- * @description THE REINFORCED DUMB UI (STERILIZED - V32.0 - SCR-975)
- * [PROTOCOL 16]: Diamond Sterilized. Consumes URL state via useSovereignSearch.
- * [PROTOCOL 88]: Minimalist logic. SSOT for prefilled data.
- */
-
 export function ProxyBookingForm() {
   const { user } = useUser();
   const firestore = useFirestore();
   const locale = useLocale();
   const { toast } = useToast();
+  
+  // [SSOT ARTERY]: Sharing context with the Radar via URL persistent filters
+  const { filters: sharedRadarData } = useSovereignSearch();
+  const { isSubmitting, magicLink, setMagicLink, submitProxyBooking } = useAgentOps(user?.uid || '');
+
   const [carrierSearch, setCarrierSearch] = useState('');
   const [selectedCarrier, setSelectedCarrier] = useState<{ id: string, name: string } | null>(null);
-
-  // [SSOT]: Pull prefilled data from the radar reactor (URL persistent)
-  const { filters: prefilledData } = useSovereignSearch();
-
-  const { isSubmitting, magicLink, setMagicLink, submitProxyBooking } = useAgentOps(user?.uid || '');
 
   const form = useForm({
     defaultValues: {
@@ -47,12 +48,22 @@ export function ProxyBookingForm() {
   });
 
   const { fields, replace } = useFieldArray({ control: form.control, name: "passengers" });
-  const currentFormValues = form.watch();
+  
+  // [PROTOCOL 16]: Dynamic Seat Balancing - Keeps form in sync with Radar choices
+  useEffect(() => {
+    const requiredSeats = sharedRadarData?.seats || 1;
+    if (fields.length !== requiredSeats) {
+      replace(Array.from({ length: requiredSeats }, (_, i) => ({
+        passengerName: '', passengerPhone: '', nationality: '', documentId: '', passengerType: 'adult'
+      })));
+    }
+  }, [sharedRadarData?.seats, replace, fields.length]);
 
+  // [PROTOCOL 88]: Carrier Discovery - Limited to context
   const carriersQuery = useMemoFirebase(() => {
-    if (!firestore || !prefilledData?.originCity) return null;
-    return query(collection(firestore, 'users'), where('role', '==', 'carrier'), where('jurisdiction.origin', '==', prefilledData.originCity), limit(20));
-  }, [firestore, prefilledData?.originCity]);
+    if (!firestore || !sharedRadarData?.originCity) return null;
+    return query(collection(firestore, 'users'), where('role', '==', 'carrier'), where('jurisdiction.origin', '==', sharedRadarData.originCity), limit(20));
+  }, [firestore, sharedRadarData?.originCity]);
   const { data: availableCarriers } = useCollection(carriersQuery);
 
   const filteredCarriers = (availableCarriers || []).filter(c => {
@@ -60,19 +71,7 @@ export function ProxyBookingForm() {
     return c.firstName?.toLowerCase().includes(term) || c.officeName?.toLowerCase().includes(term);
   }).slice(0, 5);
 
-  useEffect(() => {
-    const requiredSeats = prefilledData?.seats || 1;
-    if (fields.length !== requiredSeats) {
-      replace(Array.from({ length: requiredSeats }, (_, i) => ({
-        passengerName: currentFormValues.passengers[i]?.passengerName || '',
-        passengerPhone: currentFormValues.passengers[i]?.passengerPhone || '',
-        nationality: currentFormValues.passengers[i]?.nationality || '',
-        documentId: currentFormValues.passengers[i]?.documentId || '',
-        passengerType: currentFormValues.passengers[i]?.passengerType || 'adult'
-      })));
-    }
-  }, [prefilledData?.seats, replace, fields.length]);
-
+  // [PROTOCOL 16]: Identity Recall Reactor
   const watchPrimaryPhone = form.watch('passengers.0.passengerPhone');
   const { rememberedData } = usePassengerMemory(watchPrimaryPhone);
   const { hasActiveTrip } = usePassengerShield(watchPrimaryPhone);
@@ -87,23 +86,23 @@ export function ProxyBookingForm() {
   }, [rememberedData, form]);
 
   const onSubmit = useCallback(async (data: any) => {
-    if (hasActiveTrip || !prefilledData?.originCity) return;
+    if (hasActiveTrip || !sharedRadarData?.originCity) return;
     
     await submitProxyBooking({
         passengers: data.passengers, 
         agentFee: Number(data.agentFee), 
         targetCarrierId: selectedCarrier?.id,
-        originCountry: prefilledData.originCountry, 
-        originCity: prefilledData.originCity,
-        destCountry: prefilledData.destCountry, 
-        destCity: prefilledData.destCity,
-        departureDate: prefilledData.travelDate?.toISOString(), 
-        passengersCount: prefilledData.seats || 1,
+        originCountry: sharedRadarData.originCountry, 
+        originCity: sharedRadarData.originCity,
+        destCountry: sharedRadarData.destCountry, 
+        destCity: sharedRadarData.destCity,
+        departureDate: sharedRadarData.travelDate?.toISOString(), 
+        passengersCount: sharedRadarData.seats || 1,
         requestType: selectedCarrier?.id ? 'Direct' : 'General'
     }, () => {
         triggerHaptic('success');
     });
-  }, [submitProxyBooking, hasActiveTrip, prefilledData, selectedCarrier]);
+  }, [submitProxyBooking, hasActiveTrip, sharedRadarData, selectedCarrier]);
 
   if (magicLink) return (
     <div className="bg-emerald-950/20 border-2 border-emerald-500/20 p-6 rounded-[2.5rem] text-center space-y-4 animate-in zoom-in shadow-2xl backdrop-blur-xl">
@@ -120,26 +119,26 @@ export function ProxyBookingForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 bg-card border border-primary/10 p-6 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
-        {prefilledData?.originCity && prefilledData?.destCity ? (
+        {sharedRadarData?.originCity && sharedRadarData?.destCity ? (
           <div className="bg-primary/5 border border-primary/20 p-4 rounded-3xl flex items-center justify-between shadow-inner">
-            <div className="flex flex-col items-center"><PlaneTakeoff className="h-4 w-4 text-primary mb-1" /><span className="text-[10px] font-black">{getCityName(prefilledData.originCity, locale)}</span></div>
-            <div className="flex-1 px-4"><div className="w-full h-px bg-primary/20 relative"><div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-[8px] font-black text-primary">{prefilledData.seats} مقاعد</div></div></div>
-            <div className="flex flex-col items-center"><PlaneLanding className="h-4 w-4 text-primary mb-1" /><span className="text-[10px] font-black">{getCityName(prefilledData.destCity, locale)}</span></div>
+            <div className="flex flex-col items-center"><PlaneTakeoff className="h-4 w-4 text-primary mb-1" /><span className="text-[10px] font-black">{getCityName(sharedRadarData.originCity, locale)}</span></div>
+            <div className="flex-1 px-4"><div className="w-full h-px bg-primary/20 relative"><div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-[8px] font-black text-primary">{sharedRadarData.seats} مقاعد</div></div></div>
+            <div className="flex flex-col items-center"><PlaneLanding className="h-4 w-4 text-primary mb-1" /><span className="text-[10px] font-black">{getCityName(sharedRadarData.destCity, locale)}</span></div>
           </div>
         ) : (
-          <div className="bg-muted/20 border border-dashed border-muted p-4 rounded-3xl text-center text-[10px] font-bold text-muted-foreground">حدد المسار في الرادار أولاً</div>
+          <div className="bg-muted/20 border border-dashed border-muted p-4 rounded-3xl text-center text-[10px] font-bold text-muted-foreground">حدد المسار في الرادار أولاً لتفعيل مفاعل الحجز</div>
         )}
 
         <div className="space-y-3 bg-muted/30 p-4 rounded-3xl border border-dashed border-primary/20">
           {!selectedCarrier ? (
             <div className="relative">
               <UserCheck className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="ابحث عن كابتن..." value={carrierSearch} onChange={e => setCarrierSearch(e.target.value)} className="h-11 rounded-2xl bg-background border-primary/5 pl-3 pr-10 text-xs font-bold text-right shadow-sm" />
+              <Input placeholder="ابحث عن كابتن محدد (اختياري)..." value={carrierSearch} onChange={e => setCarrierSearch(e.target.value)} className="h-11 rounded-2xl bg-background border-primary/5 pl-3 pr-10 text-xs font-bold text-right shadow-sm" />
               {carrierSearch.length >= 2 && (
-                <div className="absolute top-full left-0 right-0 z-50 bg-background border border-primary/10 rounded-2xl mt-1 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95">
+                <div className="absolute top-full left-0 right-0 z-50 bg-background border border-primary/10 rounded-2xl mt-1 shadow-2xl overflow-hidden">
                   {filteredCarriers.map(c => (
                     <div key={c.id} className="p-3 flex items-center justify-between hover:bg-primary/5 cursor-pointer border-b border-primary/5 last:border-0" onClick={() => { setSelectedCarrier({ id: c.id, name: c.officeName || c.firstName }); setCarrierSearch(''); }}>
-                      <div className="flex items-center gap-2"><Avatar className="h-7 w-7"><AvatarImage src={c.photoURL} alt='avatarImage' /><AvatarFallback className="text-[10px]">{c.firstName?.[0]}</AvatarFallback></Avatar><span className="text-[11px] font-black">{c.officeName || `${c.firstName} ${c.lastName}`}</span></div>
+                      <div className="flex items-center gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="text-[10px]">{c.firstName?.[0]}</AvatarFallback></Avatar><span className="text-[11px] font-black">{c.officeName || `${c.firstName} ${c.lastName}`}</span></div>
                       <PlusCircle className="h-4 w-4 text-primary opacity-40" />
                     </div>
                   ))}
@@ -174,7 +173,7 @@ export function ProxyBookingForm() {
           <FormItem className="mt-4"><FormLabel className="text-[10px] font-black text-primary uppercase tracking-[0.2em] flex items-center justify-center gap-2 mb-2"><Zap className="h-4 w-4" /> العمولة الميدانية (JOD)</FormLabel><FormControl><Input type="number" {...field} className="h-16 rounded-[1.5rem] bg-primary/5 border-primary/20 text-3xl font-black text-center text-primary" /></FormControl></FormItem>
         )} />
 
-        <Button type="submit" className={cn("w-full font-black h-16 rounded-3xl text-xl shadow-2xl transition-all gap-3", (hasActiveTrip || !prefilledData?.originCity) ? "bg-muted cursor-not-allowed" : "bg-primary text-black hover:bg-primary/90")} disabled={isSubmitting || hasActiveTrip || !prefilledData?.originCity}>
+        <Button type="submit" className={cn("w-full font-black h-16 rounded-3xl text-xl shadow-2xl transition-all gap-3", (hasActiveTrip || !sharedRadarData?.originCity) ? "bg-muted cursor-not-allowed" : "bg-primary text-black hover:bg-primary/90")} disabled={isSubmitting || hasActiveTrip || !sharedRadarData?.originCity}>
           {isSubmitting ? <Loader2 className="animate-spin h-6 w-6" /> : <><Zap className="h-6 w-6" /> حجز وتوليد الرابط</>}
         </Button>
       </form>

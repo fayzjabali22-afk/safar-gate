@@ -2,9 +2,10 @@
 
 /**
  * @page AgentDashboard
- * @description THE DIAMOND STERILIZED AGENT CLOUD (V40.0 - SCR-987)
- * [SCR-987]: Pure Protocol 16 Sterilization. Decoupled UI Shell.
- * Protocol 88: Zero Prop-Drilling. SSOT Artery Integration.
+ * @description THE DIAMOND STERILIZED AGENT CLOUD (V41.0 - STERILIZED)
+ * [PROTOCOL 16]: Pure Orchestration. Decoupled UI Shell.
+ * [PROTOCOL 88]: Zero Prop-Drilling.
+ * Structural Hygiene: Uses unified reactors for data and filters.
  */
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -24,8 +25,6 @@ import { useAgentArchive } from '@/hooks/use-agent-archive';
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
-  
-  // [SSOT ARTERY]: Consolidated data flow for recent and historical operations
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
 
   const isGlobalLoading = isProfileLoading || isLoadingMarkets;
@@ -49,12 +48,12 @@ export default function AgentDashboard() {
               <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
               <div>
                 <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v40.0 [DIAMOND]</p>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v41.0 [DIAMOND]</p>
               </div>
           </div>
           <Link href="/agent/cockpit">
               <Badge variant="outline" className="bg-primary text-black border-primary font-black text-[10px] gap-1 px-3 py-1.5 shadow-lg rounded-xl cursor-pointer hover:bg-primary/90 transition-all active:scale-95 group">
-                  ملفي وإدارتي <Settings className="h-3 w-3 group-hover:rotate-90 transition-transform" />
+                  إدارة الحساب <Settings className="h-3 w-3 group-hover:rotate-90 transition-transform" />
               </Badge>
           </Link>
       </header>
@@ -86,10 +85,13 @@ export default function AgentDashboard() {
           </LocalErrorBoundary>
 
           <div className="space-y-3">
+              <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
+                  <Zap className="h-3 w-3 text-primary" /> العمليات الجارية (المسح اللحظي)
+              </h3>
               <RecentOpsList trips={recent} isLoading={isArchiveLoading} isMaster={isMaster} />
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4 pt-4">
             <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
                 <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة
             </h3>

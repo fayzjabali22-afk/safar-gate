@@ -1,20 +1,13 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (MASTER FUSION - V2026.1)
- * [SSOT]: مصدر الحقيقة المطلق لكافة الكيانات الجينية في القلعة.
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V35)
+ * [SSOT]: المصدر الوحيد للحقيقة لكافة الكيانات البرمجية.
+ * [SCR-2026-040]: حقن سجل تفاصيل الركاب (passengersDetails) في واجهة الرحلات لضمان استقرار الأرشفة.
+ * [SCR-2026-039]: حقن نقطة الالتقاء (meetingPoint) في العرض لإبادة أخطاء البناء.
+ * [SCR-2026-035]: حقن البيانات اللوجستية للرحلة (Stops & Bags) لضمان استقرار بطاقات العرض.
+ * [SCR-2026-034]: حقن نظام التوثيق المكتبي (isVerifiedByAgent) لضمان استقرار بطاقات الرحلات.
+ * [SCR-2026-033]: حقن واجهة الإشعارات (Notification Interface) لإبادة أخطاء البناء.
  */
-
-export const SOVEREIGN_ERRORS = {
-  AUTH_REQUIRED: "AUTH_REQUIRED",
-  TRAVELER_ONLY: "TRAVELER_ONLY",
-  CARRIER_ONLY: "CARRIER_ONLY",
-  UNAUTHORIZED_ACCESS: "UNAUTHORIZED_ACCESS",
-  USER_NOT_FOUND: "USER_NOT_FOUND",
-  TRIP_NOT_FOUND: "TRIP_NOT_FOUND",
-  ALREADY_CANCELLED: "ALREADY_CANCELLED",
-  INSUFFICIENT_CAPACITY: "INSUFFICIENT_CAPACITY",
-  DEFAULT: "DEFAULT",
-} as const;
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
 
@@ -24,23 +17,17 @@ export interface RatingStats {
   tier: CarrierTier;
 }
 
-export type PassengerDetails = {
-  name: string;
-  nationality: string;
-  documentNumber: string;
-  type: "adult" | "minor" | "infant";
-};
-
 export interface UserProfile {
   id: string;
-  firstName: string;
-  lastName: string;
-  fullName?: string;
+  uid?: string; 
+  firstName?: string;
+  lastName?: string;
+  fullName?: string; 
+  displayName?: string; 
   email: string;
   phoneNumber?: string;
-  phoneCountryCode?: string;
-  phoneCountry?: string;
-  photoURL?: string;
+  phoneCountryCode?: string; 
+  phoneCountry?: string; 
   role?: "traveler" | "carrier" | "admin" | "owner" | "agent" | "developer";
   isAdmin?: boolean;
   isDeactivated?: boolean;
@@ -48,31 +35,51 @@ export interface UserProfile {
   subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
   expiryDate?: any; 
   trialEndsAt?: any;
+  photoURL?: string;
+  operatingCountry?: string;
+  ratingStats?: RatingStats;
   
-  // [SCR-2026-001]: الجسور الاجتماعية (بديل الصور)
-  facebookProfile?: string;
-  instagramProfile?: string;
-  tiktokProfile?: string;
-  professionalBio?: string;
-  
-  // بيانات المركبة
+  // --- 🚗 Carrier Operational Genome ---
   vehicleType?: string;
   vehicleModel?: string;
   vehicleYear?: string;
   vehicleCapacity?: number;
-  vehicleCategory?: "small" | "bus";
+  vehicleCategory?: 'small' | 'bus' | string;
   plateNumber?: string;
+  sidePanelNumber?: string;
   paymentInformation?: string;
+  officeName?: string;
+  isVerifiedByAgent?: boolean; 
+  officePhone?: string;
+  bagsPerSeat?: number | string;
+  numberOfStops?: number | string;
+  jurisdiction?: { origin: string; destination: string };
+  price?: number;
+  depositPercentage?: number;
+  conditions?: string;
+  savedTemplates?: any[];
+
+  // --- 🌐 Social Trust Links ---
+  facebookProfile?: string;
+  instagramProfile?: string;
+  tiktokProfile?: string;
   
-  operatingCountry?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  // --- 🕵️‍♂️ Agent Sector Genome ---
+  agentTarget?: number;
+  agentBonus?: number;
+  lifetimeEarnings?: number;
+  
+  // --- Global Financial & Operational Fields ---
   walletBalance?: number;
   activeBookingId?: string;
   activeIntentId?: string;
   currentActiveTripId?: string;
-  permissions?: Record<string, boolean>;
-  savedTemplates?: any[];
+  atomicId?: string;
+  createdAt?: any;
+  updatedAt?: any;
+  isPartial?: boolean;
+  currency?: string;
+  isActive?: boolean;
 }
 
 export interface Trip {
@@ -83,38 +90,53 @@ export interface Trip {
   origin: string;
   destination: string;
   departureDate: string;
-  status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Offer-Received" | "Has_Offers" | "Negotiating" | "Pending-Carrier-Confirmation";
+  status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Offer-Received" | "Pending-Carrier-Confirmation";
   passengers?: number;
+  passengersDetails?: PassengerDetails[]; // [SCR-2026-040]: الختم التوثيقي للركاب
   price?: number;
   currency?: string;
   availableSeats?: number;
   vehicleCapacity?: number;
   vehicleType?: string;
   vehiclePlateNumber?: string;
-  vehicleCategory?: "small" | "bus";
+  vehicleCategory?: 'small' | 'bus' | string;
+  depositPercentage?: number; 
   meetingPoint?: string;
   meetingPointLink?: string;
   estimatedDurationHours?: number;
-  numberOfStops?: number;
-  bagsPerSeat?: number;
   conditions?: string;
-  passengerName?: string; 
+  passengerName?: string;
   passengerPhone?: string;
-  passengersDetails?: PassengerDetails[];
   bookingIds?: string[];
   originalCarrierId?: string;
   transferStatus?: 'Transferred' | 'Normal';
-  
-  // [SCR-2026-001]: الجسور الاجتماعية
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
   
+  // --- [SCR-2026-035]: Trip Logistics Genome ---
+  numberOfStops?: number | string;
+  bagsPerSeat?: number | string;
+  
   viewedAt?: any;
   createdAt?: any;
   updatedAt?: any;
+  atomicId?: string;
+  targetPrice?: number;
+  agentId?: string;
+  agentFee?: number;
   offersCount?: number;
+  notes?: string;
+  requestType?: 'General' | 'Direct';
+  targetCarrierId?: string;
 }
+
+export type PassengerDetails = {
+  name: string;
+  nationality: string;
+  documentNumber: string;
+  type: "adult" | "minor" | "infant";
+};
 
 export interface Booking {
   id: string;
@@ -127,23 +149,110 @@ export interface Booking {
   totalPrice: number;
   currency?: string;
   passengersDetails?: PassengerDetails[];
-  bookedByCarrier?: boolean;
-  verifiedEmail?: string;
-  paidAt?: any;
-  cancelledAt?: any;
   createdAt?: any;
   updatedAt?: any;
+  atomicId?: string;
+  bookedByCarrier?: boolean;
+  paidAt?: any;
+  cancelReason?: string;
+  cancelledBy?: string;
+  cancelledAt?: any;
+  verifiedEmail?: string;
 }
+
+export interface Offer {
+  id: string;
+  tripId: string;
+  carrierId: string;
+  carrierName?: string;
+  price: number;
+  currency: string;
+  depositPercentage: number;
+  vehicleType: string;
+  estimatedDurationHours: number;
+  status: "Pending" | "Accepted" | "Rejected";
+  meetingPoint?: string; // [SCR-2026-039]: رتق الثغرة النمطية
+  notes?: string;
+  conditions?: string;
+  createdAt: any;
+  carrierTripId?: string;
+  passengerIntentId?: string;
+}
+
+export interface LedgerEntry {
+  id: string;
+  date?: any; 
+  amount: number;
+  type: 'credit' | 'debit';
+  category: 'EXPENSE' | 'REVENUE' | string;
+  description: string;
+  currency?: string;
+  referenceId?: string;
+  status: 'pending' | 'completed' | 'failed';
+  constitutionalReason?: string;
+  sourceDetails?: string;
+  adminEmail?: string;
+  createdAt?: any;
+}
+
+export interface FinanceSummary {
+  id: string;
+  totalRevenue: number;
+  totalIncome: number; 
+  totalExpenses: number;
+  netProfit: number;
+  sovereignBalance: number;
+  pendingClearance: number;
+  lastUpdated: any;
+}
+
+export interface PricingRule {
+  id: string; 
+  name: string;
+  countryName: string;
+  currency: string;
+  baseFare: number;
+  perKmRate: number;
+  commissionPercentage: number;
+  minDistance: number;
+  carrierSubscriptionFee: number;
+  travelerCommissionFee: number;
+  travelerDiscount: number;
+  trialOverrideDays: number;
+  isActive: boolean;
+  updatedAt: any; 
+}
+
+export interface TopupRequest {
+  id: string;
+  userId: string;
+  userName?: string;
+  carrierId: string;
+  carrierName: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'approved' | 'rejected' | 'PENDING' | 'APPROVED' | 'REJECTED';
+  paymentMethod: string;
+  method?: string; 
+  receiptUrl?: string;
+  proofImageUrl?: string;
+  rejectionReason?: string;
+  requestedAt: any;
+  createdAt?: any; 
+  processedAt?: any;
+  processedBy?: string;
+  notes?: string;
+}
+
+export type PaymentMethod = 'CLIQ' | 'CASH' | 'WALLET' | 'BANK_TRANSFER';
 
 export interface Chat {
   id: string;
   isGroupChat: boolean;
-  tripId?: string;
   participants: string[];
-  unreadCounts?: Record<string, number>;
   lastMessage?: string;
-  lastMessageSenderId?: string;
   lastMessageTimestamp?: any;
+  unreadCounts?: Record<string, number>;
   isClosed?: boolean;
 }
 
@@ -151,7 +260,7 @@ export interface Message {
   id: string;
   content: string;
   senderId: string;
-  senderName?: string;
+  senderName: string;
   timestamp: any;
   type?: 'text' | 'system';
 }
@@ -159,61 +268,28 @@ export interface Message {
 export interface TransferRequest {
   id: string;
   originalTripId: string;
+  tripId: string;
   fromCarrierId: string;
   toCarrierId: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
-  tripId?: string; 
+  status: 'pending' | 'accepted' | 'rejected' | 'Pending';
+  createdAt: any;
+  updatedAt: any;
   tripDetails: {
     origin: string;
     destination: string;
-    departureDate: any;
+    departureDate: string;
     passengerCount: number;
   };
-  createdAt: any;
-  updatedAt: any;
-}
-
-// [SCR-2026-005]: حقن تعاريف النظام المالي المفقودة (SSOT)
-
-export interface FinanceSummary {
-  id: string;
-  totalIncome: number;
-  totalExpense: number;
-  sovereignBalance: number;
-  currency: string;
-  lastUpdated?: any;
-  // Extended fields from User Request
-  totalRevenue?: number;
-  totalExpenses?: number;
-  netProfit?: number;
-  pendingClearance?: number;
-}
-
-export interface LedgerEntry {
-  id: string;
-  category: 'INCOME' | 'EXPENSE';
-  type: string;
-  amount: number;
-  currency: string;
-  constitutionalReason: string;
-  sourceDetails: string;
-  adminEmail: string;
-  createdAt: any;
-  // Extended fields from User Request
-  date?: any; 
-  description?: string;
-  referenceId?: string;
-  status?: 'pending' | 'completed' | 'failed' | string;
 }
 
 export interface StaffLedgerEntry {
   id: string;
   staffId: string;
+  type: 'salary' | 'bonus' | 'advance' | 'adjustment';
   amount: number;
   currency: string;
-  type: 'salary' | 'bonus' | 'advance' | 'deduction';
-  status: 'pending' | 'approved' | 'paid';
-  judicialReason?: string;
+  status: 'pending' | 'completed';
+  description: string;
   createdAt: any;
 }
 
@@ -227,19 +303,13 @@ export interface StaffTimesheet {
   createdAt: any;
 }
 
-export type PaymentMethod = 'CASH' | 'CLIQ' | 'WALLET' | 'STRIPE';
-
-export interface TopupRequest {
+export interface Notification {
   id: string;
-  carrierId: string;
-  carrierName: string;
-  amount: number;
-  currency: string;
-  method: PaymentMethod;
-  proofImageUrl: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  rejectionReason?: string;
-  processedAt?: any;
-  processedBy?: string;
+  type: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  isSovereign?: boolean;
+  link?: string;
   createdAt: any;
 }

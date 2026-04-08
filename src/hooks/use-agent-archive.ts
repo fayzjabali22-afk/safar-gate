@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from 'react';
@@ -46,8 +45,20 @@ export function useAgentArchive() {
     let failedCount = 0;
 
     for (const t of allTrips) {
-        if (t.status === 'Confirmed' || t.status === 'Completed') successCount++;
-        else if (t.status === 'Cancelled') failedCount++;
+        // [SCR-2026-037]: Logic Alignment with SSOT Trip Status
+        // We consider these statuses as agent success (planned, active or finished)
+        const isSuccessful = 
+          t.status === 'Completed' || 
+          t.status === 'In-Transit' || 
+          t.status === 'Planned' || 
+          t.status === 'Offer-Received';
+
+        if (isSuccessful) {
+            successCount++;
+        } 
+        else if (t.status === 'Cancelled') {
+            failedCount++;
+        }
     }
 
     return { 

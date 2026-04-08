@@ -95,6 +95,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
     if (isOpen && profile) {
       if (profile.jurisdiction?.origin) setOriginCountry(profile.jurisdiction.origin);
       if (profile.jurisdiction?.destination) setDestinationCountry(profile.jurisdiction.destination);
+      
       form.reset({
         origin: '',
         destination: '',
@@ -104,9 +105,10 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         meetingPointLink: '',
         availableSeats: profile.vehicleCapacity || 4,
         conditions: profile.conditions || '',
-        facebookProfile: profile.facebookProfile || '',
-        instagramProfile: profile.instagramProfile || '',
-        tiktokProfile: profile.tiktokProfile || '',
+        // [SCR-2026-030]: جراحة تأمين حقول التواصل الاجتماعي للناقل عبر Type Assertion
+        facebookProfile: (profile as any).facebookProfile || '',
+        instagramProfile: (profile as any).instagramProfile || '',
+        tiktokProfile: (profile as any).tiktokProfile || '',
       });
     }
   }, [isOpen, profile, form]);

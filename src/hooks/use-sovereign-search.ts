@@ -1,8 +1,9 @@
 /**
  * @hook useSovereignSearch
- * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V22.0 - SCR-987 DIAMOND)
- * [SCR-987]: Diamond Sterilization. Linked state to URL for absolute context integrity.
- * Protocol 88: Debounced queries to protect cloud resources. Protocol 16: Logic Only.
+ * @description THE REINFORCED PERSISTENT SEARCH ENGINE (STERILIZED - V23.0 - DIAMOND)
+ * [PROTOCOL 16]: Diamond Sterilization. Unified logic for Agents and Public search.
+ * [PROTOCOL 55]: Context Integrity via URL Persistence.
+ * [PROTOCOL 88]: Debounced queries to protect cloud resources.
  */
 'use client';
 
@@ -29,38 +30,31 @@ export function useSovereignSearch() {
   const router = useRouter();
   const pathname = usePathname();
 
-  // [SSOT]: Build initial filters from URL params or LocalStorage (Arterial Persistence)
+  // [SSOT]: Core Filter Artery - Linked to URL state
   const [filters, setFilters] = useState<SovereignSearchFilters>(() => {
     if (typeof window === 'undefined') return { originCountry: '', originCity: '', destCountry: '', destCity: '', seats: 1, vehicleCategory: 'any' };
     
-    const saved = localStorage.getItem('safar_agent_radar_memory');
-    const parsed = saved ? JSON.parse(saved) : {};
-    
     return {
-      originCountry: searchParams.get('oc') || parsed.originCountry || '',
-      originCity: searchParams.get('o') || parsed.originCity || '',
-      destCountry: searchParams.get('dc') || parsed.destCountry || '',
-      destCity: searchParams.get('d') || parsed.destCity || '',
-      seats: parseInt(searchParams.get('s') || parsed.seats || '1'),
-      vehicleCategory: (searchParams.get('v') as any) || parsed.vehicleCategory || 'any',
-      travelDate: searchParams.get('dt') ? new Date(searchParams.get('dt')!) : (parsed.travelDate ? new Date(parsed.travelDate) : undefined)
+      originCountry: searchParams.get('oc') || '',
+      originCity: searchParams.get('o') || '',
+      destCountry: searchParams.get('dc') || '',
+      destCity: searchParams.get('d') || '',
+      seats: parseInt(searchParams.get('s') || '1'),
+      vehicleCategory: (searchParams.get('v') as any) || 'any',
+      travelDate: searchParams.get('dt') ? new Date(searchParams.get('dt')!) : undefined
     };
   });
 
-  const [recentRoutes, setRecentRoutes] = useState<any[]>([]);
-
-  // [PROTOCOL 55]: Sync logic to URL without full refresh for Context Integrity
+  // [PROTOCOL 55]: Arterial Sync - Zero state loss on refresh
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams();
     if (filters.originCity) params.set('o', filters.originCity);
     if (filters.destCity) params.set('d', filters.destCity);
-    if (filters.travelDate) params.set('dt', filters.travelDate.toISOString().split('T')[0]);
     if (filters.originCountry) params.set('oc', filters.originCountry);
     if (filters.destCountry) params.set('dc', filters.destCountry);
+    if (filters.travelDate) params.set('dt', filters.travelDate.toISOString().split('T')[0]);
     if (filters.seats > 1) params.set('s', filters.seats.toString());
     if (filters.vehicleCategory !== 'any') params.set('v', filters.vehicleCategory);
-    
-    localStorage.setItem('safar_agent_radar_memory', JSON.stringify(filters));
     
     const currentQuery = params.toString();
     if (currentQuery !== searchParams.toString()) {
@@ -73,6 +67,7 @@ export function useSovereignSearch() {
 
   const isRadarActive = useMemo(() => Boolean(debouncedOrigin && debouncedDest), [debouncedOrigin, debouncedDest]);
 
+  // [PROTOCOL 88]: Sovereign Queries - Limited and Targetted
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !isRadarActive) return null;
     return query(
@@ -103,6 +98,11 @@ export function useSovereignSearch() {
     setFilters(prev => ({ ...prev, ...updates }));
   }, []);
 
+  const clearFilters = useCallback(() => {
+    setFilters({ originCountry: '', originCity: '', destCountry: '', destCity: '', seats: 1, vehicleCategory: 'any' });
+  }, []);
+
+  // [PROTOCOL 16]: Pure Data Processing
   const processedData = useMemo(() => {
     if (!isRadarActive) return { trips: [], carriers: [] };
 
@@ -125,8 +125,8 @@ export function useSovereignSearch() {
 
   return {
     filters,
-    recentRoutes,
     updateFilters,
+    clearFilters,
     matchedTrips: processedData.trips,
     matchedCarriers: processedData.carriers,
     isLoading: loadingTrips || loadingCarriers,
