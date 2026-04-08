@@ -1,12 +1,12 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V35)
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V35 - FINAL SEAL)
  * [SSOT]: المصدر الوحيد للحقيقة لكافة الكيانات البرمجية.
  * [SCR-2026-040]: حقن سجل تفاصيل الركاب (passengersDetails) في واجهة الرحلات لضمان استقرار الأرشفة.
  * [SCR-2026-039]: حقن نقطة الالتقاء (meetingPoint) في العرض لإبادة أخطاء البناء.
  * [SCR-2026-035]: حقن البيانات اللوجستية للرحلة (Stops & Bags) لضمان استقرار بطاقات العرض.
  * [SCR-2026-034]: حقن نظام التوثيق المكتبي (isVerifiedByAgent) لضمان استقرار بطاقات الرحلات.
- * [SCR-2026-033]: حقن واجهة الإشعارات (Notification Interface) لإبادة أخطاء البناء.
+ * [SCR-2026-030]: حقن الروابط الاجتماعية (Social Trust Genome).
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
@@ -48,8 +48,8 @@ export interface UserProfile {
   plateNumber?: string;
   sidePanelNumber?: string;
   paymentInformation?: string;
-  officeName?: string;
-  isVerifiedByAgent?: boolean; 
+  officeName?: string; // [SCR-034]: المرجع المكتبي
+  isVerifiedByAgent?: boolean; // [SCR-034]: درع الموثوقية
   officePhone?: string;
   bagsPerSeat?: number | string;
   numberOfStops?: number | string;
@@ -59,7 +59,7 @@ export interface UserProfile {
   conditions?: string;
   savedTemplates?: any[];
 
-  // --- 🌐 Social Trust Links ---
+  // --- 🌐 Social Trust Links [SCR-030] ---
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
@@ -92,7 +92,7 @@ export interface Trip {
   departureDate: string;
   status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Offer-Received" | "Pending-Carrier-Confirmation";
   passengers?: number;
-  passengersDetails?: PassengerDetails[]; // [SCR-2026-040]: الختم التوثيقي للركاب
+  passengersDetails?: PassengerDetails[]; // [SCR-040]: الختم التوثيقي للركاب
   price?: number;
   currency?: string;
   availableSeats?: number;
@@ -114,7 +114,7 @@ export interface Trip {
   instagramProfile?: string;
   tiktokProfile?: string;
   
-  // --- [SCR-2026-035]: Trip Logistics Genome ---
+  // --- [SCR-035]: Trip Logistics Genome ---
   numberOfStops?: number | string;
   bagsPerSeat?: number | string;
   
@@ -171,12 +171,23 @@ export interface Offer {
   vehicleType: string;
   estimatedDurationHours: number;
   status: "Pending" | "Accepted" | "Rejected";
-  meetingPoint?: string; // [SCR-2026-039]: رتق الثغرة النمطية
+  meetingPoint?: string; // [SCR-039]: رتق الثغرة النمطية
   notes?: string;
   conditions?: string;
   createdAt: any;
   carrierTripId?: string;
   passengerIntentId?: string;
+}
+
+export interface Notification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  isSovereign?: boolean;
+  link?: string;
+  createdAt: any;
 }
 
 export interface LedgerEntry {
@@ -300,16 +311,5 @@ export interface StaffTimesheet {
   hours: number;
   task: string;
   status: 'pending' | 'approved' | 'rejected';
-  createdAt: any;
-}
-
-export interface Notification {
-  id: string;
-  type: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  isSovereign?: boolean;
-  link?: string;
   createdAt: any;
 }
