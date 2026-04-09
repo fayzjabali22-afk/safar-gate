@@ -1,8 +1,8 @@
 /**
  * @file src/services/carrier-service.ts
- * @description THE REINFORCED OPERATIONAL AUTHORITY SERVICE (SCR-041 - PHASE 1)
+ * @description THE REINFORCED OPERATIONAL AUTHORITY SERVICE (SCR-042 - CONSTITUTIONAL ALIGNMENT)
+ * [SCR-042]: تصحيح دستوري - بتر مفاعل التسعير الحتمي، والحفاظ على النزاهة الزمنية (المادة 3/1).
  * Protocol 16: Logic Only. Protocol 88: Resource Protection.
- * Handles scheduling validation, overlap detection, and deterministic pricing pulse.
  */
 
 import { 
@@ -25,8 +25,8 @@ export const CarrierService = {
   },
 
   /**
-   * [P88] كاشف التداخل الزمني للناقل
-   * يمنع إنشاء رحلة إذا كان لدى الناقل رحلة أخرى في نفس الوقت (+/- ساعتان احتياط)
+   * [P88] كاشف التداخل الزمني للناقل (المادة 3/1 - قاعدة الرحلة الواحدة)
+   * يمنع إنشاء رحلة إذا كان لدى الناقل رحلة أخرى في نفس الوقت لضمان الجودة والتركيز.
    */
   async hasTemporalOverlap(db: Firestore, carrierId: string, departureDate: string, durationHours: number = 3): Promise<boolean> {
     const targetStart = new Date(departureDate);
@@ -36,7 +36,7 @@ export const CarrierService = {
       collection(db, 'trips'),
       where('carrierId', '==', carrierId),
       where('status', 'in', ['Planned', 'In-Transit']),
-      limit(10) // حماية الموارد: فحص آخر 10 رحلات فقط
+      limit(10)
     );
 
     const snap = await getDocs(q);
@@ -47,18 +47,8 @@ export const CarrierService = {
       const existingDuration = d.estimatedDurationHours || 3;
       const existingEnd = new Date(existingStart.getTime() + (existingDuration + 2) * 60 * 60 * 1000);
 
-      // تداخل حقيقي: إذا كان وقت البدء الجديد يقع ضمن نافذة رحلة موجودة، أو العكس
       return (targetStart >= existingStart && targetStart <= existingEnd) ||
              (existingStart >= targetStart && existingStart <= targetEnd);
     });
-  },
-
-  /**
-   * [SSOT] مفاعل التسعير الحتمي
-   * يشتق السعر بناءً على موازين القطاع الجغرافي
-   */
-  calculateDeterministicPrice(baseFare: number, perKmRate: number, distanceKm: number): number {
-    const calculated = baseFare + (distanceKm * perKmRate);
-    return Math.ceil(calculated); // تقريب السعر للأعلى لضمان النزاهة المالية
   }
 };

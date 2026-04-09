@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V36 - FINAL SEAL)
- * [SCR-2026-041]: حقن جينوم التسعير الحتمي وسجلات الأداء الفني (AI-Ready).
+ * [SCR-2026-042]: تصحيح دستوري - بتر Fare Engine و CarrierPerformance والعودة للوساطة المحايدة.
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
@@ -10,14 +10,6 @@ export interface RatingStats {
   average: number;
   count: number;
   tier: CarrierTier;
-}
-
-export interface CarrierPerformance {
-  onTimeRate: number;      // نسبة الالتزام بالمواعيد
-  cancellationRate: number; // معدل الإلغاء
-  disputeCount: number;     // عدد النزاعات المالية
-  aiRankScore: number;      // درجة الجدارة (AI Generated)
-  lastAuditAt: any;
 }
 
 export interface UserProfile {
@@ -41,7 +33,6 @@ export interface UserProfile {
   photoURL?: string;
   operatingCountry?: string;
   ratingStats?: RatingStats;
-  performance?: CarrierPerformance; // [SCR-041] سجل الأداء الفني
   
   // --- 🚗 Carrier Operational Genome ---
   vehicleType?: string;
@@ -98,7 +89,6 @@ export interface Trip {
   passengers?: number;
   passengersDetails?: PassengerDetails[]; 
   price?: number;
-  pricingMode?: "MANUAL" | "DETERMINISTIC"; // [SCR-041] نمط التسعير
   currency?: string;
   availableSeats?: number;
   vehicleCapacity?: number;
@@ -224,7 +214,6 @@ export interface PricingRule {
   name: string;
   countryName: string;
   currency: string;
-  pricingMode?: "MANUAL" | "DETERMINISTIC";
   baseFare: number;
   perKmRate: number;
   commissionPercentage: number;

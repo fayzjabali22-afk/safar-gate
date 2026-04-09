@@ -57,7 +57,7 @@ const addTripSchema = z.object({
 
 type AddTripFormValues = z.infer<typeof addTripSchema>;
 
-export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
+export function AddTripDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
@@ -69,8 +69,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
 
   const { isExpired } = useCarrierStatus(profile?.expiryDate);
   const { rule: pricingRule } = useCountryPricing(profile?.operatingCountry);
-
-  const isDeterministic = pricingRule?.pricingMode === 'DETERMINISTIC';
 
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
@@ -98,8 +96,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       if (profile.jurisdiction?.origin) setOriginCountry(profile.jurisdiction.origin);
       if (profile.jurisdiction?.destination) setDestinationCountry(profile.jurisdiction.destination);
       
-      const defaultPrice = isDeterministic ? 0 : (Number(profile.price) || 0);
-
       form.reset({
         origin: '',
         destination: '',
@@ -108,14 +104,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         meetingPoint: '',
         meetingPointLink: '',
         availableSeats: profile.vehicleCapacity || 4,
-        price: defaultPrice,
+        price: Number(profile.price) || 0,
         conditions: profile.conditions || '',
         facebookProfile: (profile as any).facebookProfile || '',
         instagramProfile: (profile as any).instagramProfile || '',
         tiktokProfile: (profile as any).tiktokProfile || '',
       });
     }
-  }, [isOpen, profile, form, isDeterministic]);
+  }, [isOpen, profile, form]);
 
   const originCities = useMemo(() => {
     if (!originCountry) return [];
@@ -140,7 +136,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
-    // 1. فحص اكتمال الملف
     if (profile.isPartial || !profile.vehicleType || !profile.vehicleCapacity) {
       toast({ variant: 'destructive', title: 'الملف الشخصي غير مكتمل ⚠️', description: 'يجب إكمال بيانات المركبة في ملفك الشخصي أولاً.' });
       onOpenChange(false);
@@ -148,7 +143,6 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       return;
     }
 
-    // 2. فحص المدى الزمني (P88 - 45 days)
     if (!CarrierService.isScheduleWindowValid(data.departureDate)) {
       toast({ variant: 'destructive', title: 'خارج النطاق الزمني ⏳', description: 'لا يمكن جدولة رحلات لأكثر من 45 يوماً من الآن.' });
       return;
@@ -156,22 +150,16 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
 
     setIsSubmitting(true);
     try {
-      // 3. فحص التداخل الزمني
+      // [SCR-042] تطبيق قاعدة الرحلة الواحدة والتركيز (المادة 3/1)
       const hasOverlap = await CarrierService.hasTemporalOverlap(firestore, user.uid, data.departureDate.toISOString(), data.estimatedDurationHours);
       if (hasOverlap) {
-        toast({ variant: 'destructive', title: 'تداخل زمني رُصد 🚫', description: 'لديك رحلة أخرى مجدولة في نفس هذا الوقت. دستور سفريات يمنع التشتت.' });
+        toast({ variant: 'destructive', title: 'تداخل زمني رُصد 🚫', description: 'دستور سفريات يمنع تشتت الناقل. لديك رحلة أخرى في هذا التوقيت.' });
         setIsSubmitting(false);
         return;
       }
 
       const combinedDepartureDateTime = combineDateAndTime(data.departureDate, data.departureTime);
       
-      // 4. معالجة السعر (حتمي أم يدوي)
-      let finalPrice = Number(data.price);
-      if (isDeterministic && pricingRule) {
-          finalPrice = CarrierService.calculateDeterministicPrice(pricingRule.baseFare, pricingRule.perKmRate, 100); // المسافة افتراضية حالياً
-      }
-
       const tripData = {
         ...data,
         departureDate: combinedDepartureDateTime.toISOString(),
@@ -183,8 +171,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         vehicleCapacity: profile?.vehicleCapacity || 0,
         vehicleCategory: profile.vehicleCapacity && profile.vehicleCapacity > 7 ? 'bus' : 'small',
         status: 'Planned' as const,
-        price: finalPrice,
-        pricingMode: isDeterministic ? 'DETERMINISTIC' : 'MANUAL',
+        price: Number(data.price),
         currency: pricingRule?.currency || profile.currency || 'د.أ',
         depositPercentage: profile.depositPercentage ?? 0,
         createdAt: serverTimestamp(),
@@ -195,16 +182,10 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       
       const newTripRef = await addDoc(collection(firestore, 'trips'), tripData);
 
-      const userUpdates: any = {
+      await updateDoc(doc(firestore, 'users', user.uid), {
           currentActiveTripId: newTripRef.id,
           updatedAt: serverTimestamp(),
-      };
-      
-      if (data.facebookProfile) userUpdates.facebookProfile = data.facebookProfile;
-      if (data.instagramProfile) userUpdates.instagramProfile = data.instagramProfile;
-      if (data.tiktokProfile) userUpdates.tiktokProfile = data.tiktokProfile;
-
-      await updateDoc(doc(firestore, 'users', user.uid), userUpdates);
+      });
 
       toast({ title: 'تمت إضافة الرحلة بنجاح! ✅' });
       onOpenChange(false);
@@ -221,7 +202,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>تأسيس رحلة جديدة</DialogTitle>
-          <DialogDescription>إدارة الأصول والنزاهة الزمنية [Phase 1].</DialogDescription>
+          <DialogDescription>إدارة الأصول والنزاهة الزمنية [الوساطة المحايدة].</DialogDescription>
         </DialogHeader>
 
         {isExpired ? (
@@ -280,32 +261,22 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                 <Accordion type="single" collapsible className="w-full" defaultValue='pricing'>
                   <AccordionItem value="pricing" className="border rounded-lg bg-primary/5 border-primary/20">
                     <AccordionTrigger className="p-4 font-black text-sm hover:no-underline text-primary">
-                      <div className='flex items-center gap-2'><ShieldCheck className='h-4 w-4' />هندسة التسعير والنزاهة المالية</div>
+                      <div className='flex items-center gap-2'><ShieldCheck className='h-4 w-4' />سيادة التسعير (الوساطة المحايدة)</div>
                     </AccordionTrigger>
                     <AccordionContent className="p-4 pt-0 space-y-4">
-                      {isDeterministic ? (
-                        <div className="bg-background/50 p-4 rounded-xl border border-primary/30 flex gap-3 items-center">
-                            <Lock className="h-5 w-5 text-primary animate-pulse" />
-                            <div className="space-y-1">
-                                <p className="text-xs font-black uppercase text-primary">التسعير الحتمي مفعل</p>
-                                <p className="text-[10px] text-muted-foreground font-bold">في هذا القطاع، يتم احتساب السعر برمجياً لضمان النزاهة ومنع التلاعب.</p>
-                            </div>
-                        </div>
-                      ) : (
                         <FormField control={form.control} name="price" render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-bold">السعر المقترح للمقعد ({pricingRule?.currency})</FormLabel>
-                            <FormControl><Input type="number" placeholder="أدخل السعر..." className="h-12 bg-background font-black text-lg" {...field} /></FormControl>
+                            <FormLabel className="text-xs font-bold">سعر المقعد ({pricingRule?.currency || 'د.أ'})</FormLabel>
+                            <FormControl><Input type="number" placeholder="أدخل السعر المعتمد لديك..." className="h-12 bg-background font-black text-lg" {...field} /></FormControl>
                             <FormMessage />
                           </FormItem>
                         )} />
-                      )}
                     </AccordionContent>
                   </AccordionItem>
 
                   <AccordionItem value="details" className="border rounded-lg bg-muted/30 mt-4">
                     <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
-                      <div className='flex items-center gap-2'><Settings className='h-4 w-4' />النزاهة الزمنية (جدولة 45 يوماً)</div>
+                      <div className='flex items-center gap-2'><Settings className='h-4 w-4' />النزاهة الزمنية (قاعدة الرحلة الواحدة)</div>
                     </AccordionTrigger>
                     <AccordionContent className="p-4 pt-0 space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -330,7 +301,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                           <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                          <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold" />مدة الرحلة (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                          <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold" />مدة الرحلة المتوقعة (ساعة)</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                       </div>
                     </AccordionContent>
@@ -340,7 +311,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                 <DialogFooter className="gap-2 sm:gap-0 pt-4">
                   <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
                   <Button type="submit" disabled={isSubmitting} className="font-black text-lg h-14 rounded-2xl shadow-xl">
-                    {isSubmitting ? <><Loader2 className="ml-2 h-5 w-5 animate-spin" /> جاري التدقيق الزمني...</> : <><Send className="ml-2 h-5 w-5" /> تأسيس الرحلة السيادية</>}
+                    {isSubmitting ? <><Loader2 className="ml-2 h-5 w-5 animate-spin" /> جاري التدقيق الميداني...</> : <><Send className="ml-2 h-5 w-5" /> تأسيس الرحلة السيادية</>}
                   </Button>
                 </DialogFooter>
               </form>
