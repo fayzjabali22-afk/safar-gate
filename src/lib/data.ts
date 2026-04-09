@@ -1,12 +1,7 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V35 - FINAL SEAL)
- * [SSOT]: المصدر الوحيد للحقيقة لكافة الكيانات البرمجية.
- * [SCR-2026-040]: حقن سجل تفاصيل الركاب (passengersDetails) في واجهة الرحلات لضمان استقرار الأرشفة.
- * [SCR-2026-039]: حقن نقطة الالتقاء (meetingPoint) في العرض لإبادة أخطاء البناء.
- * [SCR-2026-035]: حقن البيانات اللوجستية للرحلة (Stops & Bags) لضمان استقرار بطاقات العرض.
- * [SCR-2026-034]: حقن نظام التوثيق المكتبي (isVerifiedByAgent) لضمان استقرار بطاقات الرحلات.
- * [SCR-2026-030]: حقن الروابط الاجتماعية (Social Trust Genome).
+ * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V36 - FINAL SEAL)
+ * [SCR-2026-041]: حقن جينوم التسعير الحتمي وسجلات الأداء الفني (AI-Ready).
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
@@ -15,6 +10,14 @@ export interface RatingStats {
   average: number;
   count: number;
   tier: CarrierTier;
+}
+
+export interface CarrierPerformance {
+  onTimeRate: number;      // نسبة الالتزام بالمواعيد
+  cancellationRate: number; // معدل الإلغاء
+  disputeCount: number;     // عدد النزاعات المالية
+  aiRankScore: number;      // درجة الجدارة (AI Generated)
+  lastAuditAt: any;
 }
 
 export interface UserProfile {
@@ -38,6 +41,7 @@ export interface UserProfile {
   photoURL?: string;
   operatingCountry?: string;
   ratingStats?: RatingStats;
+  performance?: CarrierPerformance; // [SCR-041] سجل الأداء الفني
   
   // --- 🚗 Carrier Operational Genome ---
   vehicleType?: string;
@@ -48,8 +52,8 @@ export interface UserProfile {
   plateNumber?: string;
   sidePanelNumber?: string;
   paymentInformation?: string;
-  officeName?: string; // [SCR-034]: المرجع المكتبي
-  isVerifiedByAgent?: boolean; // [SCR-034]: درع الموثوقية
+  officeName?: string; 
+  isVerifiedByAgent?: boolean; 
   officePhone?: string;
   bagsPerSeat?: number | string;
   numberOfStops?: number | string;
@@ -59,7 +63,7 @@ export interface UserProfile {
   conditions?: string;
   savedTemplates?: any[];
 
-  // --- 🌐 Social Trust Links [SCR-030] ---
+  // --- 🌐 Social Trust Links ---
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
@@ -92,8 +96,9 @@ export interface Trip {
   departureDate: string;
   status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Offer-Received" | "Pending-Carrier-Confirmation";
   passengers?: number;
-  passengersDetails?: PassengerDetails[]; // [SCR-040]: الختم التوثيقي للركاب
+  passengersDetails?: PassengerDetails[]; 
   price?: number;
+  pricingMode?: "MANUAL" | "DETERMINISTIC"; // [SCR-041] نمط التسعير
   currency?: string;
   availableSeats?: number;
   vehicleCapacity?: number;
@@ -113,11 +118,8 @@ export interface Trip {
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
-  
-  // --- [SCR-035]: Trip Logistics Genome ---
   numberOfStops?: number | string;
   bagsPerSeat?: number | string;
-  
   viewedAt?: any;
   createdAt?: any;
   updatedAt?: any;
@@ -171,7 +173,7 @@ export interface Offer {
   vehicleType: string;
   estimatedDurationHours: number;
   status: "Pending" | "Accepted" | "Rejected";
-  meetingPoint?: string; // [SCR-039]: رتق الثغرة النمطية
+  meetingPoint?: string; 
   notes?: string;
   conditions?: string;
   createdAt: any;
@@ -222,6 +224,7 @@ export interface PricingRule {
   name: string;
   countryName: string;
   currency: string;
+  pricingMode?: "MANUAL" | "DETERMINISTIC";
   baseFare: number;
   perKmRate: number;
   commissionPercentage: number;

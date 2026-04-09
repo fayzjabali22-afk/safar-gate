@@ -10,8 +10,7 @@ import type { Trip, Offer, Booking } from "@/lib/data";
 /**
  * @hook useHistoryOps
  * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V2.0 - SCR-955)
- * [SCR-955]: Diamond Sterilization. Enforced memoized handlers and pure SSOT logic.
- * Protocol 18: Sovereign Fission. Decoupled from UI components.
+ * [SCR-2026-039/040]: Fixed meetingPoint and passengersDetails access for Offer/Trip types.
  */
 export function useHistoryOps(user: any) {
   const firestore = useFirestore();
@@ -21,10 +20,6 @@ export function useHistoryOps(user: any) {
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
-  /**
-   * handleAcceptOffer
-   * Atomic transition from Intent to Booking phase.
-   */
   const handleAcceptOffer = useCallback(async (trip: Trip, offer: Offer, onSuccess: () => void) => {
     if (!firestore || !user) return;
     setIsProcessingOffer(true);
@@ -80,10 +75,6 @@ export function useHistoryOps(user: any) {
     }
   }, [firestore, user, toast]);
 
-  /**
-   * handleConfirmPayment
-   * Confirms the manual deposit payment and updates trip capacity.
-   */
   const handleConfirmPayment = useCallback(async (booking: Booking, onSuccess: () => void) => {
     if (!firestore) return;
     setIsConfirmingPayment(true);
@@ -127,10 +118,6 @@ export function useHistoryOps(user: any) {
     }
   }, [firestore, toast]);
 
-  /**
-   * handleConfirmCancellation
-   * Safely terminates a booking and releases seats.
-   */
   const handleConfirmCancellation = useCallback(async (booking: Booking, reason: string, onSuccess: () => void) => {
     if (!firestore || !user) return;
     setIsCancelling(true);
@@ -172,10 +159,6 @@ export function useHistoryOps(user: any) {
     }
   }, [firestore, user, toast]);
 
-  /**
-   * handleWithdrawRequest
-   * Removes an active intent from the market.
-   */
   const handleWithdrawRequest = useCallback(async (tripId: string) => {
     if (!firestore || !user) return;
     try {

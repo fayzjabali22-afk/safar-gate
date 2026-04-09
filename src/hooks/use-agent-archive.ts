@@ -9,13 +9,12 @@ import type { Trip } from '@/lib/data';
  * @hook useAgentArchive
  * @description THE STERILIZED AGENT ARTERY (REINFORCED - SCR-890)
  * [PROTOCOL 16]: Diamond Sterilization. 
- * Heavy memoization of derived results to ensure Protocol 88 compliance.
+ * [SCR-2026-037]: Logic Alignment - Using approved SSOT trip statuses.
  */
 export function useAgentArchive() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  // [PROTOCOL 88]: Sovereign Artery Query - Stable Pulse
   const tripsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -28,7 +27,6 @@ export function useAgentArchive() {
 
   const { data: allTrips, isLoading } = useCollection<Trip>(tripsQuery);
 
-  // [PROTOCOL 16/88]: Atomic Aggregator - Memoized calculation
   const result = useMemo(() => {
     if (!allTrips) {
       return { 
@@ -46,7 +44,6 @@ export function useAgentArchive() {
 
     for (const t of allTrips) {
         // [SCR-2026-037]: Logic Alignment with SSOT Trip Status
-        // We consider these statuses as agent success (planned, active or finished)
         const isSuccessful = 
           t.status === 'Completed' || 
           t.status === 'In-Transit' || 

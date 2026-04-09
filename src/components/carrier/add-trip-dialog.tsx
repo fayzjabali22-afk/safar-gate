@@ -21,7 +21,7 @@ import { useFirestore, useUser } from '@/firebase';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { collection, serverTimestamp, doc, updateDoc, addDoc } from 'firebase/firestore';
 import {
-  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon, Lock, Facebook, Instagram, Video, Info, ShieldCheck
+  Loader2, Send, Clock, PlaneTakeoff, PlaneLanding, Settings, MapPin, Calendar as CalendarIcon, Lock, Facebook, Instagram, Video, Info, ShieldCheck, AlertTriangle
 } from 'lucide-react';
 import { format } from "date-fns";
 import { Label } from '@/components/ui/label';
@@ -34,6 +34,8 @@ import { useLocale } from 'next-intl';
 import { useActiveMarkets } from '@/hooks/use-active-markets';
 import { useRouter } from '@/i18n/routing';
 import { useCarrierStatus } from '@/hooks/use-carrier-status';
+import { CarrierService } from '@/services/carrier-service';
+import { useCountryPricing } from '@/hooks/use-country-pricing';
 
 const addTripSchema = z.object({
   origin: z.string().min(1, 'مدينة الانطلاق مطلوبة'),
@@ -46,6 +48,7 @@ const addTripSchema = z.object({
   meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
   estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إجبارية'),
+  price: z.coerce.number().min(0).optional(),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
   facebookProfile: z.string().url('رابط فيسبوك غير صالح').optional().or(z.literal('')),
   instagramProfile: z.string().url('رابط إنستغرام غير صالح').optional().or(z.literal('')),
@@ -53,11 +56,6 @@ const addTripSchema = z.object({
 });
 
 type AddTripFormValues = z.infer<typeof addTripSchema>;
-
-interface AddTripDialogProps {
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-}
 
 export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { toast } = useToast();
@@ -70,6 +68,9 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
 
   const { isExpired } = useCarrierStatus(profile?.expiryDate);
+  const { rule: pricingRule } = useCountryPricing(profile?.operatingCountry);
+
+  const isDeterministic = pricingRule?.pricingMode === 'DETERMINISTIC';
 
   const [originCountry, setOriginCountry] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
@@ -84,6 +85,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       meetingPointLink: '',
       availableSeats: 4,
       estimatedDurationHours: 3,
+      price: 0,
       conditions: '',
       facebookProfile: '',
       instagramProfile: '',
@@ -96,6 +98,8 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       if (profile.jurisdiction?.origin) setOriginCountry(profile.jurisdiction.origin);
       if (profile.jurisdiction?.destination) setDestinationCountry(profile.jurisdiction.destination);
       
+      const defaultPrice = isDeterministic ? 0 : (Number(profile.price) || 0);
+
       form.reset({
         origin: '',
         destination: '',
@@ -104,14 +108,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         meetingPoint: '',
         meetingPointLink: '',
         availableSeats: profile.vehicleCapacity || 4,
+        price: defaultPrice,
         conditions: profile.conditions || '',
-        // [SCR-2026-030]: جراحة تأمين حقول التواصل الاجتماعي للناقل عبر Type Assertion
         facebookProfile: (profile as any).facebookProfile || '',
         instagramProfile: (profile as any).instagramProfile || '',
         tiktokProfile: (profile as any).tiktokProfile || '',
       });
     }
-  }, [isOpen, profile, form]);
+  }, [isOpen, profile, form, isDeterministic]);
 
   const originCities = useMemo(() => {
     if (!originCountry) return [];
@@ -136,6 +140,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
   const onSubmit = async (data: AddTripFormValues) => {
     if (!firestore || !user || !profile) return;
 
+    // 1. فحص اكتمال الملف
     if (profile.isPartial || !profile.vehicleType || !profile.vehicleCapacity) {
       toast({ variant: 'destructive', title: 'الملف الشخصي غير مكتمل ⚠️', description: 'يجب إكمال بيانات المركبة في ملفك الشخصي أولاً.' });
       onOpenChange(false);
@@ -143,10 +148,30 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       return;
     }
 
+    // 2. فحص المدى الزمني (P88 - 45 days)
+    if (!CarrierService.isScheduleWindowValid(data.departureDate)) {
+      toast({ variant: 'destructive', title: 'خارج النطاق الزمني ⏳', description: 'لا يمكن جدولة رحلات لأكثر من 45 يوماً من الآن.' });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
+      // 3. فحص التداخل الزمني
+      const hasOverlap = await CarrierService.hasTemporalOverlap(firestore, user.uid, data.departureDate.toISOString(), data.estimatedDurationHours);
+      if (hasOverlap) {
+        toast({ variant: 'destructive', title: 'تداخل زمني رُصد 🚫', description: 'لديك رحلة أخرى مجدولة في نفس هذا الوقت. دستور سفريات يمنع التشتت.' });
+        setIsSubmitting(false);
+        return;
+      }
+
       const combinedDepartureDateTime = combineDateAndTime(data.departureDate, data.departureTime);
       
+      // 4. معالجة السعر (حتمي أم يدوي)
+      let finalPrice = Number(data.price);
+      if (isDeterministic && pricingRule) {
+          finalPrice = CarrierService.calculateDeterministicPrice(pricingRule.baseFare, pricingRule.perKmRate, 100); // المسافة افتراضية حالياً
+      }
+
       const tripData = {
         ...data,
         departureDate: combinedDepartureDateTime.toISOString(),
@@ -158,8 +183,9 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
         vehicleCapacity: profile?.vehicleCapacity || 0,
         vehicleCategory: profile.vehicleCapacity && profile.vehicleCapacity > 7 ? 'bus' : 'small',
         status: 'Planned' as const,
-        price: Number(profile.price) || 0,
-        currency: profile.currency || 'د.أ',
+        price: finalPrice,
+        pricingMode: isDeterministic ? 'DETERMINISTIC' : 'MANUAL',
+        currency: pricingRule?.currency || profile.currency || 'د.أ',
         depositPercentage: profile.depositPercentage ?? 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -195,7 +221,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>تأسيس رحلة جديدة</DialogTitle>
-          <DialogDescription>أدخل تفاصيل رحلتك. تحديد المدة والروابط الاجتماعية إلزامي لتعزيز ثقة المسافرين.</DialogDescription>
+          <DialogDescription>إدارة الأصول والنزاهة الزمنية [Phase 1].</DialogDescription>
         </DialogHeader>
 
         {isExpired ? (
@@ -203,9 +229,9 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                 <div className="w-20 h-20 bg-destructive/10 text-destructive rounded-full flex items-center justify-center shadow-inner"><Lock className="w-10 h-10 animate-pulse" /></div>
                 <div className="space-y-2">
                     <h3 className="text-2xl font-black text-foreground tracking-tight uppercase">انتهت صلاحية التصريح</h3>
-                    <p className="text-sm text-muted-foreground font-bold leading-relaxed max-w-sm mx-auto">عذراً كابتن، لا يمكنك إضافة رحلات جديدة أو الظهور في سوق الفرص حالياً. يرجى تجديد اشتراكك الماسي لاستعادة سيادتك الميدانية.</p>
+                    <p className="text-sm text-muted-foreground font-bold leading-relaxed max-w-sm mx-auto">يرجى تجديد اشتراكك الماسي لاستعادة سيادتك الميدانية.</p>
                 </div>
-                <Button className="w-full h-14 rounded-2xl bg-primary text-black font-black text-lg shadow-xl hover:scale-[1.02] active:scale-95 transition-all" onClick={() => router.push('/carrier/Permanent')}>تجديد الاشتراك الآن</Button>
+                <Button className="w-full h-14 rounded-2xl bg-primary text-black font-black text-lg shadow-xl" onClick={() => router.push('/carrier/Permanent')}>تجديد الاشتراك الآن</Button>
             </div>
         ) : (
             <Form {...form}>
@@ -251,45 +277,35 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                   </CardContent>
                 </Card>
 
-                <Accordion type="single" collapsible className="w-full" defaultValue='social'>
-                  <AccordionItem value="social" className="border rounded-lg bg-primary/5 border-primary/20">
+                <Accordion type="single" collapsible className="w-full" defaultValue='pricing'>
+                  <AccordionItem value="pricing" className="border rounded-lg bg-primary/5 border-primary/20">
                     <AccordionTrigger className="p-4 font-black text-sm hover:no-underline text-primary">
-                      <div className='flex items-center gap-2'><ShieldCheck className='h-4 w-4' />هوية الثقة الاجتماعية (جسور التواصل)</div>
+                      <div className='flex items-center gap-2'><ShieldCheck className='h-4 w-4' />هندسة التسعير والنزاهة المالية</div>
                     </AccordionTrigger>
                     <AccordionContent className="p-4 pt-0 space-y-4">
-                      <div className="bg-background/50 p-3 rounded-xl border border-dashed border-primary/20 flex gap-2 items-start mb-4">
-                        <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                        <p className="text-[10px] leading-relaxed text-muted-foreground">أضف روابط حساباتك العامة لتعزيز ثقة المسافرين بك. هذا الإجراء يغنيك عن رفع صور المركبة ويسرّع عملية القبول الميداني.</p>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <FormField control={form.control} name="facebookProfile" render={({ field }) => (
+                      {isDeterministic ? (
+                        <div className="bg-background/50 p-4 rounded-xl border border-primary/30 flex gap-3 items-center">
+                            <Lock className="h-5 w-5 text-primary animate-pulse" />
+                            <div className="space-y-1">
+                                <p className="text-xs font-black uppercase text-primary">التسعير الحتمي مفعل</p>
+                                <p className="text-[10px] text-muted-foreground font-bold">في هذا القطاع، يتم احتساب السعر برمجياً لضمان النزاهة ومنع التلاعب.</p>
+                            </div>
+                        </div>
+                      ) : (
+                        <FormField control={form.control} name="price" render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="flex items-center gap-1 text-[10px] font-black"><Facebook className="h-3 w-3 text-blue-600" /> فيسبوك</FormLabel>
-                            <FormControl><Input placeholder="https://facebook.com/..." className="bg-card text-[10px] ltr" {...field} /></FormControl>
+                            <FormLabel className="text-xs font-bold">السعر المقترح للمقعد ({pricingRule?.currency})</FormLabel>
+                            <FormControl><Input type="number" placeholder="أدخل السعر..." className="h-12 bg-background font-black text-lg" {...field} /></FormControl>
                             <FormMessage />
                           </FormItem>
                         )} />
-                        <FormField control={form.control} name="instagramProfile" render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="flex items-center gap-1 text-[10px] font-black"><Instagram className="h-3 w-3 text-pink-600" /> إنستغرام</FormLabel>
-                            <FormControl><Input placeholder="https://instagram.com/..." className="bg-card text-[10px] ltr" {...field} /></FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )} />
-                        <FormField control={form.control} name="tiktokProfile" render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="flex items-center gap-1 text-[10px] font-black"><Video className="h-3 w-3 text-foreground" /> تيك توك</FormLabel>
-                            <FormControl><Input placeholder="https://tiktok.com/@..." className="bg-card text-[10px] ltr" {...field} /></FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )} />
-                      </div>
+                      )}
                     </AccordionContent>
                   </AccordionItem>
 
                   <AccordionItem value="details" className="border rounded-lg bg-muted/30 mt-4">
                     <AccordionTrigger className="p-4 font-semibold text-sm hover:no-underline">
-                      <div className='flex items-center gap-2'><Settings className='h-4 w-4' />التفاصيل والوقت</div>
+                      <div className='flex items-center gap-2'><Settings className='h-4 w-4' />النزاهة الزمنية (جدولة 45 يوماً)</div>
                     </AccordionTrigger>
                     <AccordionContent className="p-4 pt-0 space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -299,14 +315,14 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                             <FormControl>
                               <div className="relative">
                                 <Input type="date" className="bg-card block w-full pl-10" {...field} value={field.value ? format(field.value, "yyyy-MM-dd") : ''} onChange={(e) => field.onChange(e.target.value ? new Date(e.target.value) : undefined)} min={new Date().toISOString().split('T')[0]} />
-                                <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                                <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                               </div>
                             </FormControl>
                             <FormMessage />
                           </FormItem>
                         )} />
                         <FormField control={form.control} name="departureTime" render={({ field }) => (
-                          <FormItem className="flex flex-col"><FormLabel>وقت المغادرة</FormLabel><FormControl><Input type="time" className="bg-card" {...field} /></FormControl><FormMessage /></FormItem>
+                          <FormItem className="flex flex-col"><FormLabel>وقت الانطلاق</FormLabel><FormControl><Input type="time" className="bg-card" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -314,12 +330,9 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                           <FormItem><FormLabel>المقاعد المتاحة</FormLabel><FormControl><Input className="bg-card" type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                          <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold" />مدة الرحلة التقديرية (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><p className="text-[10px] text-muted-foreground">سيراها المسافر على تذكرته كعهد بالوصول.</p><FormMessage /></FormItem>
+                          <FormItem><FormLabel className='flex items-center gap-1'><Clock className="h-4 w-4 text-primary font-bold" />مدة الرحلة (ساعة) *</FormLabel><FormControl><Input className="bg-card border-primary/50" type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                       </div>
-                      <FormField control={form.control} name="meetingPoint" render={({ field }) => (
-                        <FormItem><FormLabel className='flex items-center gap-1'><MapPin className="h-4 w-4" />نقطة التجمع</FormLabel><FormControl><Input className="bg-card" placeholder="أدخل مكان اللقاء" {...field} /></FormControl><FormMessage /></FormItem>
-                      )} />
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
@@ -327,7 +340,7 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                 <DialogFooter className="gap-2 sm:gap-0 pt-4">
                   <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
                   <Button type="submit" disabled={isSubmitting} className="font-black text-lg h-14 rounded-2xl shadow-xl">
-                    {isSubmitting ? <><Loader2 className="ml-2 h-5 w-5 animate-spin" /> جاري النشر...</> : <><Send className="ml-2 h-5 w-5" /> إرسال الرحلة للسوق</>}
+                    {isSubmitting ? <><Loader2 className="ml-2 h-5 w-5 animate-spin" /> جاري التدقيق الزمني...</> : <><Send className="ml-2 h-5 w-5" /> تأسيس الرحلة السيادية</>}
                   </Button>
                 </DialogFooter>
               </form>
