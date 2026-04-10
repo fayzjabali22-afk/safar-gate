@@ -8,11 +8,10 @@ Welcome to **Safar Gate**, a progressive web application (PWA) designed to revol
 - **Sovereign UX**: Mobile-First for Field Ops, Desktop-First for Command.
 
 ## 🤖 The Executive Agent (AI)
-In this project, the AI (Executive Agent) is governed by the **Sovereign Code Constitution**:
-1. **Surgical Injections**: Modifying code within defined boundaries only (Protocol 14).
-2. **Resource Shield**: Zero-waste cloud operations (Protocol 88).
-3. **Data Integrity**: Enforcing the Single Source of Truth (SSOT).
-4. **Forensic Auditing**: Every critical event is logged in the Black Box.
+In this project, the AI (Executive Agent) functions under the **Direct Command Authority**:
+1. **Manual Protocol Invocation**: No protocols (14, 88, 16, etc.) are applied automatically.
+2. **Leader-Driven Logic**: The agent executes commands based on the specific instructions and constraints provided in each individual order.
+3. **Operational State**: Currently in "Direct Execution Mode" as per the Supreme Leader's decree.
 
 ## 🛠️ Tech Stack
 - **Framework**: Next.js (App Router)
@@ -21,4 +20,4 @@ In this project, the AI (Executive Agent) is governed by the **Sovereign Code Co
 - **AI Engine**: Genkit + Gemini (Context-Aware Intelligence)
 
 ---
-**Status**: DIAMOND INTEGRITY SEALED | **Version**: 2.0 (Sovereign Update)
+**Status**: DIRECT COMMAND MODE | **Version**: 2.1 (Command Update)
