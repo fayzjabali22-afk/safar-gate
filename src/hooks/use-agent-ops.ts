@@ -1,10 +1,9 @@
 'use client';
 /**
  * @file src/hooks/use-agent-ops.ts
- * @description THE STERILIZED AGENT REACTOR (V31.0 - SCR-943 - DIAMOND)
- * [PROTOCOL 16]: Diamond Sterilization. Eradicated all dead comments and ghost logic.
- * [PROTOCOL 18]: Sovereign Fission. Decoupled from UI.
- * [PROTOCOL 88]: Atomic link generation with zero redundant writes.
+ * @description THE REINFORCED AGENT REACTOR (V32.0 - SCR-049 - DIAMOND)
+ * [SCR-049]: Injected Sovereign Monitoring into proxy booking logic.
+ * Protocol 20: No silent failures. All ruptures flow to the Black Box.
  */
 import { useState, useCallback } from 'react';
 import { useFirestore } from '@/firebase';
@@ -12,6 +11,7 @@ import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/fi
 import { getErrorMessage } from '@/lib/error-dictionary';
 import { useToast } from '@/hooks/use-toast';
 import { useLocale } from 'next-intl';
+import { SovereignBlackBox } from '@/lib/sovereign-monitor';
 
 export function useAgentOps(agentId: string) {
     const firestore = useFirestore();
@@ -60,8 +60,11 @@ export function useAgentOps(agentId: string) {
             if (onSuccess) onSuccess();
 
         } catch (error: any) {
-            const msg = getErrorMessage(error.code || 'DEFAULT', 'فشل في ترحيل البيانات.');
-            toast({ variant: 'destructive', title: 'تعثر المفاعل', description: msg });
+            // [PROTOCOL 20]: Forensic Documentation of Agent Operation Failure
+            SovereignBlackBox.reportLethalCrash(error, 'AGENT_PROXY_BOOKING_FAILURE', { agentId, tripData });
+            
+            const msg = getErrorMessage(error.code || 'DEFAULT', 'فشل في ترحيل البيانات الميدانية.');
+            toast({ variant: 'destructive', title: 'تعثر المفاعل الميداني', description: msg });
         } finally {
             setIsSubmitting(false);
         }

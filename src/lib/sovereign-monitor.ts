@@ -1,22 +1,21 @@
-
 'use client';
 
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 import { firestore, auth } from '@/firebase/core';
 
-// [SSOT]: Local Session Debouncer to prevent immediate UI jitter
+// [SSOT]: Local Session Cache to prevent UI jitter and redundant cloud pulses
 const REPORTED_CACHE = new Set<string>();
 
 /**
  * @file src/lib/sovereign-monitor.ts
- * @description THE REINFORCED SOVEREIGN BLACK BOX (V10.0 - SCR-2026-048)
- * [SCR-048]: Injected Error Hashing & Stack Parsing for Forensic Integrity.
- * Protocol 88: One unique document per error signature.
- * Protocol 20: Mandatory documentation of lethal collapses.
+ * @description THE REINFORCED SOVEREIGN BLACK BOX (V11.0 - SCR-2026-049)
+ * [SCR-049]: Enhanced Forensic Reactor with Atomic Increments & Agent Context.
+ * Protocol 88: Resource Protected (One doc per unique rupture).
+ * Protocol 20: Digital Immune System (Mandatory reporting).
  */
 export const SovereignBlackBox = {
   /**
-   * generateErrorSignature: توليد بصمة جزيئية فريدة للخطأ
+   * generateSignature: توليد بصمة جزيئية فريدة للخطأ لمنع الضجيج الرقمي
    */
   generateSignature: (message: string, context: string): string => {
     const raw = `${context}:${message}`.replace(/\s+/g, '_').toLowerCase();
@@ -30,29 +29,31 @@ export const SovereignBlackBox = {
   },
 
   /**
-   * parseStackTrace: المشرط الجزيئي لاستخراج الإحداثيات من الانهيار
+   * parseStackTrace: المشرط الجزيئي لاستخراج إحداثيات الانهيار (الملف والسطر)
    */
   parseStackTrace: (stack?: string) => {
     if (!stack) return { filePath: 'Unknown', lineNumber: 0 };
     const lines = stack.split('\n');
-    // البحث عن أول سطر يحتوي على مسار ملف من المشروع (تجنب node_modules)
-    const projectLine = lines.find(line => line.includes('src/') && (line.includes('.ts') || line.includes('.tsx')));
-    if (!projectLine) return { filePath: 'Internal/External', lineNumber: 0 };
-
-    const match = projectLine.match(/(src\/.*?):(\d+):(\d+)/);
-    if (match) {
-      return { filePath: match[1], lineNumber: parseInt(match[2], 10) };
+    const projectLine = lines.find(line => 
+      line.includes('src/') && (line.includes('.ts') || line.includes('.tsx'))
+    );
+    
+    if (projectLine) {
+      const match = projectLine.match(/(src\/.*?):(\d+):(\d+)/);
+      if (match) {
+        return { filePath: match[1], lineNumber: parseInt(match[2], 10) };
+      }
     }
-    return { filePath: 'Unknown Context', lineNumber: 0 };
+    return { filePath: 'Internal/System', lineNumber: 0 };
   },
 
   /**
-   * reportLethalCrash: التقارير الجنائية للانهيارات القاتلة والانتهاكات الأمنية.
+   * reportLethalCrash: التقارير الجنائية للانهيارات القاتلة والانتهاكات الأمنية
    */
-  reportLethalCrash: async (error: Error, context: string) => {
+  reportLethalCrash: async (error: Error, context: string, additionalData: any = {}) => {
     const signature = SovereignBlackBox.generateSignature(error.message, context);
     
-    // [PROTOCOL 88]: Prevent redundant cloud pulse during current session
+    // Prevent redundant pulses in same session to protect quota
     if (REPORTED_CACHE.has(signature)) return;
     REPORTED_CACHE.add(signature);
 
@@ -63,24 +64,25 @@ export const SovereignBlackBox = {
         const userId = auth?.currentUser?.uid || 'ANONYMOUS';
         const userEmail = auth?.currentUser?.email || 'N/A';
 
-        // [SCR-048]: Atomic Write - One document per rupture signature
+        // [SCR-049]: Atomic Write - Incremental occurrence tracking
         const crashRef = doc(firestore, 'fatal_crashes', signature);
         
         await setDoc(crashRef, {
           errorHash: signature,
           message: error.message || 'Unknown Lethal Error',
-          stack: error.stack?.slice(0, 2000),
+          stack: error.stack?.slice(0, 3000),
           filePath,
           lineNumber,
           context: context,
-          category: context.includes('SECURITY') ? 'SECURITY' : 'LOGIC',
+          category: context.includes('AGENT') ? 'FIELD_OPS' : 'SYSTEM',
           severity: 'FATAL',
           status: 'active', 
           timestamp: serverTimestamp(),
           url: typeof window !== 'undefined' ? window.location.href : 'Unknown',
           culpritId: userId,
           culpritEmail: userEmail,
-          occurrenceCount: 1 // يمكن تحديثه مستقبلاً عبر increment
+          metadata: additionalData,
+          occurrenceCount: increment(1)
         }, { merge: true });
         
         console.error(`[BLACK_BOX_SEALED] Rupture documented: ${signature} at ${filePath}:${lineNumber}`);
