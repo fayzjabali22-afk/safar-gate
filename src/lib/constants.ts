@@ -4,7 +4,8 @@
  * [SCR-987]: Official Domain Enforcement. Master Email migrated to @safaryat.net.
  */
 
-export const SOVEREIGN_MASTER_EMAIL = 'master@safaryat.net';
+// [SCR-2026-045]: مطابقة الهوية السيادية بناءً على مذكرة التدقيق الجنائي
+export const SOVEREIGN_MASTER_EMAIL = 'FAYZ@safar.com';
 
 export const SYSTEM_PULSE_FREQUENCY = 'MAXIMUM';
 export const EXECUTIVE_LIBERATION_STATUS = 'ACTIVE';
@@ -35,7 +36,7 @@ const CITY_NAMES: Record<string, string> = {
   istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
   kuwait: 'الكويت', ahmadi: 'الأحمدي', hawalli: 'حولي',
   manama: 'المنامة', muharraq: 'المحرق', riffa: 'الرفاع',
-  doha: 'الدوحة', rayyan: 'الريان', wakrah: 'الوكرة',
+  doha: 'الدوحة', rayyan: 'الريان', city: 'المدينة',
   muscat: 'مسقط', salalah: 'صلالة', sohar: 'صحار',
 };
 

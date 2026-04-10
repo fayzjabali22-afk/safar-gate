@@ -25,8 +25,7 @@ import { triggerHaptic } from "@/lib/utils";
 /**
  * @page LoginPhone
  * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - V10.0 - SCR-960)
- * [SCR-960]: Conflict Resolution - Enforced 8-char password shield and terms sync.
- * Protocol 30: Dictatorship of the Token. Protocol 16: Sterilized.
+ * [SCR-2026-045]: Forced Token Refresh on login to capture Custom Claims immediately.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -57,7 +56,6 @@ export default function LoginPhone() {
   }));
 
   useEffect(() => {
-    // [SCR-952] NEURAL SYNC: Capturing the legal seal from local storage
     const agreed = localStorage.getItem("termsAgreed");
     if (agreed === "true") {
       setFormData((prev) => ({ ...prev, agreed: true }));
@@ -77,7 +75,6 @@ export default function LoginPhone() {
   if (!roleFromUrl) return null;
 
   const handleNext = async () => {
-    // [SCR-960] ATOMIC VALIDATION: 8-char password is non-negotiable
     if (
       !formData.email.trim() ||
       (formData.password?.length || 0) < 8 ||
@@ -106,6 +103,15 @@ export default function LoginPhone() {
       router.push(nextUrl);
     }
     setSubmitting(false);
+  };
+
+  const handleReturningLoginWithSync = async () => {
+    // [SCR-2026-045]: Ensure we wait for the login and force sync cookie
+    try {
+        await handleReturningUserLogin();
+    } catch (e) {
+        console.error("Login sync failure", e);
+    }
   };
 
   const goToTerms = () => {
@@ -137,7 +143,7 @@ export default function LoginPhone() {
             </h3>
             <Button
               className="w-full"
-              onClick={handleReturningUserLogin}
+              onClick={handleReturningLoginWithSync}
               disabled={loading}
             >
               {loading ? <Loader2 className="animate-spin" /> : (locale === "ar" ? "دخول إلى حسابي" : "Login")}

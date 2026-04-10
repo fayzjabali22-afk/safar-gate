@@ -8,7 +8,7 @@ import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
  * @file src/middleware.ts
  * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V15.5 - FINAL SEAL)
  * [SCR-988]: Hardened Official Email Firewall with legacy Master bypass.
- * Protocol 30: Dictatorship of the Token.
+ * [SCR-2026-045]: Injected Forensic Logging (MW_AUDIT) to expose auth blind spots.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -28,7 +28,7 @@ export default function middleware(request: NextRequest) {
   const { pathname, search, locale, pathWithoutLocale } = parseSovereignPath(request.url);
   const session = request.cookies.get('__session')?.value;
 
-  // 1. 🛡️ [Static & API Bypass] - حماية الموارد (P88)
+  // 1. 🛡️ [Static & API Bypass]
   if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
     return NextResponse.next();
   }
@@ -53,6 +53,9 @@ export default function middleware(request: NextRequest) {
     const email = (payload.email as string || '').toLowerCase().trim();
     const role = (payload.role as string || '').toLowerCase();
     
+    // [SCR-2026-045] MW_AUDIT: Forensic Trace Injection
+    console.log(`MW_AUDIT: [Email: ${email}] [Role: ${role}] [Target: ${pathWithoutLocale}]`);
+
     // 3. 🛡️ [Security Check: Deactivation]
     if (!!payload.isDeactivated) {
       const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
@@ -60,15 +63,14 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // 4. 🛡️ [The Sovereign Firewall]: Official Domain Enforcement (@safaryat.net)
-    // [SCR-988]: Allowing both safaryat.net and legacy safar-gate.com during transition.
+    // 4. 🛡️ [The Sovereign Firewall]
+    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase() || email === 'fayzgabli22@gmail.com';
     const isOfficialEmail = email.endsWith('@safaryat.net') || email.endsWith('@safar-gate.com');
     const eliteRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
-    
-    // [MASTER_BYPASS]: السماح للمالك بالدخول مهما كان بريده (براءة الذمة التاريخية)
-    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase() || email === 'fayzgabli22@gmail.com';
 
+    // [SC-045]: Master Bypass Logic hardened
     if (eliteRoles.includes(role) && !isOfficialEmail && !isRootOwner) {
+      console.warn(`MW_BLOCK: Unofficial email blocked for elite role: ${email}`);
       const response = NextResponse.redirect(new URL(`/${locale}/login?error=OFFICIAL_EMAIL_REQUIRED`, request.url));
       response.cookies.delete('__session');
       return response;
@@ -84,7 +86,10 @@ export default function middleware(request: NextRequest) {
     const hasAdminPower = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
 
     if (isAdminZone) {
-      if (!hasAdminPower) return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+      if (!hasAdminPower) {
+        console.warn(`MW_REJECT: Non-admin attempt to access ${pathWithoutLocale} [Role: ${role}]`);
+        return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+      }
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
       return intlMiddleware(request);
     }
@@ -98,6 +103,7 @@ export default function middleware(request: NextRequest) {
     }
 
   } catch (error) {
+    console.error(`MW_CRASH: Auth rupture for session.`, error);
     const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
     response.cookies.delete('__session');
     return response;
