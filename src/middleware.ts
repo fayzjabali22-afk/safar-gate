@@ -2,13 +2,12 @@ import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
 import { NextResponse, type NextRequest } from 'next/server';
 import { decodeJwt } from 'jose';
-import { SOVEREIGN_MASTER_EMAIL } from './lib/constants';
+import { SOVEREIGN_MASTER_EMAIL, ELITE_ROLES, PROTECTED_ROUTES } from './lib/constants';
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V15.5 - FINAL SEAL)
- * [SCR-988]: Hardened Official Email Firewall with legacy Master bypass.
- * [SCR-2026-045]: Injected Forensic Logging (MW_AUDIT) to expose auth blind spots.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V16.0 - FINAL SEAL)
+ * [SCR-2026-047]: Simplified logic with mandatory Official Email Firewall and Master bypass.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -28,16 +27,16 @@ export default function middleware(request: NextRequest) {
   const { pathname, search, locale, pathWithoutLocale } = parseSovereignPath(request.url);
   const session = request.cookies.get('__session')?.value;
 
-  // 1. 🛡️ [Static & API Bypass]
+  // 1. 🛡️ Static & API Bypass
   if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
     return NextResponse.next();
   }
 
   const isAdminZone = pathWithoutLocale.startsWith('/admin');
   const isLoginRoute = pathWithoutLocale === '/login' || pathWithoutLocale === '/admin/login';
-  const isProtectedRoute = isAdminZone || ['/carrier', '/dashboard', '/history', '/chats', '/profile', '/agent'].some(p => pathWithoutLocale.startsWith(p));
+  const isProtectedRoute = PROTECTED_ROUTES.some(p => pathWithoutLocale.startsWith(p));
 
-  // 2. 🛡️ [Anonymous Access Control]
+  // 2. 🛡️ Anonymous Access Control
   if (!session) {
     if (isProtectedRoute && !isLoginRoute) {
       const target = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
@@ -53,41 +52,37 @@ export default function middleware(request: NextRequest) {
     const email = (payload.email as string || '').toLowerCase().trim();
     const role = (payload.role as string || '').toLowerCase();
     
-    // [SCR-2026-045] MW_AUDIT: Forensic Trace Injection
-    console.log(`MW_AUDIT: [Email: ${email}] [Role: ${role}] [Target: ${pathWithoutLocale}]`);
+    // [MW_AUDIT]: Forensic logging for diagnostic verification
+    console.log(`MW_AUDIT: [${email}] [${role}] [Target: ${pathWithoutLocale}]`);
 
-    // 3. 🛡️ [Security Check: Deactivation]
+    // 3. 🛡️ Security Check: Deactivation
     if (!!payload.isDeactivated) {
       const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
       response.cookies.delete('__session');
       return response;
     }
 
-    // 4. 🛡️ [The Sovereign Firewall]
-    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase() || email === 'fayzgabli22@gmail.com';
+    // 4. 🛡️ The Sovereign Firewall
+    const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
     const isOfficialEmail = email.endsWith('@safaryat.net') || email.endsWith('@safar-gate.com');
-    const eliteRoles = ['agent', 'admin', 'operations_manager', 'owner', 'developer'];
 
-    // [SC-045]: Master Bypass Logic hardened
-    if (eliteRoles.includes(role) && !isOfficialEmail && !isRootOwner) {
+    // Elite Firewall: Protect administrative roles from unofficial IDs
+    if (ELITE_ROLES.includes(role as any) && !isOfficialEmail && !isRootOwner) {
       console.warn(`MW_BLOCK: Unofficial email blocked for elite role: ${email}`);
       const response = NextResponse.redirect(new URL(`/${locale}/login?error=OFFICIAL_EMAIL_REQUIRED`, request.url));
       response.cookies.delete('__session');
       return response;
     }
 
-    // 5. 🛡️ [Domain Isolation Logic]
-    if (role === 'agent') {
-      const isAgentZone = ['/agent', '/chats', '/profile'].some(p => pathWithoutLocale.startsWith(p));
-      if (!isAgentZone) return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
-      return intlMiddleware(request);
+    // 5. 🛡️ Domain Isolation Logic
+    if (role === 'agent' && !pathWithoutLocale.startsWith('/agent')) {
+      return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
     }
 
     const hasAdminPower = isRootOwner || ['owner', 'admin', 'operations_manager', 'developer'].includes(role);
 
     if (isAdminZone) {
       if (!hasAdminPower) {
-        console.warn(`MW_REJECT: Non-admin attempt to access ${pathWithoutLocale} [Role: ${role}]`);
         return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
       }
       if (isLoginRoute) return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
