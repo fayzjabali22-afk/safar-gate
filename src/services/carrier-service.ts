@@ -1,8 +1,7 @@
 /**
  * @file src/services/carrier-service.ts
- * @description THE REINFORCED OPERATIONAL AUTHORITY SERVICE (SCR-042 - CONSTITUTIONAL ALIGNMENT)
- * [SCR-042]: تصحيح دستوري - بتر مفاعل التسعير الحتمي، والحفاظ على النزاهة الزمنية (المادة 3/1).
- * Protocol 16: Logic Only. Protocol 88: Resource Protection.
+ * @description THE REINFORCED OPERATIONAL AUTHORITY SERVICE (SCR-044 - STAGE 1)
+ * [SCR-044]: إنفاذ المدى الزمني (45 يوماً) ومنع التداخل الميداني (قاعدة الرحلة الواحدة).
  */
 
 import { 
@@ -17,7 +16,7 @@ import { addDays, isAfter } from 'date-fns';
 
 export const CarrierService = {
   /**
-   * [P88] التحقق من المدى الزمني للجدولة (حد أقصى 45 يوماً)
+   * [SCR-044] التحقق من المدى الزمني للجدولة (حد أقصى 45 يوماً من الآن)
    */
   isScheduleWindowValid(date: Date): boolean {
     const maxDate = addDays(new Date(), 45);
@@ -25,8 +24,9 @@ export const CarrierService = {
   },
 
   /**
-   * [P88] كاشف التداخل الزمني للناقل (المادة 3/1 - قاعدة الرحلة الواحدة)
-   * يمنع إنشاء رحلة إذا كان لدى الناقل رحلة أخرى في نفس الوقت لضمان الجودة والتركيز.
+   * [SCR-044] كاشف التداخل الزمني (قاعدة الرحلة الواحدة - المادة 3/1)
+   * يفحص وجود أي رحلة نشطة في نافذة زمنية لمنع تشتت أصول الناقل.
+   * النافذة = وقت الانطلاق + مدة الرحلة + ساعتان احتياط.
    */
   async hasTemporalOverlap(db: Firestore, carrierId: string, departureDate: string, durationHours: number = 3): Promise<boolean> {
     const targetStart = new Date(departureDate);
@@ -47,6 +47,7 @@ export const CarrierService = {
       const existingDuration = d.estimatedDurationHours || 3;
       const existingEnd = new Date(existingStart.getTime() + (existingDuration + 2) * 60 * 60 * 1000);
 
+      // فحص التقاطع الزمني
       return (targetStart >= existingStart && targetStart <= existingEnd) ||
              (existingStart >= targetStart && existingStart <= targetEnd);
     });

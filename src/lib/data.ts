@@ -1,7 +1,7 @@
 /**
  * @file src/lib/data.ts
  * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V36 - FINAL SEAL)
- * [SCR-2026-042]: تصحيح دستوري - بتر Fare Engine و CarrierPerformance والعودة للوساطة المحايدة.
+ * [SCR-2026-044]: حقن سجلات الأداء الفني (CarrierPerformance) وتأمين حقول الوساطة المحايدة.
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
@@ -10,6 +10,17 @@ export interface RatingStats {
   average: number;
   count: number;
   tier: CarrierTier;
+}
+
+/**
+ * [SCR-2026-044] سجل الأداء الفني للناقل
+ * بيانات نظيفة مخصصة للذكاء الاصطناعي (Gemini/Veo)
+ */
+export interface CarrierPerformance {
+  onTimeDepartureRate: number; // نسبة الالتزام بالمواعيد
+  cancellationRate: number;    // معدل الإلغاء
+  activeTripDuration: number;  // ساعات التشغيل الفعلية
+  lastAIAuditAt?: any;         // تاريخ آخر مراجعة ذكية
 }
 
 export interface UserProfile {
@@ -33,6 +44,7 @@ export interface UserProfile {
   photoURL?: string;
   operatingCountry?: string;
   ratingStats?: RatingStats;
+  performance?: CarrierPerformance; // [SCR-044] حقن الأداء
   
   // --- 🚗 Carrier Operational Genome ---
   vehicleType?: string;
