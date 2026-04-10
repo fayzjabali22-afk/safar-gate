@@ -6,6 +6,15 @@
 
 // [SCR-2026-045]: مطابقة الهوية السيادية بناءً على مذكرة التدقيق الجنائي
 export const SOVEREIGN_MASTER_EMAIL = 'FAYZ@safar.com';
+export const OFFICIAL_DOMAINS = ["@safaryat.net", "@safar-gate.com"];
+
+export const ELITE_ROLES = [
+  'agent', 
+  'admin', 
+  'operations_manager', 
+  'owner', 
+  'developer'
+] as const;
 
 export const SYSTEM_PULSE_FREQUENCY = 'MAXIMUM';
 export const EXECUTIVE_LIBERATION_STATUS = 'ACTIVE';
@@ -32,7 +41,7 @@ const CITY_NAMES: Record<string, string> = {
   cairo: 'القاهرة', alexandria: 'الإسكندرية', giza: 'الجيزة', sharm: 'شرم الشيخ', hurghada: 'الغردقة', luxor: 'الأقصر', aswan: 'أسوان',
   beirut: 'بيروت', tripoli: 'طرابلس', sidon: 'صيدا', tyre: 'صور', zahle: 'زحلة',
   damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', hama: 'حماة', latakia: 'اللاذقية', tartus: 'طرطوس',
-  baghdad: 'بغداد', basra: 'البصرة', erbil: 'أربيل', mosul: 'الموصل', najaf: 'النجف',
+  baghdad: 'بغداد', basra: 'البصرة', erbil: 'أربيل',巡回: 'الموصل', najaf: 'النجف',
   istanbul: 'إسطنبول', ankara: 'أنقرة', izmir: 'إزمير', antalya: 'أنطاليا',
   kuwait: 'الكويت', ahmadi: 'الأحمدي', hawalli: 'حولي',
   manama: 'المنامة', muharraq: 'المحرق', riffa: 'الرفاع',
