@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { StaffSchema, type Staff, PERMISSION_MATRIX } from '@/types/staff';
+import { StaffSchema, PERMISSION_MATRIX } from '@/types/staff';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -36,8 +36,8 @@ import { getErrorMessage } from '@/lib/error-dictionary';
 
 /**
  * @component AddStaffDialog
- * @description THE REINFORCED RECRUITER (STERILIZED - V7.5 - SCR-053)
- * [SCR-053]: Integrated Deep Error Mapping to eradicate 'internal' messages.
+ * @description THE REINFORCED RECRUITER (STERILIZED - V7.6 - SCR-054)
+ * [SCR-054]: Integrated Enhanced Error Description Mapping.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -112,9 +112,8 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       form.reset();
       if (onSuccess) onSuccess();
     } catch (error: any) {
-      // [SCR-053] Deep Error Extraction: Eradicating the 'internal' ghost.
-      const rawCode = error.code || 'DEFAULT';
-      const msg = getErrorMessage(rawCode, error.message || "حدث خلل في النواة السحابية.");
+      // [SCR-054] Intelligent Error Mapping: Extracting the real reason from the pulse
+      const msg = getErrorMessage(error, "حدث خلل غير متوقع في معالج البيانات.");
       
       toast({ 
         variant: "destructive", 

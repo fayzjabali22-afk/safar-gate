@@ -5,8 +5,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN CLOUD NUCLEUS (V26.0 - SCR-2026-053)
- * [SCR-053]: Internal Error Eradication. Enforced Global CORS & Explicit Error Mapping.
+ * @description THE REINFORCED SOVEREIGN CLOUD NUCLEUS (V26.1 - SCR-2026-054)
+ * [SCR-054]: Explicit Error Keys for Dictionary Mapping. Mandatory National ID Enforcement.
  */
 
 if (!admin.apps.length) {
@@ -71,26 +71,29 @@ export const generateBookingAtomicId = onDocumentCreated("bookings/{bookingId}",
 // --- 👑 SECTION 2: ADMINISTRATIVE MASTERY (THE CITADEL) ---
 
 /**
- * [SCR-053] recruitSovereignStaff
- * Global CORS enabled to prevent workstation rejection.
- * Case-insensitive Master email check.
+ * [SCR-054] recruitSovereignStaff
+ * Enforced Explicit Error Keys for Client Mapping.
  */
 export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
   
   // Authorization: Only Owner or Master can recruit
   const isMaster = request.auth.token.email?.toLowerCase() === "fayz@safar.com";
   if (!isMaster) {
     const callerSnap = await db.collection('users').doc(request.auth.uid).get();
-    if (callerSnap.data()?.role !== 'owner') throw new HttpsError('permission-denied', 'UNAUTHORIZED_ACCESS');
+    if (callerSnap.data()?.role !== 'owner') throw new HttpsError('permission-denied', 'PERMISSION-DENIED');
   }
 
   const staffData = request.data;
   const { email, tempPassword, fullName, role, nationalId } = staffData;
 
-  // Final validation checkpoint
-  if (!fullName || !email || !tempPassword || (nationalId && nationalId.length < 10)) {
+  // Strict Validation: Eradicating silent failures
+  if (!fullName || !email || !tempPassword) {
       throw new HttpsError('invalid-argument', 'MISSING_DATA_OR_PASSENGERS');
+  }
+
+  if (!nationalId || nationalId.length < 10) {
+      throw new HttpsError('invalid-argument', 'INVALID_NATIONAL_ID');
   }
 
   try {
@@ -101,7 +104,7 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
       displayName: fullName,
     });
 
-    // 2. Hard-Weld Custom Claims (Protocol 30)
+    // 2. Custom Claims (Protocol 30)
     const isAdmin = ['admin', 'owner', 'operations_manager', 'developer'].includes(role);
     await admin.auth().setCustomUserClaims(userRecord.uid, { 
       role, 
@@ -109,7 +112,7 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
       isStaff: true 
     });
 
-    // 3. Create Staff Registry Entry
+    // 3. Registry Entry
     await db.collection('staff_registry').doc(userRecord.uid).set({
       ...staffData,
       id: userRecord.uid,
@@ -118,7 +121,7 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 4. Create Public User Profile
+    // 4. Public Profile
     await db.collection('users').doc(userRecord.uid).set({
       uid: userRecord.uid,
       id: userRecord.uid,
@@ -135,16 +138,19 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
     return { success: true, uid: userRecord.uid };
   } catch (e: any) {
     console.error("[Recruitment Failure]:", e);
-    // [SCR-053] Transform Auth errors to HttpsErrors for the client dictionary
+    
+    // Explicit Mapping for Auth Failures
     if (e.code === 'auth/email-already-in-use') {
         throw new HttpsError('already-exists', 'EMAIL_ALREADY_EXISTS');
     }
-    throw new HttpsError('internal', e.message);
+    
+    // Bubble up internal errors with context
+    throw new HttpsError('internal', `INTERNAL: ${e.message}`);
   }
 });
 
 export const toggleStaffStatusSovereign = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
   const { staffId, currentStatus, reason } = request.data;
 
   try {
@@ -177,7 +183,7 @@ export const toggleStaffStatusSovereign = onCall({ cors: true }, async (request)
 // --- 💰 SECTION 3: TREASURY & VAULT REACTORS ---
 
 export const verifySovereignPin = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
   const { pin } = request.data;
 
   const configSnap = await db.collection('system_config').doc('security').get();
@@ -187,7 +193,7 @@ export const verifySovereignPin = onCall({ cors: true }, async (request) => {
 });
 
 export const addManualLedgerEntry = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
   const data = request.data;
 
   try {
@@ -200,7 +206,6 @@ export const addManualLedgerEntry = onCall({ cors: true }, async (request) => {
       status: 'completed'
     });
 
-    // Update Sovereign Balance Atomic Pulse
     const summaryRef = db.collection('finance_summary').doc(data.currency || 'JOD');
     const increment = data.type === 'credit' ? data.amount : -data.amount;
     
@@ -215,12 +220,12 @@ export const addManualLedgerEntry = onCall({ cors: true }, async (request) => {
   }
 });
 
-// --- 🌩️ SECTION 4: OPERATIONAL REACTORS (FIELD COMMAND) ---
+// --- 🌩️ SECTION 4: OPERATIONAL REACTORS ---
 
 export const acceptTransferSovereign = onCall({ cors: true }, async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+    if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
     const { transferRequestId } = request.data;
-    if (!transferRequestId) throw new HttpsError('invalid-argument', 'MISSING_REQUEST_ID');
+    if (!transferRequestId) throw new HttpsError('invalid-argument', 'MISSING_DATA_OR_PASSENGERS');
 
     const transferRef = db.collection('transferRequests').doc(transferRequestId);
     
@@ -252,7 +257,7 @@ export const acceptTransferSovereign = onCall({ cors: true }, async (request) =>
 });
 
 export const cancelBookingSovereign = onCall({ cors: true }, async (request) => {
-  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "UNAUTHENTICATED");
   const { bookingId, reason, cancelledBy } = request.data;
 
   const bookingRef = db.collection("bookings").doc(bookingId);
@@ -278,7 +283,7 @@ export const cancelBookingSovereign = onCall({ cors: true }, async (request) => 
 });
 
 export const confirmArrivalSovereign = onCall({ cors: true }, async (request) => {
-  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "UNAUTHENTICATED");
   const { tripId } = request.data;
 
   return db.runTransaction(async (transaction) => {
@@ -306,7 +311,7 @@ export const confirmArrivalSovereign = onCall({ cors: true }, async (request) =>
 // --- 🛠️ SECTION 5: BLACK BOX & COMMUNICATIONS ---
 
 export const repairSystemRupture = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
   const { crashId, resolveNote } = request.data;
 
   try {
@@ -337,10 +342,9 @@ export const repairSystemRupture = onCall({ cors: true }, async (request) => {
 });
 
 export const broadcastSovereignAlert = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
+  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
   const { target, title, message } = request.data;
 
-  // Audit Log Entry
   await db.collection('admin_logs').add({
     action: 'BROADCAST',
     target,
@@ -351,7 +355,6 @@ export const broadcastSovereignAlert = onCall({ cors: true }, async (request) =>
     timestamp: admin.firestore.FieldValue.serverTimestamp()
   });
 
-  // Future: Integration with FCM for mass push notifications
   return { success: true };
 });
 

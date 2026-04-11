@@ -1,8 +1,7 @@
 /**
  * @file src/lib/error-dictionary.ts
- * @description PROTOCOL 43: The Sovereign Error & Guidance Constitution (SSOT).
- * Strictly maps error codes to human-centric actionable guidance.
- * [SCR-053]: Expanded with cloud and auth failure scenarios.
+ * @description THE REINFORCED ERROR CONSTITUTION (SSOT) - V3.0 [SCR-054]
+ * [SCR-054]: Deep extraction logic to resolve cloud message keys.
  */
 
 export interface ErrorEntry {
@@ -12,41 +11,41 @@ export interface ErrorEntry {
 }
 
 export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
-  // --- 🛡️ Agent Sector Errors ---
+  // --- 🛡️ Agent & Staff Recruitment Errors ---
   'MISSING_DATA_OR_PASSENGERS': {
-    title: 'بيانات الركاب ناقصة',
-    description: 'توقف سيادي: لم يتم العثور على مصفوفة الركاب الكاملة.',
-    guidance: 'عذراً أيها الوكيل، يبدو أنك نسيت ملء بيانات أحد الركاب أو لم تدخل الرقم الوطني المكون من 10 خانات.'
+    title: 'بيانات غير مكتملة',
+    description: 'توقف سيادي: لم يتم العثور على مصفوفة البيانات الكاملة (الاسم، البريد، أو الرقم الوطني).',
+    guidance: 'أيها القائد، يرجى التأكد من ملء كافة الحقول، وخاصة الرقم الوطني المكون من 10 خانات.'
   },
-  'ALREADY-EXISTS': {
+  'EMAIL_ALREADY_EXISTS': {
     title: 'الحساب موجود مسبقاً',
-    description: 'البريد الإلكتروني المدخل مستخدم بالفعل في سجل القلعة.',
-    guidance: 'أيها القائد، هذا الكادر مسجل مسبقاً. يرجى مراجعة سجل الكوادر للتأكد من هويته.'
+    description: 'البريد الإلكتروني المولد أو المدخل مستخدم بالفعل في سجلات القلعة.',
+    guidance: 'هذا الموظف مسجل مسبقاً، يرجى مراجعة سجل الكوادر للتأكد من هويته.'
+  },
+  'INVALID_NATIONAL_ID': {
+    title: 'الرقم الوطني غير صالح',
+    description: 'يجب أن يتكون الرقم الوطني من 10 خانات رقمية دقيقة.',
+    guidance: 'يرجى مراجعة خانة الرقم الوطني والتأكد من عدم وجود رموز أو نقص في الأرقام.'
   },
   'PERMISSION-DENIED': {
     title: 'وصول غير مصرح به',
     description: 'قواعد الأمان تمنع إتمام هذه العملية للرتبة الحالية.',
-    guidance: 'عذراً، لا تمتلك الصلاحية الكافية لهذا الإجراء. يرجى التواصل مع الإدارة العليا.'
+    guidance: 'عذراً، لا تمتلك الصلاحية الكافية لهذا الإجراء السيادي.'
   },
   'UNAUTHENTICATED': {
-    title: 'انقطاع الاتصال بالقلعة',
-    description: 'يجب تسجيل الدخول مرة أخرى لإتمام العملية.',
-    guidance: 'انتهت صلاحية جلسة العمل، يرجى الخروج والعودة مجدداً بختم الدخول.'
-  },
-  'INVALID-ARGUMENT': {
-    title: 'بيانات غير مقبولة سحابياً',
-    description: 'البيانات المرسلة لا تتوافق مع معايير النخاع السحابي.',
-    guidance: 'يرجى مراجعة الحقول المدخلة، تأكد من صحة تنسيق البريد والأرقام الوطنية.'
+    title: 'انقطاع النبض الرقمي',
+    description: 'يجب تسجيل الدخول مرة أخرى للتحقق من الأختام.',
+    guidance: 'انتهت صلاحية جلسة العمل، يرجى الخروج والعودة مجدداً.'
   },
   'INTERNAL': {
     title: 'خلل في النخاع السحابي',
-    description: 'حدث خطأ داخلي غير متوقع في معالج البيانات.',
-    guidance: 'أيها القائد، نعتذر عن هذا الاضطراب. تم توثيق الخلل في الصندوق الأسود، يرجى المحاولة بعد 30 ثانية.'
+    description: 'حدث خطأ داخلي غير متوقع في معالج البيانات السحابي.',
+    guidance: 'أيها القائد، تم توثيق الخلل في الصندوق الأسود. يرجى المحاولة بعد 30 ثانية.'
   },
   'DEFAULT': {
     title: 'توقف سيادي غير معروف',
-    description: 'سلوك تقني غير متوقع.',
-    guidance: 'رصدنا حركة غير مفهومة. يرجى تحديث الصفحة، وإذا استمرت المشكلة، أخبرنا فوراً.'
+    description: 'سلوك تقني غير متوقع تمَّ رصده.',
+    guidance: 'يرجى تحديث الصفحة، وإذا استمرت المشكلة، أبلغ المبرمجين فوراً.'
   }
 };
 
@@ -57,23 +56,31 @@ export const ERROR_CODES = {
   }
 };
 
-export function getSovereignError(errorCode: string | undefined | null) {
-  if (!errorCode) return SOVEREIGN_ERROR_DICTIONARY['DEFAULT'];
-  
-  // Clean prefix like 'functions/' or 'auth/'
-  const cleanCode = errorCode.toString()
+/**
+ * getErrorMessage
+ * [SCR-054]: Intelligent extraction. Checks both code and internal message keys.
+ */
+export function getErrorMessage(error: any, fallback: string): string {
+  if (!error) return fallback;
+
+  // 1. Extract potential key from message (Cloud Functions often wrap codes in message)
+  const message = (error.message || '').toUpperCase();
+  for (const key of Object.keys(SOVEREIGN_ERROR_DICTIONARY)) {
+    if (message.includes(key)) {
+      return SOVEREIGN_ERROR_DICTIONARY[key].description;
+    }
+  }
+
+  // 2. Fallback to code mapping
+  const code = typeof error === 'string' ? error : (error.code || '');
+  const cleanCode = code.toString()
     .replace('functions/', '')
     .replace('auth/', '')
     .toUpperCase();
     
-  return SOVEREIGN_ERROR_DICTIONARY[cleanCode] || SOVEREIGN_ERROR_DICTIONARY['DEFAULT'];
-}
-
-export function getErrorMessage(error: any, fallback: string): string {
-  if (!error) return fallback;
-  const code = typeof error === 'string' ? error : (error.code || error.message);
-  const entry = getSovereignError(code);
+  if (SOVEREIGN_ERROR_DICTIONARY[cleanCode]) {
+    return SOVEREIGN_ERROR_DICTIONARY[cleanCode].title;
+  }
   
-  if (entry === SOVEREIGN_ERROR_DICTIONARY['DEFAULT'] && fallback) return fallback;
-  return entry.title;
+  return fallback;
 }
