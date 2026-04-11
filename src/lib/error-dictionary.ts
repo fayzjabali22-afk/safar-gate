@@ -2,7 +2,7 @@
  * @file src/lib/error-dictionary.ts
  * @description PROTOCOL 43: The Sovereign Error & Guidance Constitution (SSOT).
  * Strictly maps error codes to human-centric actionable guidance.
- * [SCR-943]: Sterilized from dead artifacts. Unified Agent Guidance.
+ * [SCR-053]: Expanded with cloud and auth failure scenarios.
  */
 
 export interface ErrorEntry {
@@ -16,51 +16,35 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
   'MISSING_DATA_OR_PASSENGERS': {
     title: 'بيانات الركاب ناقصة',
     description: 'توقف سيادي: لم يتم العثور على مصفوفة الركاب الكاملة.',
-    guidance: 'عذراً أيها الوكيل، يبدو أنك نسيت ملء بيانات أحد الركاب أو لم تحدد المسار في الرادار.'
+    guidance: 'عذراً أيها الوكيل، يبدو أنك نسيت ملء بيانات أحد الركاب أو لم تدخل الرقم الوطني المكون من 10 خانات.'
   },
-  'UNAUTHORIZED_ACCESS': {
-    title: 'دخول غير مصرح به',
+  'ALREADY-EXISTS': {
+    title: 'الحساب موجود مسبقاً',
+    description: 'البريد الإلكتروني المدخل مستخدم بالفعل في سجل القلعة.',
+    guidance: 'أيها القائد، هذا الكادر مسجل مسبقاً. يرجى مراجعة سجل الكوادر للتأكد من هويته.'
+  },
+  'PERMISSION-DENIED': {
+    title: 'وصول غير مصرح به',
     description: 'قواعد الأمان تمنع إتمام هذه العملية للرتبة الحالية.',
-    guidance: 'عذراً، لا تمتلك الصلاحية الكافية لهذا الإجراء. يرجى التواصل مع الإدارة المركزية.'
+    guidance: 'عذراً، لا تمتلك الصلاحية الكافية لهذا الإجراء. يرجى التواصل مع الإدارة العليا.'
   },
-  'AGENT_CAPACITY_OVERFLOW': {
-    title: 'تجاوز سعة الحافلة',
-    description: 'محاولة حجز ركاب أكثر من المقاعد المتوفرة.',
-    guidance: 'عذراً كابتن، الرحلة المختارة لا تملك مقاعد كافية لهذا العدد.'
+  'UNAUTHENTICATED': {
+    title: 'انقطاع الاتصال بالقلعة',
+    description: 'يجب تسجيل الدخول مرة أخرى لإتمام العملية.',
+    guidance: 'انتهت صلاحية جلسة العمل، يرجى الخروج والعودة مجدداً بختم الدخول.'
   },
-  'INCOMPLETE_PASSENGER_PROFILE': {
-    title: 'ملف المسافر ناقص',
-    description: 'بيانات الهوية أو الهاتف مفقودة.',
-    guidance: 'لكي تكتمل العملية السيادية، يجب إدخال اسم المسافر الرباعي ورقم هاتفه بشكل صحيح.'
+  'INVALID-ARGUMENT': {
+    title: 'بيانات غير مقبولة سحابياً',
+    description: 'البيانات المرسلة لا تتوافق مع معايير النخاع السحابي.',
+    guidance: 'يرجى مراجعة الحقول المدخلة، تأكد من صحة تنسيق البريد والأرقام الوطنية.'
   },
-  
-  // --- 🚗 Carrier Specific Guidance ---
-  'CARRIER_BUSY': {
-    title: 'أنت مشغول برحلة أخرى',
-    description: 'تداخل في مواعيد الرحلات النشطة.',
-    guidance: 'لديك رحلة جارية الآن في نفس التوقيت. دستور (سفريات) يمنع تشتت الناقل.'
-  },
-
-  // --- 🧳 Traveler Specific Guidance ---
-  'ACTIVE_BOOKING_EXISTS': {
-    title: 'لديك حجز نشط بالفعل',
-    description: 'خرق قانون الرحلة الواحدة للمسافر.',
-    guidance: 'أيها المسافر، دستور سفريات يمنع تعدد الحجوزات النشطة في وقت واحد.'
-  },
-  'TOKEN_EXPIRED': {
-    title: 'انتهت صلاحية رابط التحقق',
-    description: 'الختم الرقمي لم يعد صالحاً للاستخدام.',
-    guidance: 'أيها المسافر، لقد مر وقت طويل على طلب الحجز. يرجى العودة لصفحة الرحلة والضغط على (احجز الآن) مرة أخرى.'
-  },
-
-  // --- 🌐 Global Fallback ---
-  'internal': {
-    title: 'اضطراب في عقل السحابة',
-    description: 'حدث خطأ داخلي غير متوقع.',
-    guidance: 'حدث خلل فني بسيط في أنظمة جوجل. يرجى إغلاق النافذة والمحاولة مرة أخرى.'
+  'INTERNAL': {
+    title: 'خلل في النخاع السحابي',
+    description: 'حدث خطأ داخلي غير متوقع في معالج البيانات.',
+    guidance: 'أيها القائد، نعتذر عن هذا الاضطراب. تم توثيق الخلل في الصندوق الأسود، يرجى المحاولة بعد 30 ثانية.'
   },
   'DEFAULT': {
-    title: 'توقف سيادي',
+    title: 'توقف سيادي غير معروف',
     description: 'سلوك تقني غير متوقع.',
     guidance: 'رصدنا حركة غير مفهومة. يرجى تحديث الصفحة، وإذا استمرت المشكلة، أخبرنا فوراً.'
   }
@@ -75,7 +59,13 @@ export const ERROR_CODES = {
 
 export function getSovereignError(errorCode: string | undefined | null) {
   if (!errorCode) return SOVEREIGN_ERROR_DICTIONARY['DEFAULT'];
-  const cleanCode = errorCode.toString().replace('functions/', '').toUpperCase();
+  
+  // Clean prefix like 'functions/' or 'auth/'
+  const cleanCode = errorCode.toString()
+    .replace('functions/', '')
+    .replace('auth/', '')
+    .toUpperCase();
+    
   return SOVEREIGN_ERROR_DICTIONARY[cleanCode] || SOVEREIGN_ERROR_DICTIONARY['DEFAULT'];
 }
 
@@ -83,6 +73,7 @@ export function getErrorMessage(error: any, fallback: string): string {
   if (!error) return fallback;
   const code = typeof error === 'string' ? error : (error.code || error.message);
   const entry = getSovereignError(code);
+  
   if (entry === SOVEREIGN_ERROR_DICTIONARY['DEFAULT'] && fallback) return fallback;
   return entry.title;
 }

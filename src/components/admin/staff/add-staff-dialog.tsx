@@ -32,11 +32,12 @@ import { useToast } from '@/hooks/use-toast';
 import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
+import { getErrorMessage } from '@/lib/error-dictionary';
 
 /**
  * @component AddStaffDialog
- * @description THE REINFORCED RECRUITER (ERP CORE - SC-806 V7.0 - STERILIZED)
- * [SCR-983]: Type Alignment with Zod Inference to prevent undefined role conflict.
+ * @description THE REINFORCED RECRUITER (STERILIZED - V7.5 - SCR-053)
+ * [SCR-053]: Integrated Deep Error Mapping to eradicate 'internal' messages.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -44,7 +45,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const functions = useFunctions();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // [SCR-983]: Strict Schema Enforcement
   const form = useForm<z.infer<typeof StaffSchema>>({
     resolver: zodResolver(StaffSchema),
     defaultValues: {
@@ -112,7 +112,15 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       form.reset();
       if (onSuccess) onSuccess();
     } catch (error: any) {
-      toast({ variant: "destructive", title: "فشل التجنيد", description: error.message || "حدث خلل في النواة السحابية." });
+      // [SCR-053] Deep Error Extraction: Eradicating the 'internal' ghost.
+      const rawCode = error.code || 'DEFAULT';
+      const msg = getErrorMessage(rawCode, error.message || "حدث خلل في النواة السحابية.");
+      
+      toast({ 
+        variant: "destructive", 
+        title: "فشل التجنيد", 
+        description: msg 
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -276,7 +284,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
 
             <DialogFooter className="pt-4">
               <Button type="submit" className="w-full font-black text-lg h-14 shadow-2xl" disabled={!form.watch('email') || isSubmitting}>
-                {isSubmitting ? <Loader2 className="ml-2 h-5 w-5 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
+                {isSubmitting ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
                 اعتماد وتفعيل الوكيل السيادي
               </Button>
             </DialogFooter>

@@ -5,9 +5,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN CLOUD NUCLEUS (V25.0 - SCR-2026-052)
- * [SCR-052]: Full Administrative Suite Injection. Staffing, Treasury, & Black Box Recovery.
- * Protocol 16: Sterilized. Protocol 88: Resource Protected.
+ * @description THE REINFORCED SOVEREIGN CLOUD NUCLEUS (V26.0 - SCR-2026-053)
+ * [SCR-053]: Internal Error Eradication. Enforced Global CORS & Explicit Error Mapping.
  */
 
 if (!admin.apps.length) {
@@ -15,9 +14,6 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
-
-// ✅ CORS Policy - Ensure local and production alignment
-const CORS_ORIGINS = ["http://localhost:3000", "https://studio-9145223887-757dc.web.app"];
 
 // --- 🧬 SECTION 1: THE ATOMIC ID FORGE (IDENTITY GENOME) ---
 
@@ -75,10 +71,11 @@ export const generateBookingAtomicId = onDocumentCreated("bookings/{bookingId}",
 // --- 👑 SECTION 2: ADMINISTRATIVE MASTERY (THE CITADEL) ---
 
 /**
- * [SCR-052] recruitSovereignStaff
- * The function responsible for creating corporate identities and profiles.
+ * [SCR-053] recruitSovereignStaff
+ * Global CORS enabled to prevent workstation rejection.
+ * Case-insensitive Master email check.
  */
-export const recruitSovereignStaff = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
   
   // Authorization: Only Owner or Master can recruit
@@ -89,7 +86,12 @@ export const recruitSovereignStaff = onCall({ cors: CORS_ORIGINS }, async (reque
   }
 
   const staffData = request.data;
-  const { email, tempPassword, fullName, role } = staffData;
+  const { email, tempPassword, fullName, role, nationalId } = staffData;
+
+  // Final validation checkpoint
+  if (!fullName || !email || !tempPassword || (nationalId && nationalId.length < 10)) {
+      throw new HttpsError('invalid-argument', 'MISSING_DATA_OR_PASSENGERS');
+  }
 
   try {
     // 1. Create Firebase Auth Identity
@@ -133,11 +135,15 @@ export const recruitSovereignStaff = onCall({ cors: CORS_ORIGINS }, async (reque
     return { success: true, uid: userRecord.uid };
   } catch (e: any) {
     console.error("[Recruitment Failure]:", e);
+    // [SCR-053] Transform Auth errors to HttpsErrors for the client dictionary
+    if (e.code === 'auth/email-already-in-use') {
+        throw new HttpsError('already-exists', 'EMAIL_ALREADY_EXISTS');
+    }
     throw new HttpsError('internal', e.message);
   }
 });
 
-export const toggleStaffStatusSovereign = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const toggleStaffStatusSovereign = onCall({ cors: true }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
   const { staffId, currentStatus, reason } = request.data;
 
@@ -170,7 +176,7 @@ export const toggleStaffStatusSovereign = onCall({ cors: CORS_ORIGINS }, async (
 
 // --- 💰 SECTION 3: TREASURY & VAULT REACTORS ---
 
-export const verifySovereignPin = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const verifySovereignPin = onCall({ cors: true }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
   const { pin } = request.data;
 
@@ -180,7 +186,7 @@ export const verifySovereignPin = onCall({ cors: CORS_ORIGINS }, async (request)
   return { success: pin === masterPin };
 });
 
-export const addManualLedgerEntry = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const addManualLedgerEntry = onCall({ cors: true }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
   const data = request.data;
 
@@ -211,7 +217,7 @@ export const addManualLedgerEntry = onCall({ cors: CORS_ORIGINS }, async (reques
 
 // --- 🌩️ SECTION 4: OPERATIONAL REACTORS (FIELD COMMAND) ---
 
-export const acceptTransferSovereign = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const acceptTransferSovereign = onCall({ cors: true }, async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
     const { transferRequestId } = request.data;
     if (!transferRequestId) throw new HttpsError('invalid-argument', 'MISSING_REQUEST_ID');
@@ -245,7 +251,7 @@ export const acceptTransferSovereign = onCall({ cors: CORS_ORIGINS }, async (req
     });
 });
 
-export const cancelBookingSovereign = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const cancelBookingSovereign = onCall({ cors: true }, async (request) => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
   const { bookingId, reason, cancelledBy } = request.data;
 
@@ -271,7 +277,7 @@ export const cancelBookingSovereign = onCall({ cors: CORS_ORIGINS }, async (requ
   });
 });
 
-export const confirmArrivalSovereign = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const confirmArrivalSovereign = onCall({ cors: true }, async (request) => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
   const { tripId } = request.data;
 
@@ -299,7 +305,7 @@ export const confirmArrivalSovereign = onCall({ cors: CORS_ORIGINS }, async (req
 
 // --- 🛠️ SECTION 5: BLACK BOX & COMMUNICATIONS ---
 
-export const repairSystemRupture = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const repairSystemRupture = onCall({ cors: true }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
   const { crashId, resolveNote } = request.data;
 
@@ -330,7 +336,7 @@ export const repairSystemRupture = onCall({ cors: CORS_ORIGINS }, async (request
   }
 });
 
-export const broadcastSovereignAlert = onCall({ cors: CORS_ORIGINS }, async (request) => {
+export const broadcastSovereignAlert = onCall({ cors: true }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'AUTH_REQUIRED');
   const { target, title, message } = request.data;
 
