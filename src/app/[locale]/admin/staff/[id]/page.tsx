@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"; 
 import { 
   ArrowRight, User, DollarSign, ShieldCheck, Fingerprint, Mail, 
-  Phone, Calendar, Loader2, Clock, History, CheckCircle2, RefreshCw, Power, MapPin, Globe
+  Phone, Calendar, Loader2, Clock, History, CheckCircle2, RefreshCw, Power, MapPin, Globe, Coins
 } from 'lucide-react';
 import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
@@ -30,8 +30,8 @@ import { getCityName, SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 
 /**
  * @page StaffProfileDetail
- * @description THE REINFORCED SOVEREIGN OPS HUB (STERILIZED - V5.5 - GEOGRAPHIC)
- * [SCR-055]: Displaying Working Location and Regional Currency.
+ * @description THE REINFORCED SOVEREIGN OPS HUB (STERILIZED - V5.7 - SCR-057)
+ * [SCR-057]: Full integration of Geographic and Currency Genome in view.
  */
 export default function StaffProfilePage() {
   const { id } = useParams();
@@ -174,15 +174,33 @@ export default function StaffProfilePage() {
               <div className="space-y-2">
                 <Badge variant={staff.isActive ? "default" : "destructive"} className="h-6 font-black">{staff.isActive ? "نشط وصالح" : "مجمد إدارياً"}</Badge>
                 <div className="flex flex-col items-center gap-1">
-                    <div className="flex items-center gap-1 text-[10px] font-black text-muted-foreground uppercase">
-                        <Globe className="h-3 w-3" /> {countryName}
+                    <div className="flex items-center gap-1 text-[10px] font-black text-muted-foreground uppercase tracking-widest">
+                        <Globe className="h-3 w-3 text-primary" /> {countryName}
                     </div>
-                    <div className="flex items-center gap-1 text-[10px] font-bold text-primary">
-                        <MapPin className="h-3 w-3" /> {getCityName(staff.operatingCity, locale)}
+                    <div className="flex items-center gap-1 text-[10px] font-bold text-slate-600">
+                        <MapPin className="h-3 w-3 text-primary" /> {getCityName(staff.operatingCity, locale)}
                     </div>
                 </div>
               </div>
             </CardContent>
+          </Card>
+
+          <Card className="bg-primary/5 border-primary/20 shadow-sm overflow-hidden">
+              <CardHeader className="bg-primary/10 border-b p-3">
+                  <CardTitle className="text-xs font-black flex items-center gap-2 uppercase tracking-tighter">
+                      <Coins className="h-3.5 w-3.5 text-primary" /> الهوية المالية للقطاع
+                  </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 space-y-3">
+                  <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">العملة المعتمدة:</span>
+                      <Badge variant="outline" className="font-mono font-black text-primary border-primary/30">{staff.currency}</Badge>
+                  </div>
+                  <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">نظام الدفع:</span>
+                      <span className="text-[10px] font-black">{staff.paymentSystem === 'monthly' ? 'شهري' : staff.paymentSystem === 'hourly' ? 'مياومة' : 'عمولات'}</span>
+                  </div>
+              </CardContent>
           </Card>
         </div>
 
@@ -241,7 +259,7 @@ export default function StaffProfilePage() {
 
                 <LocalErrorBoundary fallbackTitle="تعثر سجل السندات">
                     <Card className="border-dashed">
-                        <CardHeader className="bg-muted/30 border-b pb-3"><CardTitle className="text-sm font-black flex items-center gap-2"><History className="h-4 w-4" /> التاريخ المالي المعتمد</CardTitle></CardHeader>
+                        <CardHeader className="bg-muted/30 border-b pb-3"><CardTitle className="text-sm font-black flex items-center gap-2"><History className="h-4 w-4 text-primary" /> التاريخ المالي المعتمد</CardTitle></CardHeader>
                         <CardContent className="p-0">
                             {isDataLoading ? <div className="p-12 text-center"><Loader2 className="animate-spin mx-auto h-6 w-6" /></div> : (
                                 <Table>
