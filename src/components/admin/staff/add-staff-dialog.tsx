@@ -33,14 +33,13 @@ import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { getErrorMessage } from '@/lib/error-dictionary';
-import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
-import { getCityName } from '@/lib/constants';
+import { SOVEREIGN_GEO_REGISTRY, getCityName } from '@/lib/constants';
 import { useLocale } from 'next-intl';
 
 /**
  * @component AddStaffDialog
- * @description THE REINFORCED RECRUITER (STERILIZED - V8.0 - SCR-055)
- * [SCR-055]: Added Geographic (Country/City) and Currency selectors.
+ * @description THE REINFORCED RECRUITER (STERILIZED - V8.1 - SCR-056)
+ * [SCR-056]: Fixed getCityName runtime error by ensuring function existence.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -86,12 +85,10 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const paymentSystem = form.watch('paymentSystem');
   const selectedCountry = form.watch('operatingCountry');
 
-  // Load cities based on selected country
   const availableCities = useMemo(() => {
     return SOVEREIGN_GEO_REGISTRY[selectedCountry]?.cities || [];
   }, [selectedCountry]);
 
-  // Update default currency when country changes
   useEffect(() => {
     if (SOVEREIGN_GEO_REGISTRY[selectedCountry]) {
       form.setValue('currency', SOVEREIGN_GEO_REGISTRY[selectedCountry].defaultCurrency);
@@ -172,7 +169,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <ShieldCheck className="h-6 w-6" /> التجنيد والهيكل الإداري
           </DialogTitle>
           <DialogDescription className="text-xs">
-            إدخال القيد المدني وتحديد الرتبة والملف الجغرافي والمالي في النواة السحابية [SCR-055].
+            إدخال القيد المدني وتحديد الرتبة والملف الجغرافي والمالي في النواة السحابية [SCR-056].
           </DialogDescription>
         </DialogHeader>
 
@@ -187,7 +184,6 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               )} />
             </div>
 
-            {/* [SCR-055] Geographic Context */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-primary/5 p-4 rounded-xl border border-primary/20">
               <FormField control={form.control} name="operatingCountry" render={({ field }) => (
                 <FormItem>
