@@ -1,14 +1,13 @@
 import { z } from 'zod';
-import { Shield, MessageSquare, Activity, Share2, Banknote, ShieldCheck, History, Target, Gift, Zap } from 'lucide-react';
+import { Shield, MessageSquare, Activity, Share2, Banknote, ShieldCheck, History, MapPin, Globe, Coins } from 'lucide-react';
 
 /**
  * @file src/types/staff.ts
- * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V7.0 - STERILIZED]
- * [SC-806 V7.0]: Diamond Sterilization. Unified financial icons and schemas.
- * [SC-701]: Agent Financial Genome Injection.
+ * @description SOVEREIGN STAFF IDENTITY (SSOT) - THE GOLDEN RECORD [SC-806 V7.5 - GEOGRAPHIC]
+ * [SCR-055]: Injected Geographic and Currency Genome.
  */
 
-// مصفوفة الصلاحيات الموحدة (مصدر الحقيقة الوحيد للواجهات - SSOT)
+// مصفوفة الصلاحيات الموحدة
 export const PERMISSION_MATRIX = [
   { id: 'fieldControl', label: 'إدارة الميدان', desc: 'تجميد/تفعيل (ناقل/مسافر)', icon: Shield },
   { id: 'sovereignComm', label: 'التواصل السيادي', desc: 'إرسال إشعارات رسمية', icon: MessageSquare },
@@ -38,6 +37,10 @@ export const StaffSchema = z.object({
   email: z.string().email(),
   permissions: StaffPermissionsSchema,
   
+  // [SCR-055] Geographic Location
+  operatingCountry: z.string().min(1, "دولة العمل مطلوبة"),
+  operatingCity: z.string().min(1, "المحافظة/المدينة مطلوبة"),
+  
   // [SC-806] Sovereign Role Hierarchy
   role: z.enum(['admin', 'owner', 'moderator', 'support', 'operations_manager', 'developer', 'agent']).default('support'),
   
@@ -52,7 +55,7 @@ export const StaffSchema = z.object({
   agentBonus: z.coerce.number().min(0).optional().default(0),
   commissionRate: z.coerce.number().min(0).optional().default(0),
 
-  currency: z.string().default('JOD'),
+  currency: z.string().min(1, "مصنف العملة مطلوب").default('JOD'),
   startDate: z.any().optional(),
 
   // [SC-806 V3.2] Pulse Field

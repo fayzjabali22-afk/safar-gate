@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDoc, useFirestore, useFunctions, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
@@ -8,10 +8,10 @@ import { useUserProfile } from '@/hooks/use-user-profile';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"; 
 import { 
   ArrowRight, User, DollarSign, ShieldCheck, Fingerprint, Mail, 
-  Phone, Calendar, Loader2, Clock, History, CheckCircle2, RefreshCw, Power
+  Phone, Calendar, Loader2, Clock, History, CheckCircle2, RefreshCw, Power, MapPin, Globe
 } from 'lucide-react';
 import { type Staff, PERMISSION_MATRIX } from '@/types/staff';
 import { type StaffLedgerEntry, type StaffTimesheet } from '@/lib/data';
@@ -26,12 +26,12 @@ import { SovereignVaultDialog } from '@/components/admin/vault/sovereign-vault-d
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { getCityName, SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 
 /**
  * @page StaffProfileDetail
- * @description THE REINFORCED SOVEREIGN OPS HUB (STERILIZED - SC-806 V4.9 - SEALED)
- * [SC-806 V4.9]: Judicial HR Integration. PIN-protected financial approvals.
- * Protocol 16: Diamond Sterilization. Protocol 88: Zero redundant listeners.
+ * @description THE REINFORCED SOVEREIGN OPS HUB (STERILIZED - V5.5 - GEOGRAPHIC)
+ * [SCR-055]: Displaying Working Location and Regional Currency.
  */
 export default function StaffProfilePage() {
   const { id } = useParams();
@@ -131,6 +131,7 @@ export default function StaffProfilePage() {
   if (!staff) return <div className="p-8 text-center font-bold">عذراً، لم يتم العثور على ملف هذا الكادر.</div>;
 
   const canManageSensitive = checkPermission('securityAdmin');
+  const countryName = SOVEREIGN_GEO_REGISTRY[staff.operatingCountry]?.name || staff.operatingCountry;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 p-2 md:p-4" dir="rtl">
@@ -170,9 +171,16 @@ export default function StaffProfilePage() {
               <div className="mx-auto w-20 h-20 bg-muted rounded-full flex items-center justify-center border-2 border-dashed border-primary/20 shadow-inner">
                 <User className="h-10 w-10 text-primary/40" />
               </div>
-              <div>
+              <div className="space-y-2">
                 <Badge variant={staff.isActive ? "default" : "destructive"} className="h-6 font-black">{staff.isActive ? "نشط وصالح" : "مجمد إدارياً"}</Badge>
-                <p className="text-[10px] text-muted-foreground font-mono mt-1 opacity-50 uppercase">{staff.workType}</p>
+                <div className="flex flex-col items-center gap-1">
+                    <div className="flex items-center gap-1 text-[10px] font-black text-muted-foreground uppercase">
+                        <Globe className="h-3 w-3" /> {countryName}
+                    </div>
+                    <div className="flex items-center gap-1 text-[10px] font-bold text-primary">
+                        <MapPin className="h-3 w-3" /> {getCityName(staff.operatingCity, locale)}
+                    </div>
+                </div>
               </div>
             </CardContent>
           </Card>

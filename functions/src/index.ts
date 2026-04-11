@@ -5,8 +5,8 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 
 /**
  * @file functions/src/index.ts
- * @description THE REINFORCED SOVEREIGN CLOUD NUCLEUS (V26.1 - SCR-2026-054)
- * [SCR-054]: Explicit Error Keys for Dictionary Mapping. Mandatory National ID Enforcement.
+ * @description THE REINFORCED SOVEREIGN CLOUD NUCLEUS (V26.2 - SCR-2026-055)
+ * [SCR-055]: Injected Geographic and Currency mapping for Staff Recruitment.
  */
 
 if (!admin.apps.length) {
@@ -71,13 +71,12 @@ export const generateBookingAtomicId = onDocumentCreated("bookings/{bookingId}",
 // --- 👑 SECTION 2: ADMINISTRATIVE MASTERY (THE CITADEL) ---
 
 /**
- * [SCR-054] recruitSovereignStaff
- * Enforced Explicit Error Keys for Client Mapping.
+ * [SCR-055] recruitSovereignStaff
+ * Mapping Geographic and Currency fields to Public Profile.
  */
 export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
   
-  // Authorization: Only Owner or Master can recruit
   const isMaster = request.auth.token.email?.toLowerCase() === "fayz@safar.com";
   if (!isMaster) {
     const callerSnap = await db.collection('users').doc(request.auth.uid).get();
@@ -85,9 +84,8 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
   }
 
   const staffData = request.data;
-  const { email, tempPassword, fullName, role, nationalId } = staffData;
+  const { email, tempPassword, fullName, role, nationalId, operatingCountry, operatingCity, currency } = staffData;
 
-  // Strict Validation: Eradicating silent failures
   if (!fullName || !email || !tempPassword) {
       throw new HttpsError('invalid-argument', 'MISSING_DATA_OR_PASSENGERS');
   }
@@ -97,14 +95,12 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
   }
 
   try {
-    // 1. Create Firebase Auth Identity
     const userRecord = await admin.auth().createUser({
       email,
       password: tempPassword,
       displayName: fullName,
     });
 
-    // 2. Custom Claims (Protocol 30)
     const isAdmin = ['admin', 'owner', 'operations_manager', 'developer'].includes(role);
     await admin.auth().setCustomUserClaims(userRecord.uid, { 
       role, 
@@ -112,7 +108,6 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
       isStaff: true 
     });
 
-    // 3. Registry Entry
     await db.collection('staff_registry').doc(userRecord.uid).set({
       ...staffData,
       id: userRecord.uid,
@@ -121,7 +116,6 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 4. Public Profile
     await db.collection('users').doc(userRecord.uid).set({
       uid: userRecord.uid,
       id: userRecord.uid,
@@ -131,6 +125,9 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
       role,
       isAdmin,
       isActive: true,
+      operatingCountry: operatingCountry || 'JO',
+      operatingCity: operatingCity || '',
+      currency: currency || 'JOD',
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
@@ -138,13 +135,7 @@ export const recruitSovereignStaff = onCall({ cors: true }, async (request) => {
     return { success: true, uid: userRecord.uid };
   } catch (e: any) {
     console.error("[Recruitment Failure]:", e);
-    
-    // Explicit Mapping for Auth Failures
-    if (e.code === 'auth/email-already-in-use') {
-        throw new HttpsError('already-exists', 'EMAIL_ALREADY_EXISTS');
-    }
-    
-    // Bubble up internal errors with context
+    if (e.code === 'auth/email-already-in-use') throw new HttpsError('already-exists', 'EMAIL_ALREADY_EXISTS');
     throw new HttpsError('internal', `INTERNAL: ${e.message}`);
   }
 });

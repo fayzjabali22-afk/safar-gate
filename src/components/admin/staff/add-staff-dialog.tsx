@@ -27,22 +27,26 @@ import {
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ShieldCheck, Activity, UserPlus, Loader2, Briefcase, DollarSign, Target, Gift, Zap } from 'lucide-react';
+import { ShieldCheck, Activity, UserPlus, Loader2, Briefcase, DollarSign, Target, Gift, Zap, Globe, MapPin, Coins } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateSovereignEmail, generateTemporaryPIN } from '@/lib/sovereign-id';
 import { useFunctions } from '@/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { getErrorMessage } from '@/lib/error-dictionary';
+import { SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
+import { getCityName } from '@/lib/constants';
+import { useLocale } from 'next-intl';
 
 /**
  * @component AddStaffDialog
- * @description THE REINFORCED RECRUITER (STERILIZED - V7.6 - SCR-054)
- * [SCR-054]: Integrated Enhanced Error Description Mapping.
+ * @description THE REINFORCED RECRUITER (STERILIZED - V8.0 - SCR-055)
+ * [SCR-055]: Added Geographic (Country/City) and Currency selectors.
  */
 export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const functions = useFunctions();
+  const locale = useLocale();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const form = useForm<z.infer<typeof StaffSchema>>({
@@ -55,6 +59,8 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       role: 'support',
       workType: 'office',
       paymentSystem: 'monthly',
+      operatingCountry: 'JO',
+      operatingCity: '',
       baseSalary: 0,
       hourlyRate: 0,
       agentTarget: 50,
@@ -78,6 +84,19 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const fullName = form.watch('fullName');
   const role = form.watch('role');
   const paymentSystem = form.watch('paymentSystem');
+  const selectedCountry = form.watch('operatingCountry');
+
+  // Load cities based on selected country
+  const availableCities = useMemo(() => {
+    return SOVEREIGN_GEO_REGISTRY[selectedCountry]?.cities || [];
+  }, [selectedCountry]);
+
+  // Update default currency when country changes
+  useEffect(() => {
+    if (SOVEREIGN_GEO_REGISTRY[selectedCountry]) {
+      form.setValue('currency', SOVEREIGN_GEO_REGISTRY[selectedCountry].defaultCurrency);
+    }
+  }, [selectedCountry, form]);
 
   useEffect(() => {
     if (fullName && fullName.trim().split(' ').length >= 2) {
@@ -112,14 +131,8 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
       form.reset();
       if (onSuccess) onSuccess();
     } catch (error: any) {
-      // [SCR-054] Intelligent Error Mapping: Extracting the real reason from the pulse
       const msg = getErrorMessage(error, "حدث خلل غير متوقع في معالج البيانات.");
-      
-      toast({ 
-        variant: "destructive", 
-        title: "فشل التجنيد", 
-        description: msg 
-      });
+      toast({ variant: "destructive", title: "فشل التجنيد", description: msg });
     } finally {
       setIsSubmitting(false);
     }
@@ -159,7 +172,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <ShieldCheck className="h-6 w-6" /> التجنيد والهيكل الإداري
           </DialogTitle>
           <DialogDescription className="text-xs">
-            إدخال القيد المدني وتحديد الرتبة والملف المالي في النواة السحابية [SC-806].
+            إدخال القيد المدني وتحديد الرتبة والملف الجغرافي والمالي في النواة السحابية [SCR-055].
           </DialogDescription>
         </DialogHeader>
 
@@ -174,12 +187,62 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               )} />
             </div>
 
+            {/* [SCR-055] Geographic Context */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-primary/5 p-4 rounded-xl border border-primary/20">
+              <FormField control={form.control} name="operatingCountry" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-1 font-black text-[10px] uppercase text-primary"><Globe className="h-3 w-3"/> دولة العمل</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
+                    <FormControl><SelectTrigger className="h-11 bg-background"><SelectValue placeholder="اختر الدولة" /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      {Object.entries(SOVEREIGN_GEO_REGISTRY).map(([code, data]) => (
+                        <SelectItem key={code} value={code} className="font-bold">{data.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="operatingCity" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-1 font-black text-[10px] uppercase text-primary"><MapPin className="h-3 w-3"/> المحافظة/المدينة</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={isSubmitting || !selectedCountry}>
+                    <FormControl><SelectTrigger className="h-11 bg-background"><SelectValue placeholder="اختر المحافظة" /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      {availableCities.map(city => (
+                        <SelectItem key={city} value={city} className="font-bold">{getCityName(city, locale)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="currency" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-1 font-black text-[10px] uppercase text-primary"><Coins className="h-3 w-3"/> مصنف العملة</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={isSubmitting}>
+                    <FormControl><SelectTrigger className="h-11 bg-background font-mono font-black"><SelectValue placeholder="العملة" /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      <SelectItem value="JOD" className="font-bold">دينار أردني (JOD)</SelectItem>
+                      <SelectItem value="SAR" className="font-bold">ريال سعودي (SAR)</SelectItem>
+                      <SelectItem value="USD" className="font-bold">دولار أمريكي (USD)</SelectItem>
+                      <SelectItem value="AED" className="font-bold">درهم إماراتي (AED)</SelectItem>
+                      <SelectItem value="EGP" className="font-bold">جنيه مصري (EGP)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-muted/10 p-4 rounded-xl border border-dashed">
               <FormField control={form.control} name="role" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-primary font-bold flex items-center gap-1"><ShieldCheck className="h-3 w-3"/> الرتبة</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
-                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger className="h-11 bg-background"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="admin">مدير نظام</SelectItem>
                       <SelectItem value="operations_manager">مدير عمليات</SelectItem>
@@ -196,7 +259,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 <FormItem>
                   <FormLabel className="flex items-center gap-1"><Briefcase className="h-3 w-3"/> طبيعة العمل</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
-                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger className="h-11 bg-background"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="office">مكتبي</SelectItem>
                       <SelectItem value="remote">عن بعد</SelectItem>
@@ -211,7 +274,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 <FormItem>
                   <FormLabel className="flex items-center gap-1"><DollarSign className="h-3 w-3"/> نظام الأجور</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
-                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger className="h-11 bg-background"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="monthly">راتب شهري</SelectItem>
                       <SelectItem value="hourly">نظام المياومة</SelectItem>
@@ -251,7 +314,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
               {paymentSystem === 'monthly' && role !== 'agent' && (
                 <FormField control={form.control} name="baseSalary" render={({ field }) => (
                   <FormItem className="col-span-3 animate-in slide-in-from-top-2">
-                    <FormLabel>الراتب الأساسي (JOD)</FormLabel>
+                    <FormLabel>الراتب الأساسي ({form.watch('currency')})</FormLabel>
                     <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-mono font-bold text-lg" /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -283,8 +346,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
 
             <DialogFooter className="pt-4">
               <Button type="submit" className="w-full font-black text-lg h-14 shadow-2xl" disabled={!form.watch('email') || isSubmitting}>
-                {isSubmitting ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="ml-2 h-5 w-5" />}
-                اعتماد وتفعيل الوكيل السيادي
+                {isSubmitting ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <><ShieldCheck className="ml-2 h-5 w-5" /> اعتماد وتفعيل الكادر السيادي</>}
               </Button>
             </DialogFooter>
           </form>
