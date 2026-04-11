@@ -30,8 +30,8 @@ import { getCityName, SOVEREIGN_GEO_REGISTRY } from '@/lib/constants';
 
 /**
  * @page StaffProfileDetail
- * @description THE REINFORCED SOVEREIGN OPS HUB (STERILIZED - V5.7 - SCR-057)
- * [SCR-057]: Full integration of Geographic and Currency Genome in view.
+ * @description THE REINFORCED SOVEREIGN OPS HUB (STERILIZED - V5.8 - SCR-058)
+ * [SCR-058]: Absolute compliance injection with full XML content.
  */
 export default function StaffProfilePage() {
   const { id } = useParams();
