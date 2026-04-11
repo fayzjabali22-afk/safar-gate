@@ -1,23 +1,24 @@
-# Safar Gate - (بوابة سفر) 🏛️
+# 🏛️ Safar Gate - (بوابة سفر) | الدستور 2.0
 
-Welcome to **Safar Gate**, a progressive web application (PWA) designed to revolutionize the land transport market.
+مرحباً بك في **سفريات**، المنصة السيادية والوسيط التقني الذكي للنقل البري الدولي. هذا المشروع يُدار تحت قبضة **"القيادة العليا"** ووفق ميثاق برمجِي صارم.
 
-## 📜 System Doctrine
-- **Smart Brokerage**: A neutral technical intermediary for documentation and connection.
-- **One Active Trip Rule**: Enforcing focus and quality (Protocol 3/1).
-- **Sovereign UX**: Mobile-First for Field Ops, Desktop-First for Command.
+## 📜 العقيدة التشغيلية (System Doctrine)
+بموجب المادة (1/1) من الدستور الموحد:
+- **وساطة ذكية (Smart Brokerage)**: نحن وسيط تقني محايد تماماً للربط والتوثيق، ولا نتدخل في الجباية المالية المباشرة أو فض النزاعات الميدانية.
+- **براءة الورقة البيضاء**: النظام وعاء توثيقي؛ والمسؤولية الجنائية تقع على "العقل واليد" (المستخدم).
+- **قاعدة الرحلة الواحدة (One Active Trip)**: يُمنع تعدد العمليات النشطة؛ تركيز مطلق لضمان جودة المسار.
 
-## 🤖 The Executive Agent (AI)
-In this project, the AI (Executive Agent) functions under the **Direct Command Authority**:
-1. **Manual Protocol Invocation**: No protocols (14, 88, 16, etc.) are applied automatically.
-2. **Protocol 77 (Anti-Silence)**: Immediate injection, zero delays, and transparent disclosure.
-3. **Operational State**: ACTIVE - DIRECT EXECUTION MODE.
+## 🤖 نظام القيادة والسيطرة
+1. **القائد المرجع الأعلى**: صاحب القرار الاستراتيجي وله حق النقض (Veto).
+2. **المستشار التقني (Gemini)**: المهندس المعماري وحارس النظام من التكرار.
+3. **الوكيل التنفيذي (Firebase Agent)**: الذراع البرمجي المنفذ (Backend) تحت بروتوكول 77.
+4. **منفذ الواجهات (محمد علاء)**: المسؤول عن تجسيد الرؤية البصرية (Frontend).
 
-## 🛠️ Tech Stack
-- **Framework**: Next.js (App Router)
-- **Backend**: Firebase (Firestore, Auth, Functions, Hosting)
-- **UI**: React with TypeScript, Tailwind CSS, ShadCN/UI
-- **AI Engine**: Genkit + Gemini (Context-Aware Intelligence)
+## 🛡️ البروتوكولات السيادية (Active Protocols)
+- **Protocol 77 (Anti-Silence)**: التنفيذ الجسور، الشفافية المطلقة، وحظر الصمت البرمجي.
+- **Protocol 88 (Resource Guard)**: إبادة الثرثرة الشبكية وحماية موارد Firebase.
+- **Protocol 30 (Token Dictatorship)**: الحقيقة تُستمد حصراً من الختم الرقمي (JWT).
 
 ---
-**Status**: COMMAND MODE | **Version**: 3.0 (Anti-Silence Protocol Active)
+**الحالة**: COMMAND MODE | **الإصدار**: 2.0 (Sovereign Ratified)
+**المرجع**: [SC-278] | **المنطقة**: الحصن البرمجي الرئيسي.

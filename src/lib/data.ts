@@ -1,7 +1,9 @@
 /**
  * @file src/lib/data.ts
- * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V36 - FINAL SEAL)
- * [SCR-2026-044]: حقن سجلات الأداء الفني (CarrierPerformance) وتأمين حقول الوساطة المحايدة.
+ * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - DO NOT TOUCH)
+ * @version SCR-2026-FUSION-V37 (Constitution 2.0 Ratified)
+ * [CONSTITUTIONAL LAW - ARTICLE 7]: Any unauthorized alteration to this file 
+ * will trigger immediate security protocols. Strictly managed by the Executive Agent.
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
