@@ -19,6 +19,7 @@ import { Loader2, Send, PowerOff, AlertTriangle, X } from 'lucide-react';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '../ui/alert-dialog';
+import { useTranslations } from 'next-intl';
 
 interface ChatDialogProps {
   isOpen: boolean;
@@ -43,7 +44,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
   const [newMessage, setNewMessage] = useState('');
   const { toast } = useToast();
   const [isClosingChat, setIsClosingChat] = useState(false);
-
+  const t = useTranslations('chat')
   const isGroupChat = !!trip;
   const chatId = isGroupChat ? trip?.id : bookingId;
 
@@ -73,7 +74,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
           participants: [user.uid, otherPartyId],
           unreadCounts: { [user.uid]: 0, [otherPartyId]: 0 },
           isClosed: false,
-          lastMessage: 'تم إنشاء المحادثة',
+          lastMessage: t('created'),
           lastMessageSenderId: 'system',
           lastMessageTimestamp: serverTimestamp(),
         };
@@ -118,10 +119,10 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     const chatDocRef = doc(firestore, 'chats', chatId);
     try {
       await updateDocumentNonBlocking(chatDocRef, { isClosed: true });
-      toast({ title: "تم إغلاق الدردشة", description: "لن يتمكن المشاركون من إرسال رسائل جديدة." });
+      toast({ title: t('closedSuccess'), description: t('closedSuccessDesc') });
       onOpenChange(false);
     } catch (error) {
-      toast({ variant: 'destructive', title: "فشل إغلاق الدردشة" });
+      toast({ variant: 'destructive', title: t('closedFail') });
     } finally {
       setIsClosingChat(false);
     }
@@ -133,10 +134,10 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 gap-0">
         <DialogHeader className="p-4 border-b">
-          <DialogTitle>{isGroupChat ? 'دردشة الرحلة الجماعية' : `محادثة مع ${otherPartyName}`}</DialogTitle>
+          <DialogTitle>{isGroupChat ? t('chatGroup') : `${t('chatPrivate')} ${otherPartyName}`}</DialogTitle>
           {trip && (
             <DialogDescription>
-              رحلة {trip.origin} - {trip.destination}
+              {t('tripRoute')} {trip.origin} - {trip.destination}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -156,27 +157,26 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle />تأكيد إغلاق الدردشة</AlertDialogTitle>
+                    <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle />{t('confirmClose')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      هل أنت متأكد من رغبتك في إغلاق هذه الدردشة بشكل نهائي؟ لن يتمكن أي من المشاركين من إرسال رسائل جديدة بعد هذا الإجراء.
-                    </AlertDialogDescription>
+                      {t('confirmCloseDesc')}                    </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>تراجع</AlertDialogCancel>
+                    <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                     <AlertDialogAction onClick={handleCloseChat} disabled={isClosingChat}>
-                      {isClosingChat ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : 'نعم، قم بالإغلاق'}
+                      {isClosingChat ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : t('confirmYes')}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
             )}
             {isChatClosed ? (
-              <div className="flex-1 text-center text-sm text-muted-foreground font-semibold">الدردشة مغلقة من قبل الناقل.</div>
+              <div className="flex-1 text-center text-sm text-muted-foreground font-semibold">    {t('closedByCarrier')}</div>
             ) : (
               <>
                 <Input
                   id="message-input"
-                  placeholder="اكتب رسالتك هنا..."
+                  placeholder={t('messHere')}
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
@@ -185,7 +185,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
                 />
                 <Button type="submit" size="icon" onClick={() => handleSendMessage()} disabled={!newMessage.trim()}>
                   <Send className="h-4 w-4" />
-                  <span className="sr-only">إرسال</span>
+                  <span className="sr-only">{t('send')}</span>
                 </Button>
               </>
             )}
@@ -193,7 +193,7 @@ export function ChatDialog({ isOpen, onOpenChange, trip, bookingId, otherPartyNa
           {profile?.role === 'carrier' && (
             <Button variant="ghost" className="w-fit self-end text-xs h-auto p-1" onClick={() => onOpenChange(false)}>
               <X className="ml-1 h-3 w-3" />
-              إغلاق
+              {t('close')}
             </Button>
           )}
         </DialogFooter>

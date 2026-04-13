@@ -19,32 +19,32 @@ export interface RatingStats {
 
 export interface UserProfile {
   id: string;
-  uid?: string; 
+  uid?: string;
   firstName?: string;
   lastName?: string;
-  fullName?: string; 
-  displayName?: string; 
+  fullName?: string;
+  displayName?: string;
   email: string;
   phoneNumber?: string;
-  phoneCountryCode?: string; 
-  phoneCountry?: string; 
+  phoneCountryCode?: string;
+  phoneCountry?: string;
   role?: "traveler" | "carrier" | "admin" | "owner" | "agent" | "developer";
   isAdmin?: boolean;
   isDeactivated?: boolean;
   isFinancialFrozen?: boolean;
   subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
-  expiryDate?: any; 
+  expiryDate?: any;
   trialEndsAt?: any;
   photoURL?: string;
   operatingCountry?: string;
   ratingStats?: RatingStats;
-  
+  permissions?: Record<string, boolean>;
   // --- 🚗 Carrier Operational Genome ---
   vehicleType?: string;
   vehicleModel?: string;
   vehicleYear?: string;
   vehicleCapacity?: number;
-  vehicleCategory?: 'small' | 'bus' | string;
+  vehicleCategory?: "small" | "bus" | string;
   plateNumber?: string;
   sidePanelNumber?: string;
   paymentInformation?: string;
@@ -63,12 +63,12 @@ export interface UserProfile {
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
-  
+
   // --- 🕵️‍♂️ Agent Sector Genome ---
   agentTarget?: number;
   agentBonus?: number;
   lifetimeEarnings?: number;
-  
+
   // --- Global Financial & Operational Fields ---
   walletBalance?: number;
   activeBookingId?: string;
@@ -99,8 +99,8 @@ export interface Trip {
   vehicleCapacity?: number;
   vehicleType?: string;
   vehiclePlateNumber?: string;
-  vehicleCategory?: 'small' | 'bus' | string;
-  depositPercentage?: number; 
+  vehicleCategory?: "small" | "bus" | string;
+  depositPercentage?: number;
   meetingPoint?: string;
   meetingPointLink?: string;
   estimatedDurationHours?: number;
@@ -109,15 +109,15 @@ export interface Trip {
   passengerPhone?: string;
   bookingIds?: string[];
   originalCarrierId?: string;
-  transferStatus?: 'Transferred' | 'Normal';
+  transferStatus?: "Transferred" | "Normal";
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
-  
+
   // --- [SCR-035]: Trip Logistics Genome ---
   numberOfStops?: number | string;
   bagsPerSeat?: number | string;
-  
+
   viewedAt?: any;
   createdAt?: any;
   updatedAt?: any;
@@ -127,7 +127,7 @@ export interface Trip {
   agentFee?: number;
   offersCount?: number;
   notes?: string;
-  requestType?: 'General' | 'Direct';
+  requestType?: "General" | "Direct";
   targetCarrierId?: string;
 }
 
@@ -192,14 +192,14 @@ export interface Notification {
 
 export interface LedgerEntry {
   id: string;
-  date?: any; 
+  date?: any;
   amount: number;
-  type: 'credit' | 'debit';
-  category: 'EXPENSE' | 'REVENUE' | string;
+  type: "credit" | "debit";
+  category: "EXPENSE" | "REVENUE" | string;
   description: string;
   currency?: string;
   referenceId?: string;
-  status: 'pending' | 'completed' | 'failed';
+  status: "pending" | "completed" | "failed";
   constitutionalReason?: string;
   sourceDetails?: string;
   adminEmail?: string;
@@ -209,7 +209,7 @@ export interface LedgerEntry {
 export interface FinanceSummary {
   id: string;
   totalRevenue: number;
-  totalIncome: number; 
+  totalIncome: number;
   totalExpenses: number;
   netProfit: number;
   sovereignBalance: number;
@@ -218,7 +218,7 @@ export interface FinanceSummary {
 }
 
 export interface PricingRule {
-  id: string; 
+  id: string;
   name: string;
   countryName: string;
   currency: string;
@@ -231,7 +231,7 @@ export interface PricingRule {
   travelerDiscount: number;
   trialOverrideDays: number;
   isActive: boolean;
-  updatedAt: any; 
+  updatedAt: any;
 }
 
 export interface TopupRequest {
@@ -242,20 +242,20 @@ export interface TopupRequest {
   carrierName: string;
   amount: number;
   currency: string;
-  status: 'pending' | 'approved' | 'rejected' | 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: "pending" | "approved" | "rejected" | "PENDING" | "APPROVED" | "REJECTED";
   paymentMethod: string;
-  method?: string; 
+  method?: string;
   receiptUrl?: string;
   proofImageUrl?: string;
   rejectionReason?: string;
   requestedAt: any;
-  createdAt?: any; 
+  createdAt?: any;
   processedAt?: any;
   processedBy?: string;
   notes?: string;
 }
 
-export type PaymentMethod = 'CLIQ' | 'CASH' | 'WALLET' | 'BANK_TRANSFER';
+export type PaymentMethod = "CLIQ" | "CASH" | "WALLET" | "BANK_TRANSFER";
 
 export interface Chat {
   id: string;
@@ -273,7 +273,7 @@ export interface Message {
   senderId: string;
   senderName: string;
   timestamp: any;
-  type?: 'text' | 'system';
+  type?: "text" | "system";
 }
 
 export interface TransferRequest {
@@ -282,7 +282,7 @@ export interface TransferRequest {
   tripId: string;
   fromCarrierId: string;
   toCarrierId: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'Pending';
+  status: "pending" | "accepted" | "rejected" | "Pending";
   createdAt: any;
   updatedAt: any;
   tripDetails: {
@@ -296,10 +296,10 @@ export interface TransferRequest {
 export interface StaffLedgerEntry {
   id: string;
   staffId: string;
-  type: 'salary' | 'bonus' | 'advance' | 'adjustment';
+  type: "salary" | "bonus" | "advance" | "adjustment";
   amount: number;
   currency: string;
-  status: 'pending' | 'completed';
+  status: "pending" | "completed";
   description: string;
   createdAt: any;
 }
@@ -310,6 +310,6 @@ export interface StaffTimesheet {
   date: string;
   hours: number;
   task: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: "pending" | "approved" | "rejected";
   createdAt: any;
 }

@@ -8,29 +8,30 @@ import { CreditCard, Hourglass, Radar, AlertTriangle, RefreshCcw, XCircle, Searc
 import type { Trip, Booking, Offer } from '@/lib/data';
 import { getCityName, SOVEREIGN_GEO_REGISTRY as CITIES } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/utils';
 
 export const PendingPaymentCard = ({ booking, trip, onClick }: { booking: Booking, trip?: Trip | null, onClick: () => void }) => {
     const locale = useLocale();
+    const t = useTranslations('PendingPaymentCard')
     return (
         <Card className="border-orange-500 border-2 bg-orange-500/5 cursor-pointer hover:bg-orange-500/10 mb-4" onClick={() => { triggerHaptic('light'); onClick(); }}>
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
-                        <CardTitle className="text-lg">{trip ? `${getCityName(trip.origin, locale)} - ${getCityName(trip.destination, locale)}` : 'جاري التحميل...'}</CardTitle>
-                        <CardDescription>مع الناقل: {trip?.carrierName || '...'}</CardDescription>
+                        <CardTitle className="text-lg">{trip ? `${getCityName(trip.origin, locale)} - ${getCityName(trip.destination, locale)}` : t('loading')}</CardTitle>
+                        <CardDescription>{t('withCarrier')}: {trip?.carrierName || '...'}</CardDescription>
                     </div>
                     <Badge variant="outline" className="flex items-center gap-2 bg-orange-100 text-orange-800 border-orange-300">
                         <CreditCard className="h-4 w-4 animate-pulse" />
-                        بانتظار دفع العربون
+                        {t('waitingDeposit')}
                     </Badge>
                 </div>
             </CardHeader>
             <CardContent>
                 <p className="font-bold text-center text-orange-600">
-                    وافق الناقل على طلبك. اضغط هنا لإتمام عملية الدفع وتأكيد حجزك.
+                    {t('accptCarrier')}
                 </p>
             </CardContent>
         </Card>
@@ -39,24 +40,26 @@ export const PendingPaymentCard = ({ booking, trip, onClick }: { booking: Bookin
 
 export const PendingConfirmationCard = ({ booking, trip }: { booking: Booking, trip?: Trip | null }) => {
     const locale = useLocale();
+    const t = useTranslations('PendingPaymentCard')
+
     return (
         <Card className="border-primary border-2 bg-primary/5 mb-4">
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
-                        <CardTitle className="text-lg">{trip ? `${getCityName(trip.origin, locale)} - ${getCityName(trip.destination, locale)}` : 'جاري التحميل...'}</CardTitle>
-                        <CardDescription>مع الناقل: {trip?.carrierName || '...'}</CardDescription>
+                        <CardTitle className="text-lg">{trip ? `${getCityName(trip.origin, locale)} - ${getCityName(trip.destination, locale)}` : t('loading')}</CardTitle>
+                        <CardDescription>{t('withCarrier')}: {trip?.carrierName || '...'}</CardDescription>
                     </div>
                     <Badge variant="outline" className="flex items-center gap-2 bg-yellow-100 text-yellow-800 border-yellow-300">
                         <Hourglass className="h-4 w-4 animate-spin" />
-                        بانتظار موافقة الناقل
+                        {t('waitingAccpt')}
                     </Badge>
                 </div>
             </CardHeader>
             <CardContent>
                 <div className="text-sm space-y-1">
-                    <p><strong>عدد المقاعد:</strong> {booking.seats}</p>
-                    <p><strong>السعر الإجمالي:</strong> {booking.totalPrice.toFixed(2)} {booking.currency}</p>
+                    <p><strong>{t('seatsNum')}:</strong> {booking.seats}</p>
+                    <p><strong>{t('totalPrice')}:</strong> {booking.totalPrice.toFixed(2)} {booking.currency}</p>
                 </div>
             </CardContent>
         </Card>
@@ -80,6 +83,7 @@ export const AwaitingOffersCard = ({
 }) => {
     const router = useRouter();
     const locale = useLocale();
+    const t = useTranslations('statusCards');
 
     const findCountryByCity = (cityKey: string) => {
         return Object.keys(CITIES).find(countryKey => (CITIES as any)[countryKey].cities.includes(cityKey));
@@ -87,7 +91,7 @@ export const AwaitingOffersCard = ({
 
     const handleRadarRedirect = (e: React.MouseEvent) => {
         e.stopPropagation();
-        triggerHaptic('light'); 
+        triggerHaptic('light');
         const oc = findCountryByCity(trip.origin);
         const dc = findCountryByCity(trip.destination);
         const date = trip.departureDate.split('T')[0];
@@ -123,11 +127,11 @@ export const AwaitingOffersCard = ({
                     <div className="flex justify-between items-start">
                         <div>
                             <CardTitle className="text-lg">{getCityName(trip.origin, locale)} - {getCityName(trip.destination, locale)}</CardTitle>
-                            <CardDescription>طلبك منشور في السوق وبانتظار الناقلين</CardDescription>
+                            <CardDescription>{t('awaitingOffers.publishedInMarket')}</CardDescription>
                         </div>
                         <Badge variant="outline" className="flex items-center gap-2 bg-blue-100 text-blue-800 border-blue-300">
                             <Radar className="h-4 w-4 animate-pulse" />
-                            بانتظار العروض
+                            {t('awaitingOffers.badge')}
                         </Badge>
                     </div>
                 </CardHeader>
@@ -136,9 +140,9 @@ export const AwaitingOffersCard = ({
                         <div className="text-center">
                             <div className="inline-flex flex-col items-center justify-center p-4 bg-background/50 rounded-full border border-primary/10 shadow-inner">
                                 <span className="text-4xl font-black text-primary leading-none">0</span>
-                                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">عروض مستلمة</span>
+                                <span className="text-[0.5rem] text-muted-foreground font-bold uppercase tracking-widest mt-1 ">{t('awaitingOffers.offReceived')}</span>
                             </div>
-                            <p className="text-xs text-muted-foreground mt-3">لم تصلك عروض بعد، سيتم إعلامك فور وصول أي عرض</p>
+                            <p className="text-xs text-muted-foreground mt-3">{t('awaitingOffers.havenotReq')}</p>
                         </div>
                     ) : (
                         <div className="space-y-2">
@@ -181,9 +185,9 @@ export const AwaitingOffersCard = ({
                         <div className="flex items-start gap-3">
                             <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
                             <div className="flex-1">
-                                <h4 className="text-sm font-semibold text-amber-800 dark:text-amber-200">الطلب متأخر قليلاً</h4>
+                                <h4 className="text-sm font-semibold text-amber-800 dark:text-amber-200">{t('stagnation.title')}</h4>
                                 <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
-                                    مرت أكثر من نصف ساعة ولم تصلك عروض كافية. يمكنك إعادة البحث في الرحلات المجدولة.
+                                    {t('stagnation.description')}
                                 </p>
                                 <div className="flex gap-2 mt-3">
                                     <Button
@@ -193,7 +197,7 @@ export const AwaitingOffersCard = ({
                                         onClick={handleRadarRedirect}
                                     >
                                         <RefreshCcw className="h-3 w-3 mr-1" />
-                                        بحث في المجدول
+                                        {t('stagnation.searchScheduled')}
                                     </Button>
                                 </div>
                             </div>
@@ -209,12 +213,12 @@ export const AwaitingOffersCard = ({
                         className="w-full h-10 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-t-none transition-colors gap-2"
                         onClick={(e) => {
                             e.stopPropagation();
-                            triggerHaptic('heavy'); 
+                            triggerHaptic('heavy');
                             onWithdraw();
                         }}
                     >
                         <XCircle className="h-3.5 w-3.5" />
-                        سحب الطلب وإزالته من السوق
+                        {t('awaitingOffers.withdraw')}
                     </Button>
                 </CardFooter>
             )}

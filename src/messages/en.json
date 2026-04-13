@@ -17,7 +17,46 @@
     "submit": "Submit",
     "close": "Close",
     "viewDetails": "View Details",
-    "noData": "No data available"
+    "noData": "No data available",
+    "notifications": "Notifications",
+    "markAllRead": "Mark all read",
+    "noNotifications": "No new notifications",
+    "official": "Official",
+    "notFoundPath": "Path not found",
+    "notFoundReconnecting": "Reconnecting to the main server..."
+  },
+  "ConfirmBooking": {
+    "accptReq": "The request has been successfully documented!",
+    "gotoReq": "Go to order"
+  },
+  "PendingPaymentCard": {
+    "loading": "Loading...",
+    "withCarrier": "With the carrier",
+    "seatsNum": "Number of seats",
+    "totalPrice": "Total price",
+    "waitingAccpt": "Waiting for carrier approval",
+    "waitingDeposit": "Awaiting deposit payment",
+    "accptCarrier": "The carrier has accepted your request. Click here to complete your payment and confirm your booking."
+  },
+  "heroTicket": {
+    "ticketAccpt": "Confirmed Ticket",
+    "ditalsCarrier": "Certified Carrier Details",
+    "carrierName": "Name",
+    "carrierNum": "Contact Number",
+    "appointment": "Appointment",
+    "station": "Station",
+    "totalPrice": "Total Price",
+    "remainderCommander": "Remaining for Captain",
+    "cancelBooking": "Cancel Booking",
+    "chatGrop": "Trip Group Chat",
+    "chatpriv": "Carrier Chat",
+    "canceled": "Canceled",
+    "responsibility": "Responsibility has been transferred",
+    "fieldNotice": "Field Integrity Notice",
+    "dec": "Dear traveler, your flight has been transferred to an alternate captain to ensure your safe arrival. Your data and entitlements are protected by the Sovereign Travel Seal.",
+    "viaChat": "Via chat only",
+    "mainStation": "Main Station",
+    "accessConfirmed": "Access confirmed (path clearing)"
   },
   "errorDictionary": {
     "AUTH_REQUIRED": "Please log in to continue.",
@@ -68,6 +107,126 @@
     "logout": "Logout",
     "settings": "Settings"
   },
+  "home": {
+    "hero": {
+      "badge": "The region's premier mediator",
+      "title1": "A trusted inter-country travel agent ",
+      "brand": "overland",
+      "subtitle": "Connecting you with the best overland carriers at transparent prices and reliable service across the region.",
+      "cta1": "For Travelers",
+      "cta2": "For Carriers"
+    },
+    "features": {
+      "title": "Why Safaryat?",
+      "subtitle": "We deliver a travel experience like no other",
+      "items": [
+        { "title": "Fast Booking", "desc": "Book your trip in seconds with simple, clear steps." },
+        { "title": "Trusted Carriers", "desc": "All carriers are verified and certified for your safety and comfort." },
+        { "title": "Transparent Pricing", "desc": "No hidden fees — see the full price before confirming your booking." }
+      ]
+    },
+    "services": {
+      "title": "Service Levels",
+      "items": [
+        {
+          "id": 1,
+          "title": "Land Transport Companies",
+          "features": [
+            "Schedule trips by date and departure time up to 45 days in advance.",
+            "Seat pricing (optional).",
+            "Weight pricing (optional).",
+            "Display offers, prices, and trips."
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Passenger Booking",
+          "features": [
+            "Freedom to choose between travel companies.",
+            "Select the best price and transport option.",
+            "Choose travel date based on each company's trip schedule.",
+            "Know your seat and receive an e-ticket."
+          ]
+        }
+      ]
+    },
+    "vision": {
+      "title": "Our Vision",
+      "paragraphs": [
+        "Collaboration across sectors in all fields has increasingly focused on harnessing the smart digital revolution to advance to higher levels of performance and organization, directly reflecting on their growth and facilitating communication along every link of their production chain. Among the most prominent of these sectors is the transportation sector in all its specializations.",
+        "From this, Safaryat was born with a vision to contribute to developing an electronic system that serves the land passenger transport sector.",
+        "One that simplifies the booking process between carriers and travelers with the best solutions and highest standards."
+      ]
+    },
+    "how": {
+      "title": "How It Works",
+      "subtitle": "Simple and fast — just three steps",
+      "travelers": {
+        "title": "For Travelers",
+        "steps": ["Set your destination and travel date", "Choose the right carrier for you", "Confirm your booking and enjoy the trip"]
+      },
+      "carriers": {
+        "title": "For Carriers",
+        "steps": ["Register and complete your profile", "Add your available trips and routes", "Receive bookings and earn more"]
+      }
+    },
+    "ourGoals": {
+      "title": "Our Goals",
+      "items": [
+        {
+          "id": 1,
+          "title": "",
+          "paragraphs": [
+            "Safaryat targeted the land passenger transport industry and the huge volume of services it provides throughout its entire production chain — identifying the most important areas that need modern tools to positively impact the outputs of this industry."
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Offering travel deals by transport companies.",
+          "paragraphs": [
+            "Safaryat developed an electronic platform that allows travel companies to organize their trip programs 45 days in advance, enabling real-time awareness of reservations and pre-occupancy of seats, as well as presenting incentive offers to travelers."
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Remote booking system for travelers.",
+          "paragraphs": [
+            "Travelers can view multiple trip options offered by companies and choose what suits their travel requirements in terms of company, vehicle, time, number of seats, and prices. Safaryat acts as a link and mediator between land travelers and all categories of public transportation companies."
+          ]
+        }
+      ]
+    },
+    "contact": {
+      "title": "Send Us a Message",
+      "name": "Name",
+      "namePlaceholder": "Your name",
+      "email": "Email Address",
+      "emailPlaceholder": "name@example.com",
+      "message": "Message",
+      "messagePlaceholder": "Write your message here...",
+      "send": "Send",
+      "success": "Your message has been sent successfully!"
+    },
+    "stats": {
+      "title": "Numbers Speak for Themselves",
+      "items": [
+        { "label": "Completed Trips", "value": 12500 },
+        { "label": "Certified Carriers", "value": 850 },
+        { "label": "Happy Travelers", "value": 9800 }
+      ]
+    },
+    "cta": {
+      "title": "Ready to Go?",
+      "subtitle": "Join thousands of travelers and carriers who trust Safaryat.",
+      "btn1": "Start as a Traveler",
+      "btn2": "Register as a Carrier"
+    },
+    "footer": {
+      "tagline": "The #1 Overland Travel Platform",
+      "links": [{ "Terms & Conditions": "Terms & Conditions" }, { "For Travelers": "For Travelers" }, { "For Carriers": "For Carriers" }],
+      "copy": "© 2026 Safaryat — All rights reserved"
+    }
+  },
   "auth": {
     "login": "Login",
     "signup": "Create New Account",
@@ -89,6 +248,18 @@
     "opportunityHub": "Opportunity Hub",
     "dynamicOffers": "Dynamic Offers",
     "scheduledTrips": "Scheduled Trips",
+    "scheduled": "Scheduled",
+    "inTheWay": "in the way",
+    "emptySeats": "Empty Seats",
+    "flightFull": "The flight is full",
+    "takeOffTime": "Take-off time has passed",
+    "bookedYourClients": "Can be booked for your clients",
+    "clientRequests": "A client requests a reservation with you",
+    "requestsMarket": "Requests from the market",
+    "meetingPoint": "Meeting point",
+    "Statement": "Statement",
+    "noDirectOrders": "There are no direct orders for you at the moment.",
+    "noSeatsYet": "No seats have been reserved yet.",
     "myTrips": "My Trips",
     "myTrip": "My Trip",
     "addTrip": "I own a vehicle and am looking for passengers",
@@ -102,6 +273,9 @@
     "price": "Price",
     "seats": "Seats",
     "availableSeats": "Available Seats",
+    "reservedSeats": "Reserved seats",
+    "flightNumber": "Flight Number",
+    "departureTime": "Departure time",
     "description": "Description",
     "conditions": "Conditions",
     "archive": "Archive",
@@ -123,8 +297,102 @@
     "operationFailed": "Operation Failed",
     "tripUpdated": "Trip Updated",
     "tripUpdatedDesc": "Changes to your trip have been saved.",
-    "reservationsForYourClients": "Reservations for your clients"
+    "reservationsForYourClients": "Reservations for your clients",
+    "directBookingTitle": "Direct Seat Booking",
+    "available": "Available",
+    "seat": "seat",
+    "fullName": "Full Name",
+    "passengerName": "Passenger name",
+    "nationality": "Nationality",
+    "nationalityPlaceholder": "Jordanian / Syrian...",
+    "docNumber": "Document Number",
+    "docPlaceholder": "Passport / ID number",
+    "passengerType": "Passenger Type",
+    "adult": "Adult",
+    "minor": "Minor",
+    "infant": "Infant",
+    "seatsCount": "Number of Seats",
+    "total": "Total",
+    "confirmBooking": "Confirm Booking",
+    "bookingInProgress": "Booking...",
+    "bookingSuccess": "Direct booking successful ✅",
+    "bookingFailed": "Booking failed",
+    "timeExpired": "Departure time has passed",
+    "timeExpiredDesc": "Cannot add passengers after the trip departure time.",
+    "fillAllFields": "All fields must be filled",
+    "seatsExceeded": "Seats exceed available count",
+    "cancelBooking": "Cancel this passenger's booking",
+    "confirmCancelTitle": "Confirm Booking Cancellation",
+    "confirmCancelDesc": "Are you sure you want to cancel this booking? The seat will be released and the traveler will be notified.",
+    "cancelSuccess": "Booking cancelled ✅",
+    "cancelFailed": "Cancellation failed",
+    "cancelledNotif": "Your booking has been cancelled 🚫",
+    "cancelledByCarrier": "The carrier has cancelled your booking.",
+    "goBack": "Go back",
+    "confirmed": "Confirmed",
+    "pendingConfirm": "Pending confirmation",
+    "pendingPayment": "Pending payment",
+    "seatsNum": "Seats",
+    "docType": "Type",
+    "travelerName": "Traveler name",
+    "requestType": "Request type",
+    "directForYou": "⭐ Dedicated to you",
+    "generalMarket": "General market",
+    "sendOffer": "Send price offer to traveler",
+    "customRequest": "Request dedicated to you",
+    "traveler": "Traveler",
+    "noGeneralOrders": "No general requests on this route",
+    "cancel": "Cancel",
+    "dedicatedToYou": "Dedicated to you",
+    "passenger": "passenger",
+    "budget": "Budget",
+    "travelerNotes": "Traveler notes",
+    "approveAndSetPrice": "Approve and set price",
+    "submitOffer": "Submit offer",
+    "offerTitle": "Submit New Offer",
+    "offerDesc": "Enter your offer details for the trip from",
+    "offerTo": "to",
+    "templateNamePlaceholder": "Name...",
+    "totalPrice": "Total Price",
+    "currency": "Currency",
+    "depositRate": "Deposit Rate",
+    "depositValue": "Deposit Amount:",
+    "depositPlaceholder": "Select deposit rate",
+    "vehicleType": "Vehicle Type",
+    "duration": "Duration (hours)",
+    "offerConditions": "Offer Conditions",
+    "sending": "Sending...",
+    "templateSaved": "Template saved",
+    "missingPayment": "Payment details missing",
+    "missingPaymentDesc": "To request a deposit, you must first specify payment receipt details.",
+    "bagPerPassenger": "bag",
+    "perPassenger": "per passenger.",
+    "directTrip": "Direct trip with no stops.",
+    "tripsWithStops": "Trip includes",
+    "stopStation": "stop(s)."
   },
+  "offerCard": {
+    "cheapest": "Best Price",
+    "highestRated": "Top Rated",
+    "new": "New",
+    "totalPrice": "Total Trip Price",
+    "hours": "hr",
+    "conditionsTitle": "Carrier terms & notes:",
+    "noConditions": "No additional conditions announced for this offer.",
+    "acceptOffer": "Accept Offer",
+    "emailSent": "Verification email sent! ✉️",
+    "emailSentDesc": "Check your inbox at {email} and click Complete Booking",
+    "emailFailed": "Email sending failed ⚠️",
+    "emailFailedDesc": "You can complete your booking directly from this link",
+    "completeBooking": "Complete Booking",
+    "emailError": "Failed to send email",
+    "emailErrorDesc": "Check the email and try again",
+    "newCarrier": "New",
+    "carrierConditions": "Carrier conditions & notes:",
+    "continueBooking": "Complete Booking",
+    "depositRate": "Deposit"
+  },
+
   "traveler": {
     "title": "traveler",
     "dashboard": "Traveler Dashboard",
@@ -134,7 +402,18 @@
     "myBookings": "My Bookings",
     "searchTrips": "I'm looking for a safe and comfortable trip to my destination",
     "bookNow": "Book Now",
-    "viewTrip": "View Trip"
+    "viewTrip": "View Trip",
+    "stepRequest": "Request",
+    "stepConfirm": "Confirm",
+    "stepTicket": "Ticket",
+    "captain": "Captain",
+    "touristVehicle": "Tourist Vehicle",
+    "awaitingCarrier": "Awaiting Carrier",
+    "travelerSender": "Traveler",
+    "directContact": "Direct Contact",
+    "chatDesc": "Start chatting with the captain and agent now to inquire about trip details.",
+    "you": "You",
+    "messagePlaceholder": "Type your message..."
   },
   "admin": {
     "title": "Admin Panel",
@@ -144,7 +423,29 @@
     "finance": "Finance",
     "settings": "Settings",
     "auditLogs": "Audit Logs",
-    "login": "Admin Login"
+    "login": "Admin Login",
+    "loginAdmin": "Sovereign Entry",
+    "tripsWatchTower": "Trips Watch Tower",
+    "tripStatus": "Trip Status",
+    "allStatuses": "All Statuses",
+    "statusPlanned": "Scheduled",
+    "statusAwaiting": "Awaiting Offers",
+    "statusPendingCarrier": "Awaiting Carrier",
+    "statusInTransit": "In Transit",
+    "statusInTransitNow": "In Transit Now",
+    "statusCompleted": "Completed",
+    "statusCancelled": "Cancelled",
+    "refresh": "Refresh ",
+    "routeCol": "Route",
+    "travelerCarrierCol": "Traveler / Carrier",
+    "timingCol": "Timing",
+    "priceCol": "Price",
+    "statusCol": "Status",
+    "noTripsMatch": "No trips match the current filters.",
+    "generalRequest": "General Request",
+    "awaitingCarrier": "-- Awaiting Carrier --",
+    "loadMore": "Load More",
+    "endOfRecords": "End of Records"
   },
   "trip": {
     "from": "From",
@@ -187,7 +488,56 @@
     "confirm": "Confirm Booking",
     "pricingError": "Error loading pricing",
     "notSpecified": "Not specified",
-    "remainingAmount": "Remaining amount ({amount} {currency}) is paid to the carrier at meeting"
+    "remainingAmount": "Remaining amount ({amount} {currency}) is paid to the carrier at meeting",
+    "confirmCancelTitle": "Confirm Booking Cancellation",
+    "confirmCancelDesc": "Are you sure you want to permanently cancel this booking?",
+    "cancelReason": "Cancellation Reason",
+    "cancelReasonPlaceholder": "Please state the reason for cancellation...",
+    "cancelReasonRequired": "Cancellation reason is required.",
+    "depositNote": "Deposit Notice",
+    "depositNoteDesc": "Safaryat is a technical intermediary for booking documentation.",
+    "depositNoteCarrier": "Deposit refund is subject to direct agreement between you and the carrier",
+    "depositNoteLog": "We accurately log the cancellation time in the record.",
+    "depositNoteContact": "Please contact the carrier to settle any dues based on cancellation time.",
+    "goBack": "Go Back",
+    "cancelling": "Cancelling...",
+    "confirmCancel": "Yes, Cancel Booking",
+    "invalidEmail": "Invalid email address",
+    "invalidEmailDesc": "Please enter a valid email address",
+    "confirmEmailTitle": "Confirm Your Email",
+    "confirmEmailDesc": "Your trip details will be sent from",
+    "confirmEmailTo": "to",
+    "confirmEmailAfter": "to your email after booking confirmation.",
+    "trip": "Trip",
+    "priceLabel": "Price",
+    "emailLabel": "Email Address",
+    "emailHint": "You will receive a message with all trip and booking details",
+    "continueBooking": "Continue Booking",
+    "defaultPayment": "    Cash on meeting (carrier has not specified another method).",
+    "copyPaymentSuccess": "Payment instructions copied successfully!",
+    "completeBookingTitle": "Complete Booking - Final Step",
+    "completeBookingDesc": "Please review the financial details and transfer the deposit directly to the carrier.",
+    "finalInvoice": "Final Invoice",
+    "totalPrice": "Total Price",
+    "seats": "seats",
+    "depositRequired": "Required Deposit",
+    "remaining": "Remaining Amount (upon meeting carrier)",
+    "paymentMethod": "Payment Method (Carrier Instructions)",
+    "passengersData": "Passenger Details",
+    "child": "Child",
+    "importantNote": "Important Acknowledgment",
+    "importantNoteDesc": "By clicking the button below, you acknowledge that you have transferred the deposit amount directly to the carrier based on the instructions above. The app is a mediator and bears no responsibility for financial transfers.",
+    "confirming": "Confirming...",
+    "confirmTransfer": "Transferred, Confirm Booking",
+    "emailWillBeSent": "📧 Details will be sent to:",
+    "serviceFee": "Platform Service Fee",
+    "freeLaunch": "Free Launch Offer",
+    "promoDiscount": "Promotional Discount",
+    "amountDue": "Amount Due Now",
+    "freePeriodNote": "✨ Enjoy our services for free during the launch period.",
+    "confirmButton": "Confirm Booking ← Enter Email",
+    "cancel": "Cancel",
+    "adult": "Adult"
   },
   "profile": {
     "title": "Profile",
@@ -198,12 +548,70 @@
     "language": "Language",
     "theme": "Theme"
   },
+  "bookingCard": {
+    "deleted": "Deleted",
+    "seats": "seats",
+    "privateChat": "Private Chat",
+    "groupChat": "Trip Group Chat",
+    "summary": "Passengers & Financial Summary",
+    "total": "Total",
+    "deposit": "Deposit",
+    "remaining": "Remaining",
+    "tickets": "Tickets",
+    "travelerData": "Traveler Info",
+    "fullName": "Full Name",
+    "phone": "Phone",
+    "email": "Email",
+    "accept": "Accept",
+    "reject": "Reject",
+    "groupChatBtn": "Trip Group Chat",
+    "cancelPassenger": "Cancel Passenger Booking 🚫",
+    "cancelTitle": "Cancel Passenger Booking",
+    "cancelDesc": "You are about to cancel {name}'s booking. The traveler will be notified immediately.",
+    "cancelReason": "Cancellation Reason",
+    "cancelPlaceholder": "e.g. Vehicle breakdown, emergency...",
+    "cancelReasonRequired": "Cancellation reason is required.",
+    "cancelWarning": "⚠️ Warning: This action cannot be undone.",
+    "cancelBack": "Cancel",
+    "cancelConfirm": "Confirm Cancellation",
+    "cancelling": "Cancelling...",
+    "unknownTraveler": "Traveler (Unknown)",
+    "traveler": "Traveler",
+    "acceptSuccess": "Booking accepted successfully ✅",
+    "acceptError": "Operation failed",
+    "cancelSuccess": "Passenger cancelled and notified ✅",
+    "cancelFail": "Failed to cancel booking",
+    "notifAcceptTitle": "Carrier accepted your booking! 🎉",
+    "notifAcceptMsg": "Please complete the deposit payment to confirm your booking.",
+    "notifCancelTitle": "Your booking was cancelled 🚫",
+    "notifCancelMsg": "The carrier cancelled your booking. Reason: {reason}"
+  },
   "chat": {
     "title": "Messages",
     "newMessage": "New Message",
     "sendMessage": "Send",
     "noMessages": "No messages",
-    "typeMessage": "Type a message..."
+    "typeMessage": "Type a message...",
+    "emtymess": "No messages yet. Start the conversation!",
+    "chatGroup": "Group Chat",
+    "chatPrivate": "Chat with",
+    "tripRoute": "Trip",
+    "messHere": "Type your message here...",
+    "closedByCarrier": "Chat closed by carrier.",
+    "close": "Close",
+    "confirmClose": "Confirm Close Chat",
+    "confirmCloseDesc": "Are you sure you want to permanently close this chat? No participants will be able to send new messages after this action.",
+    "cancel": "Cancel",
+    "confirmYes": "Yes, close it",
+    "closedSuccess": "Chat Closed",
+    "closedSuccessDesc": "Participants can no longer send new messages.",
+    "closedFail": "Failed to close chat",
+    "send": "Send",
+    "messWithCarrier": "Private conversation with the carrier",
+    "messGroupTrip": "Group Trip",
+    "created": "The conversation has been created",
+    "added": "join",
+    "toGroup": "For the trip"
   },
   "errors": {
     "required": "This field is required",
@@ -235,6 +643,8 @@
     "loading": "Loading...",
     "fromCountry": "From Country",
     "toCountry": "To Country",
+    "carrierName": "Carrier Name",
+    "writeCarrierName": "Write Carrier Name Here...",
     "selectOriginCountry": "Select origin country...",
     "selectDestCountry": "Select destination country...",
     "selectOriginFirst": "Select origin first",
@@ -541,6 +951,8 @@
       "noBookings": "There are no active bookings.",
       "goToDashboard": "Go to Dashboard"
     },
+    "back": "Return to the summary",
+
     "toasts": {
       "offerAcceptedTitle": "Offer Accepted!",
       "offerAcceptedDesc": "Waiting for final carrier confirmation.",
@@ -582,12 +994,24 @@
       "matchingTrips": "We found {count} scheduled trip(s) matching your request! Click here to book now.",
       "offersReceived": "{count} offer(s) received. Click to review.",
       "noOffers": "You will be notified as soon as new offers arrive.",
-      "withdraw": "Withdraw Request from Market"
+      "withdraw": "Withdraw Request from Market",
+      "havenotReq": "You haven't received any offers yet. We will notify you as soon as any offers arrive",
+      "offReceived": "Offers Received"
     },
     "stagnation": {
       "title": "Request Is Taking Longer Than Usual",
       "description": "An hour has passed with no offers. The price may be too low or no vehicles are available.",
       "searchScheduled": "Search Scheduled Trips"
+    },
+    "offerDesc": {
+      "proposal": "Proposal",
+      "mostAffordable": "Most Affordable",
+      "best": "Best",
+      "back": "Back"
+    },
+    "footer": {
+      "swipeToCompare": "Swipe to Compare",
+      "offerAvailiable": " Offers Currently Available"
     }
   }
 }

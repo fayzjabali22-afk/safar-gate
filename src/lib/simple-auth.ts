@@ -65,7 +65,7 @@ export async function registerNewUser(
 ) {
   try {
     let user = auth.currentUser;
-    
+
     if (!user) {
       if (email && password) {
         const result = await createUserWithEmailAndPassword(auth, email, password);
@@ -91,10 +91,10 @@ export async function registerNewUser(
       phoneNumber: phone,
       firstName: name,
       email: email || user.email || "",
-      role: 'traveler', // Hardcoded for security
+      role: "traveler", // Hardcoded for security
       operatingCountry: countryCode.toLowerCase(),
       createdAt: serverTimestamp(),
-      isPartial: false, 
+      isPartial: false,
       status: "active",
       termsAgreed: true,
       termsVersion: "1.5",

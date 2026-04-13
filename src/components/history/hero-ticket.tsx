@@ -3,20 +3,20 @@
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { 
-    UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2, 
-    QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users 
+import {
+    UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2,
+    QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users
 } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 import { FinancialLogic } from '@/lib/financial-logic';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useTransition } from 'react';
 import { isPast } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { QRDialog } from './qr-dialog';
 import { PrintableTicket } from './printable-ticket';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useTripActions } from '@/hooks/use-trip-actions';
 import { useLiveTripReactor } from '@/hooks/use-live-trip-reactor';
 import { useAtomicAction } from '@/hooks/use-atomic-action';
@@ -46,7 +46,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
     const [ticketState, setTicketState] = useState<TicketState>('scheduled');
     const [isQROpen, setIsQROpen] = useState(false);
     const [isPrintOpen, setIsPrintOpen] = useState(false);
-
+    const t = useTranslations('heroTicket')
     const { trip: liveTrip } = useLiveTripReactor(initialTrip?.id);
     const displayTrip = liveTrip || initialTrip;
 
@@ -89,11 +89,11 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                 <CardHeader className={cn("text-white transition-colors duration-700", currentStyle.header)}>
                     <div className="flex items-center gap-2">
                         <Badge variant="default" className={cn("w-fit shadow-sm border-0", currentStyle.badge)}>
-                            {booking.status === 'Cancelled' ? 'ملغاة' : currentStyle.badgeText}
+                            {booking.status === 'Cancelled' ? t('canceled') : currentStyle.badgeText}
                         </Badge>
                         {isTransferred && (
                             <Badge variant="outline" className="bg-amber-500/20 text-amber-200 border-amber-500/30 font-black gap-1.5 px-3 h-6">
-                                <RefreshCw className="h-3 w-3 animate-spin-slow" /> تم نقل المسؤولية
+                                <RefreshCw className="h-3 w-3 animate-spin-slow" /> {t('responsibility')}
                             </Badge>
                         )}
                     </div>
@@ -105,8 +105,8 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         <div className="p-4 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-200 rounded-[1.5rem] flex items-start gap-3">
                             <ShieldCheck className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
                             <div className="space-y-1">
-                                <p className="font-black text-sm text-amber-400 uppercase tracking-tighter italic">إشعار النزاهة الميدانية</p>
-                                <p className="opacity-90 leading-relaxed font-bold">أيها المسافر، تم نقل رحلتك لقائد بديل لضمان وصولك الآمن. بياناتك ومستحقاتك محمية بختم سفريات السيادي.</p>
+                                <p className="font-black text-sm text-amber-400 uppercase tracking-tighter italic">{t('fieldNotice')}</p>
+                                <p className="opacity-90 leading-relaxed font-bold">{t('dec')}</p>
                             </div>
                         </div>
                     )}
@@ -124,39 +124,39 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                     </div>
 
                     <div className="p-4 bg-background/50 rounded-2xl border border-primary/20 space-y-3 shadow-inner">
-                        <p className="font-black text-[10px] uppercase tracking-widest flex items-center gap-2 text-muted-foreground"><UserCheck className="h-4 w-4 text-primary" /> تفاصيل الناقل المعتمد</p>
+                        <p className="font-black text-[10px] uppercase tracking-widest flex items-center gap-2 text-muted-foreground"><UserCheck className="h-4 w-4 text-primary" />{t('ditalsCarrier')}</p>
                         <div className="space-y-2">
                             <div className="flex justify-between items-center text-xs border-b border-dashed border-primary/10 pb-2">
-                                <span className="opacity-60 uppercase font-bold text-[9px]">الاسم:</span>
+                                <span className="opacity-60 uppercase font-bold text-[9px]">{t('carrierName')}:</span>
                                 <span className={cn("font-black text-lg", isTransferred ? "text-amber-400" : "text-primary")}>{displayCarrierName}</span>
                             </div>
                             <div className="flex justify-between items-center text-xs">
-                                <span className="opacity-60 uppercase font-bold text-[9px]">رقم التواصل:</span>
+                                <span className="opacity-60 uppercase font-bold text-[9px]">{t('carrierNum')}:</span>
                                 {carrierProfile?.phoneNumber ? (
                                     <a href={`tel:${carrierProfile.phoneNumber}`} className="font-black hover:underline ltr text-blue-400 bg-blue-500/10 px-2 py-1 rounded-lg border border-blue-500/20">{carrierProfile.phoneNumber}</a>
-                                ) : <span className="font-bold italic opacity-40">عبر الدردشة فقط</span>}
+                                ) : <span className="font-bold italic opacity-40">{t('viaChat')}</span>}
                             </div>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="p-3 bg-background/50 rounded-2xl border border-primary/20 space-y-1 shadow-sm">
-                            <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1"><Clock className="h-3 w-3" /> الموعد</p>
+                            <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1"><Clock className="h-3 w-3" /> {t('appointment')}</p>
                             <p className="font-bold text-xs">{formatDate(displayTrip.departureDate, 'd MMM yyyy', locale)}</p>
                         </div>
                         <div className="p-3 bg-background/50 rounded-2xl border border-primary/20 space-y-1 shadow-sm">
-                            <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1"><MapPin className="h-3 w-3" /> المحطة</p>
-                            <p className="font-bold text-xs truncate">{displayTrip.meetingPoint || 'المحطة الرئيسية'}</p>
+                            <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1"><MapPin className="h-3 w-3" /> {t('station')}</p>
+                            <p className="font-bold text-xs truncate">{displayTrip.meetingPoint || t('mainStation')}</p>
                         </div>
                     </div>
 
                     <div className="p-4 bg-primary/5 rounded-2xl border border-dashed border-primary/30 space-y-3">
                         <div className="flex justify-between items-center">
-                            <span className="text-xs font-bold opacity-60">السعر الكلي:</span>
+                            <span className="text-xs font-bold opacity-60">{t('totalPrice')}:</span>
                             <span className="font-bold">{currentTotalPrice.toFixed(2)} {booking.currency}</span>
                         </div>
                         <div className="flex justify-between items-center pt-2 border-t border-primary/10">
-                            <span className="text-xs font-black text-primary uppercase">المتبقي للقائد:</span>
+                            <span className="text-xs font-black text-primary uppercase">{t('remainderCommander')}:</span>
                             <Badge className="text-lg font-black bg-primary text-black px-4 py-1 h-auto shadow-md">
                                 {remainingAmount.toFixed(2)} {booking.currency}
                             </Badge>
@@ -167,24 +167,24 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                 <CardFooter className="grid grid-cols-1 gap-3 pt-2 no-print">
                     {ticketState === 'scheduled' && (
                         <Button variant="destructive" className="w-full h-12 rounded-2xl font-black gap-2 shadow-lg" onClick={() => onCancelBooking(displayTrip, booking)}>
-                            <Ban className="h-4 w-4" /> إلغاء الحجز
+                            <Ban className="h-4 w-4" /> {t('cancelBooking')}
                         </Button>
                     )}
-                    
+
                     {ticketState === 'active' && (
-                        <ResilienceShield 
-                            state={atomicState} 
-                            onRetry={retryConfirm} 
-                            onConvertToCash={() => {}} 
+                        <ResilienceShield
+                            state={atomicState}
+                            onRetry={retryConfirm}
+                            onConvertToCash={() => { }}
                             traceId={traceId}
                         >
-                            <Button 
-                                className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-all" 
+                            <Button
+                                className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-all"
                                 onClick={() => executeConfirm(displayTrip.id)}
                                 disabled={atomicState === 'executing'}
                             >
                                 {atomicState === 'executing' ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
-                                أكدت الوصول (تحرير المسار)
+                                {t('accessConfirmed')}
                             </Button>
                         </ResilienceShield>
                     )}
@@ -192,10 +192,10 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                     {ticketState !== 'archived' && (
                         <div className="grid grid-cols-2 gap-2">
                             <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageCarrier}>
-                                <MessageSquare className="h-4 w-4" /> دردشة الناقل
+                                <MessageSquare className="h-4 w-4" /> {t('chatpriv')}
                             </Button>
                             <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageGroup}>
-                                <Users className="h-4 w-4" /> جروب الرحلة
+                                <Users className="h-4 w-4" /> {t('chatGrop')}
                             </Button>
                         </div>
                     )}

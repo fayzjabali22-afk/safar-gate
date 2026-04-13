@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 interface OfferCardProps {
     offer: any;
@@ -28,6 +28,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
     const firestore = useFirestore();
     const { toast } = useToast();
     const locale = useLocale();
+    const t = useTranslations('offerCard');
 
     const [isBookingSheetOpen, setIsBookingSheetOpen] = useState(false);
     const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
@@ -51,9 +52,9 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 email,
                 tripId: trip.id,
                 carrierId: offer.carrierId,
-                carrierTripId: offer.carrierTripId, 
-                price: offer.price,                 
-                currency: offer.currency,           
+                carrierTripId: offer.carrierTripId,
+                price: offer.price,
+                currency: offer.currency,
                 seatCount: trip.passengers || 1,
                 status: 'pending',
                 createdAt: serverTimestamp(),
@@ -90,12 +91,12 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
             setConfirmedEmail(email);
             setIsEmailDialogOpen(false);
             toast({
-                title: 'تم إرسال رسالة التحقق! ✉️',
-                description: `تحقق من بريدك ${email} واضغط على "استكمال الحجز"`,
-                duration: 8000,
+                title: t('emailSent'),
+                description: `${t('emailSentDesc')} ${email}`,
+                duration: 8000
             });
 
-            onAccept(); 
+            onAccept();
 
         } catch (error: any) {
             console.error('Email error:', error);
@@ -103,22 +104,22 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
             if (tokenDocId) {
                 const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
                 toast({
-                    title: 'فشل إرسال الإيميل ⚠️',
-                    description: 'يمكنك استكمال الحجز مباشرة من هذا الرابط',
+                    title: t('emailFailed'),
+                    description: t('emailFailedDesc'),
                     duration: 15000,
                     action: (
                         <Button size="sm" onClick={() => window.open(confirmUrl, '_blank')}>
-                            استكمل الحجز
+                            {t('continueBooking')}
                         </Button>
                     ),
                 });
                 setIsEmailDialogOpen(false);
-                onAccept(); 
+                onAccept();
             } else {
                 toast({
                     variant: 'destructive',
-                    title: 'فشل إرسال الإيميل',
-                    description: 'تحقق من الإيميل وحاول مرة أخرى',
+                    title: t('emailError'),
+                    description: t('emailErrorDesc'),
                 });
             }
         } finally {
@@ -135,12 +136,12 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
             <div className="absolute top-3 right-3 left-3 flex justify-between z-10 pointer-events-none">
                 {offer.isLowestPrice && (
                     <Badge className="bg-green-600 text-white gap-1 shadow-md border-0">
-                        <DollarSign className="h-3 w-3" /> الأوفر سعراً
+                        <DollarSign className="h-3 w-3" /> {t('cheapest')}
                     </Badge>
                 )}
                 {offer.isHighestRated && (
                     <Badge className="bg-amber-500 text-white gap-1 shadow-md border-0 ml-auto">
-                        <Star className="h-3 w-3 fill-current" /> الأعلى تقييماً
+                        <Star className="h-3 w-3 fill-current" /> {t('highestRated')}
                     </Badge>
                 )}
             </div>
@@ -148,9 +149,9 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
             <div className="p-5 pt-12 flex-1 flex flex-col space-y-4">
                 <div className="flex flex-col items-center text-center space-y-2">
                     <Avatar className="h-16 w-16 border-2 border-background shadow-sm">
-                        <AvatarImage 
-                            src={carrier.photoURL || "/default-avatar.png"} 
-                            alt={carrier.firstName || "Carrier"} 
+                        <AvatarImage
+                            src={carrier.photoURL || "/default-avatar.png"}
+                            alt={carrier.firstName || "Carrier"}
                         />
                         <AvatarFallback>{carrier.firstName?.charAt(0) || "C"}</AvatarFallback>
                     </Avatar>
@@ -158,7 +159,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                         <h3 className="font-bold text-lg leading-none">{carrier.firstName} {carrier.lastName}</h3>
                         <div className="flex items-center justify-center gap-1 text-amber-500 text-xs mt-1">
                             <Star className="h-3 w-3 fill-current" />
-                            <span className="font-bold">{carrier.ratingStats?.average?.toFixed(1) || 'جديد'}</span>
+                            <span className="font-bold">{carrier.ratingStats?.average?.toFixed(1) || t('newCarrier')}</span>
                             <span className="text-muted-foreground font-normal">({carrier.ratingStats?.count || 0})</span>
                         </div>
                     </div>
@@ -171,7 +172,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                         <span className="text-4xl font-black text-primary">{offer.price}</span>
                         <span className="text-sm font-bold text-muted-foreground">{offer.currency}</span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground mt-1">السعر الإجمالي للرحلة</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">{t('totalPrice')}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
@@ -181,16 +182,16 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                     </div>
                     <div className="flex items-center gap-2 p-2 bg-secondary/30 rounded-lg">
                         <Clock className="h-3.5 w-3.5 text-primary" />
-                        <span>{offer.estimatedDurationHours} سـ</span>
+                        <span>{offer.estimatedDurationHours}  {t('hours')}</span>
                     </div>
                 </div>
 
                 <div className="space-y-1.5 pt-2">
                     <p className="text-[10px] font-bold text-muted-foreground flex items-center gap-1">
-                        <Info className="h-3 w-3" /> شروط وملاحظات الناقل:
+                        <Info className="h-3 w-3" /> {t('carrierConditions')}
                     </p>
                     <div className="p-3 bg-muted/50 rounded-lg border border-dashed text-xs leading-relaxed text-foreground/90 max-h-24 overflow-y-auto">
-                        {offer.notes || offer.conditions || "لا توجد شروط إضافية معلنة لهذا العرض."}
+                        {offer.notes || offer.conditions || t('noConditions')}
                     </div>
                 </div>
             </div>
@@ -203,7 +204,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 >
                     {isAccepting || isSendingEmail
                         ? <Loader2 className="h-5 w-5 animate-spin" />
-                        : <><CheckCircle2 className="h-5 w-5" /> قبول العرض والتحويل</>
+                        : <><CheckCircle2 className="h-5 w-5" />{t('acceptOffer')}</>
                     }
                 </Button>
             </div>

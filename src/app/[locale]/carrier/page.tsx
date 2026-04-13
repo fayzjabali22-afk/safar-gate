@@ -65,18 +65,7 @@ export default function CarrierDashboardPage() {
     const { data: pendingBookings, isLoading: loadingBookings } = useCollection<Booking>(pendingBookingsQuery);
     const { data: nextTripsRaw, isLoading: loadingTrip } = useCollection<Trip>(nextTripQuery);
 
-    // const upcomingTrips = nextTripsRaw ? [...nextTripsRaw].sort((a, b) => new Date(a.departureDate || 0).getTime() - new Date(b.departureDate || 0).getTime()) : [];
-    // ✅ رحلة واحدة بس
-    // const upcomingTrips = useMemo(() => {
-    //     if (!nextTripsRaw || nextTripsRaw.length === 0) return [];
-    //     return [...nextTripsRaw]
-    //         .sort((a, b) => {
-    //             const aDate = (a.departureDate as any)?.toDate?.() ?? new Date(a.departureDate || 0);
-    //             const bDate = (b.departureDate as any)?.toDate?.() ?? new Date(b.departureDate || 0);
-    //             return aDate.getTime() - bDate.getTime();
-    //         })
-    //         .slice(0, 1);
-    // }, [nextTripsRaw]);
+
     const upcomingTrips = useMemo(() => {
         if (!nextTripsRaw || nextTripsRaw.length === 0) return [];
         return [...nextTripsRaw]

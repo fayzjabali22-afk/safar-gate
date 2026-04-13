@@ -17,7 +17,46 @@
     "submit": "إرسال",
     "close": "إغلاق",
     "viewDetails": "عرض التفاصيل",
-    "noData": "لا توجد بيانات"
+    "noData": "لا توجد بيانات",
+    "notifications": "الإشعارات",
+    "markAllRead": "قراءة الكل",
+    "noNotifications": "لا توجد إشعارات جديدة",
+    "official": "رسمي",
+    "notFoundPath": "المسار غير موثق سيادياً",
+    "notFoundReconnecting": "جاري استعادة الاتصال بالمركز الرئيسي..."
+  },
+  "PendingPaymentCard": {
+    "loading": "جاري التحميل...",
+    "withCarrier": "مع الناقل",
+    "seatsNum": "عدد المقاعد",
+    "totalPrice": "السعر الإجمالي",
+    "waitingAccpt": "بانتظار موافقة الناقل",
+    "waitingDeposit": "بانتظار دفع العربون",
+    "accptCarrier": "وافق الناقل على طلبك. اضغط هنا لإتمام عملية الدفع وتأكيد حجزك."
+  },
+  "heroTicket": {
+    "ticketAccpt": "تذكرة مؤكدة",
+    "ditalsCarrier": "تفاصيل الناقل المعتمد",
+    "carrierName": "الاسم",
+    "carrierNum": "رقم التواصل",
+    "appointment": "الموعد",
+    "station": "المحطة",
+    "totalPrice": "السعر الكلي",
+    "remainderCommander": "المتبقي للقائد",
+    "cancelBooking": "إلغاء الحجز",
+    "chatGrop": "جروب الرحلة",
+    "chatpriv": "دردشة الناقل",
+    "canceled": "ملغاة",
+    "responsibility": "تم نقل المسؤولية",
+    "fieldNotice": "إشعار النزاهة الميدانية",
+    "dec": "أيها المسافر، تم نقل رحلتك لقائد بديل لضمان وصولك الآمن. بياناتك ومستحقاتك محمية بختم سفريات السيادي.",
+    "viaChat": "عبر الدردشة فقط",
+    "mainStation": "المحطة الرئيسية",
+    "accessConfirmed": " أكدت الوصول (تحرير المسار)"
+  },
+  "ConfirmBooking": {
+    "accptReq": "تم توثيق الطلب بنجاح!",
+    "gotoReq": "الذهاب الى الطلب"
   },
   "errorDictionary": {
     "AUTH_REQUIRED": "يرجى تسجيل الدخول للمتابعة.",
@@ -68,6 +107,126 @@
     "logout": "تسجيل الخروج",
     "settings": "الإعدادات"
   },
+  "home": {
+    "hero": {
+      "badge": "الوسيط الاول في المنطقة",
+      "title1": "وسيط موثوق لسفر بين الدول ",
+      "brand": "برا",
+      "subtitle": "نربطك بأفضل الناقلين البريين بأسعار شفافة وخدمة موثوقة في جميع أنحاء المنطقة",
+      "cta1": "للمسافرين",
+      "cta2": "للناقلين"
+    },
+    "features": {
+      "title": "لماذا سفريات؟",
+      "subtitle": "نقدم لك تجربة سفر لا مثيل لها",
+      "items": [
+        { "title": "حجز سريع", "desc": "احجز رحلتك في ثوانٍ معدودة بخطوات بسيطة وواضحة" },
+        { "title": "ناقلون موثوقون", "desc": "جميع الناقلون معتمدون ومدققون لضمان سلامتك وراحتك" },
+        { "title": "أسعار شفافة", "desc": "لا رسوم مخفية — ترى السعر الكامل قبل تأكيد الحجز" }
+      ]
+    },
+    "services": {
+      "title": "مستوى الخدمات",
+      "items": [
+        {
+          "id": 1,
+          "title": "شركات النقل البري",
+          "features": [
+            "تنظيم الرحلات من حيث التاريخ ووقت الانطلاق قبل 45 يوم",
+            "تسعير المقاعد (عند الرغبة)",
+            "تسعير الاوزان (عند الرغبة)",
+            "عرض العروض الأسعار والرحلات"
+          ]
+        },
+        {
+          "id": 2,
+          "title": "حجز المسافري",
+          "features": [
+            "حرية الاختيار بين شركات السفريات.",
+            "اختيار السعر و وسائل النقل الأفضل.",
+            "الاختيار موعد السفر حسب جداول برامج رحلات لكل الشركات.",
+            "معرفة المقعد مع الحصول على تذكرة الالكترونية."
+          ]
+        }
+      ]
+    },
+    "vision": {
+      "title": "رؤيتنا",
+      "paragraphs": [
+        "إن التعاون بين القطاعات في جميع المجالات تمركز بشكل ملفت على تسخير الثورة الرقمية الذكية من اجل انتقالها الى مستويات متقدمة من حيث الأداء و التنظيم و الذي ينعكس وبشكل مباشر على نموها وتسهيل التواصل فيما بينها بكل امتداد سلسلتها الإنتاجية.. ومن اكثر هذه القطاعات قطاع النقل بكل اختصاصاته.",
+        "من هنا كان لموقع سفريات رؤيا في المساهمة في تطوير نظام الكتروني يخدم قطاع النقل المسافرين البري.",
+        "والذي يسهل عملية الحجز بين الناقل و المسافرين بأفضل حلول وبأعلى المعاير ."
+      ]
+    },
+    "how": {
+      "title": "كيف يعمل؟",
+      "subtitle": "بسيط وسريع — ثلاث خطوات فقط",
+      "travelers": {
+        "title": "للمسافرين",
+        "steps": ["حدد وجهتك وتاريخ السفر", "اختر الناقل المناسب لك", "أكد الحجز واستمتع برحلتك"]
+      },
+      "carriers": {
+        "title": "للناقلين",
+        "steps": ["سجّل وأكمل ملفك الشخصي", "أضف رحلاتك ومساراتك المتاحة", "استقبل الحجوزات واربح أكثر"]
+      }
+    },
+    "ourGoals": {
+      "title": "اهدافنا",
+      "items": [
+        {
+          "id": 1,
+          "title": "",
+          "paragraphs": [
+            "استهدفت سفريات صناعة نقل المسافرين البري وحجم الخدمات الهائل التي تقدمه هذه الصناعة على جميع امتداد سلسلة انتاجها بكل فئاتها-بحيث حددت دراسة سفريات اهم المواطن التي تحتاج الى أدوات عصرية وحديثة تنعكس وبشكل إيجابي ومميز على مخرجات هذه الصناعة."
+          ]
+        },
+        {
+          "id": 2,
+          "title": "طرح عروض الرحلات من قبل الشركات.",
+          "paragraphs": [
+            "من هذا المنطلق طورت سفريات منصة الكترونية تتيح لشركات السفريات تنظم برامج رحلاتها قبل 45 يوم، كي تكون على اطلاع لحظي للحجوزات واشغال مقاعد وسائل نقلها مسبقا، وكذلك طرح العروض التحفيزية للمسافرين وشروحات عن اسطولها الناقل وميزاتها الاخرى."
+          ]
+        },
+        {
+          "id": 3,
+          "title": "موقع نظام (الحجز عن بعد) للمسافر مما تعرضه الشركات الناقلة من رحلات.",
+          "paragraphs": [
+            "والذي يتيح المسافرين الاطلاع على خيارات متعددة من رحلات المعروضة للشركات كي يختار ما يتناسب مع متطلبات سفره من حيث الشركة والمركبة والوقت وعدد المقاعد والاسعار. من هنا تعمل سفريات كرابط ووسيط بين المسافرين برا، وبين شركات وسائل نقل الجماعي بجميع فئتها."
+          ]
+        }
+      ]
+    },
+    "contact": {
+      "title": "أرسل لنا رسالة",
+      "name": "الاسم",
+      "namePlaceholder": "الاسم",
+      "email": "الإيميل الإلكتروني",
+      "emailPlaceholder": "name@example.com",
+      "message": "الرسالة",
+      "messagePlaceholder": "اكتب رسالتك هنا...",
+      "send": "إرسال",
+      "success": "تم إرسال رسالتك بنجاح!"
+    },
+    "stats": {
+      "title": "أرقام تتحدث عن نفسها",
+      "items": [
+        { "label": "رحلة مكتملة", "value": 12500 },
+        { "label": "ناقل معتمد", "value": 850 },
+        { "label": "مسافر سعيد", "value": 9800 }
+      ]
+    },
+    "cta": {
+      "title": "مستعد للانطلاق؟",
+      "subtitle": "انضم إلى آلاف المسافرين والناقلين الذين يثقون بسفريات",
+      "btn1": "ابدأ الآن كمسافر",
+      "btn2": "سجّل كناقل"
+    },
+    "footer": {
+      "tagline": "منصة السفر البري الأولى",
+      "links": [{ "terms": "الشروط والأحكام" }, { "travelers": "للمسافرين" }, { "carriers": "للناقلين" }],
+      "copy": "© 2026 سفريات — جميع الحقوق محفوظة"
+    }
+  },
   "auth": {
     "login": "تسجيل الدخول",
     "signup": "إنشاء حساب جديد",
@@ -89,6 +248,18 @@
     "opportunityHub": "مركز الفرص",
     "dynamicOffers": "عروض ديناميكية",
     "scheduledTrips": "رحلات مجدولة",
+    "scheduled": "مجدولة",
+    "emptySeats": "المقاعد الفارغة",
+    "meetingPoint": "نقطة الالتقاء",
+    "takeOffTime": "انتهى وقت الإقلاع",
+    "bookedYourClients": "يمكن الحجز لعملائك",
+    "clientRequests": "عميل يطلب الحجز معك",
+    "requestsMarket": "طلبات من السوق",
+    "flightFull": "الرحلة ممتلئة",
+    "inTheWay": "في الطريق",
+    "Statement": "البيان",
+    "noDirectOrders": "لا يوجد طلبات مباشرة لك حالياً",
+    "noSeatsYet": "لا يوجد مقاعد محجوزة بعد",
     "myTrips": "رحلاتي",
     "myTrip": "رحلتي",
     "bookings": "الحجوزات",
@@ -102,6 +273,9 @@
     "price": "السعر",
     "seats": "المقاعد",
     "availableSeats": "المقاعد المتاحة",
+    "reservedSeats": "المقاعد المحجوزة",
+    "flightNumber": "رقم الرحلة",
+    "departureTime": "وقت الانطلاق",
     "description": "الوصف",
     "conditions": "الشروط",
     "archive": "الأرشيف",
@@ -123,7 +297,98 @@
     "operationFailed": "فشلت العملية، يرجى المحاولة مرة أخرى",
     "tripUpdated": "تم تحديث الرحلة",
     "tripUpdatedDesc": "تم حفظ التعديلات على رحلتك.",
-    "reservationsForYourClients": "يمكن الحجز لعملائك"
+    "reservationsForYourClients": "يمكن الحجز لعملائك",
+    "directBookingTitle": "حجز مقعد مباشر",
+    "available": "متاح",
+    "seat": "مقعد",
+    "fullName": "الاسم الكامل",
+    "passengerName": "اسم الراكب",
+    "nationality": "الجنسية",
+    "nationalityPlaceholder": "أردني / سوري...",
+    "docNumber": "رقم الوثيقة",
+    "docPlaceholder": "رقم الجواز / الهوية",
+    "passengerType": "نوع الراكب",
+    "adult": "بالغ",
+    "minor": "قاصر",
+    "infant": "رضيع",
+    "seatsCount": "عدد المقاعد",
+    "total": "الإجمالي",
+    "confirmBooking": "تأكيد الحجز",
+    "bookingInProgress": "جاري الحجز...",
+    "bookingSuccess": "تم الحجز المباشر بنجاح ✅",
+    "bookingFailed": "فشل الحجز",
+    "timeExpired": "انتهى وقت الإقلاع",
+    "timeExpiredDesc": "لا يمكن إضافة ركاب بعد موعد الرحلة.",
+    "fillAllFields": "يجب إدخال جميع البيانات",
+    "seatsExceeded": "عدد المقاعد أكبر من المتاح",
+    "cancelBooking": "إلغاء حجز هذا الراكب",
+    "confirmCancelTitle": "تأكيد إلغاء الحجز",
+    "confirmCancelDesc": "هل أنت متأكد من إلغاء هذا الحجز؟ سيتم تحرير المقعد وإبلاغ المسافر.",
+    "cancelSuccess": "تم إلغاء الحجز ✅",
+    "cancelFailed": "فشل الإلغاء",
+    "cancelledNotif": "تم إلغاء حجزك 🚫",
+    "cancelledByCarrier": "قام الناقل بإلغاء حجزك.",
+    "goBack": "تراجع",
+    "confirmed": "مؤكد",
+    "pendingConfirm": "بانتظار التأكيد",
+    "pendingPayment": "بانتظار الدفع",
+    "seatsNum": "عدد المقاعد",
+    "docType": "النوع",
+    "travelerName": "اسم المسافر",
+    "requestType": "نوع الطلب",
+    "directForYou": "⭐ مخصص لك",
+    "generalMarket": "عام للسوق",
+    "sendOffer": "إرسال عرض سعر للمسافر",
+    "customRequest": "طلب مخصص لك",
+    "traveler": "مسافر",
+    "noGeneralOrders": "لا يوجد طلبات عامة على هذا المسار",
+    "dedicatedToYou": "موجه لك خصيصاً",
+    "passenger": "راكب",
+    "budget": "الميزانية",
+    "travelerNotes": "ملاحظات المسافر",
+    "approveAndSetPrice": "موافقة وتحديد السعر",
+    "submitOffer": "تقديم عرض",
+    "offerTitle": "تقديم عرض جديد",
+    "offerDesc": "أدخل تفاصيل عرضك لرحلة",
+    "offerTo": "إلى",
+    "templateNamePlaceholder": "الاسم...",
+    "totalPrice": "السعر الإجمالي",
+    "currency": "العملة",
+    "depositRate": "نسبة العربون",
+    "depositValue": "قيمة العربون:",
+    "depositPlaceholder": "اختر نسبة العربون",
+    "vehicleType": "نوع المركبة",
+    "duration": "المدة (ساعات)",
+    "offerConditions": "شروط العرض",
+    "sending": "جاري الإرسال...",
+    "templateSaved": "تم حفظ القالب",
+    "missingPayment": "بيانات الدفع ناقصة",
+    "missingPaymentDesc": "لطلب عربون، يجب عليك أولاً تحديد تفاصيل استلام الدفع.",
+    "bagPerPassenger": "حقيبة",
+    "perPassenger": "لكل راكب.",
+    "directTrip": "الرحلة مباشرة بدون توقف.",
+    "tripsWithStops": "تتضمن الرحلة",
+    "stopStation": "محطة توقف."
+  },
+  "offerCard": {
+    "cheapest": "الأوفر سعراً",
+    "highestRated": "الأعلى تقييماً",
+    "new": "جديد",
+    "totalPrice": "السعر الإجمالي للرحلة",
+    "hours": "سـ",
+    "conditionsTitle": "شروط وملاحظات الناقل:",
+    "noConditions": "لا توجد شروط إضافية معلنة لهذا العرض.",
+    "acceptOffer": "قبول العرض والتحويل",
+    "emailSent": "تم إرسال رسالة التحقق! ✉️",
+    "emailSentDesc": "تحقق من بريدك {email} واضغط على استكمال الحجز",
+    "emailFailed": "فشل إرسال الإيميل ⚠️",
+    "emailFailedDesc": "يمكنك استكمال الحجز مباشرة من هذا الرابط",
+    "completeBooking": "استكمل الحجز",
+    "emailError": "فشل إرسال الإيميل",
+    "emailErrorDesc": "تحقق من الإيميل وحاول مرة أخرى",
+    "newCarrier": "جديد",
+    "carrierConditions": "شروط وملاحظات الناقل:",
+    "continueBooking": "استكمل الحجز"
   },
   "traveler": {
     "title": "مسافر",
@@ -134,7 +399,18 @@
     "myBookings": "حجوزاتي",
     "searchTrips": "أبحث عن رحلة آمنة ومريحة لوجهتي",
     "bookNow": " حجز رحله جديده",
-    "viewTrip": "عرض الرحلة"
+    "viewTrip": "عرض الرحلة",
+    "stepRequest": "طلب",
+    "stepConfirm": "تأكيد",
+    "stepTicket": "تذكرة",
+    "captain": "الكابتن",
+    "touristVehicle": "مركبة سياحية",
+    "awaitingCarrier": "بانتظار الناقل",
+    "travelerSender": "مسافر",
+    "directContact": "التواصل المباشر",
+    "chatDesc": "ابدأ المحادثة مع الكابتن والوكيل الآن للاستفسار عن تفاصيل الرحلة.",
+    "you": "أنت",
+    "messagePlaceholder": "اكتب رسالتك..."
   },
   "admin": {
     "title": "لوحة الإدارة",
@@ -144,7 +420,29 @@
     "finance": "المالية",
     "settings": "الإعدادات",
     "auditLogs": "سجلات المراجعة",
-    "login": "دخول الإدارة"
+    "login": "دخول الإدارة",
+    "loginAdmin": "دخول سيادي",
+    "tripsWatchTower": "برج مراقبة الرحلات",
+    "tripStatus": "حالة الرحلة",
+    "allStatuses": "كل الحالات",
+    "statusPlanned": "مجدولة",
+    "statusAwaiting": "بانتظار العروض",
+    "statusPendingCarrier": "بانتظار الناقل",
+    "statusInTransit": "جارية",
+    "statusInTransitNow": "جارية الآن",
+    "statusCompleted": "مكتملة",
+    "statusCancelled": "ملغاة",
+    "refresh": "تحديث ",
+    "routeCol": "المسار",
+    "travelerCarrierCol": "المسافر / الناقل",
+    "timingCol": "التوقيت",
+    "priceCol": "السعر",
+    "statusCol": "الحالة",
+    "noTripsMatch": "لا توجد رحلات مطابقة للفلاتر الحالية.",
+    "generalRequest": "طلب عام",
+    "awaitingCarrier": "-- بانتظار ناقل --",
+    "loadMore": "تحميل المزيد",
+    "endOfRecords": "نهاية السجلات"
   },
   "trip": {
     "from": "من",
@@ -187,7 +485,56 @@
     "confirm": "تأكيد الحجز",
     "pricingError": "خطأ في تحميل التسعير",
     "notSpecified": "غير محدد",
-    "remainingAmount": "المبلغ المتبقي ({amount} {currency}) يُدفع للناقل عند الالتقاء"
+    "remainingAmount": "المبلغ المتبقي ({amount} {currency}) يُدفع للناقل عند الالتقاء",
+    "confirmCancelTitle": "تأكيد إلغاء الحجز",
+    "confirmCancelDesc": "هل أنت متأكد من رغبتك في إلغاء هذا الحجز نهائياً؟",
+    "cancelReason": "سبب الإلغاء",
+    "cancelReasonPlaceholder": "يرجى ذكر سبب إلغاء الحجز...",
+    "cancelReasonRequired": "سبب الإلغاء مطلوب.",
+    "depositNote": "تنويه بخصوص العربون",
+    "depositNoteDesc": "منصة \"سفريات\" هي وسيط تقني لتوثيق الحجوزات.",
+    "depositNoteCarrier": "استرداد العربون يخضع للاتفاق المباشر بينك وبين الناقل",
+    "depositNoteLog": "نحن نوثق توقيت الإلغاء بدقة في السجل.",
+    "depositNoteContact": "يرجى التواصل مع الناقل لتسوية أي مستحقات بناءً على وقت الإلغاء.",
+    "goBack": "تراجع",
+    "cancelling": "جاري الإلغاء...",
+    "confirmCancel": "نعم، ألغِ الحجز",
+    "invalidEmail": "بريد إلكتروني غير صحيح",
+    "invalidEmailDesc": "الرجاء إدخال بريد إلكتروني صحيح",
+    "confirmEmailTitle": "تأكيد بريدك الإلكتروني",
+    "confirmEmailDesc": "سيتم إرسال تفاصيل رحلتك من",
+    "confirmEmailTo": "إلى",
+    "confirmEmailAfter": "على بريدك بعد تأكيد الحجز.",
+    "trip": "الرحلة",
+    "priceLabel": "السعر",
+    "emailLabel": "البريد الإلكتروني",
+    "emailHint": "ستصلك رسالة تحتوي على كل تفاصيل الرحلة والحجز",
+    "continueBooking": "متابعة الحجز",
+    "defaultPayment": "     الدفع نقداً عند الالتقاء (لم يحدد الناقل طريقة أخرى).",
+    "copyPaymentSuccess": "تم نسخ تعليمات الدفع بنجاح!",
+    "completeBookingTitle": "إتمام الحجز - الخطوة الأخيرة",
+    "completeBookingDesc": "يرجى مراجعة التفاصيل المالية وتحويل العربون للناقل مباشرة.",
+    "finalInvoice": "الفاتورة النهائية",
+    "totalPrice": "السعر الإجمالي",
+    "seats": "مقاعد",
+    "depositRequired": "العربون المطلوب",
+    "remaining": "المبلغ المتبقي (عند لقاء الناقل)",
+    "paymentMethod": "طريقة الدفع (تعليمات الناقل)",
+    "passengersData": "بيانات الركاب",
+    "child": "طفل",
+    "importantNote": "إقرار هام",
+    "importantNoteDesc": "بالضغط على الزر أدناه، أنت تقر بأنك قمت بتحويل مبلغ العربون مباشرة إلى الناقل بناءً على التعليمات المذكورة. التطبيق هو وسيط ولا يتحمل مسؤولية التحويلات المالية.",
+    "confirming": "جاري التأكيد...",
+    "confirmTransfer": "تم التحويل، أكّد الحجز",
+    "emailWillBeSent": "📧 سيتم إرسال التفاصيل إلى:",
+    "serviceFee": "رسوم مزود الخدمة",
+    "freeLaunch": "عرض الإطلاق المجاني",
+    "promoDiscount": "خصم الفترة الترويجية",
+    "amountDue": "المطلوب دفعه الآن",
+    "freePeriodNote": "✨ استمتع بخدماتنا مجاناً لفترة محدودة خلال مرحلة التأسيس.",
+    "confirmButton": "تأكيد الحجز ← إدخال الإيميل",
+    "cancel": "إلغاء",
+    "adult": "بالغ"
   },
   "profile": {
     "title": "الملف الشخصي",
@@ -198,12 +545,71 @@
     "language": "اللغة",
     "theme": "المظهر"
   },
+  "bookingCard": {
+    "deleted": "محذوف",
+    "seats": "مقاعد",
+    "privateChat": "دردشة خاصة",
+    "groupChat": "دردشة الرحلة الجماعية",
+    "summary": "ملخص الركاب والمالية",
+    "total": "الإجمالي",
+    "deposit": "العربون",
+    "remaining": "المتبقي",
+    "tickets": "التذاكر",
+    "travelerData": "بيانات المسافر",
+    "fullName": "الاسم الكامل",
+    "phone": "الهاتف",
+    "email": "البريد",
+    "accept": "قبول",
+    "reject": "رفض",
+    "groupChatBtn": "دردشة الرحلة الجماعية",
+    "cancelPassenger": "إلغاء حجز الراكب 🚫",
+    "cancelTitle": "إلغاء حجز الراكب",
+    "cancelDesc": "أنت على وشك إلغاء حجز {name}. سيتم إبلاغ المسافر فوراً.",
+    "cancelReason": "سبب الإلغاء",
+    "cancelPlaceholder": "مثال: تعطل المركبة، ظرف طارئ...",
+    "cancelReasonRequired": "سبب الإلغاء مطلوب.",
+    "cancelWarning": "⚠️ تنبيه: هذا الإجراء لا يمكن التراجع عنه.",
+    "cancelBack": "تراجع",
+    "cancelConfirm": "تأكيد الإلغاء",
+    "cancelling": "جاري الإلغاء...",
+    "unknownTraveler": "مسافر (غير معرف)",
+    "traveler": "المسافر",
+    "acceptSuccess": "تم قبول الحجز بنجاح ✅",
+    "acceptError": "خطأ في العملية",
+    "cancelSuccess": "تم إلغاء الراكب وإبلاغه بالسبب ✅",
+    "cancelFail": "فشل إلغاء الحجز",
+    "notifAcceptTitle": "وافق الناقل على حجزك! 🎉",
+    "notifAcceptMsg": "يرجى إتمام عملية دفع العربون لتأكيد حجزك.",
+    "notifCancelTitle": "تم إلغاء حجزك 🚫",
+    "notifCancelMsg": "قام الناقل بإلغاء حجزك. السبب: {reason}"
+  },
+
   "chat": {
     "title": "الرسائل",
     "newMessage": "رسالة جديدة",
     "sendMessage": "إرسال",
     "noMessages": "لا توجد رسائل",
-    "typeMessage": "اكتب رسالة..."
+    "typeMessage": "اكتب رسالة...",
+    "emtymess": "لا توجد رسائل بعد. ابدأ المحادثة!",
+    "messHere": "اكتب رسالتك هنا...",
+    "chatGroup": "محادثة المجموعة",
+    "chatPrivate": "محادثة مع",
+    "tripRoute": "رحلة",
+    "closedByCarrier": "الدردشة مغلقة من قبل الناقل.",
+    "close": "إغلاق",
+    "confirmClose": "تأكيد إغلاق الدردشة",
+    "confirmCloseDesc": "هل أنت متأكد من رغبتك في إغلاق هذه الدردشة بشكل نهائي؟ لن يتمكن أي من المشاركين من إرسال رسائل جديدة بعد هذا الإجراء.",
+    "cancel": "تراجع",
+    "confirmYes": "نعم، قم بالإغلاق",
+    "closedSuccess": "تم إغلاق الدردشة",
+    "closedSuccessDesc": "لن يتمكن المشاركون من إرسال رسائل جديدة.",
+    "closedFail": "فشل إغلاق الدردشة",
+    "send": "إرسال",
+    "messWithCarrier": "محادثة خاصة مع الناقل",
+    "messGroupTrip": "جروب الرحلة الجماعي",
+    "created": "تم إنشاء المحادثة",
+    "added": "انضم",
+    "toGroup": "للرحلة"
   },
   "errors": {
     "required": "هذا الحقل مطلوب",
@@ -235,6 +641,8 @@
     "loading": "جاري التحميل...",
     "fromCountry": "من دولة",
     "toCountry": "إلى دولة",
+    "carrierName": "اسم الناقل",
+    "writeCarrierName": "اكتب اسم الناقل هنا...",
     "selectOriginCountry": "اختر دولة الانطلاق...",
     "selectDestCountry": "اختر دولة الوصول...",
     "selectOriginFirst": "حدد الانطلاق أولاً",
@@ -541,6 +949,8 @@
       "noBookings": "لا توجد حجوزات نشطة حالياً.",
       "goToDashboard": "اذهب للوحة التحكم"
     },
+    "back": "رجوع للموجز",
+
     "toasts": {
       "offerAcceptedTitle": "تم قبول العرض!",
       "offerAcceptedDesc": "بانتظار موافقة الناقل النهائية.",
@@ -582,12 +992,24 @@
       "matchingTrips": "وجدنا {count} رحلة مجدولة تطابق طلبك! اضغط هنا للحجز فوراً.",
       "offersReceived": "تم استلام {count} عرض. اضغط للاستعراض.",
       "noOffers": "سيتم إعلامك فور وصول عروض جديدة.",
-      "withdraw": "سحب الطلب من السوق"
+      "withdraw": "سحب الطلب من السوق",
+      "havenotReq": "لم تصلك عروض بعد، سيتم إعلامك فور وصول أي عرض",
+      "offReceived": "عروض مستلمة"
     },
     "stagnation": {
       "title": "الطلب متأخر قليلاً",
       "description": "مرت ساعة ولم تصلك عروض. قد يكون السعر منخفضاً أو لا توجد مركبات متاحة.",
       "searchScheduled": "بحث في المجدول"
+    },
+    "offerDesc": {
+      "proposal": "المقترح",
+      "mostAffordable": "الاوفر",
+      "best": "الافضل",
+      "back": "رجوع"
+    },
+    "footer": {
+      "swipeToCompare": "اسحب للمقارنة بين",
+      "offerAvailiable": " عروض متوفرة حالياً"
     }
   }
 }

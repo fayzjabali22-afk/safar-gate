@@ -8,7 +8,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Ship, User } from "lucide-react";
+import { Car, Eye, EyeOff, Loader2, Ship, User } from "lucide-react";
 
 import { useLogin } from "@/hooks/use-login";
 import { Logo } from "@/components/logo";
@@ -40,7 +40,7 @@ export default function LoginPhone() {
   const [selectedCountry, setSelectedCountry] = useState("JO");
   const [callingCode, setCallingCode] = useState("962");
   const [redirectingToTerms, setRedirectingToTerms] = useState(false);
-
+  const [showPassword, setShowPassword] = useState(false);
   const {
     loading,
     formData,
@@ -77,6 +77,27 @@ export default function LoginPhone() {
   if (!roleFromUrl) return null;
 
   const handleNext = async () => {
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const phoneRegex = /^\d{7,15}$/;
+    const passwordRegex = /^.{8,}$/;
+    const nameRegex = /^[\u0600-\u06FF a-zA-Z]{2,50}$/;
+
+    if (!nameRegex.test(formData.firstName.trim())) {
+      toast({ variant: "destructive", title: "اسم غير صحيح", description: "أدخل اسمك بالعربي أو الإنجليزي (2-50 حرف)" });
+      return;
+    }
+    if (!phoneRegex.test(formData.phone.trim())) {
+      toast({ variant: "destructive", title: "رقم هاتف غير صحيح", description: "أدخل أرقام فقط من 7 إلى 15 خانة" });
+      return;
+    }
+    if (!emailRegex.test(formData.email.trim())) {
+      toast({ variant: "destructive", title: "بريد إلكتروني غير صحيح", description: "مثال: example@gmail.com" });
+      return;
+    }
+    if (!passwordRegex.test(formData.password)) {
+      toast({ variant: "destructive", title: "كلمة مرور ضعيفة", description: "8 خانات على الأقل" });
+      return;
+    }
     // [SCR-960] ATOMIC VALIDATION: 8-char password is non-negotiable
     if (
       !formData.email.trim() ||
@@ -154,7 +175,7 @@ export default function LoginPhone() {
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
       <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
+        <div className="flex flex-col items-center text-center">
           <Logo />
           <h2 className="text-3xl font-bold">{t("common.appName")}</h2>
           <p className="text-muted-foreground">{t("auth.signup")}</p>
@@ -165,7 +186,7 @@ export default function LoginPhone() {
             <div className="border rounded-lg p-4 text-center flex flex-col items-center gap-2 bg-primary/10 border-primary">
               {formData.role === "carrier" ? (
                 <>
-                  <Ship className="h-8 w-8 text-primary" />
+                  <Car className="h-8 w-8 text-primary" />
                   <span className="font-bold">{t("carrier.title")}</span>
                 </>
               ) : (
@@ -175,23 +196,26 @@ export default function LoginPhone() {
                 </>
               )}
             </div>
-
+            {/* phone */}
             <div className="space-y-2">
               <Label>{t("auth.phone")}</Label>
-              <div className="flex rounded-md h-10 focus-within:ring-2 focus-within:ring-primary overflow-hidden border border-input">
+              <div className="flex rounded-md h-10 focus-within:ring-2 focus-within:ring-primary overflow-hidden border border-input" dir="rtl">
                 <Input
                   type="tel"
-                  className="border-0 rounded-none focus-visible:ring-0 text-left ltr h-full"
+                  inputMode="numeric"
+                  className="border-0 rounded-none focus-visible:ring-0 text-left h-full"
                   placeholder="998xxxxx"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   disabled={loading}
                 />
                 <div className="flex items-center px-2 bg-muted text-sm border-l border-r">+{callingCode}</div>
-                <div className="min-w-[140px] bg-muted">
+                <div className="min-w-[155px] bg-muted">
                   <Select
                     options={countries}
                     isSearchable
+                    menuPortalTarget={document.body}
+                    menuPosition="fixed"
                     className="react-select-container"
                     classNamePrefix="react-select"
                     placeholder={locale === "ar" ? "الدولة" : "Country"}
@@ -208,7 +232,8 @@ export default function LoginPhone() {
                         minHeight: "40px",
                         background: "transparent"
                       }),
-                      menu: (base) => ({ ...base, backgroundColor: "hsl(var(--card))", zIndex: 50 }),
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                      menu: (base) => ({ ...base, backgroundColor: "hsl(var(--card))" }),
                       option: (base, state) => ({
                         ...base,
                         backgroundColor: state.isFocused ? "hsl(var(--primary) / 0.1)" : "transparent",
@@ -222,18 +247,18 @@ export default function LoginPhone() {
                 </div>
               </div>
             </div>
-
+            {/* name */}
             <div className="space-y-2">
               <Label>{t("auth.name")}</Label>
               <Input
                 type="text"
-                placeholder="Mohamed"
+                placeholder="Your Name"
                 value={formData.firstName}
                 onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                 disabled={loading}
               />
             </div>
-
+            {/* email */}
             <div className="space-y-2">
               <Label>{t("auth.email")}</Label>
               <Input
@@ -244,18 +269,28 @@ export default function LoginPhone() {
                 disabled={loading}
               />
             </div>
-
+            {/* password */}
             <div className="space-y-2">
               <Label>{t("auth.password")}</Label>
-              <Input
-                type="password"
-                placeholder="8 characters min"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                disabled={loading}
-              />
+              <div className="relative">
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="8 characters min"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  disabled={loading}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(p => !p)}
+                  className="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
-
+            {/* checkbox */}
             <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-lg border border-dashed border-primary/20">
               <Checkbox
                 id="terms-check"
@@ -296,7 +331,7 @@ export default function LoginPhone() {
                 )}
               </label>
             </div>
-
+            {/* buttons */}
             <div className="flex gap-2 pt-2">
               <Button
                 className="w-2/3 h-12 text-lg font-black"

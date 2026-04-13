@@ -5,14 +5,15 @@ import { Skeleton } from '../ui/skeleton';
 import { format } from 'date-fns';
 import { arSA } from 'date-fns/locale';
 import { useRef, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 
 const safeFormat = (timestamp: any) => {
-    try {
-        const date = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
-        return format(date, 'p', { locale: arSA });
-    } catch (e) {
-        return '';
-    }
+  try {
+    const date = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
+    return format(date, 'p', { locale: arSA });
+  } catch (e) {
+    return '';
+  }
 }
 
 interface MessageListProps {
@@ -23,7 +24,7 @@ interface MessageListProps {
 
 export function MessageList({ messages, isLoading, currentUserId }: MessageListProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
-
+  const t = useTranslations('chat')
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -41,7 +42,7 @@ export function MessageList({ messages, isLoading, currentUserId }: MessageListP
   if (messages.length === 0) {
     return (
       <div className="flex-1 p-4 flex items-center justify-center">
-        <p className="text-sm text-muted-foreground text-center">لا توجد رسائل بعد. ابدأ المحادثة!</p>
+        <p className="text-sm text-muted-foreground text-center">{t('emtymess')}</p>
       </div>
     );
   }

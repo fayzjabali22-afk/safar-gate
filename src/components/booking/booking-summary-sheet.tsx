@@ -66,7 +66,7 @@ export function BookingSummarySheet({
             {t('description')}
             {confirmedEmail && (
               <span className="block mt-1 text-xs text-green-600">
-                📧 سيتم إرسال التفاصيل إلى: <span className="font-medium ltr">{confirmedEmail}</span>
+                {t('emailWillBeSent')} <span className="font-medium ltr">{confirmedEmail}</span>
               </span>
             )}
           </SheetDescription>
@@ -96,7 +96,7 @@ export function BookingSummarySheet({
 
             <div className="space-y-3">
               <div className="flex justify-between items-center font-extrabold text-white">
-                <span>رسوم مزود الخدمة</span>
+                <span>{t('serviceFee')}</span>
                 <span className="font-mono">
                   {financials.platformFee.toFixed(2)} {financials.currency}
                 </span>
@@ -105,7 +105,7 @@ export function BookingSummarySheet({
               <div className="flex justify-between items-center text-green-800 font-bold bg-green-50 p-2 rounded">
                 <span className="flex items-center gap-1">
                   {financials.isFreePeriod ? <Sparkles className="w-4 h-4" /> : <Ticket className="w-4 h-4" />}
-                  {financials.isFreePeriod ? 'عرض الإطلاق المجاني' : 'خصم الفترة الترويجية'}
+                  {financials.isFreePeriod ? t('freeLaunch') : t('promoDiscount')}
                 </span>
                 <span className="font-mono">
                   -{financials.discount.toFixed(2)} {financials.currency}
@@ -115,7 +115,7 @@ export function BookingSummarySheet({
               <Separator className="my-2" />
 
               <div className="flex justify-between items-center text-lg font-bold text-white">
-                <span>المطلوب دفعه الآن</span>
+                <span>{t('amountDue')}</span>
                 <span className="font-mono text-2xl">
                   {financials.totalDue.toFixed(2)} <span className="text-sm">{financials.currency}</span>
                 </span>
@@ -123,7 +123,7 @@ export function BookingSummarySheet({
 
               {financials.isFreePeriod && (
                 <p className="text-[10px] text-center text-muted-foreground animate-pulse">
-                  ✨ استمتع بخدماتنا مجاناً لفترة محدودة خلال مرحلة التأسيس.
+                  {t('freePeriodNote')}
                 </p>
               )}
             </div>
@@ -135,9 +135,9 @@ export function BookingSummarySheet({
                 className="w-full h-12 text-lg font-bold bg-blue-600 hover:bg-blue-700"
               >
                 {isConfirming ? (
-                  <><Loader2 className="ml-2 h-5 w-5 animate-spin" />جاري التأكيد...</>
+                  <><Loader2 className="ml-2 h-5 w-5 animate-spin" />{t('confirming')}</>
                 ) : (
-                  <><Send className="ml-2 h-5 w-5" />تأكيد الحجز ← إدخال الإيميل</>
+                  <><Send className="ml-2 h-5 w-5" />{t('confirmButton')}</>
                 )}
               </Button>
             </SheetFooter>

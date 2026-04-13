@@ -253,7 +253,7 @@ export default function ConfirmBookingPage() {
   const { user } = useUser();
   const locale = useLocale();
   const tError = useTranslations('errorDictionary');
-
+  const t = useTranslations('ConfirmBooking')
   const token = searchParams.get('token');
 
   const [status, setStatus] = useState<Status>('loading');
@@ -428,10 +428,10 @@ export default function ConfirmBookingPage() {
       {status === 'success' && (
         <div className="text-center space-y-6 max-w-md animate-in zoom-in duration-500">
           <CheckCircle2 className="h-20 w-20 text-green-500 mx-auto" />
-          <h1 className="text-2xl font-bold text-white">تم توثيق الحجز بنجاح! 🎉</h1>
-          <p className="text-muted-foreground">تم إرسال طلبك للناقل. يمكنك متابعة الحالة في لوحة التحكم.</p>
-          <Button className="w-full" onClick={() => router.push(`/${locale}/history`)}>عرض حجوزاتي</Button>
-          <Button variant="outline" className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>العودة للرئيسية</Button>
+          <h1 className="text-2xl font-bold text-white">{t('accptReq')} 🎉</h1>
+          {/* <p className="text-muted-foreground">تم إرسال طلبك للناقل. يمكنك متابعة الحالة في لوحة التحكم.</p> */}
+          <Button className="w-full" onClick={() => router.push(`/${locale}/history`)}>{t('gotoReq')}</Button>
+          {/* <Button variant="outline" className="w-full" onClick={() => router.push(`/${locale}/dashboard`)}>العودة للرئيسية</Button> */}
         </div>
       )}
 
