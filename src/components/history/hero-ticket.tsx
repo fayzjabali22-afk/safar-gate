@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
     UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2, 
-    QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users 
+    QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users,
+    Banknote, FileDigit
 } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
@@ -76,7 +77,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
 
     return (
         <>
-            <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative overflow-hidden", currentStyle.card)}>
+            <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative overflow-hidden rounded-[2.5rem]", currentStyle.card)}>
                 <div className="absolute top-4 left-4 z-10 flex gap-2 no-print">
                     <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsPrintOpen(true)}>
                         <Printer className="h-5 w-5" />
@@ -86,7 +87,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                     </Button>
                 </div>
 
-                <CardHeader className={cn("text-white transition-colors duration-700", currentStyle.header)}>
+                <CardHeader className={cn("text-white transition-colors duration-700 p-6", currentStyle.header)}>
                     <div className="flex items-center gap-2">
                         <Badge variant="default" className={cn("w-fit shadow-sm border-0", currentStyle.badge)}>
                             {booking.status === 'Cancelled' ? 'ملغاة' : currentStyle.badgeText}
@@ -100,7 +101,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                     <CardTitle className="pt-2 text-xl">{getCityName(displayTrip.origin, locale)} <span className="text-white/70 mx-1">◄</span> {getCityName(displayTrip.destination, locale)}</CardTitle>
                 </CardHeader>
 
-                <CardContent className="space-y-4 text-sm pt-4">
+                <CardContent className="space-y-4 text-sm pt-6 px-6">
                     {isTransferred && (
                         <div className="p-4 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-200 rounded-[1.5rem] flex items-start gap-3">
                             <ShieldCheck className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
@@ -150,21 +151,40 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         </div>
                     </div>
 
-                    <div className="p-4 bg-primary/5 rounded-2xl border border-dashed border-primary/30 space-y-3">
+                    <div className="p-5 bg-primary/5 rounded-3xl border-2 border-dashed border-primary/30 space-y-4 shadow-inner">
                         <div className="flex justify-between items-center">
-                            <span className="text-xs font-bold opacity-60">السعر الكلي:</span>
-                            <span className="font-bold">{currentTotalPrice.toFixed(2)} {booking.currency}</span>
+                            <span className="text-xs font-bold opacity-60">السعر الكلي ({booking.seats} مقاعد):</span>
+                            <span className="font-black text-base">{currentTotalPrice.toFixed(2)} {booking.currency}</span>
                         </div>
-                        <div className="flex justify-between items-center pt-2 border-t border-primary/10">
-                            <span className="text-xs font-black text-primary uppercase">المتبقي للقائد:</span>
-                            <Badge className="text-lg font-black bg-primary text-black px-4 py-1 h-auto shadow-md">
+                        
+                        <div className="p-3 bg-background/80 rounded-2xl border border-primary/10 space-y-2">
+                            <div className="flex justify-between items-center text-xs">
+                                <span className="text-emerald-600 font-black flex items-center gap-1">
+                                    <ShieldCheck className="h-3 w-3" /> تم دفع العربون:
+                                </span>
+                                <span className="font-black text-emerald-600">-{depositAmount.toFixed(2)} {booking.currency}</span>
+                            </div>
+                            <div className="flex justify-between items-center pt-1 border-t border-primary/5">
+                                <span className="text-[9px] font-bold text-muted-foreground flex items-center gap-1">
+                                    <FileDigit className="h-3 w-3" /> رقم سند الدفع:
+                                </span>
+                                <span className="font-mono text-[10px] font-black text-primary">{booking.depositVoucherId || '---'}</span>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-between items-center pt-2 border-t-2 border-primary/20">
+                            <div className="flex flex-col">
+                                <span className="text-[9px] font-black text-primary uppercase tracking-tighter">المتبقي للقائد نقداً:</span>
+                                <span className="text-[8px] text-muted-foreground font-bold italic">يُدفع عند الالتقاء</span>
+                            </div>
+                            <Badge className="text-2xl font-black bg-primary text-black px-5 py-1.5 h-auto shadow-xl ring-4 ring-primary/10">
                                 {remainingAmount.toFixed(2)} {booking.currency}
                             </Badge>
                         </div>
                     </div>
                 </CardContent>
 
-                <CardFooter className="grid grid-cols-1 gap-3 pt-2 no-print">
+                <CardFooter className="grid grid-cols-1 gap-3 pt-2 pb-8 px-6 no-print">
                     {ticketState === 'scheduled' && (
                         <Button variant="destructive" className="w-full h-12 rounded-2xl font-black gap-2 shadow-lg" onClick={() => onCancelBooking(displayTrip, booking)}>
                             <Ban className="h-4 w-4" /> إلغاء الحجز
@@ -191,11 +211,11 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
 
                     {ticketState !== 'archived' && (
                         <div className="grid grid-cols-2 gap-2">
-                            <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageCarrier}>
-                                <MessageSquare className="h-4 w-4" /> دردشة الناقل
+                            <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2 bg-muted/20 border-primary/10" onClick={onMessageCarrier}>
+                                <MessageSquare className="h-4 w-4 text-primary" /> دردشة الناقل
                             </Button>
-                            <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2" onClick={onMessageGroup}>
-                                <Users className="h-4 w-4" /> جروب الرحلة
+                            <Button variant="outline" className="h-12 rounded-2xl font-bold gap-2 bg-muted/20 border-primary/10" onClick={onMessageGroup}>
+                                <Users className="h-4 w-4 text-blue-500" /> جروب الرحلة
                             </Button>
                         </div>
                     )}

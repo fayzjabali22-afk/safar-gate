@@ -9,8 +9,8 @@ import type { Trip, Offer, Booking } from "@/lib/data";
 
 /**
  * @hook useHistoryOps
- * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V3.0 - SCR-060)
- * [SCR-060]: Enforced Double Handshake Logic. handleConfirmPayment now sets status to 'Pending-Payment-Verification'.
+ * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V4.0 - SCR-061)
+ * [SCR-061]: Injected Atomic Voucher generation for payment matching.
  */
 export function useHistoryOps(user: any) {
   const firestore = useFirestore();
@@ -79,13 +79,14 @@ export function useHistoryOps(user: any) {
     if (!firestore) return;
     setIsConfirmingPayment(true);
     try {
-      // [SCR-060]: Double Handshake Initiation
-      // Traveler declares payment -> Status moves to Verification zone.
+      // [SCR-061]: Atomic Voucher Generation (Handshake DNA)
+      const voucherId = `PAY-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
       const bookingRef = doc(firestore, "bookings", booking.id);
 
       await runTransaction(firestore, async (transaction) => {
         transaction.update(bookingRef, {
           status: "Pending-Payment-Verification",
+          depositVoucherId: voucherId,
           paymentDeclaredAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -93,7 +94,7 @@ export function useHistoryOps(user: any) {
 
       toast({ 
         title: "تم إرسال إقرار الدفع! 💳", 
-        description: "بانتظار تأكيد الناقل لاستلام المبلغ وتفعيل التذكرة." 
+        description: `رقم سند الدفع: ${voucherId}. بانتظار مطابقة الناقل.` 
       });
       onSuccess();
     } catch (error: any) {

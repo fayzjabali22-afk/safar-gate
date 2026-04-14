@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import {
   Phone, MessageCircle, Users, Ticket, User, Loader2,
   CheckCircle2, XCircle, Ghost, Ban, AlertTriangle, MessageSquare,
-  Banknote
+  Banknote, FileDigit
 } from 'lucide-react';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger
@@ -35,8 +35,8 @@ interface BookingActionCardProps {
 
 /**
  * @component BookingActionCard
- * @description THE REINFORCED OPS CARD (STERILIZED - V4.0 - SCR-060)
- * [SCR-060]: Added 'Verify Deposit Receipt' for Double Handshake logic.
+ * @description THE REINFORCED OPS CARD (STERILIZED - V4.5 - SCR-061)
+ * [SCR-061]: Displayed 'depositVoucherId' for Carrier matching logic.
  */
 export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
   const [loading, setLoading] = useState(false);
@@ -48,7 +48,7 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
   const firestore = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
-  const { cancelTrip, verifyBookingReceipt, isProcessing } = useTripActions();
+  const { verifyBookingReceipt, isProcessing } = useTripActions();
 
   const travelerRef = useMemoFirebase(() => {
     if (!firestore || !booking.userId) return null;
@@ -153,7 +153,7 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
 
   return (
     <>
-      <Card className="overflow-hidden border-l-4 border-l-primary shadow-sm">
+      <Card className="overflow-hidden border-l-4 border-l-primary shadow-sm rounded-2xl">
         <CardHeader className="p-4 pb-2">
           <div className="flex justify-between items-start">
             <div className="flex items-center gap-3">
@@ -241,13 +241,21 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
         )}
 
         {booking.status === 'Pending-Payment-Verification' && (
-          <CardFooter className="bg-primary/5 p-3">
+          <CardFooter className="bg-blue-500/5 p-4 flex flex-col gap-3">
+            <div className="w-full flex flex-col items-center gap-1 py-2 bg-blue-500/10 border border-dashed border-blue-300 rounded-xl animate-in zoom-in">
+                <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest flex items-center gap-1">
+                    <FileDigit className="h-3 w-3" /> رقم سند الراكب للمطابقة
+                </span>
+                <span className="text-lg font-black font-mono text-blue-700">
+                    {booking.depositVoucherId || '---'}
+                </span>
+            </div>
             <Button 
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white gap-2 font-black shadow-lg animate-in zoom-in" 
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white gap-2 font-black shadow-lg" 
               onClick={() => verifyBookingReceipt(booking)}
               disabled={isThisProcessing}
             >
-              {isThisProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Banknote className="h-4 w-4" /> تأكيد استلام العربون ✅</>}
+              {isThisProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="h-4 w-4" /> تأكيد استلام السند ✅</>}
             </Button>
           </CardFooter>
         )}

@@ -1,8 +1,8 @@
 /**
  * @file src/lib/data.ts
  * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - DO NOT TOUCH)
- * @version SCR-2026-FUSION-V38 (Constitution 2.0 Ratified)
- * [SCR-060]: Injected 'Pending-Payment-Verification' status for Double Handshake logic.
+ * @version SCR-2026-FUSION-V39 (Constitution 2.0 Ratified)
+ * [SCR-061]: Injected 'depositVoucherId' for Unified Payment Documentation.
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
@@ -142,7 +142,6 @@ export interface Booking {
   userId: string;
   carrierId: string;
   seats: number;
-  // [SCR-060]: Added 'Pending-Payment-Verification'
   status: "Confirmed" | "Pending-Payment" | "Pending-Payment-Verification" | "Pending-Carrier-Confirmation" | "Cancelled" | "Completed" | "Rated";
   totalPrice: number;
   currency?: string;
@@ -156,6 +155,7 @@ export interface Booking {
   cancelledBy?: string;
   cancelledAt?: any;
   verifiedEmail?: string;
+  depositVoucherId?: string; // [SCR-061]: Added for Payment Documentation
 }
 
 export interface Offer {
