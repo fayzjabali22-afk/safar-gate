@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Edit, Trash2, Loader2, CheckCircle2, AlertTriangle, User, Route, UserPlus, Ban, UserCircle, Store, Star } from 'lucide-react';
+import { Edit, Trash2, Loader2, CheckCircle2, AlertTriangle, User, Route, UserPlus, Ban, UserCircle, Store, Star, Zap, Clock, ShieldCheck } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -86,61 +86,62 @@ function DirectBookingDialog({ trip, isOpen, onClose }: { trip: Trip; isOpen: bo
 
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !loading && !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5 text-primary" /> حجز مقعد مباشر</DialogTitle>
-          <DialogDescription>{getCityName(trip.origin, 'ar')} ← {getCityName(trip.destination, 'ar')} | متاح: {trip.availableSeats} مقعد</DialogDescription>
+      <DialogContent className="sm:max-w-md bg-card border-2 border-primary/20 rounded-[2.5rem] shadow-2xl" dir="rtl">
+        <DialogHeader className="text-right">
+          <div className="p-3 bg-primary/10 w-fit rounded-xl mb-2"><UserPlus className="h-6 w-6 text-primary" /></div>
+          <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">حجز مقعد مباشر</DialogTitle>
+          <DialogDescription className="text-xs font-bold text-muted-foreground">
+            {getCityName(trip.origin, 'ar')} ◄ {getCityName(trip.destination, 'ar')} | متاح: {trip.availableSeats} مقعد
+          </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
+        <div className="space-y-6 py-4">
           <div className="space-y-2">
-            <Label>الاسم الكامل <span className="text-destructive">*</span></Label>
-            <Input placeholder="اسم الراكب" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={loading} />
+            <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">الاسم الكامل (للكشف الرسمي)</Label>
+            <Input placeholder="أدخل اسم الراكب الرباعي" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={loading} className="h-12 bg-muted/20 border-primary/10 font-bold" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>الجنسية <span className="text-destructive">*</span></Label>
-              <Input placeholder="أردني / سوري..." value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} disabled={loading} />
+              <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">الجنسية</Label>
+              <Input placeholder="أردني / سوري..." value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} disabled={loading} className="h-12 bg-muted/20 border-primary/10 font-bold" />
             </div>
             <div className="space-y-2">
-              <Label>رقم الوثيقة <span className="text-destructive">*</span></Label>
-              <Input placeholder="رقم الجواز / الهوية" value={form.documentNumber} onChange={(e) => setForm({ ...form, documentNumber: e.target.value })} disabled={loading} className="font-mono" />
+              <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">رقم الوثيقة</Label>
+              <Input placeholder="رقم الجواز / الهوية" value={form.documentNumber} onChange={(e) => setForm({ ...form, documentNumber: e.target.value })} disabled={loading} className="h-12 bg-muted/20 border-primary/10 font-mono font-bold ltr text-center" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>نوع الراكب</Label>
+              <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">نوع الراكب</Label>
               <Select value={form.type} onValueChange={(v: any) => setForm({ ...form, type: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="adult">بالغ</SelectItem>
-                  <SelectItem value="minor">قاصر</SelectItem>
-                  <SelectItem value="infant">رضيع</SelectItem>
+                <SelectTrigger className="h-12 bg-muted/20 border-primary/10 font-bold"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="adult" className="font-bold">بالغ</SelectItem>
+                  <SelectItem value="minor" className="font-bold">قاصر</SelectItem>
+                  <SelectItem value="infant" className="font-bold">رضيع</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>عدد المقاعد</Label>
+              <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">عدد المقاعد</Label>
               <Select value={String(form.seats)} onValueChange={(v) => setForm({ ...form, seats: Number(v) })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
+                <SelectTrigger className="h-12 bg-muted/20 border-primary/10 font-mono font-black"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl">
                   {Array.from({ length: trip.availableSeats || 1 }, (_, i) => i + 1).map(n => (
-                    <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                    <SelectItem key={n} value={String(n)} className="font-black font-mono">{n}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
-          <div className="bg-muted/40 rounded-lg p-3 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">الإجمالي</span>
-              <span className="font-bold">{((trip.price || 0) * form.seats).toFixed(2)} {trip.currency}</span>
-            </div>
+          <div className="bg-primary/5 rounded-2xl p-4 border border-dashed border-primary/20 flex justify-between items-center shadow-inner">
+              <span className="text-[10px] font-black text-muted-foreground uppercase">المبلغ الإجمالي</span>
+              <span className="font-black text-xl text-primary">{((trip.price || 0) * form.seats).toFixed(2)} {trip.currency}</span>
           </div>
         </div>
-        <DialogFooter className="gap-2">
-          <Button variant="secondary" onClick={onClose} disabled={loading}>إلغاء</Button>
-          <Button onClick={handleSubmit} disabled={loading}>
-            {loading ? <><Loader2 className="h-4 w-4 animate-spin ml-2" /> جاري الحجز...</> : <><UserPlus className="h-4 w-4 ml-2" /> تأكيد الحجز</>}
+        <DialogFooter className="gap-3 pt-4">
+          <Button variant="ghost" onClick={onClose} disabled={loading} className="rounded-2xl font-bold h-14">إلغاء</Button>
+          <Button onClick={handleSubmit} disabled={loading} className="flex-1 h-14 rounded-2xl font-black shadow-xl gap-2 active:scale-95 transition-all">
+            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><UserPlus className="h-5 w-5" /> إنفاذ الحجز المباشر</>}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -229,7 +230,7 @@ function TripPassengers({ trip }: { trip: Trip }) {
   };
 
   if (allPassengers.length === 0) return (
-    <p className="text-xs text-muted-foreground text-center py-2">لا يوجد مقاعد محجوزة بعد</p>
+    <p className="text-[10px] font-bold text-muted-foreground text-center py-4 opacity-40 italic">لا يوجد مقاعد محجوزة بعد</p>
   );
 
   return (
@@ -238,40 +239,25 @@ function TripPassengers({ trip }: { trip: Trip }) {
         {allPassengers.map((p, i) => (
           <div key={i}>
             <button onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-muted/30 border hover:bg-muted/60 transition-colors text-sm">
-              <span className="flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">#{i + 1}</span>
-                <span className="font-semibold">{p.name}</span>
+              className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-black/20 border border-white/5 hover:border-primary/20 transition-all shadow-inner text-sm group">
+              <span className="flex items-center gap-3">
+                <span className="font-mono text-[9px] text-muted-foreground group-hover:text-primary transition-colors">#{i + 1}</span>
+                <span className="font-black text-foreground/90">{p.name}</span>
               </span>
-              <Badge variant={p.bookingStatus === 'Confirmed' ? 'default' : 'secondary'} className="text-[10px]">
+              <Badge variant={p.bookingStatus === 'Confirmed' ? 'default' : 'secondary'} className="text-[8px] font-black h-5 px-2 uppercase tracking-tighter">
                 {p.bookingStatus === 'Confirmed' ? 'مؤكد' :
                   p.bookingStatus === 'Pending-Carrier-Confirmation' ? 'بانتظار التأكيد' : 'بانتظار الدفع'}
               </Badge>
             </button>
             {selectedIndex === i && (
-              <div className="bg-muted/20 border border-t-0 rounded-b-lg px-3 py-2 space-y-2 text-sm animate-in fade-in duration-150">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">عدد المقاعد</span>
-                  <span className="font-semibold">{p.seats}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">الجنسية</span>
-                  <span className="font-semibold">{p.nationality}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">رقم الوثيقة</span>
-                  <span className="font-mono font-semibold">{p.documentNumber}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">النوع</span>
-                  <span className="font-semibold">
-                    {p.type === 'adult' ? 'بالغ' : p.type === 'minor' ? 'قاصر' : 'رضيع'}
-                  </span>
-                </div>
+              <div className="bg-primary/5 border border-t-0 border-white/5 rounded-b-2xl p-4 space-y-3 text-[11px] animate-in slide-in-from-top-2 duration-300 shadow-inner">
+                <div className="flex justify-between font-bold text-muted-foreground"><span>عدد المقاعد</span><span className="text-foreground font-black">{p.seats}</span></div>
+                <div className="flex justify-between font-bold text-muted-foreground"><span>الجنسية</span><span className="text-foreground font-black">{p.nationality}</span></div>
+                <div className="flex justify-between font-bold text-muted-foreground"><span>رقم الوثيقة</span><span className="font-mono text-primary font-black">{p.documentNumber}</span></div>
                 {p.bookedByCarrier && (
-                  <Button variant="destructive" size="sm" className="w-full gap-2 mt-1"
+                  <Button variant="destructive" size="sm" className="w-full h-10 rounded-xl gap-2 font-black text-[10px] mt-2 shadow-lg"
                     onClick={() => setCancellingBookingId(p.bookingId)}>
-                    <Ban className="h-3.5 w-3.5" /> إلغاء حجز هذا الراكب
+                    <Ban className="h-3 w-3" /> إلغاء حجز الراكب 🚫
                   </Button>
                 )}
               </div>
@@ -281,183 +267,24 @@ function TripPassengers({ trip }: { trip: Trip }) {
       </div>
 
       <AlertDialog open={!!cancellingBookingId} onOpenChange={(o) => !o && setCancellingBookingId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-card border-2 border-destructive/20 rounded-[2.5rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" /> تأكيد إلغاء الحجز
+            <AlertDialogTitle className="text-destructive flex items-center gap-2 font-black italic uppercase">
+              <AlertTriangle className="h-6 w-6" /> تأكيد إلغاء الحجز
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              هل أنت متأكد من إلغاء هذا الحجز؟ سيتم تحرير المقعد وإبلاغ المسافر.
+            <AlertDialogDescription className="text-xs font-bold leading-relaxed">
+              أيها القائد، هل أنت متأكد من إلغاء هذا الحجز الموثق؟ سيتم تحرير المقعد في النخاع السحابي وإبلاغ المسافر بالإلغاء.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={loadingCancel}>تراجع</AlertDialogCancel>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel disabled={loadingCancel} className="rounded-2xl font-bold h-12">تراجع</AlertDialogCancel>
             <AlertDialogAction onClick={handleCancelBooking} disabled={loadingCancel}
-              className="bg-destructive">
-              {loadingCancel ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد الإلغاء'}
+              className="bg-destructive text-white rounded-2xl font-black h-12 flex-1 shadow-xl">
+              {loadingCancel ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد البتر الجنائي'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
-  );
-}
-
-// ── صف طلب واحد ──
-function OpportunityRow({ opportunity, carrierId, isOpen, onToggle, onOffer }: {
-  opportunity: Trip; carrierId: string; isOpen: boolean; onToggle: () => void; onOffer: (passengerIntentId: string) => void;
-}) {
-  const firestore = useFirestore();
-  const travelerRef = useMemoFirebase(() =>
-    firestore ? doc(firestore, 'users', opportunity.userId) : null,
-    [firestore, opportunity.userId]
-  );
-  const { data: traveler } = useDoc<UserProfile>(travelerRef);
-  const isDirectRequest = opportunity.requestType === 'Direct' && opportunity.targetCarrierId === carrierId;
-
-  return (
-    <div>
-      <button onClick={onToggle}
-        className={cn(
-          "w-full flex items-center justify-between px-3 py-2 rounded-lg border transition-colors text-sm",
-          isDirectRequest
-            ? "bg-primary/10 border-primary/30 hover:bg-primary/20"
-            : "bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20"
-        )}>
-        <span className="flex items-center gap-2">
-          <UserCircle className={cn("h-4 w-4", isDirectRequest ? "text-primary" : "text-amber-500")} />
-          <span className="font-semibold">{traveler?.firstName || 'مسافر'}</span>
-          <span className="text-xs text-muted-foreground">• {opportunity.passengers} مقعد</span>
-        </span>
-        <div className="flex items-center gap-2">
-          {isDirectRequest && (
-            <Badge className="bg-primary text-[10px] gap-1"><Star className="h-3 w-3" /> طلب مخصص لك</Badge>
-          )}
-        </div>
-      </button>
-      {isOpen && (
-        <div className="bg-muted/20 border border-t-0 rounded-b-lg px-3 py-3 space-y-2 text-sm animate-in fade-in duration-150">
-          <div className="flex justify-between"><span className="text-muted-foreground">اسم المسافر</span><span className="font-semibold">{traveler?.firstName} {traveler?.lastName}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">عدد المقاعد</span><span className="font-semibold">{opportunity.passengers} مقعد</span></div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">نوع الطلب</span>
-            <span className={cn("font-semibold", isDirectRequest ? "text-primary" : "text-muted-foreground")}>
-              {isDirectRequest ? '⭐ مخصص لك' : 'عام للسوق'}
-            </span>
-          </div>
-          {opportunity.notes && <div className="bg-muted/30 rounded p-2 text-xs text-muted-foreground">{opportunity.notes}</div>}
-          <Button size="sm" className="w-full mt-2"
-            onClick={() => onOffer(opportunity.id)}>
-            إرسال عرض سعر للمسافر
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── ✅ طلبات Direct — عميل طلب الناقل بالاسم ──
-function DirectOpportunities({ trip, carrierId }: { trip: Trip; carrierId: string }) {
-  const firestore = useFirestore();
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState('');
-  
-  // [PROTOCOL 16]: Clean Hook Consumption - AI Residue Purged
-  const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, handleSendOffer } = useOfferDialog();
-
-  const q = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(
-      collection(firestore, 'trips'),
-      where('status', '==', 'Awaiting-Offers'),
-      where('origin', '==', trip.origin),
-      where('destination', '==', trip.destination),
-      limit(10)
-    );
-  }, [firestore, trip.origin, trip.destination, carrierId]);
-
-  const { data: opps } = useCollection<Trip>(q);
-
-  const filteredOpps = useMemo(() => {
-    if (!opps) return [];
-    return opps.filter(opp =>
-      opp.requestType === 'Direct' && opp.targetCarrierId === carrierId
-    );
-  }, [opps, carrierId]);
-
-  if (!filteredOpps || filteredOpps.length === 0) return (
-    <p className="text-xs text-muted-foreground text-center py-2">لا يوجد طلبات مباشرة لك حالياً</p>
-  );
-
-  return (
-    <>
-      <div className="space-y-2">
-        {filteredOpps.map((opp, i) => (
-          <OpportunityRow key={opp.id} opportunity={opp} carrierId={carrierId}
-            isOpen={selectedIndex === i} onToggle={() => setSelectedIndex(selectedIndex === i ? null : i)}
-            onOffer={(passengerIntentId) => {
-              openOfferDialog(trip);
-              setCurrentPassengerIntentId(passengerIntentId);
-            }}
-          />
-        ))}
-      </div>
-      {selectedTrip && (
-        <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip}
-          onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)}
-        />
-      )}
-    </>
-  );
-}
-
-// ── ✅ طلبات General — طلبات عامة على نفس المسار ──
-function GeneralOpportunities({ trip, carrierId }: { trip: Trip; carrierId: string }) {
-  const firestore = useFirestore();
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState('');
-  
-  // [PROTOCOL 16]: Clean Hook Consumption - AI Residue Purged
-  const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, handleSendOffer } = useOfferDialog();
-
-  const q = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(
-      collection(firestore, 'trips'),
-      where('status', '==', 'Awaiting-Offers'),
-      where('origin', '==', trip.origin),
-      where('destination', '==', trip.destination),
-      limit(10)
-    );
-  }, [firestore, trip.origin, trip.destination]);
-
-  const { data: opps } = useCollection<Trip>(q);
-  
-  const filteredOpps = useMemo(() => {
-    if (!opps) return [];
-    return opps.filter(opp => opp.requestType === 'General');
-  }, [opps]);
-
-  if (!filteredOpps || filteredOpps.length === 0) return <p className="text-xs text-muted-foreground text-center py-2">لا يوجد طلبات عامة على هذا المسار</p>;
-
-  return (
-    <>
-      <div className="space-y-2">
-        {filteredOpps.map((opp, i) => (
-          <OpportunityRow key={opp.id} opportunity={opp} carrierId={carrierId}
-            isOpen={selectedIndex === i} onToggle={() => setSelectedIndex(selectedIndex === i ? null : i)}
-            onOffer={(passengerIntentId) => {
-              openOfferDialog(trip);
-              setCurrentPassengerIntentId(passengerIntentId);
-            }}
-          />
-        ))}
-      </div>
-      {selectedTrip && (
-        <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip}
-          onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)}
-        />
-      )}
     </>
   );
 }
@@ -499,109 +326,119 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
   const carrierId = user?.uid || '';
 
   const statusColor =
-    trip.status === 'Planned' ? 'from-blue-600 to-blue-800' :
-      trip.status === 'In-Transit' ? 'from-green-600 to-green-800' :
-        'from-slate-700 to-slate-900';
+    trip.status === 'Planned' ? 'from-blue-900/60 to-blue-950/80 border-blue-500/30' :
+      trip.status === 'In-Transit' ? 'from-green-900/60 to-green-950/80 border-green-500/30' :
+        'from-slate-900/60 to-slate-950/80 border-white/5';
 
   return (
     <>
       <Card className={cn(
-        "overflow-hidden border-0 shadow-md",
-        isCompleted && "opacity-50 pointer-events-none grayscale"
+        "overflow-hidden border-2 transition-all duration-500 rounded-[2.5rem] bg-card/40 backdrop-blur-xl shadow-2xl relative group",
+        statusColor,
+        isCompleted && "opacity-50 grayscale pointer-events-none"
       )}>
-        <div className={cn("p-4 text-white bg-gradient-to-r", statusColor)}>
-          <div className="flex justify-between items-start ">
-            <h2 className="text-lg font-bold">
-              {getCityName(trip.origin, locale)}<span className="mx-2 font-light opacity-70">←</span>{getCityName(trip.destination, locale)}
-            </h2>
-            <Badge variant="outline" className="text-white border-white/40 text-[10px]">
-              {trip.status === 'Planned' ? 'مجدولة' : trip.status === 'In-Transit' ? 'في الطريق' : trip.status}
-            </Badge>
+        <div className="p-6 relative">
+          <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none group-hover:rotate-12 transition-transform duration-1000">
+              <Route className="h-24 w-24" />
           </div>
-          <div className="grid grid-cols-3 gap-2 mt-3 text-center">
-            <div className="bg-white/10 rounded-lg p-2">
-              <p className="text-[10px] opacity-70">رقم الرحلة</p>
-              <p className="font-mono font-bold text-sm">{trip.id.slice(-6).toUpperCase()}</p>
+          
+          <div className="space-y-4 relative z-10">
+            <div className="flex justify-between items-start">
+              <h2 className="text-xl font-black tracking-tighter leading-none flex items-center gap-2 flex-wrap italic">
+                {getCityName(trip.origin, locale)}
+                <span className="text-primary/40 font-light text-lg">◄</span>
+                {getCityName(trip.destination, locale)}
+              </h2>
+              <Badge variant="outline" className="bg-white/5 text-white border-white/10 text-[8px] font-black uppercase tracking-widest px-3 h-6">
+                {trip.status === 'Planned' ? 'SCHEDULED' : trip.status === 'In-Transit' ? 'LIVE PULSE' : trip.status}
+              </Badge>
             </div>
-            <div className="bg-white/10 rounded-lg p-2">
-              <p className="text-[10px] opacity-70">وقت الانطلاق</p>
-              <p className="font-bold text-sm">{formatDate(trip.departureDate, 'hh:mm a', locale)}</p>
-            </div>
-            <div className="bg-white/10 rounded-lg p-2">
-              <p className="text-[10px] opacity-70">التاريخ</p>
-              <p className="font-bold text-sm">{formatDate(trip.departureDate, 'dd/MM/yyyy', locale)}</p>
+
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="bg-black/40 rounded-2xl p-3 border border-white/5 shadow-inner">
+                <p className="text-[8px] font-black text-muted-foreground uppercase mb-1">الموعد</p>
+                <p className="font-black text-[11px] text-white">{formatDate(trip.departureDate, 'hh:mm a', locale)}</p>
+              </div>
+              <div className="bg-black/40 rounded-2xl p-3 border border-white/5 shadow-inner">
+                <p className="text-[8px] font-black text-muted-foreground uppercase mb-1">التاريخ</p>
+                <p className="font-black text-[11px] text-white">{formatDate(trip.departureDate, 'dd/MM/yyyy', locale)}</p>
+              </div>
+              <div className="bg-black/40 rounded-2xl p-3 border border-white/5 shadow-inner">
+                <p className="text-[8px] font-black text-muted-foreground uppercase mb-1">رقم الرحلة</p>
+                <p className="font-black text-[11px] text-primary font-mono tracking-tighter">{trip.id.slice(-6).toUpperCase()}</p>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="p-4 space-y-4 bg-white dark:bg-slate-950">
-          <div className="h-3 w-full bg-secondary/50 rounded-full overflow-hidden border border-border/50">
-            <div className={cn("h-full transition-all duration-500", isFull ? "bg-red-500" : fillPct > 80 ? "bg-orange-500" : "bg-emerald-500")}
-              style={{ width: `${fillPct}%` }} />
+        <div className="p-6 space-y-6 bg-transparent">
+          {/* Capacity Pulse */}
+          <div className="space-y-2">
+              <div className="flex justify-between items-end px-1">
+                  <span className="text-[10px] font-black uppercase text-muted-foreground flex items-center gap-2">
+                      <Zap className="h-3 w-3 text-primary" /> حالة الإشغال الميداني
+                  </span>
+                  <span className="text-[10px] font-black text-foreground">{booked} / {capacity}</span>
+              </div>
+              <div className="h-2.5 w-full bg-black/40 rounded-full overflow-hidden border border-white/5 p-0.5">
+                <div className={cn("h-full transition-all duration-1000 rounded-full", isFull ? "bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]" : fillPct > 80 ? "bg-orange-500" : "bg-emerald-500")}
+                  style={{ width: `${fillPct}%` }} />
+              </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold">{isFull ? '🚫 الرحلة ممتلئة' : `🪑 المقاعد الفارغة: ${available}`}</h3>
+          <div className="flex items-center justify-between gap-4">
+            <h3 className="text-xs font-black italic uppercase tracking-tighter flex items-center gap-2">
+                {isFull ? <Ban className="h-4 w-4 text-red-500" /> : <Clock className="h-4 w-4 text-primary animate-pulse" />}
+                {isFull ? 'الرحلة ممتلئة بالكامل' : `المقاعد المتاحة: ${available}`}
+            </h3>
             {!isFull && (
               <Button
                 size="sm"
                 variant="outline"
-                className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10 text-xs"
+                className="h-9 rounded-xl border-primary/20 bg-primary/5 text-primary hover:bg-primary hover:text-black font-black text-[10px] gap-2 transition-all shadow-lg"
                 onClick={() => setDirectBookingOpen(true)}
                 disabled={isDeparted}
-                title={isDeparted ? 'انتهى وقت الإقلاع' : ''}
               >
-                <UserPlus className="h-3.5 w-3.5" /> يمكن الحجز لعملائك
+                <UserPlus className="h-3.5 w-3.5" /> حجز ركابك يدوياً
               </Button>
             )}
           </div>
 
-          <div className="space-y-2">
-            <div className="flex gap-1 items-center">
-              <UserCircle className="size-4 text-primary" />
-              <h3 className="text-sm font-bold">عميل يطلب الحجز معك</h3>
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 border-b border-white/5 pb-2">
+              <User className="h-4 w-4 text-primary" />
+              <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">مانيفست الركاب الحالي ({booked})</h3>
             </div>
-            <DirectOpportunities trip={trip} carrierId={carrierId} />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex gap-1 items-center">
-              <Store className="size-4 text-amber-500" />
-              <h3 className="text-sm font-bold">طلبات من السوق</h3>
-            </div>
-            <GeneralOpportunities trip={trip} carrierId={carrierId} />
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="text-sm font-bold flex items-center gap-2">
-              <User className="h-4 w-4 text-primary" />المقاعد المحجوزة  ({booked})
-            </h3>
             <TripPassengers trip={trip} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-sm pt-1 border-t">
-            <div><p className="text-xs text-muted-foreground">السعر</p><p className="font-semibold">{trip.price} {trip.currency}</p></div>
-            <div><p className="text-xs text-muted-foreground">نقطة الالتقاء</p><p className="font-semibold text-xs truncate">{trip.meetingPoint || '—'}</p></div>
+          <div className="grid grid-cols-2 gap-4 bg-black/20 p-4 rounded-2xl border border-white/5 shadow-inner">
+            <div><p className="text-[8px] font-black text-muted-foreground uppercase mb-1">تسعيرة الركوب</p><p className="font-black text-lg text-primary tracking-tighter">{trip.price} {trip.currency}</p></div>
+            <div className="text-left"><p className="text-[8px] font-black text-muted-foreground uppercase mb-1 text-right">نقطة الانطلاق</p><p className="font-bold text-[11px] text-foreground truncate text-right">{trip.meetingPoint || '---'}</p></div>
           </div>
 
           {trip.status === 'In-Transit' ? (
-            <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-white gap-2" onClick={() => completeTrip(trip)} disabled={!!isThisProcessing}>
-              {isThisProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} إنهاء الرحلة
+            <Button className="w-full h-16 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xl rounded-3xl shadow-[0_15px_40px_rgba(16,185,129,0.3)] transition-all active:scale-95 gap-3" onClick={() => completeTrip(trip)} disabled={!!isThisProcessing}>
+              {isThisProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <CheckCircle2 className="h-6 w-6" />}
+              أكدتُ الوصول والمغادرة ✅
             </Button>
           ) : (
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="flex-1 gap-1" onClick={() => setManifestOpen(true)} disabled={!!isThisProcessing}>
-                <User className="h-4 w-4" /> البيان
+            <div className="flex gap-3 h-14">
+              <Button variant="outline" className="flex-1 h-full rounded-2xl font-black text-xs uppercase tracking-widest bg-white/5 border-primary/20 hover:bg-primary/10 gap-2 transition-all shadow-lg" onClick={() => setManifestOpen(true)} disabled={!!isThisProcessing}>
+                <FileText className="h-4 w-4 text-primary" /> كشف الحدود
               </Button>
-              <Button variant="ghost" size="icon"
-                className={cn("h-9 w-9", hasBookings ? "text-muted-foreground opacity-40 cursor-not-allowed" : "text-blue-600")}
-                onClick={() => !hasBookings && onEdit(trip)} disabled={!!isThisProcessing || !!hasBookings}>
-                <Edit className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 h-9 w-9"
-                onClick={() => hasBookings ? setShowBlockingAlert(true) : setCancelOpen(true)} disabled={!!isThisProcessing || !!hasBookings}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <div className="flex gap-2 shrink-0">
+                <Button variant="ghost" size="icon"
+                    className={cn("h-14 w-14 rounded-2xl border border-white/5 transition-all shadow-xl", hasBookings ? "opacity-20 cursor-not-allowed" : "text-blue-400 bg-blue-500/5 hover:bg-blue-500/20")}
+                    onClick={() => !hasBookings && onEdit(trip)} disabled={!!isThisProcessing || !!hasBookings}>
+                    <Edit className="h-5 w-5" />
+                </Button>
+                <Button variant="ghost" size="icon" 
+                    className={cn("h-14 w-14 rounded-2xl border border-white/5 transition-all shadow-xl", hasBookings ? "opacity-20 cursor-not-allowed" : "text-destructive bg-destructive/5 hover:bg-destructive/20")}
+                    onClick={() => hasBookings ? setShowBlockingAlert(true) : setCancelOpen(true)} disabled={!!isThisProcessing || !!hasBookings}>
+                    <Trash2 className="h-5 w-5" />
+                </Button>
+              </div>
             </div>
           )}
         </div>
@@ -611,28 +448,30 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
       <TripManifestDialog tripId={manifestOpen ? trip.id : null} trip={manifestOpen ? trip : null} open={manifestOpen} onOpenChange={setManifestOpen} />
 
       <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-card border-2 border-destructive/20 rounded-[2.5rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle>تأكيد إلغاء الرحلة</AlertDialogTitle>
-            <AlertDialogDescription>هل أنت متأكد من إلغاء هذه الرحلة؟ لا يمكن التراجع عن هذا الإجراء.</AlertDialogDescription>
+            <AlertDialogTitle className="text-destructive flex items-center gap-2 font-black italic uppercase">تأكيد إعدام الرحلة</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs font-bold leading-relaxed">
+              أيها القائد، هل أنت متأكد من إلغاء هذه الرحلة من السجل الميداني؟ لا يمكن التراجع عن بتر البيانات بعد تأكيدك.
+            </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>تراجع</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { cancelTrip(trip); setCancelOpen(false); }} className="bg-destructive">إلغاء الرحلة</AlertDialogAction>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="rounded-2xl font-bold">تراجع</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { cancelTrip(trip); setCancelOpen(false); }} className="bg-destructive text-white rounded-2xl font-black shadow-xl flex-1">إعدام الرحلة نهائياً</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <AlertDialog open={showBlockingAlert} onOpenChange={setShowBlockingAlert}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-card border-2 border-red-500/30 rounded-[2.5rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-destructive"><AlertTriangle className="h-5 w-5" /> قانون التمرير السيادي</AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2 pt-2">
-              <p className="font-bold text-foreground">لا يمكن إلغاء هذه الرحلة بسبب وجود ركاب مؤكدين.</p>
-              <p className="text-sm text-muted-foreground">دستور "سفريات" يمنع ترك الركاب دون بديل.</p>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-500 font-black italic uppercase tracking-tighter"><AlertTriangle className="h-6 w-6" /> قانون التمرير السيادي</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3 pt-2 text-xs font-bold leading-relaxed">
+              <p className="text-foreground text-sm">لا يمكن إعدام هذه الرحلة لوجود ركاب مؤكدين في المانيفست.</p>
+              <p className="text-muted-foreground">دستور "سفريات" يحظر ترك المسافرين دون بديل. إذا تعطلت مركبتك، يرجى استخدام مفاعل "نقل الرحلة" لزميل آخر لضمان استمرارية العبور.</p>
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>فهمت</AlertDialogCancel></AlertDialogFooter>
+          <AlertDialogFooter><AlertDialogCancel className="w-full rounded-2xl font-black uppercase text-[10px] tracking-widest bg-primary text-black hover:bg-primary/90">علمُ ويُنفذ 🫡</AlertDialogCancel></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>
@@ -641,18 +480,18 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
 
 // ── Main Export ────────────────────────────────────────────────────
 export function MyTripsList({ trips, isLoading, onEdit, carrierProfile }: MyTripsListProps) {
-  if (isLoading) return <div className="text-center py-10 text-muted-foreground">جاري التحميل...</div>;
+  if (isLoading) return <div className="flex flex-col items-center justify-center py-20 opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /><p className="font-black text-xs mt-4 uppercase tracking-[0.3em]">Syncing Field Assets...</p></div>;
 
   if (!trips?.length) return (
-    <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg bg-card col-span-full">
-      <Route className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-      <p className="font-bold">لا توجد رحلات مجدولة</p>
-      <p className="text-sm mt-1">أضف رحلة جديدة للبدء</p>
+    <div className="flex flex-col items-center justify-center py-32 px-8 border-2 border-dashed border-primary/10 rounded-[3rem] bg-card/20 text-center animate-in fade-in duration-1000 shadow-inner">
+      <div className="bg-primary/5 p-6 rounded-full mb-6 border border-primary/10"><Route className="h-16 w-16 text-primary/20 animate-pulse" /></div>
+      <h3 className="text-2xl font-black text-foreground/60 uppercase tracking-tighter">الساحة الميدانية فارغة</h3>
+      <p className="text-sm text-muted-foreground font-bold mt-2 max-w-[240px]">أيها القائد، لا توجد رحلات مجدولة في سجلك. اضغط على الزر العائم (+) لتأسيس رحلتك السيادية الأولى.</p>
     </div>
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
       {trips.map(trip => (
         <TripCard key={trip.id} trip={trip} onEdit={onEdit} carrierProfile={carrierProfile} />
       ))}

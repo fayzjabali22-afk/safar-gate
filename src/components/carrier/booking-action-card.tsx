@@ -37,6 +37,7 @@ interface BookingActionCardProps {
  * @component BookingActionCard
  * @description THE RECONSTRUCTED CARRIER ACTION CARD (V20.0 - LUXURY EDITION)
  * [SCR-066]: Visual harmonization with high-contrast luxury theme.
+ * [SCR-067]: Enhanced depth and prestigious golden signatures.
  */
 export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
   const [loading, setLoading] = useState(false);
@@ -108,53 +109,57 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
 
   return (
     <>
-      <Card className="overflow-hidden border-2 border-primary/10 bg-card/40 backdrop-blur-xl shadow-2xl rounded-[2.5rem] relative group">
-        {/* Status Line */}
+      <Card className={cn(
+          "overflow-hidden border-2 transition-all duration-500 rounded-[2.5rem] bg-card/40 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] relative group",
+          booking.status === 'Pending-Payment-Verification' ? "border-blue-500/40" : "border-primary/10 hover:border-primary/40"
+      )}>
+        {/* Prestige Status Line */}
         <div className={cn(
-            "absolute top-0 right-0 w-1.5 h-full transition-colors duration-500",
-            booking.status === 'Pending-Payment-Verification' ? "bg-blue-500 animate-pulse" : "bg-primary"
+            "absolute top-0 right-0 w-1.5 h-full transition-all duration-700",
+            booking.status === 'Pending-Payment-Verification' ? "bg-blue-500 animate-pulse shadow-[0_0_15px_rgba(59,130,246,0.5)]" : "bg-primary/40 group-hover:bg-primary"
         )} />
 
-        <CardHeader className="p-6 pb-2">
+        <CardHeader className="p-6 pb-4">
           <div className="flex justify-between items-start">
             <div className="flex items-center gap-4">
               {isLoadingTraveler ? (
-                <Skeleton className="h-14 w-14 rounded-full bg-primary/5" />
+                <Skeleton className="h-16 w-16 rounded-full bg-white/5" />
               ) : (
                 <div className="relative">
-                    <Avatar className="h-14 w-14 border-2 border-background shadow-lg">
+                    <Avatar className="h-16 w-16 border-2 border-background shadow-2xl ring-1 ring-white/10">
                         <AvatarImage src={travelerProfile?.photoURL || ""} alt="User Avatar" />
-                        <AvatarFallback className="bg-primary/10 text-primary font-black">{displayName?.charAt(0)}</AvatarFallback>
+                        <AvatarFallback className="bg-primary/10 text-primary font-black text-xl italic">{displayName?.charAt(0)}</AvatarFallback>
                     </Avatar>
-                    <div className="absolute -bottom-1 -right-1 bg-background p-1 rounded-full border border-primary/20">
+                    <div className="absolute -bottom-1 -right-1 bg-background p-1.5 rounded-full border border-primary/20 shadow-lg">
                         <User className="h-3 w-3 text-primary" />
                     </div>
                 </div>
               )}
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className={cn("font-black text-lg tracking-tighter italic", isGhost && "text-muted-foreground")}>
+                  <span className={cn("font-black text-xl tracking-tighter italic uppercase text-white", isGhost && "text-muted-foreground")}>
                     {displayName}
                   </span>
                   {isGhost && (
-                    <Badge variant="outline" className="px-2 py-0 h-5 text-[8px] bg-white/5 text-slate-500 border-white/10 gap-1 uppercase font-black">
-                      <Ghost className="h-2.5 w-2.5" /><span>DELETED</span>
-                    </Badge>
+                    <Badge variant="outline" className="px-2 py-0 h-5 text-[8px] bg-red-500/10 text-red-500 border-red-500/20 font-black">DELETED</Badge>
                   )}
                 </div>
                 {!isLoadingTraveler && travelerProfile?.phoneNumber && !isGhost && (
-                  <span className="text-[10px] font-mono text-muted-foreground ltr tracking-widest">{travelerProfile.phoneNumber}</span>
+                  <span className="text-[10px] font-mono text-primary/60 ltr tracking-[0.2em] font-black">{travelerProfile.phoneNumber}</span>
                 )}
-                <Badge className="w-fit h-5 px-2 text-[9px] mt-1 font-black bg-primary/5 text-primary border-primary/10">{booking.seats} مقاعد</Badge>
+                <div className="flex items-center gap-2 mt-1.5">
+                    <Badge className="bg-white/5 text-white border-white/10 font-black text-[9px] px-2 h-5 tracking-tighter">{booking.seats} مقاعد</Badge>
+                    <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest opacity-40">#REQ-{booking.id.slice(-4).toUpperCase()}</span>
+                </div>
               </div>
             </div>
 
             <div className="flex gap-2">
-              <Button variant="outline" size="icon" className="h-10 w-10 rounded-2xl border-primary/20 bg-primary/5 hover:bg-primary hover:text-black transition-all"
+              <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-white/10 bg-white/5 hover:bg-primary hover:text-black transition-all shadow-xl backdrop-blur-xl"
                 onClick={() => !isGhost && setIsChatOpen(true)} disabled={isGhost || isLoadingTraveler}>
-                <MessageCircle className="h-5 w-5" />
+                <MessageSquare className="h-5 w-5" />
               </Button>
-              <Button variant="outline" size="icon" className="h-10 w-10 rounded-2xl border-blue-500/20 bg-blue-500/5 hover:bg-blue-500 hover:text-white transition-all"
+              <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-blue-500/20 bg-blue-500/5 hover:bg-blue-500 hover:text-white transition-all shadow-xl backdrop-blur-xl"
                 onClick={() => setIsGroupChatOpen(true)}>
                 <Users className="h-5 w-5" />
               </Button>
@@ -165,38 +170,40 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
         <CardContent className="p-0">
           <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="details" className="border-b-0">
-              <AccordionTrigger className="px-6 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:no-underline bg-white/5">
+              <AccordionTrigger className="px-6 py-4 text-[9px] font-black uppercase tracking-[0.3em] text-primary/60 hover:no-underline bg-white/5 transition-colors group-hover:text-primary">
                 <div className="flex items-center gap-2">
-                  <Zap className="h-3.5 w-3.5 text-primary" /><span>بيانات الركاب والمالية</span>
+                  <Zap className="h-3.5 w-3.5" /><span>مصفوفة البيانات والمالية</span>
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="px-6 py-6 space-y-6 animate-in slide-in-from-top-2">
-                <div className="grid grid-cols-3 gap-3 text-center bg-black/40 p-4 rounded-[1.5rem] border border-white/5 shadow-inner">
+              <AccordionContent className="px-6 py-6 space-y-6 animate-in slide-in-from-top-2 duration-500">
+                <div className="grid grid-cols-3 gap-3 text-center bg-black/60 p-5 rounded-[2rem] border border-white/5 shadow-2xl relative overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
                   <div className="space-y-1">
-                      <p className="text-[8px] font-black text-muted-foreground uppercase">الإجمالي</p>
-                      <p className="font-black text-sm">{booking.totalPrice} {booking.currency}</p>
+                      <p className="text-[8px] font-black text-muted-foreground uppercase tracking-tighter">الإجمالي</p>
+                      <p className="font-black text-base text-white tracking-tighter">{booking.totalPrice} {booking.currency}</p>
                   </div>
-                  <div className="space-y-1 border-r border-l border-white/5">
-                      <p className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">تم دفعه</p>
-                      <p className="font-black text-sm text-emerald-500">{depositAmount}</p>
+                  <div className="space-y-1 border-r border-l border-white/10">
+                      <p className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">المدفوع</p>
+                      <p className="font-black text-base text-emerald-500 tracking-tighter">{depositAmount}</p>
                   </div>
                   <div className="space-y-1">
                       <p className="text-[8px] font-black text-orange-500 uppercase tracking-tighter">التحصيل (كاش)</p>
-                      <p className="font-black text-sm text-orange-500">{remainingAmount}</p>
+                      <p className="font-black text-base text-orange-500 tracking-tighter">{remainingAmount}</p>
                   </div>
                 </div>
+                
                 <div className="space-y-3">
-                  <h4 className="text-[10px] font-black flex items-center gap-2 text-primary uppercase tracking-widest">
-                    <Ticket className="h-3 w-3" /> سجل التذاكر الصادرة
+                  <h4 className="text-[10px] font-black flex items-center gap-2 text-primary/80 uppercase tracking-[0.2em]">
+                    <Ticket className="h-3.5 w-3.5" /> سجل المهمة المعتمد
                   </h4>
-                  <div className="space-y-2">
+                  <div className="grid gap-2">
                     {booking.passengersDetails?.map((p, i) => (
-                      <div key={i} className="flex justify-between items-center p-3 bg-white/5 border border-white/10 rounded-xl">
-                        <div className="flex items-center gap-3">
-                            <span className="font-mono text-[9px] text-muted-foreground bg-black px-2 py-0.5 rounded">{getTicketId(i)}</span>
-                            <span className="font-bold text-sm">{p.name}</span>
+                      <div key={i} className="flex justify-between items-center p-4 bg-white/5 border border-white/10 rounded-2xl hover:border-primary/20 transition-all shadow-inner">
+                        <div className="flex items-center gap-4">
+                            <span className="font-mono text-[9px] text-primary/40 bg-black/60 px-3 py-1 rounded-lg border border-white/5">{getTicketId(i)}</span>
+                            <span className="font-black text-sm text-white/90 italic">{p.name}</span>
                         </div>
-                        <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter opacity-60 border-white/10">{p.type}</Badge>
+                        <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest bg-black/40 border-white/10 text-muted-foreground">{p.type}</Badge>
                       </div>
                     ))}
                   </div>
@@ -207,48 +214,49 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
         </CardContent>
 
         {booking.status === 'Pending-Carrier-Confirmation' && (
-          <CardFooter className="bg-black/20 p-4 flex gap-3 border-t border-white/5">
-            <Button className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl" onClick={handleAccept} disabled={loading}>
-              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><CheckCircle2 className="h-5 w-5 ml-2" /> قبول الحجز</>}
+          <CardFooter className="bg-black/40 p-6 flex gap-4 border-t border-white/5 backdrop-blur-3xl">
+            <Button className="flex-1 h-14 bg-green-600 hover:bg-green-700 text-white font-black text-lg rounded-2xl shadow-[0_10px_30px_rgba(22,163,74,0.3)] transition-all active:scale-95" onClick={handleAccept} disabled={loading}>
+              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="h-6 w-6 ml-2" /> قبول المهمة</>}
             </Button>
-            <Button variant="outline" className="flex-1 h-12 border-red-500/30 text-red-500 font-black rounded-2xl bg-red-500/5" disabled={loading} onClick={handleReject}>
-              <XCircle className="h-5 w-5 ml-2" /> رفض
+            <Button variant="outline" className="flex-1 h-14 border-red-500/20 text-red-500 font-black text-lg rounded-2xl bg-red-500/5 hover:bg-red-500 hover:text-white transition-all" disabled={loading} onClick={handleReject}>
+              <XCircle className="h-6 w-6 ml-2" /> رفض
             </Button>
           </CardFooter>
         )}
 
         {booking.status === 'Pending-Payment-Verification' && (
-          <CardFooter className="bg-blue-500/5 p-6 flex flex-col gap-4 border-t border-blue-500/20">
-            <div className="w-full flex flex-col items-center gap-1 py-4 bg-blue-500/10 border-2 border-dashed border-blue-500/30 rounded-[2rem] animate-in zoom-in shadow-inner relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none" />
-                <span className="text-[9px] font-black text-blue-400 uppercase tracking-[0.3em] flex items-center gap-2">
-                    <FileDigit className="h-4 w-4" /> برهان السند الموحد للمطابقة
+          <CardFooter className="bg-blue-500/5 p-8 flex flex-col gap-6 border-t border-blue-500/20">
+            <div className="w-full flex flex-col items-center gap-2 py-6 bg-blue-500/10 border-2 border-dashed border-blue-500/30 rounded-[2.5rem] animate-in zoom-in shadow-2xl relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-transparent pointer-events-none" />
+                <span className="text-[10px] font-black text-blue-400 uppercase tracking-[0.4em] flex items-center gap-2">
+                    <FileDigit className="h-4 w-4" /> السند الرقمي للمطابقة
                 </span>
-                <span className="text-2xl font-black font-mono text-blue-400 tracking-widest drop-shadow-md">
+                <span className="text-4xl font-black font-mono text-blue-400 tracking-[0.2em] drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]">
                     {booking.depositVoucherId || '---'}
                 </span>
             </div>
             <Button 
-              className="w-full h-14 bg-blue-600 hover:bg-blue-700 text-white gap-3 font-black text-lg rounded-3xl shadow-[0_15px_40px_rgba(37,99,235,0.3)] transition-all active:scale-95" 
+              className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white gap-4 font-black text-xl rounded-3xl shadow-[0_20px_50px_rgba(37,99,235,0.4)] transition-all active:scale-95" 
               onClick={() => { triggerHaptic('success'); verifyBookingReceipt(booking); }}
               disabled={isThisProcessing}
             >
-              {isThisProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <><ShieldCheck className="h-6 w-6" /> ختم ومصادقة الاستلام ✅</>}
+              {isThisProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <><ShieldCheck className="h-7 w-7" /> ختم ومصادقة الاستلام ✅</>}
             </Button>
           </CardFooter>
         )}
 
         {(booking.status === 'Confirmed' || booking.status === 'Pending-Payment') && (
-          <CardFooter className="bg-black/20 p-4 flex flex-col gap-3 border-t border-white/5">
+          <CardFooter className="bg-black/40 p-6 flex flex-col gap-4 border-t border-white/5 backdrop-blur-3xl">
             <div className="flex items-center justify-between w-full px-2">
-                <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                    <ShieldCheck className="h-3 w-3 text-emerald-500" /> الحالة: {booking.status === 'Confirmed' ? 'مؤكدة' : 'بانتظار الدفع'}
-                </span>
-                <span className="text-[9px] font-black text-primary italic">#SECURE_OPS</span>
+                <div className="flex items-center gap-2">
+                    <div className={cn("h-2 w-2 rounded-full", booking.status === 'Confirmed' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-orange-500 animate-pulse")} />
+                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{booking.status === 'Confirmed' ? 'مهمة مؤكدة' : 'بانتظار التحويل'}</span>
+                </div>
+                <span className="text-[9px] font-black text-primary/40 italic uppercase tracking-widest">Sovereign Secured</span>
             </div>
-            <Button variant="destructive" size="sm" className="w-full h-12 rounded-2xl gap-2 font-black shadow-lg bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive hover:text-white transition-all"
+            <Button variant="destructive" className="w-full h-14 rounded-2xl gap-3 font-black text-sm uppercase tracking-widest shadow-xl bg-destructive/10 text-destructive border-2 border-destructive/20 hover:bg-destructive hover:text-white transition-all active:scale-95"
               disabled={loading} onClick={() => setIsCancelDialogOpen(true)}>
-              <Ban className="h-4 w-4" /> إلغاء حجز الراكب 🚫
+              <Ban className="h-5 w-5" /> إلغاء حجز الراكب نهائياً 🚫
             </Button>
           </CardFooter>
         )}

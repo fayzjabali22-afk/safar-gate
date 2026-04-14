@@ -4,7 +4,7 @@ import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { 
   Star, Ticket, ChevronDown, Car, Facebook, 
-  Instagram, Video, ShieldCheck, Globe 
+  Instagram, Video, ShieldCheck, Globe, Zap 
 } from 'lucide-react';
 import { useMemo, useState, useCallback, memo } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
@@ -38,24 +38,30 @@ const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
 
   return (
     <>
-      <button onClick={handleOpenTrustSheet} className="flex items-center gap-3 w-full text-right hover:bg-muted/50 p-2 rounded-xl transition-all group">
-        <Avatar className="h-10 w-10 border-2 border-background shadow-md group-hover:border-primary/20 transition-all">
-          <AvatarImage src={carrier?.photoURL || "/default-avatar.png"} alt={carrier?.officeName || carrier?.firstName || "Carrier Avatar"} />
-          <AvatarFallback className="bg-primary/10 text-primary font-black">{carrier?.officeName?.[0] || carrier?.firstName?.[0] || "C"}</AvatarFallback>
-        </Avatar>
+      <button onClick={handleOpenTrustSheet} className="flex items-center gap-4 w-full text-right bg-white/5 p-3 rounded-2xl transition-all border border-white/5 hover:border-primary/30 group shadow-inner">
+        <div className="relative">
+            <Avatar className="h-12 w-12 border-2 border-background shadow-xl ring-1 ring-white/10">
+                <AvatarImage src={carrier?.photoURL || "/default-avatar.png"} alt="Carrier Avatar" />
+                <AvatarFallback className="bg-primary/10 text-primary font-black">{carrier?.firstName?.[0] || "C"}</AvatarFallback>
+            </Avatar>
+            {carrier?.isVerifiedByAgent && (
+                <div className="absolute -bottom-1 -right-1 bg-emerald-500 rounded-full p-0.5 border-2 border-background shadow-lg">
+                    <ShieldCheck className="h-2.5 w-2.5 text-white" />
+                </div>
+            )}
+        </div>
         <div className="flex-1">
-          <div className="flex items-center gap-1.5">
-            <p className="text-sm font-bold group-hover:text-primary transition-colors">
+          <div className="flex items-center gap-2">
+            <p className="text-base font-black text-white group-hover:text-primary transition-colors tracking-tight italic">
               {carrier?.officeName || carrier?.firstName || trip.carrierName || '...'}
             </p>
-            {carrier?.isVerifiedByAgent && <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 fill-emerald-500/10" />}
           </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 text-[10px] text-muted-foreground mt-0.5 font-bold uppercase tracking-widest">
             <div className="flex items-center gap-1 text-amber-500">
               <Star className="h-3 w-3 fill-current" />
-              <span>{carrier?.ratingStats?.average?.toFixed(1) || t('new')}</span>
+              <span className="font-black">{carrier?.ratingStats?.average?.toFixed(1) || t('new')}</span>
             </div>
-            <span>•</span>
+            <span className="opacity-20">|</span>
             <span>{carrier?.ratingStats?.count || 0} {t('ratings')}</span>
           </div>
         </div>
@@ -68,17 +74,17 @@ const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
 CarrierInfo.displayName = 'CarrierInfo';
 
 const SocialLink = ({ href, icon, color }: { href?: string, icon: React.ReactNode, color: 'blue' | 'pink' | 'default' }) => {
-  if (!href) return <div className="flex items-center justify-center h-10 rounded-xl bg-muted/10 opacity-30 grayscale">{icon}</div>;
+  if (!href) return <div className="flex items-center justify-center h-10 rounded-xl bg-white/5 opacity-20 grayscale border border-white/5">{icon}</div>;
   
   const colors = {
-    blue: "bg-blue-50 border-blue-100 text-blue-600 hover:bg-blue-100",
-    pink: "bg-pink-50 border-pink-100 text-pink-600 hover:bg-pink-100",
-    default: "bg-muted/10 border-muted/20 text-foreground hover:bg-muted/20"
+    blue: "bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20",
+    pink: "bg-pink-500/10 border-pink-500/20 text-pink-400 hover:bg-pink-500/20",
+    default: "bg-white/5 border-white/10 text-white hover:bg-white/10"
   };
 
   return (
     <a href={href} target="_blank" rel="noreferrer" 
-       className={cn("flex items-center justify-center h-10 rounded-xl border transition-all active:scale-95", colors[color])}>
+       className={cn("flex items-center justify-center h-10 rounded-xl border transition-all active:scale-95 shadow-lg", colors[color])}>
       {icon}
     </a>
   );
@@ -93,41 +99,31 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   }, []);
 
   return (
-    <div className="border rounded-xl overflow-hidden text-xs bg-muted/5">
+    <div className="rounded-2xl overflow-hidden text-xs bg-black/20 border border-white/5">
       <button 
         onClick={toggleAccordion} 
-        className="w-full flex items-center justify-between px-4 py-3 bg-muted/20 hover:bg-muted/40 transition-colors"
+        className="w-full flex items-center justify-between px-4 py-3 bg-white/5 hover:bg-white/10 transition-colors"
       >
-        <div className="flex items-center gap-2 font-black text-primary uppercase tracking-tighter">
-          <Globe className="h-4 w-4" />
-          <span>هوية الثقة والجسور الاجتماعية</span>
+        <div className="flex items-center gap-2 font-black text-primary/80 uppercase tracking-[0.2em] text-[9px]">
+          <Globe className="h-3.5 w-3.5" />
+          <span>الثقة والجسور الاجتماعية</span>
         </div>
-        <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform duration-300", isOpen && "rotate-180")} />
+        <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform duration-500", isOpen && "rotate-180")} />
       </button>
 
       {isOpen && (
-        <div className="p-4 space-y-4 bg-background animate-in slide-in-from-top-2 duration-300 border-t border-muted/10">
+        <div className="p-4 space-y-4 bg-card animate-in slide-in-from-top-2 duration-500 border-t border-white/5">
           <div className="grid grid-cols-3 gap-2">
-             <SocialLink href={trip.facebookProfile} icon={<Facebook className="h-5 w-5" />} color="blue" />
-             <SocialLink href={trip.instagramProfile} icon={<Instagram className="h-5 w-5" />} color="pink" />
-             <SocialLink href={trip.tiktokProfile} icon={<Video className="h-5 w-5" />} color="default" />
+             <SocialLink href={trip.facebookProfile} icon={<Facebook className="h-4 w-4" />} color="blue" />
+             <SocialLink href={trip.instagramProfile} icon={<Instagram className="h-4 w-4" />} color="pink" />
+             <SocialLink href={trip.tiktokProfile} icon={<Video className="h-4 w-4" />} color="default" />
           </div>
 
-          <div className="bg-primary/5 p-3 rounded-xl flex gap-2 items-start border border-primary/10">
+          <div className="bg-primary/5 p-3 rounded-xl flex gap-2 items-start border border-primary/10 shadow-inner">
             <ShieldCheck className="h-3 w-3 text-primary shrink-0 mt-0.5" />
-            <p className="text-[9px] leading-tight text-muted-foreground font-bold text-right">
-              هذا الناقل مسجل بهوية اجتماعية موثقة. يمكنك مراجعة حساباته الرسمية للتحقق من جودة الخدمة بدلاً من الصور التقليدية.
+            <p className="text-[9px] leading-relaxed text-muted-foreground font-bold">
+              هوية اجتماعية موثقة. راجع حسابات الناقل للتحقق من الأثر الميداني وجودة الخدمة قبل الحجز.
             </p>
-          </div>
-
-          <div className="pt-2">
-            <div className="flex items-center gap-2 bg-muted/20 p-2 rounded-lg">
-              <Car className="h-3.5 w-3.5 text-primary shrink-0" />
-              <div className="flex flex-col">
-                <span className="font-bold">{trip.vehicleType || 'مركبة معتمدة'}</span>
-                <span className="text-[10px] text-muted-foreground ltr font-medium">{trip.vehiclePlateNumber || 'لوحة رسمية'}</span>
-              </div>
-            </div>
           </div>
         </div>
       )}
@@ -245,22 +241,30 @@ export function ScheduledTripCard({
     }
   }, [firestore, trip, locale, toast]);
 
-  const hasSeats = trip.availableSeats && trip.availableSeats > 0;
+  const hasSeats = (trip.availableSeats || 0) > 0;
 
   return (
     <>
       <TripCardBase trip={trip} headerAction={context === 'dashboard' ? <CarrierInfo trip={trip} /> : undefined}>
         {context === 'dashboard' && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <CarrierDetailsAccordion trip={trip} />
             {isTripEnded ? (
-              <div className="w-full mt-2 p-3 bg-muted/50 rounded-xl text-center text-xs text-muted-foreground font-black uppercase tracking-widest border border-dashed border-muted-foreground/20">
+              <div className="w-full p-4 bg-white/5 rounded-2xl text-center text-[10px] text-muted-foreground font-black uppercase tracking-widest border border-dashed border-white/10 shadow-inner">
                 🚫 {t('noSeats')}
               </div>
             ) : (
-              <Button size="lg" className="w-full font-black text-lg h-14 rounded-2xl shadow-xl hover:scale-[1.02] active:scale-95 transition-all mt-2" onClick={handleBookClick} disabled={!hasSeats || isSendingEmail}>
+              <Button 
+                size="lg" 
+                className={cn(
+                    "w-full font-black text-xl h-16 rounded-[1.5rem] shadow-[0_15px_40px_rgba(190,174,119,0.3)] hover:scale-[1.02] active:scale-95 transition-all gap-3",
+                    !hasSeats ? "bg-muted text-muted-foreground" : "bg-primary text-black"
+                )} 
+                onClick={handleBookClick} 
+                disabled={!hasSeats || isSendingEmail}
+              >
                 {!hasSeats ? t('noSeats') : (
-                  <><Ticket className='ml-2 h-5 w-5' />{t('bookSeat')} ({trip.price} {trip.currency})</>
+                  <><Ticket className='h-6 w-6' />{t('bookSeat')} ({trip.price} {trip.currency})</>
                 )}
               </Button>
             )}
@@ -268,20 +272,20 @@ export function ScheduledTripCard({
         )}
 
         {context === 'history' && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {onClosureAction && (
-              <Button size="lg" variant="default" className="w-full bg-primary text-black font-black h-12 rounded-xl" onClick={() => onClosureAction(trip)}>
-                {t('closure')}
+              <Button size="lg" className="w-full bg-primary text-black font-black h-14 rounded-2xl shadow-xl hover:scale-[1.02] transition-all" onClick={() => onClosureAction(trip)}>
+                <Zap className="h-5 w-5 ml-2" /> {t('closure')}
               </Button>
             )}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
                 {onCancelBooking && booking && (
-                <Button size="sm" variant="destructive" className="rounded-xl h-10 font-bold" onClick={() => onCancelBooking(trip, booking)}>
+                <Button variant="outline" className="rounded-2xl h-12 font-black text-xs uppercase tracking-widest border-destructive/20 text-destructive bg-destructive/5 hover:bg-destructive hover:text-white transition-all" onClick={() => onCancelBooking(trip, booking)}>
                     {t('cancel')}
                 </Button>
                 )}
                 {booking?.status === 'Confirmed' && onMessageCarrier && (
-                <Button size="sm" variant="outline" className="rounded-xl h-10 font-bold border-primary/20" onClick={() => onMessageCarrier(booking, trip)}>
+                <Button variant="outline" className="rounded-2xl h-12 font-black text-xs uppercase tracking-widest border-primary/20 bg-primary/5 hover:bg-primary hover:text-black transition-all" onClick={() => onMessageCarrier(booking, trip)}>
                     {t('messageCarrier')}
                 </Button>
                 )}
