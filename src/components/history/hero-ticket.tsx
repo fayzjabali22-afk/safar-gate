@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -6,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { 
     UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2, 
     QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users,
-    Banknote, FileDigit
+    Banknote, FileDigit, AlertTriangle, Lock
 } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
@@ -33,14 +34,20 @@ interface HeroTicketProps {
     onMessageGroup: () => void;
 }
 
-type TicketState = 'scheduled' | 'active' | 'archived';
+type TicketState = 'scheduled' | 'active' | 'archived' | 'pending_verification';
 
 const STATE_STYLES = {
     scheduled: { card: "border-primary", header: "from-blue-600 to-blue-800", badge: "bg-primary", badgeText: "تذكرة مؤكدة" },
     active: { card: "border-green-500 ring-1 ring-green-500/50", header: "from-green-600 to-green-800", badge: "bg-green-500 animate-pulse", badgeText: "الرحلة جارية الآن 🚌" },
-    archived: { card: "border-muted-foreground/30 grayscale opacity-90", header: "from-slate-700 to-slate-900", badge: "bg-muted-foreground", badgeText: "مكتملة" }
+    archived: { card: "border-muted-foreground/30 grayscale opacity-90", header: "from-slate-700 to-slate-900", badge: "bg-muted-foreground", badgeText: "مكتملة" },
+    pending_verification: { card: "border-blue-400 border-dashed", header: "from-blue-400 to-blue-600", badge: "bg-blue-500 animate-pulse", badgeText: "قيد الختم والتحقق" }
 };
 
+/**
+ * @component HeroTicket
+ * @description THE REINFORCED SOVEREIGN TICKET (V19.0 - FAST TRACK)
+ * [SCR-062]: Added Pending Verification Overlay and Seal Status.
+ */
 export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
     const { travelerConfirmArrival } = useTripActions();
@@ -57,7 +64,9 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
 
     useEffect(() => {
         const departureDate = new Date(displayTrip.departureDate);
-        if (booking.status === 'Completed' || booking.status === 'Cancelled' || displayTrip.status === 'Completed' || displayTrip.status === 'Cancelled') {
+        if (booking.status === 'Pending-Payment-Verification') {
+            setTicketState('pending_verification');
+        } else if (booking.status === 'Completed' || booking.status === 'Cancelled' || displayTrip.status === 'Completed' || displayTrip.status === 'Cancelled') {
             setTicketState('archived');
         } else if (isPast(departureDate)) {
             setTicketState('active');
@@ -68,6 +77,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
 
     const displayCarrierName = carrierProfile?.firstName || displayTrip.carrierName;
     const isTransferred = displayTrip.transferStatus === 'Transferred' || !!displayTrip.originalCarrierId;
+    const isUnsealed = booking.status === 'Pending-Payment-Verification';
 
     const currentTotalPrice = booking.totalPrice;
     const depositAmount = useMemo(() => FinancialLogic.calculateDeposit(currentTotalPrice, displayTrip.depositPercentage), [currentTotalPrice, displayTrip.depositPercentage]);
@@ -78,11 +88,42 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
     return (
         <>
             <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative overflow-hidden rounded-[2.5rem]", currentStyle.card)}>
+                
+                {/* [SCR-062] UNSEALED OVERLAY: Visual barrier for pending verification */}
+                {isUnsealed && (
+                    <div className="absolute inset-0 z-20 bg-blue-950/40 backdrop-blur-[2px] flex flex-col items-center justify-center p-8 text-center gap-4 animate-in fade-in duration-500 pointer-events-none">
+                        <div className="bg-blue-500 p-4 rounded-full shadow-[0_0_30px_rgba(59,130,246,0.5)]">
+                            <Lock className="h-10 w-10 text-white animate-bounce" />
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="text-2xl font-black text-white tracking-tighter uppercase italic">التذكرة قيد الختم</h3>
+                            <p className="text-xs font-bold text-blue-100/80 leading-relaxed px-4">
+                                أيها المسافر، تذكرتك لن تظهر للكابتن كـ "صالحة للعبور" إلا بعد أن يقوم بختمها يدوياً فور استلام العربون.
+                            </p>
+                        </div>
+                        <Badge variant="outline" className="bg-white/10 text-white border-white/20 font-mono text-[10px] px-4 py-1">
+                            WAITING FOR CARRIER SEAL
+                        </Badge>
+                    </div>
+                )}
+
                 <div className="absolute top-4 left-4 z-10 flex gap-2 no-print">
-                    <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsPrintOpen(true)}>
+                    <Button 
+                        variant="outline" 
+                        size="icon" 
+                        disabled={isUnsealed}
+                        className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md disabled:opacity-30" 
+                        onClick={() => setIsPrintOpen(true)}
+                    >
                         <Printer className="h-5 w-5" />
                     </Button>
-                    <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md" onClick={() => setIsQROpen(true)}>
+                    <Button 
+                        variant="outline" 
+                        size="icon" 
+                        disabled={isUnsealed}
+                        className="rounded-full h-10 w-10 bg-white/10 hover:bg-white/30 border-white/20 text-white backdrop-blur-md disabled:opacity-30" 
+                        onClick={() => setIsQROpen(true)}
+                    >
                         <QrCode className="h-5 w-5" />
                     </Button>
                 </div>
@@ -102,16 +143,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                 </CardHeader>
 
                 <CardContent className="space-y-4 text-sm pt-6 px-6">
-                    {isTransferred && (
-                        <div className="p-4 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-200 rounded-[1.5rem] flex items-start gap-3">
-                            <ShieldCheck className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                            <div className="space-y-1">
-                                <p className="font-black text-sm text-amber-400 uppercase tracking-tighter italic">إشعار النزاهة الميدانية</p>
-                                <p className="opacity-90 leading-relaxed font-bold">أيها المسافر، تم نقل رحلتك لقائد بديل لضمان وصولك الآمن. بياناتك ومستحقاتك محمية بختم سفريات السيادي.</p>
-                            </div>
-                        </div>
-                    )}
-
                     <div className="grid grid-cols-1 gap-2">
                         {booking.passengersDetails?.map((pax, idx) => (
                             <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 border border-primary/10 rounded-2xl">
@@ -159,14 +190,17 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         
                         <div className="p-3 bg-background/80 rounded-2xl border border-primary/10 space-y-2">
                             <div className="flex justify-between items-center text-xs">
-                                <span className="text-emerald-600 font-black flex items-center gap-1">
-                                    <ShieldCheck className="h-3 w-3" /> تم دفع العربون:
+                                <span className={cn("font-black flex items-center gap-1", isUnsealed ? "text-blue-500" : "text-emerald-600")}>
+                                    {isUnsealed ? <Clock className="h-3 w-3 animate-spin" /> : <ShieldCheck className="h-3 w-3" />} 
+                                    {isUnsealed ? "بانتظار ختم القائد:" : "تم دفع العربون:"}
                                 </span>
-                                <span className="font-black text-emerald-600">-{depositAmount.toFixed(2)} {booking.currency}</span>
+                                <span className={cn("font-black", isUnsealed ? "text-blue-500" : "text-emerald-600")}>
+                                    -{depositAmount.toFixed(2)} {booking.currency}
+                                </span>
                             </div>
                             <div className="flex justify-between items-center pt-1 border-t border-primary/5">
                                 <span className="text-[9px] font-bold text-muted-foreground flex items-center gap-1">
-                                    <FileDigit className="h-3 w-3" /> رقم سند الدفع:
+                                    <FileDigit className="h-3 w-3" /> رقم سند الدفع الموحد:
                                 </span>
                                 <span className="font-mono text-[10px] font-black text-primary">{booking.depositVoucherId || '---'}</span>
                             </div>
@@ -185,7 +219,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                 </CardContent>
 
                 <CardFooter className="grid grid-cols-1 gap-3 pt-2 pb-8 px-6 no-print">
-                    {ticketState === 'scheduled' && (
+                    {(ticketState === 'scheduled' || ticketState === 'pending_verification') && (
                         <Button variant="destructive" className="w-full h-12 rounded-2xl font-black gap-2 shadow-lg" onClick={() => onCancelBooking(displayTrip, booking)}>
                             <Ban className="h-4 w-4" /> إلغاء الحجز
                         </Button>
@@ -222,7 +256,17 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                 </CardFooter>
             </Card>
 
-            <QRDialog isOpen={isQROpen} onOpenChange={setIsQROpen} data={{ tripId: displayTrip.id, bookingId: booking.id, passengerName: booking.passengersDetails?.[0]?.name || 'مسافر', seats: booking.seats, pickup: displayTrip.meetingPoint || getCityName(displayTrip.origin, locale) }} />
+            <QRDialog 
+                isOpen={isQROpen} 
+                onOpenChange={setIsQROpen} 
+                data={{ 
+                    tripId: displayTrip.id, 
+                    bookingId: booking.id, 
+                    passengerName: booking.passengersDetails?.[0]?.name || 'مسافر', 
+                    seats: booking.seats, 
+                    pickup: displayTrip.meetingPoint || getCityName(displayTrip.origin, locale) 
+                }} 
+            />
             <PrintableTicket isOpen={isPrintOpen} onOpenChange={setIsPrintOpen} trip={displayTrip} booking={booking} carrier={carrierProfile || null} />
         </>
     );

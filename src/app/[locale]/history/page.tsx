@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useCallback, useMemo } from 'react';
@@ -25,8 +26,8 @@ import { useHistoryOps } from '@/hooks/use-history-ops';
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED TRAVELER HUB (V16.0 - DOUBLE HANDSHAKE)
- * [SCR-060]: Implemented PendingVerificationCard for Double Handshake logic.
+ * @description THE REINFORCED TRAVELER HUB (V17.0 - AGILE HANDSHAKE)
+ * [SCR-062]: Implemented Fast-Track Handshake. Tickets show immediately in Verification state.
  */
 
 const AwaitingOffersWrapper = ({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) => {
@@ -158,9 +159,32 @@ export default function HistoryPage() {
 
                     {engagementType === 'BOOKING' && activeBooking && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                            {activeBooking.status === 'Pending-Payment' && <PendingPaymentCard booking={activeBooking} onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} />}
-                            {activeBooking.status === 'Pending-Payment-Verification' && <PendingVerificationCard booking={activeBooking} />}
-                            {activeBooking.status === 'Pending-Carrier-Confirmation' && <PendingConfirmationCard booking={activeBooking} />}
+                            {/* Fast-Track: Show instructions directly */}
+                            {activeBooking.status === 'Pending-Payment' && (
+                                <PendingPaymentCard 
+                                    booking={activeBooking} 
+                                    onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} 
+                                />
+                            )}
+                            
+                            {/* Fast-Track: SHOW TICKET immediately during verification with status badge */}
+                            {activeBooking.status === 'Pending-Payment-Verification' && (
+                                <div className="space-y-4">
+                                    <PendingVerificationCard booking={activeBooking} />
+                                    <ConfirmedTripWrapper
+                                        booking={activeBooking}
+                                        onRate={(t: any) => { setSelectedTripForClosure(t); setIsRatingDialogOpen(true); }}
+                                        onCancel={(t: any, b: any) => { setItemToCancel({ trip: t, booking: b }); setIsCancellationDialogOpen(true); }}
+                                        onPrivateChat={() => { setSelectedChatInfo({ id: activeBooking.id, title: "محادثة خاصة مع الناقل", otherPartyId: activeBooking.carrierId, chatType: "private" }); setIsChatOpen(true); }}
+                                        onGroupChat={() => { setSelectedChatInfo({ id: activeBooking.tripId, title: "جروب الرحلة الجماعي", chatType: "group" }); setIsChatOpen(true); }}
+                                    />
+                                </div>
+                            )}
+
+                            {activeBooking.status === 'Pending-Carrier-Confirmation' && (
+                                <PendingConfirmationCard booking={activeBooking} />
+                            )}
+
                             {(['Confirmed', 'Rated', 'Completed'].includes(activeBooking.status)) && (
                                 <ConfirmedTripWrapper
                                     booking={activeBooking}
