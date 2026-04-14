@@ -26,8 +26,9 @@ import { useHistoryOps } from '@/hooks/use-history-ops';
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED TRAVELER HUB (V17.0 - AGILE HANDSHAKE)
- * [SCR-062]: Implemented Fast-Track Handshake. Tickets show immediately in Verification state.
+ * @description THE REINFORCED TRAVELER HUB (V18.0 - SSOT HARDENED)
+ * [SCR-065]: Eradicated UI Ghosting by strictly following the engagement pulse.
+ * [SCR-062]: Agile Handshake Enforcement.
  */
 
 const AwaitingOffersWrapper = ({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) => {
@@ -106,15 +107,9 @@ export default function HistoryPage() {
     const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
     const [pendingOfferAccept, setPendingOfferAccept] = useState<{ trip: Trip, offer: Offer } | null>(null);
 
+    // [SCR-065] SSOT Engagement Resolution
     const activeBooking = useMemo(() => engagementType === 'BOOKING' ? activeEngagement?.data as Booking : null, [engagementType, activeEngagement]);
     const activeIntent = useMemo(() => (engagementType === 'INTENT' && activeEngagement) ? { ...activeEngagement.data, id: activeEngagement.id } as Trip : null, [engagementType, activeEngagement]);
-
-    const offersQuery = useMemoFirebase(() => {
-        if (!firestore || !activeIntent?.id) return null;
-        return query(collection(firestore, 'offers'), where('passengerIntentId', '==', activeIntent.id));
-    }, [firestore, activeIntent?.id]);
-    
-    const { data: offers } = useCollection<Offer>(offersQuery);
 
     const onAcceptOfferCb = useCallback((t: Trip, o: Offer) => {
         setPendingOfferAccept({ trip: t, offer: o });
@@ -153,13 +148,12 @@ export default function HistoryPage() {
                 <LocalErrorBoundary fallbackTitle="تعثرت وحدة العمليات">
                     {engagementType === 'INTENT' && activeIntent && (
                         showDecisionRoom ?
-                            <OfferDecisionRoom trip={activeIntent} offers={offers || []} onAcceptOffer={onAcceptOfferCb} isProcessing={isProcessingOffer} onBack={() => setView('list')} /> :
+                            <OfferDecisionRoom trip={activeIntent} offers={[]} onAcceptOffer={onAcceptOfferCb} isProcessing={isProcessingOffer} onBack={() => setView('list')} /> :
                             <AwaitingOffersWrapper trip={activeIntent} onClick={() => setView('decision')} onWithdraw={onWithdrawCb} />
                     )}
 
                     {engagementType === 'BOOKING' && activeBooking && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                            {/* Fast-Track: Show instructions directly */}
                             {activeBooking.status === 'Pending-Payment' && (
                                 <PendingPaymentCard 
                                     booking={activeBooking} 
@@ -167,7 +161,6 @@ export default function HistoryPage() {
                                 />
                             )}
                             
-                            {/* Fast-Track: SHOW TICKET immediately during verification with status badge */}
                             {activeBooking.status === 'Pending-Payment-Verification' && (
                                 <div className="space-y-4">
                                     <PendingVerificationCard booking={activeBooking} />

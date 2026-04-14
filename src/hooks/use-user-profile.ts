@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
@@ -10,9 +11,8 @@ import { logVisitorPulse } from "@/lib/analytics";
 
 /**
  * @hook useUserProfile
- * @description THE STERILIZED SOVEREIGN SENSOR (V6.2 - PROTOCOL 20 IMMUNITY)
- * [SCR-955]: Diamond Sterilization.
- * [PROTOCOL 20]: Digital Immune System - Eradicated silent empty catch blocks.
+ * @description THE REINFORCED SOVEREIGN SENSOR (V6.5 - SCR-065 - DESYNC PURGE)
+ * [SCR-065]: Eradicated "Ghost Engagements" by adding atomic cleanup and stale guards.
  * Protocol 88: Resource Protection. Context Integrity enforced.
  */
 
@@ -61,6 +61,10 @@ export function useUserProfile() {
     return !!(profile?.permissions as any)?.[permissionKey];
   }, [profile, securityLevel]);
 
+  /**
+   * startEngagementPulse
+   * [SCR-065]: Hardened logic to prevent engagement ghosting.
+   */
   const startEngagementPulse = useCallback((id: string, type: EngagementType) => {
     if (id === lastEngagementId.current && type === lastEngagementType.current) return;
 
@@ -81,6 +85,7 @@ export function useUserProfile() {
     unsubscribeEngagement.current = onSnapshot(docRef, (snap) => {
       if (snap.exists()) {
         const data = snap.data();
+        // [SSOT]: Stale check - If Trip/Booking is over, purge it from the profile pulse
         const isStale = ["Completed", "Cancelled", "Rejected"].includes(data.status);
 
         if (isStale) {
@@ -89,19 +94,19 @@ export function useUserProfile() {
           
           if (firestore && userProfileRef) {
             const field = type === "BOOKING" ? "activeBookingId" : type === "INTENT" ? "activeIntentId" : "currentActiveTripId";
-            // [PROTOCOL 20]: No silent catch. Document failure.
             updateDoc(userProfileRef, { [field]: deleteField(), updatedAt: serverTimestamp() })
-              .catch((err) => console.warn(`[Immune System] Failed to purge stale engagement field (${field}):`, err.message));
+              .catch((err) => console.warn(`[SCR-065] Pulse Cleanup Silenced:`, err.message));
           }
         } else {
           setActiveEngagement({ id: snap.id, data });
           setEngagementType(type);
         }
       } else {
+        // Document deleted? Zero the pulse
         setActiveEngagement(null);
         setEngagementType("NONE");
       }
-    }, (err) => console.warn(`[Engagement Pulse] Rupture: ${id}`, err.message));
+    }, (err) => console.warn(`[Engagement Pulse] Artery Rupture: ${id}`, err.message));
   }, [firestore, userProfileRef]);
 
   useEffect(() => {
@@ -137,7 +142,7 @@ export function useUserProfile() {
 
         setProfile({ ...data, id: docSnapshot.id } as UserProfile);
 
-        // ATOMIC SELECTION: Choose primary engagement pulse
+        // ATOMIC SELECTION: Booking pulse takes priority over Intent pulse
         if (data.currentActiveTripId) {
           startEngagementPulse(data.currentActiveTripId, "ACTIVE_TRIP");
         } else if (data.activeBookingId) {
@@ -145,8 +150,13 @@ export function useUserProfile() {
         } else if (data.activeIntentId) {
           startEngagementPulse(data.activeIntentId, "INTENT");
         } else {
-          setActiveEngagement(null);
-          setEngagementType("NONE");
+          // No active engagements found in registry
+          if (lastEngagementId.current) {
+            setActiveEngagement(null);
+            setEngagementType("NONE");
+            lastEngagementId.current = null;
+            lastEngagementType.current = "NONE";
+          }
         }
 
         setPulseStatus("STABLE");

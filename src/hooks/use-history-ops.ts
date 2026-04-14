@@ -1,4 +1,12 @@
+
 "use client";
+
+/**
+ * @hook useHistoryOps
+ * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V6.0 - INTEGRITY SEAL)
+ * [SCR-065]: Eradicated State Desync in the Intent-to-Booking transition.
+ * [SCR-063]: Enforced Financial Snapshotting. 
+ */
 
 import { useState, useCallback } from "react";
 import { useFirestore } from "@/firebase";
@@ -7,11 +15,6 @@ import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/error-dictionary";
 import type { Trip, Offer, Booking, UserProfile } from "@/lib/data";
 
-/**
- * @hook useHistoryOps
- * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V5.0 - SCR-063)
- * [SCR-063]: Injected Financial Identity Snapshotting. Captures Carrier Wallets into Booking.
- */
 export function useHistoryOps(user: any) {
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -20,21 +23,27 @@ export function useHistoryOps(user: any) {
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
+  /**
+   * handleAcceptOffer
+   * [SSOT]: Atomic migration from Intent (Trip) to Booking.
+   */
   const handleAcceptOffer = useCallback(async (trip: Trip, offer: Offer, onSuccess: () => void) => {
     if (!firestore || !user) return;
     setIsProcessingOffer(true);
     try {
-      // [SCR-063]: Fetch carrier wallet snapshot before acceptance
+      // 1. Capture Carrier Wallet Snapshot (Protocol 30 Security)
       const carrierSnap = await getDoc(doc(firestore, "users", offer.carrierId));
       const carrierData = carrierSnap.data() as UserProfile;
       const walletSnapshot = carrierData?.paymentWallets || [];
 
+      // 2. ATOMIC TRANSITION: One write, one truth.
       await runTransaction(firestore, async (transaction) => {
         const tripRef = doc(firestore, "trips", trip.id);
         const offerRef = doc(firestore, "offers", offer.id);
         const bookingRef = doc(collection(firestore, "bookings"));
         const userRef = doc(firestore, "users", user.uid);
 
+        // Update Trip status and link the accepted offer
         transaction.update(tripRef, {
           status: "Pending-Carrier-Confirmation",
           carrierTripId: offer.carrierTripId || null,
@@ -50,9 +59,11 @@ export function useHistoryOps(user: any) {
 
         transaction.update(offerRef, { status: "Accepted" });
 
+        // Create the official Booking document with frozen wallets
         transaction.set(bookingRef, {
           id: bookingRef.id,
           tripId: trip.id,
+          carrierTripId: offer.carrierTripId || null,
           userId: user.uid,
           carrierId: offer.carrierId,
           seats: trip.passengers || 1,
@@ -60,11 +71,12 @@ export function useHistoryOps(user: any) {
           totalPrice: offer.price,
           currency: offer.currency || "JOD",
           passengersDetails: trip.passengersDetails || [],
-          paymentSnapshot: walletSnapshot, // [SCR-063] Frozen Financial Identity
+          paymentSnapshot: walletSnapshot, 
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
 
+        // SHIFT THE PULSE: Purge Intent, Inject Booking
         transaction.update(userRef, {
           activeBookingId: bookingRef.id,
           activeIntentId: deleteField(),
@@ -81,6 +93,10 @@ export function useHistoryOps(user: any) {
     }
   }, [firestore, user, toast]);
 
+  /**
+   * handleConfirmPayment
+   * [SCR-061]: Unique Voucher ID generation.
+   */
   const handleConfirmPayment = useCallback(async (booking: Booking, onSuccess: () => void) => {
     if (!firestore) return;
     setIsConfirmingPayment(true);
@@ -109,6 +125,10 @@ export function useHistoryOps(user: any) {
     }
   }, [firestore, toast]);
 
+  /**
+   * handleConfirmCancellation
+   * [PROTOCOL 88]: Correctly restores seats to the right Trip source.
+   */
   const handleConfirmCancellation = useCallback(async (booking: Booking, reason: string, onSuccess: () => void) => {
     if (!firestore || !user) return;
     setIsCancelling(true);
@@ -125,15 +145,16 @@ export function useHistoryOps(user: any) {
           updatedAt: serverTimestamp(),
         });
 
+        // Restore seats if they were already locked
         if (["Confirmed", "Pending-Payment", "Pending-Payment-Verification"].includes(booking.status)) {
-          const carrierTripId = (booking as any).carrierTripId;
-          const targetTripId = carrierTripId || booking.tripId;
+          const targetTripId = booking.carrierTripId || booking.tripId;
           transaction.update(doc(firestore, "trips", targetTripId), {
             availableSeats: increment(booking.seats || 1),
             updatedAt: serverTimestamp(),
           });
         }
 
+        // Hard Purge from user pulse
         transaction.update(userRef, {
           activeBookingId: deleteField(),
           activeIntentId: deleteField(),

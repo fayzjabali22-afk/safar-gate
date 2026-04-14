@@ -1,4 +1,12 @@
+
 "use client";
+
+/**
+ * @hook useTripActions
+ * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V6.5 - SEALED)
+ * [SCR-065]: Fixed ID Collision and enforced Atomic Seat Handshake.
+ * [SCR-060]: Carrier Double Handshake Verification.
+ */
 
 import { useState } from "react";
 import { useFirestore, useFunctions } from "@/firebase";
@@ -10,11 +18,6 @@ import type { Trip, Booking } from "@/lib/data";
 import { type EditTripFormValues } from "@/components/carrier/edit-trip-dialog";
 import { useTranslations } from "next-intl";
 
-/**
- * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V6.0 - SCR-060)
- * [SCR-060]: Added verifyBookingReceipt for Carrier Double Handshake.
- */
 export function useTripActions() {
   const firestore = useFirestore();
   const functions = useFunctions();
@@ -28,34 +31,43 @@ export function useTripActions() {
     const normalizedCode = code?.toUpperCase() || "DEFAULT";
     try {
       const message = tError(normalizedCode);
-      if (message === normalizedCode) return tError("DEFAULT");
-      return message;
+      return message === normalizedCode ? tError("DEFAULT") : message;
     } catch {
       return tError("DEFAULT");
     }
   };
 
+  /**
+   * verifyBookingReceipt
+   * [SCR-065]: THE ATOMIC HANDSHAKE. 
+   * Verifies the passenger's deposit and locks the seat in one transaction.
+   */
   const verifyBookingReceipt = async (booking: Booking) => {
     if (!firestore || !profile) return;
     setIsProcessing(`verify-${booking.id}`);
     try {
       await runTransaction(firestore, async (transaction) => {
         const bookingRef = doc(firestore, "bookings", booking.id);
-        const tripRef = doc(firestore, "trips", booking.tripId);
-        const carrierTripId = (booking as any).carrierTripId;
+        const passengerTripRef = doc(firestore, "trips", booking.tripId);
+        
+        // Handle dual trip source (Carrier-Scheduled vs Passenger-Requested)
+        const carrierTripId = booking.carrierTripId;
         const carrierTripRef = carrierTripId ? doc(firestore, "trips", carrierTripId) : null;
 
+        // 1. Confirm the Booking
         transaction.update(bookingRef, {
           status: "Confirmed",
           verifiedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
 
-        transaction.update(tripRef, {
+        // 2. Reduce seats from the Passenger's Request Trip (Intent)
+        transaction.update(passengerTripRef, {
           availableSeats: increment(-booking.seats),
           updatedAt: serverTimestamp(),
         });
 
+        // 3. Reduce seats from the Carrier's Main Schedule (The Vessel)
         if (carrierTripRef) {
           transaction.update(carrierTripRef, {
             availableSeats: increment(-booking.seats),
@@ -64,7 +76,7 @@ export function useTripActions() {
         }
       });
 
-      toast({ title: "تم تأكيد استلام العربون! ✅", description: "أصبح الحجز مؤكداً الآن." });
+      toast({ title: "تم تأكيد استلام العربون! ✅", description: "أصبح الحجز مؤكداً والمقاعد محجوزة الآن." });
     } catch (error: any) {
       toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
     } finally {
