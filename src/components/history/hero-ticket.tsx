@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -7,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { 
     UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2, 
     QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users,
-    Banknote, FileDigit, AlertTriangle, Lock
+    FileDigit, Lock
 } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
 import { getCityName } from '@/lib/constants';
@@ -45,8 +44,8 @@ const STATE_STYLES = {
 
 /**
  * @component HeroTicket
- * @description THE REINFORCED SOVEREIGN TICKET (V19.0 - FAST TRACK)
- * [SCR-062]: Added Pending Verification Overlay and Seal Status.
+ * @description THE REINFORCED SOVEREIGN TICKET (V19.5 - PROTOCOL 20)
+ * [PROTOCOL 20]: Atomic Action Shielding for critical confirmations.
  */
 export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
@@ -58,6 +57,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
     const { trip: liveTrip } = useLiveTripReactor(initialTrip?.id);
     const displayTrip = liveTrip || initialTrip;
 
+    // [PROTOCOL 20]: Wrap confirmation in an Atomic Retry Engine
     const { state: atomicState, execute: executeConfirm, retry: retryConfirm, traceId } = useAtomicAction(
         async (tId: string) => travelerConfirmArrival(tId)
     );
@@ -89,7 +89,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
         <>
             <Card className={cn("bg-gradient-to-br shadow-lg mb-6 transition-all duration-700 relative overflow-hidden rounded-[2.5rem]", currentStyle.card)}>
                 
-                {/* [SCR-062] UNSEALED OVERLAY: Visual barrier for pending verification */}
                 {isUnsealed && (
                     <div className="absolute inset-0 z-20 bg-blue-950/40 backdrop-blur-[2px] flex flex-col items-center justify-center p-8 text-center gap-4 animate-in fade-in duration-500 pointer-events-none">
                         <div className="bg-blue-500 p-4 rounded-full shadow-[0_0_30px_rgba(59,130,246,0.5)]">
@@ -107,7 +106,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                     </div>
                 )}
 
-                <div className="absolute top-4 left-4 z-10 flex gap-2 no-print">
+                <div className="absolute top-4 left-4 z-10 flex gap-2 no-print" dir="ltr">
                     <Button 
                         variant="outline" 
                         size="icon" 
@@ -147,7 +146,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         {booking.passengersDetails?.map((pax, idx) => (
                             <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 border border-primary/10 rounded-2xl">
                                 <span className="font-bold">{pax.name}</span>
-                                <Badge variant="outline" className="font-mono text-[10px] gap-1 px-3 bg-white/50">
+                                <Badge variant="outline" className="font-mono text-[10px] gap-1 px-3 bg-white/50 border-primary/20">
                                     <FileText className="h-3 w-3 opacity-40" />
                                     {pax.documentNumber}
                                 </Badge>

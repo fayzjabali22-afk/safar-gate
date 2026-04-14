@@ -9,9 +9,8 @@ const REPORTED_CACHE = new Set<string>();
 /**
  * @file src/lib/sovereign-monitor.ts
  * @description THE REINFORCED SOVEREIGN BLACK BOX (V11.0 - SCR-2026-049)
- * [SCR-049]: Enhanced Forensic Reactor with Atomic Increments & Agent Context.
+ * [PROTOCOL 20]: Digital Immune System Core. Mandates reporting of lethal crashes.
  * Protocol 88: Resource Protected (One doc per unique rupture).
- * Protocol 20: Digital Immune System (Mandatory reporting).
  */
 export const SovereignBlackBox = {
   /**
@@ -49,11 +48,12 @@ export const SovereignBlackBox = {
 
   /**
    * reportLethalCrash: التقارير الجنائية للانهيارات القاتلة والانتهاكات الأمنية
+   * [PROTOCOL 20]: الالتزام بالبند الرابع - التقاط الانهيارات القاتلة فقط.
    */
   reportLethalCrash: async (error: Error, context: string, additionalData: any = {}) => {
-    const signature = SovereignBlackBox.generateSignature(error.message, context);
+    const signature = SovereignBlackBox.generateSignature(error.message || 'Unknown', context);
     
-    // Prevent redundant pulses in same session to protect quota
+    // Prevent redundant pulses in same session to protect quota (Protocol 88)
     if (REPORTED_CACHE.has(signature)) return;
     REPORTED_CACHE.add(signature);
 
@@ -64,7 +64,6 @@ export const SovereignBlackBox = {
         const userId = auth?.currentUser?.uid || 'ANONYMOUS';
         const userEmail = auth?.currentUser?.email || 'N/A';
 
-        // [SCR-049]: Atomic Write - Incremental occurrence tracking
         const crashRef = doc(firestore, 'fatal_crashes', signature);
         
         await setDoc(crashRef, {
@@ -85,10 +84,11 @@ export const SovereignBlackBox = {
           occurrenceCount: increment(1)
         }, { merge: true });
         
-        console.error(`[BLACK_BOX_SEALED] Rupture documented: ${signature} at ${filePath}:${lineNumber}`);
+        console.error(`[PROTOCOL_20_REPORTED] Rupture documented: ${signature} at ${filePath}:${lineNumber}`);
       }
     } catch (e) {
-      console.warn("[Black Box] Artery ruptured. Failed to seal forensics.");
+      // Emergency console fallback if cloud reporting fails
+      console.warn("[Black Box] Cloud reporting pulse failed.", e);
     }
   }
 };

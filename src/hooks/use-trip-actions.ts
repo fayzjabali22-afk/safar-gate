@@ -1,11 +1,9 @@
-
 "use client";
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V6.5 - SEALED)
- * [SCR-065]: Fixed ID Collision and enforced Atomic Seat Handshake.
- * [SCR-060]: Carrier Double Handshake Verification.
+ * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V6.6 - PROTOCOL 20)
+ * [PROTOCOL 20]: Immune system integration. No swallowed exceptions.
  */
 
 import { useState } from "react";
@@ -17,6 +15,7 @@ import { httpsCallable } from "firebase/functions";
 import type { Trip, Booking } from "@/lib/data";
 import { type EditTripFormValues } from "@/components/carrier/edit-trip-dialog";
 import { useTranslations } from "next-intl";
+import { SovereignBlackBox } from "@/lib/sovereign-monitor";
 
 export function useTripActions() {
   const firestore = useFirestore();
@@ -37,11 +36,6 @@ export function useTripActions() {
     }
   };
 
-  /**
-   * verifyBookingReceipt
-   * [SCR-065]: THE ATOMIC HANDSHAKE. 
-   * Verifies the passenger's deposit and locks the seat in one transaction.
-   */
   const verifyBookingReceipt = async (booking: Booking) => {
     if (!firestore || !profile) return;
     setIsProcessing(`verify-${booking.id}`);
@@ -49,25 +43,20 @@ export function useTripActions() {
       await runTransaction(firestore, async (transaction) => {
         const bookingRef = doc(firestore, "bookings", booking.id);
         const passengerTripRef = doc(firestore, "trips", booking.tripId);
-        
-        // Handle dual trip source (Carrier-Scheduled vs Passenger-Requested)
         const carrierTripId = booking.carrierTripId;
         const carrierTripRef = carrierTripId ? doc(firestore, "trips", carrierTripId) : null;
 
-        // 1. Confirm the Booking
         transaction.update(bookingRef, {
           status: "Confirmed",
           verifiedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
 
-        // 2. Reduce seats from the Passenger's Request Trip (Intent)
         transaction.update(passengerTripRef, {
           availableSeats: increment(-booking.seats),
           updatedAt: serverTimestamp(),
         });
 
-        // 3. Reduce seats from the Carrier's Main Schedule (The Vessel)
         if (carrierTripRef) {
           transaction.update(carrierTripRef, {
             availableSeats: increment(-booking.seats),
@@ -78,6 +67,8 @@ export function useTripActions() {
 
       toast({ title: "تم تأكيد استلام العربون! ✅", description: "أصبح الحجز مؤكداً والمقاعد محجوزة الآن." });
     } catch (error: any) {
+      // [PROTOCOL 20]: Documentation
+      SovereignBlackBox.reportLethalCrash(error, 'VERIFY_RECEIPT_RUPTURE', { bookingId: booking.id });
       toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
     } finally {
       setIsProcessing(null);
@@ -100,6 +91,7 @@ export function useTripActions() {
 
       toast({ title: t("common.success") });
     } catch (error: any) {
+      SovereignBlackBox.reportLethalCrash(error, 'COMPLETE_TRIP_RUPTURE', { tripId: trip.id });
       toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
     } finally {
       setIsProcessing(null);
@@ -114,6 +106,7 @@ export function useTripActions() {
       await confirmFn({ tripId });
       toast({ title: t("common.success") });
     } catch (error: any) {
+      SovereignBlackBox.reportLethalCrash(error, 'TRAVELER_ARRIVAL_CONFIRM_RUPTURE', { tripId });
       toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
     } finally {
       setIsProcessing(null);
@@ -135,6 +128,7 @@ export function useTripActions() {
       toast({ title: t("common.success") });
       return "cancelled";
     } catch (error: any) {
+      SovereignBlackBox.reportLethalCrash(error, 'CANCEL_TRIP_RUPTURE', { tripId: trip.id, bookingId });
       toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
       return "error";
     } finally {
@@ -156,7 +150,6 @@ export function useTripActions() {
 
     try {
       await updateDoc(doc(firestore, "trips", trip.id), {
-        status: trip.status, 
         departureDate: Timestamp.fromDate(new Date(data.departureDate)), 
         price: Number(data.price), 
         availableSeats: Number(data.availableSeats),
@@ -165,6 +158,7 @@ export function useTripActions() {
       toast({ title: t("common.success") });
       return true;
     } catch (error: any) {
+      SovereignBlackBox.reportLethalCrash(error, 'EDIT_TRIP_RUPTURE', { tripId: trip.id });
       toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
       return false;
     } finally {

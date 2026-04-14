@@ -24,10 +24,11 @@ export default function Error({
 
   useEffect(() => {
     // [PROTOCOL 20]: Automatic Forensic Documentation
+    // التجريم المطلق للأخطاء الصامتة - توثيق فوري في الصندوق الأسود
     console.error("[Sovereign Cell Rupture]:", error);
     triggerHaptic('heavy');
     
-    // Auto-report to the Black Box
+    // [PROTOCOL 20] البند الرابع: إرسال الانهيار القاتل للمراقبة
     SovereignBlackBox.reportLethalCrash(error, 'LOCALE_CELL_RUPTURE');
   }, [error]);
 

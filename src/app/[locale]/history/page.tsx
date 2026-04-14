@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useCallback, useMemo } from 'react';
@@ -26,9 +25,8 @@ import { useHistoryOps } from '@/hooks/use-history-ops';
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED TRAVELER HUB (V18.0 - SSOT HARDENED)
- * [SCR-065]: Eradicated UI Ghosting by strictly following the engagement pulse.
- * [SCR-062]: Agile Handshake Enforcement.
+ * @description THE REINFORCED TRAVELER HUB (V19.0 - PROTOCOL 20)
+ * [PROTOCOL 20]: Wrapped sensitive areas with Error Boundaries.
  */
 
 const AwaitingOffersWrapper = ({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) => {
@@ -77,7 +75,6 @@ const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onPrivateChat, onGrou
 export default function HistoryPage() {
     const { user } = useUser();
     const { profile, isEngaged, engagementType, activeEngagement, isLoading: isProfileLoading } = useUserProfile();
-    const firestore = useFirestore();
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -107,7 +104,6 @@ export default function HistoryPage() {
     const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
     const [pendingOfferAccept, setPendingOfferAccept] = useState<{ trip: Trip, offer: Offer } | null>(null);
 
-    // [SCR-065] SSOT Engagement Resolution
     const activeBooking = useMemo(() => engagementType === 'BOOKING' ? activeEngagement?.data as Booking : null, [engagementType, activeEngagement]);
     const activeIntent = useMemo(() => (engagementType === 'INTENT' && activeEngagement) ? { ...activeEngagement.data, id: activeEngagement.id } as Trip : null, [engagementType, activeEngagement]);
 
@@ -145,7 +141,8 @@ export default function HistoryPage() {
                     </CardHeader>
                 </Card>
 
-                <LocalErrorBoundary fallbackTitle="تعثرت وحدة العمليات">
+                {/* [PROTOCOL 20]: Localized Defensive Shield */}
+                <LocalErrorBoundary fallbackTitle="تعثرت وحدة العمليات الميدانية">
                     {engagementType === 'INTENT' && activeIntent && (
                         showDecisionRoom ?
                             <OfferDecisionRoom trip={activeIntent} offers={[]} onAcceptOffer={onAcceptOfferCb} isProcessing={isProcessingOffer} onBack={() => setView('list')} /> :

@@ -1,19 +1,18 @@
-
 "use client";
 
 /**
  * @hook useHistoryOps
- * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V6.0 - INTEGRITY SEAL)
- * [SCR-065]: Eradicated State Desync in the Intent-to-Booking transition.
- * [SCR-063]: Enforced Financial Snapshotting. 
+ * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V6.5 - PROTOCOL 20)
+ * [PROTOCOL 20]: No silent failures. All ruptures flow to the Black Box.
  */
 
 import { useState, useCallback } from "react";
 import { useFirestore } from "@/firebase";
-import { doc, serverTimestamp, collection, runTransaction, increment, deleteField, getDoc } from "firebase/firestore";
+import { doc, serverTimestamp, collection, runTransaction, deleteField, getDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/error-dictionary";
 import type { Trip, Offer, Booking, UserProfile } from "@/lib/data";
+import { SovereignBlackBox } from "@/lib/sovereign-monitor";
 
 export function useHistoryOps(user: any) {
   const firestore = useFirestore();
@@ -23,27 +22,20 @@ export function useHistoryOps(user: any) {
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
-  /**
-   * handleAcceptOffer
-   * [SSOT]: Atomic migration from Intent (Trip) to Booking.
-   */
   const handleAcceptOffer = useCallback(async (trip: Trip, offer: Offer, onSuccess: () => void) => {
     if (!firestore || !user) return;
     setIsProcessingOffer(true);
     try {
-      // 1. Capture Carrier Wallet Snapshot (Protocol 30 Security)
       const carrierSnap = await getDoc(doc(firestore, "users", offer.carrierId));
       const carrierData = carrierSnap.data() as UserProfile;
       const walletSnapshot = carrierData?.paymentWallets || [];
 
-      // 2. ATOMIC TRANSITION: One write, one truth.
       await runTransaction(firestore, async (transaction) => {
         const tripRef = doc(firestore, "trips", trip.id);
         const offerRef = doc(firestore, "offers", offer.id);
         const bookingRef = doc(collection(firestore, "bookings"));
         const userRef = doc(firestore, "users", user.uid);
 
-        // Update Trip status and link the accepted offer
         transaction.update(tripRef, {
           status: "Pending-Carrier-Confirmation",
           carrierTripId: offer.carrierTripId || null,
@@ -59,7 +51,6 @@ export function useHistoryOps(user: any) {
 
         transaction.update(offerRef, { status: "Accepted" });
 
-        // Create the official Booking document with frozen wallets
         transaction.set(bookingRef, {
           id: bookingRef.id,
           tripId: trip.id,
@@ -76,7 +67,6 @@ export function useHistoryOps(user: any) {
           updatedAt: serverTimestamp(),
         });
 
-        // SHIFT THE PULSE: Purge Intent, Inject Booking
         transaction.update(userRef, {
           activeBookingId: bookingRef.id,
           activeIntentId: deleteField(),
@@ -87,16 +77,14 @@ export function useHistoryOps(user: any) {
       toast({ title: "تم قبول العرض! ✅", description: "في انتظار تأكيد الناقل النهائي." });
       onSuccess();
     } catch (error: any) {
+      // [PROTOCOL 20]: Forensic Documentation
+      SovereignBlackBox.reportLethalCrash(error, 'ACCEPT_OFFER_RUPTURE', { tripId: trip.id, offerId: offer.id });
       toast({ variant: "destructive", title: getErrorMessage(error, "فشل قبول العرض السيادي") });
     } finally {
       setIsProcessingOffer(false);
     }
   }, [firestore, user, toast]);
 
-  /**
-   * handleConfirmPayment
-   * [SCR-061]: Unique Voucher ID generation.
-   */
   const handleConfirmPayment = useCallback(async (booking: Booking, onSuccess: () => void) => {
     if (!firestore) return;
     setIsConfirmingPayment(true);
@@ -119,16 +107,14 @@ export function useHistoryOps(user: any) {
       });
       onSuccess();
     } catch (error: any) {
+      // [PROTOCOL 20]: Forensic Documentation
+      SovereignBlackBox.reportLethalCrash(error, 'PAYMENT_CONFIRMATION_RUPTURE', { bookingId: booking.id });
       toast({ variant: "destructive", title: getErrorMessage(error, "فشل تأكيد النبض المالي") });
     } finally {
       setIsConfirmingPayment(false);
     }
   }, [firestore, toast]);
 
-  /**
-   * handleConfirmCancellation
-   * [PROTOCOL 88]: Correctly restores seats to the right Trip source.
-   */
   const handleConfirmCancellation = useCallback(async (booking: Booking, reason: string, onSuccess: () => void) => {
     if (!firestore || !user) return;
     setIsCancelling(true);
@@ -145,16 +131,15 @@ export function useHistoryOps(user: any) {
           updatedAt: serverTimestamp(),
         });
 
-        // Restore seats if they were already locked
         if (["Confirmed", "Pending-Payment", "Pending-Payment-Verification"].includes(booking.status)) {
           const targetTripId = booking.carrierTripId || booking.tripId;
+          const { increment } = await import('firebase/firestore');
           transaction.update(doc(firestore, "trips", targetTripId), {
             availableSeats: increment(booking.seats || 1),
             updatedAt: serverTimestamp(),
           });
         }
 
-        // Hard Purge from user pulse
         transaction.update(userRef, {
           activeBookingId: deleteField(),
           activeIntentId: deleteField(),
@@ -165,6 +150,8 @@ export function useHistoryOps(user: any) {
       toast({ title: "تم إلغاء الحجز بنجاح ✅" });
       onSuccess();
     } catch (error: any) {
+      // [PROTOCOL 20]: Forensic Documentation
+      SovereignBlackBox.reportLethalCrash(error, 'CANCELLATION_RUPTURE', { bookingId: booking.id });
       toast({ variant: "destructive", title: getErrorMessage(error, "فشل إلغاء الحجز الموثق") });
     } finally {
       setIsCancelling(false);
@@ -174,6 +161,7 @@ export function useHistoryOps(user: any) {
   const handleWithdrawRequest = useCallback(async (tripId: string) => {
     if (!firestore || !user) return;
     try {
+      const { updateDoc } = await import('firebase/firestore');
       await updateDoc(doc(firestore, "trips", tripId), {
         status: "Cancelled",
         updatedAt: serverTimestamp(),
@@ -184,6 +172,7 @@ export function useHistoryOps(user: any) {
       });
       toast({ title: "تم سحب الطلب بنجاح" });
     } catch (error: any) {
+      SovereignBlackBox.reportLethalCrash(error, 'WITHDRAW_REQUEST_RUPTURE', { tripId });
       toast({ variant: "destructive", title: getErrorMessage(error, "فشل سحب الطلب من السوق") });
     }
   }, [firestore, user, toast]);

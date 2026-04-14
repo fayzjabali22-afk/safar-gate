@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react';
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit, doc, serverTimestamp, updateDoc, Timestamp } from 'firebase/firestore';
 import { Link } from '@/i18n/routing';
-import { useTranslations, useLocale } from 'next-intl';
-import { AlertCircle, Route, Search, Star, ChevronLeft, ArrowRightLeft, Zap, User } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { AlertCircle, Route, Search, ChevronLeft } from 'lucide-react';
 import { BookingActionCard } from '@/components/carrier/booking-action-card';
 import { MyTripsList } from '@/components/carrier/my-trips-list';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -21,21 +21,9 @@ import { SubscriptionStatusCard } from '@/components/carrier/subscription-status
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 
 /**
- * @component BookingActionCardDispatcher
- * @description THE ARTERIAL IDENTITY DISPATCHER FOR CARRIERS [SC-806 V2.6]
- */
-function BookingActionCardDispatcher({ booking, onReject }: { booking: Booking, onReject: any }) {
-    const firestore = useFirestore();
-    const travelerRef = useMemoFirebase(() => firestore ? doc(firestore, 'users', booking.userId) : null, [firestore, booking.userId]);
-    const { data: travelerProfile } = useDoc<UserProfile>(travelerRef);
-    return <BookingActionCard booking={booking} onReject={onReject} />;
-}
-
-/**
  * @page CarrierDashboard
- * @description THE REINFORCED OPS CENTER (SC-806 V5.5)
- * [SC-806 V5.5]: Eradicated "Double Echo" by passing profile pulse directly.
- * Enforced useMemoFirebase for queries to ensure zero redundant reads.
+ * @description THE REINFORCED OPS CENTER (SC-806 V5.6 - PROTOCOL 20)
+ * [PROTOCOL 20]: Defensive shielding for critical operational lists.
  */
 export default function CarrierDashboardPage() {
     const { user } = useUser();
@@ -43,7 +31,6 @@ export default function CarrierDashboardPage() {
     const { profile: userProfile, isLoading: isLoadingProfile } = useUserProfile();
     const { toast } = useToast();
     const t = useTranslations('carrier');
-    const locale = useLocale();
     const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
     const [isMyTrustSheetOpen, setIsMyTrustSheetOpen] = useState(false);
 
@@ -62,26 +49,14 @@ export default function CarrierDashboardPage() {
                 'Confirmed', 'Awaiting-Offers'])
         );
     }, [firestore, user]);
+    
     const { data: pendingBookings, isLoading: loadingBookings } = useCollection<Booking>(pendingBookingsQuery);
     const { data: nextTripsRaw, isLoading: loadingTrip } = useCollection<Trip>(nextTripQuery);
 
-    // const upcomingTrips = nextTripsRaw ? [...nextTripsRaw].sort((a, b) => new Date(a.departureDate || 0).getTime() - new Date(b.departureDate || 0).getTime()) : [];
-    // ✅ رحلة واحدة بس
-    // const upcomingTrips = useMemo(() => {
-    //     if (!nextTripsRaw || nextTripsRaw.length === 0) return [];
-    //     return [...nextTripsRaw]
-    //         .sort((a, b) => {
-    //             const aDate = (a.departureDate as any)?.toDate?.() ?? new Date(a.departureDate || 0);
-    //             const bDate = (b.departureDate as any)?.toDate?.() ?? new Date(b.departureDate || 0);
-    //             return aDate.getTime() - bDate.getTime();
-    //         })
-    //         .slice(0, 1);
-    // }, [nextTripsRaw]);
     const upcomingTrips = useMemo(() => {
         if (!nextTripsRaw || nextTripsRaw.length === 0) return [];
         return [...nextTripsRaw]
             .filter(trip => {
-                // ✅ استبعد الرحلات اللي انتهى وقتها
                 const depDate = (trip.departureDate as any)?.toDate?.()
                     ? (trip.departureDate as any).toDate()
                     : new Date(trip.departureDate || 0);
@@ -96,7 +71,6 @@ export default function CarrierDashboardPage() {
             })
             .slice(0, 1);
     }, [nextTripsRaw]);
-    // const hasActiveTrip = upcomingTrips.length > 0;
 
     const handleBookingReject = async (bookingId: string) => {
         if (!firestore) return;
@@ -106,17 +80,12 @@ export default function CarrierDashboardPage() {
 
     const handleEditTrip = (trip: Trip) => setTripToEdit(trip);
 
-
     const handleConfirmEdit = async (trip: Trip, data: EditTripFormValues) => {
         if (!firestore) return;
-
         await updateDoc(doc(firestore, 'trips', trip.id), {
-            price: Number(data.price), // ✅ توحيد السعر
+            price: Number(data.price), 
             availableSeats: data.availableSeats,
-
-            // ✅ تحويل التاريخ لـ Timestamp
             departureDate: Timestamp.fromDate(new Date(data.departureDate)),
-
             updatedAt: serverTimestamp()
         });
     };
@@ -125,7 +94,7 @@ export default function CarrierDashboardPage() {
 
     return (
         <>
-            <div className="space-y-6 p-4 pb-20 animate-in fade-in slide-in-from-bottom-2">
+            <div className="space-y-6 p-4 pb-20 animate-in fade-in slide-in-from-bottom-2" dir="rtl">
                 <div className="mb-6 space-y-4">
                     <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-primary/5 via-background to-background">
                         <div className="p-4 flex items-center justify-between relative z-10">
@@ -149,8 +118,8 @@ export default function CarrierDashboardPage() {
                     </Card>
                 </div>
 
+                {/* [PROTOCOL 20]: Defensive shield for subscription sensor */}
                 <LocalErrorBoundary fallbackTitle="تعثر مستشعر الاشتراك">
-                    {/* [SC-806 V5.5]: Pass profile directly to eradicate Double Echo syndrome */}
                     <SubscriptionStatusCard profile={userProfile} />
                 </LocalErrorBoundary>
 
@@ -160,13 +129,14 @@ export default function CarrierDashboardPage() {
                         {pendingBookings && pendingBookings.length > 0 && <Link href="/carrier/bookings" className="text-xs text-primary hover:underline">{t('viewAll')}</Link>}
                     </div>
 
-                    <LocalErrorBoundary fallbackTitle="تعثر صندوق الطلبات">
+                    {/* [PROTOCOL 20]: Localized recovery for inbox */}
+                    <LocalErrorBoundary fallbackTitle="تعثر صندوق المهام">
                         {loadingBookings ? (
                             <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-40 w-full" /><Skeleton className="h-40 w-full" /></div>
                         ) : pendingBookings && pendingBookings.length > 0 ? (
                             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                                 {pendingBookings.map(booking => (
-                                    <BookingActionCardDispatcher key={booking.id} booking={booking} onReject={handleBookingReject} />
+                                    <BookingActionCard key={booking.id} booking={booking} onReject={handleBookingReject} />
                                 ))}
                             </div>
                         ) : (
@@ -182,6 +152,7 @@ export default function CarrierDashboardPage() {
                 {isLoading ? <Skeleton className="h-48 w-full" /> : upcomingTrips.length > 0 ? (
                     <section className="space-y-3">
                         <h3 className="text-sm font-bold flex items-center gap-2"><Route className="h-4 w-4 text-blue-600" /> {t('nextTrip')}</h3>
+                        {/* [PROTOCOL 20]: Shield for trip list */}
                         <LocalErrorBoundary fallbackTitle="تعثرت قائمة رحلاتي">
                             <MyTripsList trips={upcomingTrips} isLoading={false} onEdit={handleEditTrip} carrierProfile={userProfile} />
                         </LocalErrorBoundary>
