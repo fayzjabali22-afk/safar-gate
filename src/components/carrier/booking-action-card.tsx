@@ -28,7 +28,7 @@ interface BookingActionCardProps {
 /**
  * @component BookingActionCard
  * @description THE RECONSTRUCTED CARRIER ACTION CARD (V20.0 - LUXURY EDITION)
- * [SCR-061]: Injected "Deposit Voucher Verification" hub.
+ * [SCR-061]: Injected "Deposit Voucher ID" verification hub.
  * [SCR-066]: Visual harmonization with high-contrast luxury theme.
  */
 export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
@@ -196,7 +196,7 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
                 <span className="text-[10px] font-black text-blue-400 uppercase tracking-[0.4em] flex items-center gap-2">
                     <FileDigit className="h-4 w-4" /> السند الرقمي للمطابقة
                 </span>
-                <span className="text-4xl font-black font-mono text-blue-400 tracking-[0.2em] drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]">
+                <span className="text-4xl font-black font-mono text-blue-400 tracking-[0.2em] drop-shadow-[0_0_15px_rgba(37,99,235,0.5)]">
                     {booking.depositVoucherId || '---'}
                 </span>
             </div>

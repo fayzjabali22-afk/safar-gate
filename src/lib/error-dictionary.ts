@@ -37,7 +37,7 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
   'MISSING_DATA_OR_PASSENGERS': {
     title: 'بيانات غير مكتملة',
     description: 'توقف سيادي: لم يتم العثور على مصفوفة البيانات الكاملة (الاسم، البريد، أو الرقم الوطني).',
-    guidance: 'أيها القائد، يرجى التأكد من ملء كافة الحقول، وخاصة الرقم الوطني المكون من 10 خانات.'
+    guidance: 'أيها القائد، يرجى التأكد من ملء كافة الحقول، وخاصة الرقم الوطني المكون من 10 خانات dقيقة.'
   },
   'EMAIL_ALREADY_EXISTS': {
     title: 'الحساب موجود مسبقاً',
