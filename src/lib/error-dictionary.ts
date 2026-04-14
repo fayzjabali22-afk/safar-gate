@@ -1,7 +1,7 @@
 /**
  * @file src/lib/error-dictionary.ts
- * @description THE REINFORCED ERROR CONSTITUTION (SSOT) - V3.0 [SCR-054]
- * [SCR-054]: Deep extraction logic to resolve cloud message keys.
+ * @description THE REINFORCED ERROR CONSTITUTION (SSOT) - V4.0 [SCR-2026-064]
+ * [SCR-064]: Injected Handshake & Financial Matrix error codes.
  */
 
 export interface ErrorEntry {
@@ -11,6 +11,28 @@ export interface ErrorEntry {
 }
 
 export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
+  // --- 🛡️ Financial & Handshake Errors (SCR-060/062/063) ---
+  'VOUCHER_ID_REQUIRED': {
+    title: 'السند الرقمي مفقود',
+    description: 'لا يمكن إرسال إقرار الدفع دون توليد بصمة السند الموحد.',
+    guidance: 'يرجى إعادة المحاولة من شاشة الدفع لتوليد الكود الموحد.'
+  },
+  'ALREADY_VERIFIED': {
+    title: 'تم الختم مسبقاً',
+    description: 'هذا الحجز تمَّ ختمه وتأكيده مسبقاً في السجل الجنائي.',
+    guidance: 'أيها القائد، الحجز مؤكد بالفعل. لا حاجة لتكرار عملية التحقق.'
+  },
+  'FINANCIAL_CONTRADICTION': {
+    title: 'تعارض مالي',
+    description: 'تم رصد محاولة ختم حجز في حالة غير صالحة (مثلاً حجز ملغى).',
+    guidance: 'يرجى مراجعة حالة الحجز في صندوق المهام قبل الإنفاذ.'
+  },
+  'INSUFFICIENT_DEPOSIT': {
+    title: 'نقص في العربون',
+    description: 'القيمة المدخلة في السند لا تطابق الحد الأدنى لسياسة القطاع.',
+    guidance: 'تأكد من تحويل المبلغ الموضح في الفاتورة المعتمدة.'
+  },
+
   // --- 🛡️ Agent & Staff Recruitment Errors ---
   'MISSING_DATA_OR_PASSENGERS': {
     title: 'بيانات غير مكتملة',
@@ -27,6 +49,8 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
     description: 'يجب أن يتكون الرقم الوطني من 10 خانات رقمية دقيقة.',
     guidance: 'يرجى مراجعة خانة الرقم الوطني والتأكد من عدم وجود رموز أو نقص في الأرقام.'
   },
+
+  // --- 🛡️ Auth & Security Errors ---
   'PERMISSION-DENIED': {
     title: 'وصول غير مصرح به',
     description: 'قواعد الأمان تمنع إتمام هذه العملية للرتبة الحالية.',
@@ -49,29 +73,25 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
   }
 };
 
-export const ERROR_CODES = {
-  ERR_AGENT_ARCHIVE_FETCH: {
-    ar: "تعذر الاتصال بالخزينة التاريخية. يرجى المحاولة لاحقاً.",
-    en: "Could not connect to the historical vault. Please try again later."
-  }
-};
-
 /**
  * getErrorMessage
- * [SCR-054]: Intelligent extraction. Checks both code and internal message keys.
+ * [SCR-064]: Enhanced Intelligence. Prioritizes Handshake codes.
  */
 export function getErrorMessage(error: any, fallback: string): string {
   if (!error) return fallback;
 
-  // 1. Extract potential key from message (Cloud Functions often wrap codes in message)
   const message = (error.message || '').toUpperCase();
+  
+  // High-Priority Handshake Scan
+  if (message.includes('ALREADY_VERIFIED')) return SOVEREIGN_ERROR_DICTIONARY['ALREADY_VERIFIED'].description;
+  if (message.includes('VOUCHER')) return SOVEREIGN_ERROR_DICTIONARY['VOUCHER_ID_REQUIRED'].description;
+
   for (const key of Object.keys(SOVEREIGN_ERROR_DICTIONARY)) {
     if (message.includes(key)) {
       return SOVEREIGN_ERROR_DICTIONARY[key].description;
     }
   }
 
-  // 2. Fallback to code mapping
   const code = typeof error === 'string' ? error : (error.code || '');
   const cleanCode = code.toString()
     .replace('functions/', '')
