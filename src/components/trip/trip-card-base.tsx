@@ -9,7 +9,7 @@
 
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, PlaneTakeoff, PlaneLanding, Clock, ShieldCheck } from "lucide-react";
+import { MapPin, Clock, ShieldCheck } from "lucide-react";
 import { getCityName } from "@/lib/constants";
 import { Trip } from "@/lib/data";
 import { cn } from "@/lib/utils";

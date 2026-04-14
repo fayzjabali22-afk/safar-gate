@@ -22,7 +22,7 @@ export interface CarrierPerformance {
 
 export interface PaymentWallet {
   id: string;
-  type: 'zain_cash' | 'clic' | 'bank' | 'card' | 'other';
+  type: 'wallet' | 'bank' | 'card' | 'other';
   provider: string; 
   accountNumber: string;
   holderName: string;
@@ -167,6 +167,7 @@ export interface Booking {
   cancelledAt?: any;
   verifiedEmail?: string;
   depositVoucherId?: string; 
+  paymentDeclaredAt?: any;
 }
 
 export interface Offer {
