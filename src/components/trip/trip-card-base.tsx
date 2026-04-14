@@ -83,7 +83,6 @@ export function TripCardBase({
 
       {/* ================= BODY: DETAILS ================= */}
       <div className="p-6 flex-1 space-y-6">
-        {/* Departure Nucleus */}
         <div className="grid grid-cols-2 gap-4">
             <div className="p-4 bg-white/5 rounded-2xl border border-white/5 shadow-inner">
                 <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-widest">
@@ -99,7 +98,6 @@ export function TripCardBase({
             </div>
         </div>
 
-        {/* Vehicle & Capacity Artery */}
         {!isCarrierView && (
           <div className="flex items-center justify-between p-4 bg-primary/5 rounded-[2rem] border border-primary/10 shadow-inner group-hover:bg-primary/10 transition-colors">
             <div className="flex items-center gap-4">
@@ -131,7 +129,6 @@ export function TripCardBase({
           </div>
         )}
 
-        {/* Tactical Info Grid */}
         <div className="grid grid-cols-2 gap-6 text-sm">
           <div className="space-y-1">
             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t("price")}</p>

@@ -3,7 +3,7 @@
 /**
  * @hook useHistoryOps
  * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V6.5 - PROTOCOL 20)
- * [PROTOCOL 20]: No silent failures. All ruptures flow to the Black Box.
+ * [PROTOCOL 20]: Immune system integration. No swallowed exceptions.
  */
 
 import { useState, useCallback } from "react";
@@ -77,7 +77,6 @@ export function useHistoryOps(user: any) {
       toast({ title: "تم قبول العرض! ✅", description: "في انتظار تأكيد الناقل النهائي." });
       onSuccess();
     } catch (error: any) {
-      // [PROTOCOL 20]: Forensic Documentation
       SovereignBlackBox.reportLethalCrash(error, 'ACCEPT_OFFER_RUPTURE', { tripId: trip.id, offerId: offer.id });
       toast({ variant: "destructive", title: getErrorMessage(error, "فشل قبول العرض السيادي") });
     } finally {
@@ -107,7 +106,6 @@ export function useHistoryOps(user: any) {
       });
       onSuccess();
     } catch (error: any) {
-      // [PROTOCOL 20]: Forensic Documentation
       SovereignBlackBox.reportLethalCrash(error, 'PAYMENT_CONFIRMATION_RUPTURE', { bookingId: booking.id });
       toast({ variant: "destructive", title: getErrorMessage(error, "فشل تأكيد النبض المالي") });
     } finally {
@@ -150,7 +148,6 @@ export function useHistoryOps(user: any) {
       toast({ title: "تم إلغاء الحجز بنجاح ✅" });
       onSuccess();
     } catch (error: any) {
-      // [PROTOCOL 20]: Forensic Documentation
       SovereignBlackBox.reportLethalCrash(error, 'CANCELLATION_RUPTURE', { bookingId: booking.id });
       toast({ variant: "destructive", title: getErrorMessage(error, "فشل إلغاء الحجز الموثق") });
     } finally {

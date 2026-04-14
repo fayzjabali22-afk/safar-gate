@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
     UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2, 
-    QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users,
+    QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2,
     FileDigit, Lock
 } from 'lucide-react';
 import type { Trip, Booking, UserProfile } from '@/lib/data';
@@ -42,11 +42,6 @@ const STATE_STYLES = {
     pending_verification: { card: "border-blue-400/30 border-dashed", header: "from-blue-600/20 to-blue-950/40", badge: "bg-blue-500 animate-pulse", badgeText: "قيد الختم الجنائي" }
 };
 
-/**
- * @component HeroTicket
- * @description THE SUPREME SOVEREIGN TICKET (V20.0 - LUXURY RECONSTRUCTION)
- * High-contrast luxury design with glassmorphism and radiant gold accents.
- */
 export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
     const { travelerConfirmArrival } = useTripActions();
@@ -91,7 +86,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                 currentStyle.card
             )}>
                 
-                {/* Status Overlays */}
                 {isUnsealed && (
                     <div className="absolute inset-0 z-20 bg-black/60 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center gap-6 animate-in fade-in duration-700 pointer-events-none">
                         <div className="bg-primary/20 p-6 rounded-full shadow-[0_0_50px_rgba(190,174,119,0.3)] border border-primary/30">
@@ -109,7 +103,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                     </div>
                 )}
 
-                {/* Print/QR Controls */}
                 <div className="absolute top-6 left-6 z-10 flex gap-3 no-print" dir="ltr">
                     <Button 
                         variant="outline" 
@@ -131,7 +124,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                     </Button>
                 </div>
 
-                {/* Header: Route & Status */}
                 <CardHeader className={cn("text-white transition-colors duration-700 p-8 pt-10 border-b border-white/5", currentStyle.header)}>
                     <div className="flex flex-col gap-4">
                         <div className="flex items-center gap-2">
@@ -153,7 +145,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                 </CardHeader>
 
                 <CardContent className="space-y-8 text-sm p-8">
-                    {/* Passenger List */}
                     <div className="space-y-2">
                         <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mb-3">ركاب المهمة المعتمدون</p>
                         <div className="grid grid-cols-1 gap-3">
@@ -169,7 +160,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         </div>
                     </div>
 
-                    {/* Carrier Info Artery */}
                     <div className="p-6 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-4 relative overflow-hidden group">
                         <div className="absolute -right-4 -bottom-4 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-700">
                             <UserCheck className="h-24 w-24" />
@@ -189,7 +179,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         </div>
                     </div>
 
-                    {/* Trip Pulse Data */}
                     <div className="grid grid-cols-2 gap-4">
                         <div className="p-5 bg-white/5 rounded-[2rem] border border-white/10 space-y-1 shadow-inner">
                             <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1 tracking-widest"><Clock className="h-3 w-3" /> الموعد السيادي</p>
@@ -201,7 +190,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                         </div>
                     </div>
 
-                    {/* Financial Matrix Section */}
                     <div className="p-6 bg-black/40 rounded-[2.5rem] border-2 border-dashed border-primary/20 space-y-6 shadow-2xl relative overflow-hidden">
                         <div className="flex justify-between items-center">
                             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">الميزانية الكلية للعبور:</span>
@@ -238,7 +226,6 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                     </div>
                 </CardContent>
 
-                {/* Tactical Actions */}
                 <CardFooter className="grid grid-cols-1 gap-4 pt-4 pb-10 px-8 no-print">
                     {(ticketState === 'scheduled' || ticketState === 'pending_verification') && (
                         <Button variant="destructive" className="w-full h-14 rounded-2xl font-black text-sm uppercase tracking-widest gap-2 shadow-2xl transition-all active:scale-95 border-2 border-destructive/20" onClick={() => onCancelBooking(displayTrip, booking)}>

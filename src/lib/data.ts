@@ -23,7 +23,7 @@ export interface CarrierPerformance {
 export interface PaymentWallet {
   id: string;
   type: 'zain_cash' | 'clic' | 'bank' | 'card' | 'other';
-  provider: string; // e.g., Zain Cash, CliQ, Arab Bank
+  provider: string; 
   accountNumber: string;
   holderName: string;
   isPrimary: boolean;
@@ -60,7 +60,7 @@ export interface UserProfile {
   plateNumber?: string;
   sidePanelNumber?: string;
   paymentInformation?: string;
-  paymentWallets?: PaymentWallet[]; // [SCR-063] Unified Wallet Matrix
+  paymentWallets?: PaymentWallet[]; 
   officeName?: string; 
   isVerifiedByAgent?: boolean; 
   officePhone?: string;
@@ -156,7 +156,7 @@ export interface Booking {
   totalPrice: number;
   currency?: string;
   passengersDetails?: PassengerDetails[];
-  paymentSnapshot?: PaymentWallet[]; // [SCR-063]: Carrier Wallets at time of booking
+  paymentSnapshot?: PaymentWallet[]; 
   createdAt?: any;
   updatedAt?: any;
   atomicId?: string;

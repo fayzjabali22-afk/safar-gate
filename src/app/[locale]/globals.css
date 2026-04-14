@@ -61,12 +61,10 @@
     scroll-behavior: smooth;
   }
 
-  /* 👑 Headings Authority */
   h1, h2, h3, h4 {
     @apply font-black tracking-tighter text-foreground italic uppercase;
   }
 
-  /* 🛡️ Input Sovereignty */
   input, textarea, select {
     @apply bg-card/50 border-primary/10 focus:border-primary/40 focus:ring-primary/20 transition-all duration-300;
   }
@@ -87,7 +85,6 @@
   }
 }
 
-/* 🎟️ Sovereign Print Protocol */
 @media print {
   body { background: white !important; color: black !important; }
   .no-print { display: none !important; }

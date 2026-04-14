@@ -67,7 +67,6 @@ export function useTripActions() {
 
       toast({ title: "تم تأكيد استلام العربون! ✅", description: "أصبح الحجز مؤكداً والمقاعد محجوزة الآن." });
     } catch (error: any) {
-      // [PROTOCOL 20]: Documentation
       SovereignBlackBox.reportLethalCrash(error, 'VERIFY_RECEIPT_RUPTURE', { bookingId: booking.id });
       toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
     } finally {
