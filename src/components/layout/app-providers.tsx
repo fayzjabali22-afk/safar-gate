@@ -3,11 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
 
 /**
  * @file src/components/layout/app-providers.tsx
- * @description THE REINFORCED STABLE WRAPPER (SC-806 - V2.5 - STERILIZED)
- * [SCR-988]: Eradicated AskAiTrigger Ghost Import to resolve build failure.
+ * @description THE REINFORCED STABLE WRAPPER (SC-806 - V3.0 - AI ENFORCED)
+ * [SCR-069]: Injected Sovereign AI Assistant at the highest node.
  * Protocol 16: Diamond Sterilized.
  */
 
@@ -23,6 +24,7 @@ export default function AppProviders({ children }: { children: React.ReactNode }
   return (
     <FirebaseClientProvider>
       {children}
+      <AskAiTrigger />
       <Toaster />
     </FirebaseClientProvider>
   );

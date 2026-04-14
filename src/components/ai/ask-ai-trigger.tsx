@@ -21,18 +21,21 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Sparkles, Send, Loader2, Bot, User, ShieldCheck, X } from 'lucide-react';
+import { Sparkles, Send, Loader2, Bot, User, ShieldCheck } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
 export function AskAiTrigger() {
   const pathname = usePathname();
-  const { profile, securityLevel } = useUserProfile();
+  const { profile, isVisitor } = useUserProfile();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [chatHistory, setChatHistory] = useState<{role: 'user' | 'ai', text: string}[]>([]);
 
   const { isStreaming, executePrompt } = useSovereignAI(askAi);
+
+  // [PROTOCOL 88]: Silent Gate - Do not show on auth pages or for visitors without roles
+  if (pathname.includes('/login') || pathname.includes('/admin/login')) return null;
 
   const handleAsk = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +63,7 @@ export function AskAiTrigger() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
-          className="fixed bottom-24 left-6 z-[100] h-14 w-14 rounded-full shadow-2xl bg-primary text-black hover:bg-primary/90 animate-in fade-in slide-in-from-bottom-10 duration-1000 group active:scale-90 transition-all border-4 border-background"
+          className="fixed bottom-24 left-6 z-[100] h-14 w-14 rounded-full shadow-[0_10px_40px_rgba(190,174,119,0.4)] bg-primary text-black hover:bg-primary/90 animate-in fade-in slide-in-from-bottom-10 duration-1000 group active:scale-90 transition-all border-4 border-background"
           size="icon"
         >
           <Sparkles className="h-6 w-6 group-hover:rotate-12 transition-transform" />
