@@ -3,6 +3,7 @@
 /**
  * @hook useHistoryOps
  * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V6.5 - PROTOCOL 20)
+ * [SCR-065]: Injected Financial Snapshotting and Atomic Voucher Generation.
  * [PROTOCOL 20]: Immune system integration. No swallowed exceptions.
  */
 
@@ -22,14 +23,20 @@ export function useHistoryOps(user: any) {
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
+  /**
+   * handleAcceptOffer
+   * [SCR-065]: Now takes a snapshot of the carrier's wallet matrix to ensure financial integrity.
+   */
   const handleAcceptOffer = useCallback(async (trip: Trip, offer: Offer, onSuccess: () => void) => {
     if (!firestore || !user) return;
     setIsProcessingOffer(true);
     try {
+      // 1. Fetch Carrier's Official Wallet Matrix for snapshotting
       const carrierSnap = await getDoc(doc(firestore, "users", offer.carrierId));
       const carrierData = carrierSnap.data() as UserProfile;
       const walletSnapshot = carrierData?.paymentWallets || [];
 
+      // 2. Atomic Transaction: Transition from Request to Sealed Booking
       await runTransaction(firestore, async (transaction) => {
         const tripRef = doc(firestore, "trips", trip.id);
         const offerRef = doc(firestore, "offers", offer.id);
@@ -62,7 +69,7 @@ export function useHistoryOps(user: any) {
           totalPrice: offer.price,
           currency: offer.currency || "JOD",
           passengersDetails: trip.passengersDetails || [],
-          paymentSnapshot: walletSnapshot, 
+          paymentSnapshot: walletSnapshot, // [SCR-065] LOCKING FINANCIAL CHANNELS
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -84,10 +91,15 @@ export function useHistoryOps(user: any) {
     }
   }, [firestore, user, toast]);
 
+  /**
+   * handleConfirmPayment
+   * [SCR-061]: Atomic Voucher Generation. Links Traveler and Carrier via Unique Seal.
+   */
   const handleConfirmPayment = useCallback(async (booking: Booking, onSuccess: () => void) => {
     if (!firestore) return;
     setIsConfirmingPayment(true);
     try {
+      // Generate Atomic Voucher ID
       const voucherId = `PAY-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
       const bookingRef = doc(firestore, "bookings", booking.id);
 

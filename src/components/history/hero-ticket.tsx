@@ -42,6 +42,13 @@ const STATE_STYLES = {
     pending_verification: { card: "border-blue-400/30 border-dashed", header: "from-blue-600/20 to-blue-950/40", badge: "bg-blue-500 animate-pulse", badgeText: "قيد الختم الجنائي" }
 };
 
+/**
+ * @component HeroTicket
+ * @description THE REINFORCED SOVEREIGN TICKET (V20.0 - LUXURY EDITION)
+ * [SCR-061]: Injected "Deposit Voucher ID" visualization.
+ * [SCR-062]: Fast-Track Handshake - Ticket is visible but sealed during verification.
+ * [SCR-067]: High-contrast visuals with Glassmorphism and gold accents.
+ */
 export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateTrip, onCancelBooking, onMessageCarrier, onMessageGroup }: HeroTicketProps) => {
     const locale = useLocale();
     const { travelerConfirmArrival } = useTripActions();
@@ -86,6 +93,7 @@ export const HeroTicket = ({ trip: initialTrip, booking, carrierProfile, onRateT
                 currentStyle.card
             )}>
                 
+                {/* [SCR-062]: SOVEREIGN SEAL OVERLAY */}
                 {isUnsealed && (
                     <div className="absolute inset-0 z-20 bg-black/60 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center gap-6 animate-in fade-in duration-700 pointer-events-none">
                         <div className="bg-primary/20 p-6 rounded-full shadow-[0_0_50px_rgba(190,174,119,0.3)] border border-primary/30">

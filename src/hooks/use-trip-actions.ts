@@ -3,6 +3,7 @@
 /**
  * @hook useTripActions
  * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V6.6 - PROTOCOL 20)
+ * [SCR-061]: Injected verifyBookingReceipt for Carrier Handshake.
  * [PROTOCOL 20]: Immune system integration. No swallowed exceptions.
  */
 
@@ -36,6 +37,10 @@ export function useTripActions() {
     }
   };
 
+  /**
+   * verifyBookingReceipt
+   * [SCR-061]: Sovereign Handshake Finalization. Carrier authenticates the Voucher.
+   */
   const verifyBookingReceipt = async (booking: Booking) => {
     if (!firestore || !profile) return;
     setIsProcessing(`verify-${booking.id}`);
@@ -46,17 +51,20 @@ export function useTripActions() {
         const carrierTripId = booking.carrierTripId;
         const carrierTripRef = carrierTripId ? doc(firestore, "trips", carrierTripId) : null;
 
+        // 1. Confirm Receipt & Seal Booking
         transaction.update(bookingRef, {
           status: "Confirmed",
           verifiedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
 
+        // 2. Atomic Seat Reduction (Source Request)
         transaction.update(passengerTripRef, {
           availableSeats: increment(-booking.seats),
           updatedAt: serverTimestamp(),
         });
 
+        // 3. Atomic Seat Reduction (Carrier Scheduled Trip)
         if (carrierTripRef) {
           transaction.update(carrierTripRef, {
             availableSeats: increment(-booking.seats),

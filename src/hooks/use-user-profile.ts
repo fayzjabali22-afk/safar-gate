@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
@@ -26,7 +25,7 @@ export function useUserProfile() {
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [pulseStatus, setPulseStatus] = useState<PulseStatus>("BOOTING");
-  const [profileError, setProfileError] = useState<Error | null>(null);
+  const [profileError, setError] = useState<Error | null>(null);
 
   const [activeEngagement, setActiveEngagement] = useState<{ id: string; data: any } | null>(null);
   const [engagementType, setEngagementType] = useState<EngagementType>("NONE");
@@ -166,7 +165,7 @@ export function useUserProfile() {
       }
     }, (error) => {
       console.warn("[Pulse Artery] Rupture:", error.message);
-      setProfileError(error);
+      setError(error);
       setPulseStatus("ERR_RUPTURE");
     });
 

@@ -36,8 +36,8 @@ interface BookingActionCardProps {
 /**
  * @component BookingActionCard
  * @description THE RECONSTRUCTED CARRIER ACTION CARD (V20.0 - LUXURY EDITION)
+ * [SCR-061]: Injected "Deposit Voucher Verification" hub.
  * [SCR-066]: Visual harmonization with high-contrast luxury theme.
- * [SCR-067]: Enhanced depth and prestigious golden signatures.
  */
 export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
   const [loading, setLoading] = useState(false);
@@ -213,17 +213,7 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
           </Accordion>
         </CardContent>
 
-        {booking.status === 'Pending-Carrier-Confirmation' && (
-          <CardFooter className="bg-black/40 p-6 flex gap-4 border-t border-white/5 backdrop-blur-3xl">
-            <Button className="flex-1 h-14 bg-green-600 hover:bg-green-700 text-white font-black text-lg rounded-2xl shadow-[0_10px_30px_rgba(22,163,74,0.3)] transition-all active:scale-95" onClick={handleAccept} disabled={loading}>
-              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="h-6 w-6 ml-2" /> قبول المهمة</>}
-            </Button>
-            <Button variant="outline" className="flex-1 h-14 border-red-500/20 text-red-500 font-black text-lg rounded-2xl bg-red-500/5 hover:bg-red-500 hover:text-white transition-all" disabled={loading} onClick={handleReject}>
-              <XCircle className="h-6 w-6 ml-2" /> رفض
-            </Button>
-          </CardFooter>
-        )}
-
+        {/* [SCR-061]: VOUCHER VERIFICATION HUB */}
         {booking.status === 'Pending-Payment-Verification' && (
           <CardFooter className="bg-blue-500/5 p-8 flex flex-col gap-6 border-t border-blue-500/20">
             <div className="w-full flex flex-col items-center gap-2 py-6 bg-blue-500/10 border-2 border-dashed border-blue-500/30 rounded-[2.5rem] animate-in zoom-in shadow-2xl relative overflow-hidden">
@@ -241,6 +231,17 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
               disabled={isThisProcessing}
             >
               {isThisProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <><ShieldCheck className="h-7 w-7" /> ختم ومصادقة الاستلام ✅</>}
+            </Button>
+          </CardFooter>
+        )}
+
+        {booking.status === 'Pending-Carrier-Confirmation' && (
+          <CardFooter className="bg-black/40 p-6 flex gap-4 border-t border-white/5 backdrop-blur-3xl">
+            <Button className="flex-1 h-14 bg-green-600 hover:bg-green-700 text-white font-black text-lg rounded-2xl shadow-[0_10px_30px_rgba(22,163,74,0.3)] transition-all active:scale-95" onClick={handleAccept} disabled={loading}>
+              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="h-6 w-6 ml-2" /> قبول المهمة</>}
+            </Button>
+            <Button variant="outline" className="flex-1 h-14 border-red-500/20 text-red-500 font-black text-lg rounded-2xl bg-red-500/5 hover:bg-red-500 hover:text-white transition-all" disabled={loading} onClick={handleReject}>
+              <XCircle className="h-6 w-6 ml-2" /> رفض
             </Button>
           </CardFooter>
         )}

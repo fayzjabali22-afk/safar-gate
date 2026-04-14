@@ -97,9 +97,6 @@ export default function CarrierPermanentPage() {
     },
   });
 
-  const priceValue = form.watch('price');
-  const depositPercentageValue = form.watch('depositPercentage');
-
   useEffect(() => {
     if (profile && !isInitialized.current) {
       setFormData({
