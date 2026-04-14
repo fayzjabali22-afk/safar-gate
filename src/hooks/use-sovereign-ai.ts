@@ -3,12 +3,12 @@
 /**
  * @hook useSovereignAI
  * @description المفاعل المنطقي للمساعد الذكي [SCR-943 - DIAMOND]
- * [PROTOCOL 18]: Sovereign Fission. عزل منطق الذكاء الاصطناعي عن الواجهة.
- * [PROTOCOL 20]: Digital Immune System. معالجة الانهيارات وتوثيقها.
+ * [SCR-070]: Injected Protocol 20 (Immune System) and robust result parsing.
  */
 
 import { useState, useCallback } from 'react';
 import { triggerHaptic } from '@/lib/utils';
+import { SovereignBlackBox } from '@/lib/sovereign-monitor';
 
 export function useSovereignAI<T, I>(aiCallFunction: (input: I) => Promise<T>) {
     const [response, setResponse] = useState<string>('');
@@ -23,16 +23,24 @@ export function useSovereignAI<T, I>(aiCallFunction: (input: I) => Promise<T>) {
 
         try {
             const result = await aiCallFunction(input);
-            const answer = (result as any)?.answerText || (result as any)?.text || (result as string);
+            
+            // [SCR-070]: Robust Parsing Artery
+            const answer = (result as any)?.answerText || (result as any)?.text || (result as string) || 'عذراً، لم أتمكن من استخلاص إجابة واضحة.';
+            
             setResponse(answer);
             triggerHaptic('success');
             return answer;
         } catch (err: any) {
-            const traceId = `ERR-AI-${Math.floor(Math.random() * 10000)}`;
+            const traceId = `ERR-AI-${Math.floor(Math.random() * 10000)}-${Date.now().toString().slice(-4)}`;
+            
+            // [PROTOCOL 20]: Digital Immune System Injection
             console.error(`[Sovereign AI] Rupture: ${traceId}`, err);
-            setError(`عذراً أيها القائد، حدث اضطراب في مصفوفة الذكاء. (الرمز: ${traceId})`);
+            SovereignBlackBox.reportLethalCrash(err, 'HOOK_AI_PROMPT_FAILURE', { input, traceId });
+            
+            const userFriendlyError = `عذراً أيها القائد، حدث اضطراب في مصفوفة الذكاء. تم رصد الانهيار برقم تتبع: ${traceId}`;
+            setError(userFriendlyError);
             triggerHaptic('heavy');
-            throw err;
+            return userFriendlyError;
         } finally {
             setIsStreaming(false);
         }

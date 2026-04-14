@@ -3,8 +3,7 @@
 /**
  * @component AskAiTrigger
  * @description الواجهة العائمة للمساعد الذكي [SCR-943 - THE SOVEREIGN EYE]
- * [PROTOCOL 16]: Sterilized UI. يعتمد كلياً على مفاعل useSovereignAI.
- * [CSS FREEZE]: يلتزم بالهوية البصرية الماسية للقلعة.
+ * [SCR-070]: Enforced strict string passing for path and role to prevent model crashes.
  */
 
 import { useState } from 'react';
@@ -27,15 +26,15 @@ import { cn } from '@/lib/utils';
 
 export function AskAiTrigger() {
   const pathname = usePathname();
-  const { profile, isVisitor } = useUserProfile();
+  const { profile } = useUserProfile();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [chatHistory, setChatHistory] = useState<{role: 'user' | 'ai', text: string}[]>([]);
 
   const { isStreaming, executePrompt } = useSovereignAI(askAi);
 
-  // [PROTOCOL 88]: Silent Gate - Do not show on auth pages or for visitors without roles
-  if (pathname.includes('/login') || pathname.includes('/admin/login')) return null;
+  // [PROTOCOL 88]: Silent Gate
+  if (pathname?.includes('/login') || pathname?.includes('/admin/login')) return null;
 
   const handleAsk = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,18 +44,16 @@ export function AskAiTrigger() {
     setQuestion('');
     setChatHistory(prev => [...prev, { role: 'user', text: currentQuestion }]);
 
-    try {
-      const answer = await executePrompt({
-        question: currentQuestion,
-        context: {
-          path: pathname,
-          role: profile?.role || 'visitor'
-        }
-      });
-      setChatHistory(prev => [...prev, { role: 'ai', text: answer }]);
-    } catch (err) {
-      setChatHistory(prev => [...prev, { role: 'ai', text: 'عذراً، تعذر الاتصال بالنواة الذكية حالياً.' }]);
-    }
+    // [SCR-070]: Guaranteed Data Pulse
+    const answer = await executePrompt({
+      question: currentQuestion,
+      context: {
+        path: pathname || '/',
+        role: profile?.role || 'visitor'
+      }
+    });
+
+    setChatHistory(prev => [...prev, { role: 'ai', text: answer }]);
   };
 
   return (
@@ -81,7 +78,7 @@ export function AskAiTrigger() {
               <DialogTitle className="text-xl font-black italic uppercase tracking-tighter">مساعد سفريات</DialogTitle>
               <div className="flex items-center gap-1 mt-0.5">
                 <ShieldCheck className="h-3 w-3 text-primary" />
-                <span className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Sovereign Intelligence v1.0</span>
+                <span className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Sovereign Intelligence v1.1</span>
               </div>
             </div>
           </div>
