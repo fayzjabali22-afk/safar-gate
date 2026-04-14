@@ -9,8 +9,8 @@ import type { Trip, Offer, Booking } from "@/lib/data";
 
 /**
  * @hook useHistoryOps
- * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V2.0 - SCR-955)
- * [SCR-2026-039/040]: Fixed meetingPoint and passengersDetails access for Offer/Trip types.
+ * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V3.0 - SCR-060)
+ * [SCR-060]: Enforced Double Handshake Logic. handleConfirmPayment now sets status to 'Pending-Payment-Verification'.
  */
 export function useHistoryOps(user: any) {
   const firestore = useFirestore();
@@ -79,37 +79,22 @@ export function useHistoryOps(user: any) {
     if (!firestore) return;
     setIsConfirmingPayment(true);
     try {
+      // [SCR-060]: Double Handshake Initiation
+      // Traveler declares payment -> Status moves to Verification zone.
       const bookingRef = doc(firestore, "bookings", booking.id);
-      const tripRef = doc(firestore, "trips", booking.tripId);
-      const carrierTripId = (booking as any).carrierTripId;
-      const carrierTripRef = carrierTripId ? doc(firestore, "trips", carrierTripId) : null;
 
       await runTransaction(firestore, async (transaction) => {
-        const tripSnap = await transaction.get(tripRef);
-        const currentBookingIds = tripSnap.data()?.bookingIds || [];
-        const mergedBookingIds = currentBookingIds.includes(booking.id) ? currentBookingIds : [...currentBookingIds, booking.id];
-
         transaction.update(bookingRef, {
-          status: "Confirmed",
-          paidAt: serverTimestamp(),
+          status: "Pending-Payment-Verification",
+          paymentDeclaredAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-
-        transaction.update(tripRef, {
-          availableSeats: increment(-booking.seats),
-          bookingIds: mergedBookingIds,
-          updatedAt: serverTimestamp(),
-        });
-
-        if (carrierTripRef) {
-          transaction.update(carrierTripRef, {
-            availableSeats: increment(-booking.seats),
-            updatedAt: serverTimestamp(),
-          });
-        }
       });
 
-      toast({ title: "تم تأكيد الحجز ودفع العربون! 🎉" });
+      toast({ 
+        title: "تم إرسال إقرار الدفع! 💳", 
+        description: "بانتظار تأكيد الناقل لاستلام المبلغ وتفعيل التذكرة." 
+      });
       onSuccess();
     } catch (error: any) {
       toast({ variant: "destructive", title: getErrorMessage(error, "فشل تأكيد النبض المالي") });
@@ -134,7 +119,7 @@ export function useHistoryOps(user: any) {
           updatedAt: serverTimestamp(),
         });
 
-        if (["Confirmed", "Pending-Payment"].includes(booking.status)) {
+        if (["Confirmed", "Pending-Payment", "Pending-Payment-Verification"].includes(booking.status)) {
           const carrierTripId = (booking as any).carrierTripId;
           const targetTripId = carrierTripId || booking.tripId;
           transaction.update(doc(firestore, "trips", targetTripId), {

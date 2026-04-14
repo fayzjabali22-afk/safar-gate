@@ -10,13 +10,13 @@ import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { collection, query, where, doc } from 'firebase/firestore';
 import type { Trip, Offer, Booking, UserProfile } from '@/lib/data';
-import { PackageOpen, ArrowRight, ShieldCheck, Radar } from 'lucide-react';
+import { PackageOpen, ArrowRight, ShieldCheck } from 'lucide-react';
 import { OfferDecisionRoom } from '@/components/offer-decision-room';
 import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
 import { ChatDialog } from '@/components/chat/chat-dialog';
 import { BookingPaymentDialog } from '@/components/booking/booking-payment-dialog';
-import { PendingPaymentCard, PendingConfirmationCard, AwaitingOffersCard } from '@/components/history/status-cards';
+import { PendingPaymentCard, PendingConfirmationCard, AwaitingOffersCard, PendingVerificationCard } from '@/components/history/status-cards';
 import { HeroTicket } from '@/components/history/hero-ticket';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
@@ -25,8 +25,8 @@ import { useHistoryOps } from '@/hooks/use-history-ops';
 
 /**
  * @page HistoryPage
- * @description THE REINFORCED TRAVELER HUB (V15.0 - PROTOCOL 16)
- * [SCR-955]: Diamond Sterilization. Cleaned redundant wrappers and enforced loose coupling.
+ * @description THE REINFORCED TRAVELER HUB (V16.0 - DOUBLE HANDSHAKE)
+ * [SCR-060]: Implemented PendingVerificationCard for Double Handshake logic.
  */
 
 const AwaitingOffersWrapper = ({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) => {
@@ -159,6 +159,7 @@ export default function HistoryPage() {
                     {engagementType === 'BOOKING' && activeBooking && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
                             {activeBooking.status === 'Pending-Payment' && <PendingPaymentCard booking={activeBooking} onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} />}
+                            {activeBooking.status === 'Pending-Payment-Verification' && <PendingVerificationCard booking={activeBooking} />}
                             {activeBooking.status === 'Pending-Carrier-Confirmation' && <PendingConfirmationCard booking={activeBooking} />}
                             {(['Confirmed', 'Rated', 'Completed'].includes(activeBooking.status)) && (
                                 <ConfirmedTripWrapper
@@ -182,7 +183,6 @@ export default function HistoryPage() {
                 </LocalErrorBoundary>
             </div>
 
-            {/* MODALS: Pure Logic separation */}
             <RateTripDialog isOpen={isRatingDialogOpen} onOpenChange={setIsRatingDialogOpen} trip={selectedTripForClosure} onConfirm={() => {}} />
             <CancellationDialog isOpen={isCancellationDialogOpen} onOpenChange={setIsCancellationDialogOpen} isCancelling={isCancelling} onConfirm={onConfirmCancelCb} trip={itemToCancel?.trip} />
             {selectedChatInfo && <ChatDialog isOpen={isChatOpen} onOpenChange={setIsChatOpen} bookingId={selectedChatInfo.id} otherPartyName={selectedChatInfo.title} otherPartyId={selectedChatInfo.otherPartyId} chatType={selectedChatInfo.chatType} />}

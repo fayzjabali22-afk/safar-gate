@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useFirestore, useFunctions } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { useUserProfile } from "@/hooks/use-user-profile";
-import { doc, serverTimestamp, Timestamp, updateDoc } from "firebase/firestore";
+import { doc, serverTimestamp, Timestamp, updateDoc, runTransaction, increment } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import type { Trip, Booking } from "@/lib/data";
 import { type EditTripFormValues } from "@/components/carrier/edit-trip-dialog";
@@ -12,9 +12,8 @@ import { useTranslations } from "next-intl";
 
 /**
  * @hook useTripActions
- * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V5.7)
- * [SC-806 V5.7]: Substantiating operational commands via Cloud Artery.
- * Protocol 16: Sterilized error handling.
+ * @description THE OPERATIONAL ENGINE (REINFORCED - SC-806 V6.0 - SCR-060)
+ * [SCR-060]: Added verifyBookingReceipt for Carrier Double Handshake.
  */
 export function useTripActions() {
   const firestore = useFirestore();
@@ -25,10 +24,6 @@ export function useTripActions() {
   const { profile } = useUserProfile();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-  /**
-   * @function getSovereignMessage
-   * @description RESOLVES SSOT ERROR CODES (DIAMOND ALIGNMENT)
-   */
   const getSovereignMessage = (code: string) => {
     const normalizedCode = code?.toUpperCase() || "DEFAULT";
     try {
@@ -40,11 +35,47 @@ export function useTripActions() {
     }
   };
 
+  const verifyBookingReceipt = async (booking: Booking) => {
+    if (!firestore || !profile) return;
+    setIsProcessing(`verify-${booking.id}`);
+    try {
+      await runTransaction(firestore, async (transaction) => {
+        const bookingRef = doc(firestore, "bookings", booking.id);
+        const tripRef = doc(firestore, "trips", booking.tripId);
+        const carrierTripId = (booking as any).carrierTripId;
+        const carrierTripRef = carrierTripId ? doc(firestore, "trips", carrierTripId) : null;
+
+        transaction.update(bookingRef, {
+          status: "Confirmed",
+          verifiedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        transaction.update(tripRef, {
+          availableSeats: increment(-booking.seats),
+          updatedAt: serverTimestamp(),
+        });
+
+        if (carrierTripRef) {
+          transaction.update(carrierTripRef, {
+            availableSeats: increment(-booking.seats),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      });
+
+      toast({ title: "تم تأكيد استلام العربون! ✅", description: "أصبح الحجز مؤكداً الآن." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   const completeTrip = async (trip: Trip) => {
     if (!functions || trip.status === "Completed" || !profile) return;
     setIsProcessing(`complete-${trip.id}`);
     try {
-      // ✅ امسح أولاً قبل الـ function عشان لو فشلت مش يبقى مقفول
       if (firestore && profile.id) {
         await updateDoc(doc(firestore, "users", profile.id), {
           currentActiveTripId: null,
@@ -62,6 +93,7 @@ export function useTripActions() {
       setIsProcessing(null);
     }
   };
+
   const travelerConfirmArrival = async (tripId: string) => {
     if (!functions) return;
     setIsProcessing(`traveler-confirm-${tripId}`);
@@ -97,6 +129,7 @@ export function useTripActions() {
       setIsProcessing(null);
     }
   };
+
   const editTrip = async (trip: Trip, data: EditTripFormValues): Promise<boolean> => {
     if (!firestore) return false;
     if (trip.bookingIds && trip.bookingIds.length > 0) {
@@ -111,29 +144,13 @@ export function useTripActions() {
 
     try {
       await updateDoc(doc(firestore, "trips", trip.id), {
-        status: trip.status, // ✅ احتفظ بالـ status الأصلي مش "Planned" ثابت
-        departureDate: Timestamp.fromDate(new Date(data.departureDate)), // ✅ Timestamp
-        price: Number(data.price), // ✅ number
+        status: trip.status, 
+        departureDate: Timestamp.fromDate(new Date(data.departureDate)), 
+        price: Number(data.price), 
         availableSeats: Number(data.availableSeats),
         updatedAt: serverTimestamp(),
       });
-      // await updateDoc(doc(firestore, "trips", trip.id), {
-      //   // ...data,
-      //   // status: trip.status,
-      //   // status: "Planned", // ✅ ثابت مش من trip.status
-      //   // departureDate: data.departureDate.toISOString(),
-      //   // departureDate: new Date(data.departureDate).toISOString(),
-      //   // price: Number(data.price),
-      //   // departureDate: data.departureDate.toISOString(), // ✅ String
-      //   departureDate: Timestamp.fromDate(new Date(data.departureDate)),
-      //   price: Number(data.price), // ✅ String
-      //   availableSeats: Number(data.availableSeats), // seats منطقي تبقى رقم
-      //   updatedAt: serverTimestamp(),
-
-      //   // availableSeats: Number(data.availableSeats),
-      //   // updatedAt: serverTimestamp(),
-      // });
-      toast({ title: t("common.success" + { updateDoc }) });
+      toast({ title: t("common.success") });
       return true;
     } catch (error: any) {
       toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
@@ -142,22 +159,6 @@ export function useTripActions() {
       setIsProcessing(null);
     }
   };
-  const changeSeats = async (trip: Trip, delta: number) => {
-    if (!firestore) return;
-    const newSeats = (trip.availableSeats || 0) + delta;
-    if (newSeats < 0) return;
-    setIsProcessing(`seats-${trip.id}`);
-    try {
-      await updateDoc(doc(firestore, "trips", trip.id), {
-        availableSeats: newSeats,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error: any) {
-      toast({ variant: "destructive", title: t("common.error"), description: getSovereignMessage(error.message) });
-    } finally {
-      setIsProcessing(null);
-    }
-  };
 
-  return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip, changeSeats };
+  return { isProcessing, completeTrip, travelerConfirmArrival, cancelTrip, editTrip, verifyBookingReceipt };
 }

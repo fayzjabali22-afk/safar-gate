@@ -1,9 +1,8 @@
 /**
  * @file src/lib/data.ts
  * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - DO NOT TOUCH)
- * @version SCR-2026-FUSION-V37 (Constitution 2.0 Ratified)
- * [CONSTITUTIONAL LAW - ARTICLE 7]: Any unauthorized alteration to this file 
- * will trigger immediate security protocols. Strictly managed by the Executive Agent.
+ * @version SCR-2026-FUSION-V38 (Constitution 2.0 Ratified)
+ * [SCR-060]: Injected 'Pending-Payment-Verification' status for Double Handshake logic.
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
@@ -14,15 +13,11 @@ export interface RatingStats {
   tier: CarrierTier;
 }
 
-/**
- * [SCR-2026-044] سجل الأداء الفني للناقل
- * بيانات نظيفة مخصصة للذكاء الاصطناعي (Gemini/Veo)
- */
 export interface CarrierPerformance {
-  onTimeDepartureRate: number; // نسبة الالتزام بالمواعيد
-  cancellationRate: number;    // معدل الإلغاء
-  activeTripDuration: number;  // ساعات التشغيل الفعلية
-  lastAIAuditAt?: any;         // تاريخ آخر مراجعة ذكية
+  onTimeDepartureRate: number; 
+  cancellationRate: number;    
+  activeTripDuration: number;  
+  lastAIAuditAt?: any;         
 }
 
 export interface UserProfile {
@@ -46,9 +41,8 @@ export interface UserProfile {
   photoURL?: string;
   operatingCountry?: string;
   ratingStats?: RatingStats;
-  performance?: CarrierPerformance; // [SCR-044] حقن الأداء
+  performance?: CarrierPerformance; 
   
-  // --- 🚗 Carrier Operational Genome ---
   vehicleType?: string;
   vehicleModel?: string;
   vehicleYear?: string;
@@ -68,17 +62,14 @@ export interface UserProfile {
   conditions?: string;
   savedTemplates?: any[];
 
-  // --- 🌐 Social Trust Links ---
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
   
-  // --- 🕵️‍♂️ Agent Sector Genome ---
   agentTarget?: number;
   agentBonus?: number;
   lifetimeEarnings?: number;
   
-  // --- Global Financial & Operational Fields ---
   walletBalance?: number;
   activeBookingId?: string;
   activeIntentId?: string;
@@ -151,7 +142,8 @@ export interface Booking {
   userId: string;
   carrierId: string;
   seats: number;
-  status: "Confirmed" | "Pending-Payment" | "Pending-Carrier-Confirmation" | "Cancelled" | "Completed" | "Rated";
+  // [SCR-060]: Added 'Pending-Payment-Verification'
+  status: "Confirmed" | "Pending-Payment" | "Pending-Payment-Verification" | "Pending-Carrier-Confirmation" | "Cancelled" | "Completed" | "Rated";
   totalPrice: number;
   currency?: string;
   passengersDetails?: PassengerDetails[];

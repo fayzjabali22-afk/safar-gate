@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useRouter } from '@/i18n/routing';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CreditCard, Hourglass, Radar, AlertTriangle, RefreshCcw, XCircle, Search } from 'lucide-react';
+import { CreditCard, Hourglass, Radar, AlertTriangle, RefreshCcw, XCircle, Search, ShieldCheck } from 'lucide-react';
 import type { Trip, Booking, Offer } from '@/lib/data';
 import { getCityName, SOVEREIGN_GEO_REGISTRY as CITIES } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,34 @@ export const PendingPaymentCard = ({ booking, trip, onClick }: { booking: Bookin
                 <p className="font-bold text-center text-orange-600">
                     وافق الناقل على طلبك. اضغط هنا لإتمام عملية الدفع وتأكيد حجزك.
                 </p>
+            </CardContent>
+        </Card>
+    );
+};
+
+export const PendingVerificationCard = ({ booking, trip }: { booking: Booking, trip?: Trip | null }) => {
+    const locale = useLocale();
+    return (
+        <Card className="border-blue-500 border-2 bg-blue-500/5 mb-4 animate-in zoom-in duration-500">
+            <CardHeader>
+                <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle className="text-lg">{trip ? `${getCityName(trip.origin, locale)} - ${getCityName(trip.destination, locale)}` : 'جاري التحميل...'}</CardTitle>
+                        <CardDescription>بانتظار ختم الناقل: {trip?.carrierName || '...'}</CardDescription>
+                    </div>
+                    <Badge variant="outline" className="flex items-center gap-2 bg-blue-100 text-blue-800 border-blue-300">
+                        <ShieldCheck className="h-4 w-4 animate-pulse" />
+                        قيد التحقق من الدفع
+                    </Badge>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <div className="p-4 bg-blue-500/10 rounded-xl border border-blue-200 text-center space-y-2">
+                    <p className="font-black text-blue-700">لقد أكدتَ قيامك بالدفع! 💸</p>
+                    <p className="text-xs text-blue-600 leading-relaxed">
+                        أرسلنا إشعاراً للناقل لمراجعة حسابه وتأكيد استلام العربون. بمجرد موافقته، ستتحول هذه البطاقة إلى تذكرة خضراء مشمعة.
+                    </p>
+                </div>
             </CardContent>
         </Card>
     );
@@ -98,7 +126,6 @@ export const AwaitingOffersCard = ({
     const isStagnant = useMemo(() => {
         if (!trip.createdAt || offerCount > 0) return false;
         const createdTime = trip.createdAt.seconds ? trip.createdAt.seconds * 1000 : new Date(trip.createdAt).getTime();
-        // [SC-912] Calibrated to Sovereign 35-minute threshold
         const stagnantThreshold = Date.now() - (35 * 60 * 1000);
         return createdTime < stagnantThreshold;
     }, [trip.createdAt, offerCount]);
