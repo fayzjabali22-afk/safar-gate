@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import {
   Phone, MessageCircle, Users, Ticket, User, Loader2,
   CheckCircle2, XCircle, Ghost, Ban, AlertTriangle, MessageSquare,
-  Banknote, FileDigit
+  Banknote, FileDigit, ShieldCheck, Zap
 } from 'lucide-react';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger
@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ChatDialog } from '@/components/chat/chat-dialog';
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
+import { cn, triggerHaptic } from '@/lib/utils';
 import { useTripActions } from '@/hooks/use-trip-actions';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -35,8 +35,8 @@ interface BookingActionCardProps {
 
 /**
  * @component BookingActionCard
- * @description THE REINFORCED OPS CARD (STERILIZED - V4.5 - SCR-061)
- * [SCR-061]: Displayed 'depositVoucherId' for Carrier matching logic.
+ * @description THE RECONSTRUCTED CARRIER ACTION CARD (V20.0 - LUXURY EDITION)
+ * [SCR-066]: Visual harmonization with high-contrast luxury theme.
  */
 export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
   const [loading, setLoading] = useState(false);
@@ -69,6 +69,7 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
   const handleAccept = async () => {
     if (!firestore || !user) return;
     setLoading(true);
+    triggerHaptic('success');
     try {
       const bookingRef = doc(firestore, 'bookings', booking.id);
       await updateDoc(bookingRef, {
@@ -88,17 +89,6 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
         lastMessageTimestamp: serverTimestamp(),
       }, { merge: true });
 
-      if (booking.userId) {
-        await addDoc(collection(firestore, 'notifications'), {
-          userId: booking.userId,
-          title: 'وافق الناقل على حجزك! 🎉',
-          message: 'يرجى إتمام عملية دفع العربون لتأكيد حجزك.',
-          type: 'booking_accepted',
-          isRead: false,
-          createdAt: serverTimestamp(),
-        });
-      }
-
       toast({ title: 'تم قبول الحجز بنجاح ✅' });
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'خطأ في العملية', description: error?.message });
@@ -108,89 +98,65 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
   };
 
   const handleReject = async () => {
+    triggerHaptic('heavy');
     setLoading(true);
     await onReject(booking.id);
     setLoading(false);
-  };
-
-  const handleCarrierCancelBooking = async () => {
-    setReasonTouched(true);
-    if (cancelReason.trim() === '') return;
-    if (!firestore) return;
-
-    setLoading(true);
-    try {
-      const bookingRef = doc(firestore, 'bookings', booking.id);
-      await updateDoc(bookingRef, {
-        status: 'Cancelled',
-        cancelledBy: 'carrier',
-        cancellationReason: cancelReason.trim(),
-        cancelledAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      if (booking.userId) {
-        await addDoc(collection(firestore, 'notifications'), {
-          userId: booking.userId,
-          title: 'تم إلغاء حجزك 🚫',
-          message: `قام الناقل بإلغاء حجزك. السبب: ${cancelReason.trim()}`,
-          type: 'trip_update',
-          isRead: false,
-          createdAt: serverTimestamp(),
-        });
-      }
-
-      toast({ title: 'تم إلغاء الراكب وإبلاغه بالسبب ✅' });
-      setIsCancelDialogOpen(false);
-    } catch (error: any) {
-      toast({ variant: 'destructive', title: 'فشل إلغاء الحجز' });
-    } finally {
-      setLoading(false);
-    }
   };
 
   const isThisProcessing = isProcessing === `verify-${booking.id}`;
 
   return (
     <>
-      <Card className="overflow-hidden border-l-4 border-l-primary shadow-sm rounded-2xl">
-        <CardHeader className="p-4 pb-2">
+      <Card className="overflow-hidden border-2 border-primary/10 bg-card/40 backdrop-blur-xl shadow-2xl rounded-[2.5rem] relative group">
+        {/* Status Line */}
+        <div className={cn(
+            "absolute top-0 right-0 w-1.5 h-full transition-colors duration-500",
+            booking.status === 'Pending-Payment-Verification' ? "bg-blue-500 animate-pulse" : "bg-primary"
+        )} />
+
+        <CardHeader className="p-6 pb-2">
           <div className="flex justify-between items-start">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {isLoadingTraveler ? (
-                <Skeleton className="h-10 w-10 rounded-full" />
+                <Skeleton className="h-14 w-14 rounded-full bg-primary/5" />
               ) : (
-                <Avatar className="h-10 w-10 border">
-                  <AvatarImage src={travelerProfile?.photoURL || ""} alt="User Avatar" />
-                  <AvatarFallback><User className="h-5 w-5 text-muted-foreground" /></AvatarFallback>
-                </Avatar>
+                <div className="relative">
+                    <Avatar className="h-14 w-14 border-2 border-background shadow-lg">
+                        <AvatarImage src={travelerProfile?.photoURL || ""} alt="User Avatar" />
+                        <AvatarFallback className="bg-primary/10 text-primary font-black">{displayName?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="absolute -bottom-1 -right-1 bg-background p-1 rounded-full border border-primary/20">
+                        <User className="h-3 w-3 text-primary" />
+                    </div>
+                </div>
               )}
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className={cn("font-bold text-sm", isGhost && "text-muted-foreground")}>
+                  <span className={cn("font-black text-lg tracking-tighter italic", isGhost && "text-muted-foreground")}>
                     {displayName}
                   </span>
                   {isGhost && (
-                    <Badge variant="outline" className="px-1.5 py-0 h-5 text-[10px] bg-slate-100 text-slate-500 gap-1">
-                      <Ghost className="h-3 w-3" /><span>محذوف</span>
+                    <Badge variant="outline" className="px-2 py-0 h-5 text-[8px] bg-white/5 text-slate-500 border-white/10 gap-1 uppercase font-black">
+                      <Ghost className="h-2.5 w-2.5" /><span>DELETED</span>
                     </Badge>
                   )}
                 </div>
                 {!isLoadingTraveler && travelerProfile?.phoneNumber && !isGhost && (
-                  <span className="text-xs text-muted-foreground ltr">{travelerProfile.phoneNumber}</span>
+                  <span className="text-[10px] font-mono text-muted-foreground ltr tracking-widest">{travelerProfile.phoneNumber}</span>
                 )}
-                <span className="text-xs text-muted-foreground">{booking.seats} مقاعد</span>
+                <Badge className="w-fit h-5 px-2 text-[9px] mt-1 font-black bg-primary/5 text-primary border-primary/10">{booking.seats} مقاعد</Badge>
               </div>
             </div>
 
-            <div className="flex gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"
-                onClick={() => !isGhost && setIsChatOpen(true)} disabled={isGhost || isLoadingTraveler} title="دردشة خاصة">
-                <MessageCircle className={cn("h-4 w-4", isGhost ? "text-muted-foreground" : "text-primary")} />
+            <div className="flex gap-2">
+              <Button variant="outline" size="icon" className="h-10 w-10 rounded-2xl border-primary/20 bg-primary/5 hover:bg-primary hover:text-black transition-all"
+                onClick={() => !isGhost && setIsChatOpen(true)} disabled={isGhost || isLoadingTraveler}>
+                <MessageCircle className="h-5 w-5" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"
-                onClick={() => setIsGroupChatOpen(true)} title="دردشة الرحلة الجماعية">
-                <Users className="h-4 w-4 text-blue-500" />
+              <Button variant="outline" size="icon" className="h-10 w-10 rounded-2xl border-blue-500/20 bg-blue-500/5 hover:bg-blue-500 hover:text-white transition-all"
+                onClick={() => setIsGroupChatOpen(true)}>
+                <Users className="h-5 w-5" />
               </Button>
             </div>
           </div>
@@ -199,27 +165,38 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
         <CardContent className="p-0">
           <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="details" className="border-b-0">
-              <AccordionTrigger className="px-4 py-2 text-sm text-muted-foreground hover:no-underline bg-muted/10">
+              <AccordionTrigger className="px-6 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:no-underline bg-white/5">
                 <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4" /><span>ملخص الركاب والمالية</span>
+                  <Zap className="h-3.5 w-3.5 text-primary" /><span>بيانات الركاب والمالية</span>
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="px-4 py-4 space-y-4">
-                <div className="grid grid-cols-3 gap-2 text-center text-xs bg-muted/30 p-2 rounded-lg border">
-                  <div><p className="text-muted-foreground">الإجمالي</p><p className="font-bold">{booking.totalPrice}</p></div>
-                  <div className="border-r border-l"><p className="text-muted-foreground">العربون</p><p className="font-bold text-green-600">{depositAmount}</p></div>
-                  <div><p className="text-muted-foreground">المتبقي</p><p className="font-bold text-red-500">{remainingAmount}</p></div>
+              <AccordionContent className="px-6 py-6 space-y-6 animate-in slide-in-from-top-2">
+                <div className="grid grid-cols-3 gap-3 text-center bg-black/40 p-4 rounded-[1.5rem] border border-white/5 shadow-inner">
+                  <div className="space-y-1">
+                      <p className="text-[8px] font-black text-muted-foreground uppercase">الإجمالي</p>
+                      <p className="font-black text-sm">{booking.totalPrice} {booking.currency}</p>
+                  </div>
+                  <div className="space-y-1 border-r border-l border-white/5">
+                      <p className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">تم دفعه</p>
+                      <p className="font-black text-sm text-emerald-500">{depositAmount}</p>
+                  </div>
+                  <div className="space-y-1">
+                      <p className="text-[8px] font-black text-orange-500 uppercase tracking-tighter">التحصيل (كاش)</p>
+                      <p className="font-black text-sm text-orange-500">{remainingAmount}</p>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <h4 className="text-xs font-semibold flex items-center gap-1 text-primary">
-                    <Ticket className="h-3 w-3" /> التذاكر
+                <div className="space-y-3">
+                  <h4 className="text-[10px] font-black flex items-center gap-2 text-primary uppercase tracking-widest">
+                    <Ticket className="h-3 w-3" /> سجل التذاكر الصادرة
                   </h4>
-                  <div className="border rounded-md divide-y">
+                  <div className="space-y-2">
                     {booking.passengersDetails?.map((p, i) => (
-                      <div key={i} className="flex justify-between items-center p-2 text-sm">
-                        <Badge variant="outline" className="font-mono text-[10px]">{getTicketId(i)}</Badge>
-                        <span className="font-medium">{p.name}</span>
-                        <span className="text-xs text-muted-foreground">{p.type}</span>
+                      <div key={i} className="flex justify-between items-center p-3 bg-white/5 border border-white/10 rounded-xl">
+                        <div className="flex items-center gap-3">
+                            <span className="font-mono text-[9px] text-muted-foreground bg-black px-2 py-0.5 rounded">{getTicketId(i)}</span>
+                            <span className="font-bold text-sm">{p.name}</span>
+                        </div>
+                        <Badge variant="outline" className="text-[8px] font-black uppercase tracking-tighter opacity-60 border-white/10">{p.type}</Badge>
                       </div>
                     ))}
                   </div>
@@ -230,43 +207,46 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
         </CardContent>
 
         {booking.status === 'Pending-Carrier-Confirmation' && (
-          <CardFooter className="bg-gray-50 p-3 flex gap-2">
-            <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white" onClick={handleAccept} disabled={loading}>
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><CheckCircle2 className="w-4 h-4 ml-2" /> قبول</>}
+          <CardFooter className="bg-black/20 p-4 flex gap-3 border-t border-white/5">
+            <Button className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-white font-black rounded-2xl shadow-xl" onClick={handleAccept} disabled={loading}>
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><CheckCircle2 className="h-5 w-5 ml-2" /> قبول الحجز</>}
             </Button>
-            <Button variant="outline" className="flex-1 border-red-200 text-red-700" disabled={loading} onClick={handleReject}>
-              <XCircle className="w-4 h-4 ml-2" /> رفض
+            <Button variant="outline" className="flex-1 h-12 border-red-500/30 text-red-500 font-black rounded-2xl bg-red-500/5" disabled={loading} onClick={handleReject}>
+              <XCircle className="h-5 w-5 ml-2" /> رفض
             </Button>
           </CardFooter>
         )}
 
         {booking.status === 'Pending-Payment-Verification' && (
-          <CardFooter className="bg-blue-500/5 p-4 flex flex-col gap-3">
-            <div className="w-full flex flex-col items-center gap-1 py-2 bg-blue-500/10 border border-dashed border-blue-300 rounded-xl animate-in zoom-in">
-                <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest flex items-center gap-1">
-                    <FileDigit className="h-3 w-3" /> رقم سند الراكب للمطابقة
+          <CardFooter className="bg-blue-500/5 p-6 flex flex-col gap-4 border-t border-blue-500/20">
+            <div className="w-full flex flex-col items-center gap-1 py-4 bg-blue-500/10 border-2 border-dashed border-blue-500/30 rounded-[2rem] animate-in zoom-in shadow-inner relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none" />
+                <span className="text-[9px] font-black text-blue-400 uppercase tracking-[0.3em] flex items-center gap-2">
+                    <FileDigit className="h-4 w-4" /> برهان السند الموحد للمطابقة
                 </span>
-                <span className="text-lg font-black font-mono text-blue-700">
+                <span className="text-2xl font-black font-mono text-blue-400 tracking-widest drop-shadow-md">
                     {booking.depositVoucherId || '---'}
                 </span>
             </div>
             <Button 
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white gap-2 font-black shadow-lg" 
-              onClick={() => verifyBookingReceipt(booking)}
+              className="w-full h-14 bg-blue-600 hover:bg-blue-700 text-white gap-3 font-black text-lg rounded-3xl shadow-[0_15px_40px_rgba(37,99,235,0.3)] transition-all active:scale-95" 
+              onClick={() => { triggerHaptic('success'); verifyBookingReceipt(booking); }}
               disabled={isThisProcessing}
             >
-              {isThisProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="h-4 w-4" /> تأكيد استلام السند ✅</>}
+              {isThisProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <><ShieldCheck className="h-6 w-6" /> ختم ومصادقة الاستلام ✅</>}
             </Button>
           </CardFooter>
         )}
 
         {(booking.status === 'Confirmed' || booking.status === 'Pending-Payment') && (
-          <CardFooter className="bg-gray-50 p-2 flex flex-col gap-2">
-            <Button variant="outline" size="sm" className="w-full gap-2 border-blue-200 text-blue-700 hover:bg-blue-50"
-              onClick={() => setIsGroupChatOpen(true)}>
-              <MessageSquare className="h-4 w-4" /> دردشة الرحلة الجماعية
-            </Button>
-            <Button variant="destructive" size="sm" className="w-full gap-2 font-bold"
+          <CardFooter className="bg-black/20 p-4 flex flex-col gap-3 border-t border-white/5">
+            <div className="flex items-center justify-between w-full px-2">
+                <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest flex items-center gap-2">
+                    <ShieldCheck className="h-3 w-3 text-emerald-500" /> الحالة: {booking.status === 'Confirmed' ? 'مؤكدة' : 'بانتظار الدفع'}
+                </span>
+                <span className="text-[9px] font-black text-primary italic">#SECURE_OPS</span>
+            </div>
+            <Button variant="destructive" size="sm" className="w-full h-12 rounded-2xl gap-2 font-black shadow-lg bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive hover:text-white transition-all"
               disabled={loading} onClick={() => setIsCancelDialogOpen(true)}>
               <Ban className="h-4 w-4" /> إلغاء حجز الراكب 🚫
             </Button>
@@ -274,53 +254,11 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
         )}
       </Card>
 
-      <AlertDialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
-        <AlertDialogContent className="sm:max-w-[450px]">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="h-5 w-5" /> إلغاء حجز الراكب
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-4 pt-2">
-                <p className="text-sm text-foreground font-medium">
-                  أنت على وشك إلغاء حجز <strong>{displayName}</strong>. سيتم إبلاغ المسافر فوراً.
-                </p>
-                <div className="space-y-2">
-                  <Label htmlFor="cancel-reason" className="text-sm font-semibold text-foreground">
-                    سبب الإلغاء <span className="text-destructive">*</span>
-                  </Label>
-                  <Textarea
-                    id="cancel-reason"
-                    placeholder="مثال: تعطل المركبة، ظرف طارئ..."
-                    value={cancelReason}
-                    onChange={(e) => setCancelReason(e.target.value)}
-                    onBlur={() => setReasonTouched(true)}
-                    disabled={loading}
-                    className={cn("bg-background resize-none min-h-[90px]", reasonTouched && cancelReason.trim() === "" && "border-destructive")}
-                  />
-                </div>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={loading}>تراجع</AlertDialogCancel>
-            <AlertDialogAction onClick={handleCarrierCancelBooking} disabled={loading}
-              className="bg-destructive text-white">
-              تأكيد الإلغاء
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ChatDialog isOpen={isChatOpen} onOpenChange={setIsChatOpen}
+        bookingId={booking.id} otherPartyId={booking.userId} otherPartyName={displayName || 'المسافر'} chatType='private' />
 
-      {isChatOpen && (
-        <ChatDialog isOpen={isChatOpen} onOpenChange={setIsChatOpen}
-          bookingId={booking.id} otherPartyId={booking.userId} otherPartyName={displayName || 'المسافر'} chatType='private' />
-      )}
-
-      {isGroupChatOpen && (
-        <ChatDialog isOpen={isGroupChatOpen} onOpenChange={setIsGroupChatOpen}
-          trip={{ id: booking.tripId } as any} chatType='group' />
-      )}
+      <ChatDialog isOpen={isGroupChatOpen} onOpenChange={setIsGroupChatOpen}
+        trip={{ id: booking.tripId } as any} chatType='group' />
     </>
   );
 }
