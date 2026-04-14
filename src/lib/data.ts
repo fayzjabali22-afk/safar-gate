@@ -1,8 +1,8 @@
 /**
  * @file src/lib/data.ts
  * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - DO NOT TOUCH)
- * @version SCR-2026-FUSION-V39 (Constitution 2.0 Ratified)
- * [SCR-061]: Injected 'depositVoucherId' for Unified Payment Documentation.
+ * @version SCR-2026-FUSION-V40 (Financial Matrix Enforced)
+ * [SCR-063]: Injected 'PaymentWallet' and 'paymentSnapshot' for Sovereign Transactions.
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
@@ -18,6 +18,15 @@ export interface CarrierPerformance {
   cancellationRate: number;    
   activeTripDuration: number;  
   lastAIAuditAt?: any;         
+}
+
+export interface PaymentWallet {
+  id: string;
+  type: 'zain_cash' | 'clic' | 'bank' | 'card' | 'other';
+  provider: string; // e.g., Zain Cash, CliQ, Arab Bank
+  accountNumber: string;
+  holderName: string;
+  isPrimary: boolean;
 }
 
 export interface UserProfile {
@@ -51,6 +60,7 @@ export interface UserProfile {
   plateNumber?: string;
   sidePanelNumber?: string;
   paymentInformation?: string;
+  paymentWallets?: PaymentWallet[]; // [SCR-063] Unified Wallet Matrix
   officeName?: string; 
   isVerifiedByAgent?: boolean; 
   officePhone?: string;
@@ -146,6 +156,7 @@ export interface Booking {
   totalPrice: number;
   currency?: string;
   passengersDetails?: PassengerDetails[];
+  paymentSnapshot?: PaymentWallet[]; // [SCR-063]: Carrier Wallets at time of booking
   createdAt?: any;
   updatedAt?: any;
   atomicId?: string;
@@ -155,7 +166,7 @@ export interface Booking {
   cancelledBy?: string;
   cancelledAt?: any;
   verifiedEmail?: string;
-  depositVoucherId?: string; // [SCR-061]: Added for Payment Documentation
+  depositVoucherId?: string; 
 }
 
 export interface Offer {

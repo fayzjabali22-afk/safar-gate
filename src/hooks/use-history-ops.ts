@@ -2,15 +2,15 @@
 
 import { useState, useCallback } from "react";
 import { useFirestore } from "@/firebase";
-import { doc, serverTimestamp, collection, runTransaction, increment, deleteField } from "firebase/firestore";
+import { doc, serverTimestamp, collection, runTransaction, increment, deleteField, getDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/error-dictionary";
-import type { Trip, Offer, Booking } from "@/lib/data";
+import type { Trip, Offer, Booking, UserProfile } from "@/lib/data";
 
 /**
  * @hook useHistoryOps
- * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V4.0 - SCR-061)
- * [SCR-061]: Injected Atomic Voucher generation for payment matching.
+ * @description THE REINFORCED OPERATIONAL REACTOR (STERILIZED - V5.0 - SCR-063)
+ * [SCR-063]: Injected Financial Identity Snapshotting. Captures Carrier Wallets into Booking.
  */
 export function useHistoryOps(user: any) {
   const firestore = useFirestore();
@@ -24,6 +24,11 @@ export function useHistoryOps(user: any) {
     if (!firestore || !user) return;
     setIsProcessingOffer(true);
     try {
+      // [SCR-063]: Fetch carrier wallet snapshot before acceptance
+      const carrierSnap = await getDoc(doc(firestore, "users", offer.carrierId));
+      const carrierData = carrierSnap.data() as UserProfile;
+      const walletSnapshot = carrierData?.paymentWallets || [];
+
       await runTransaction(firestore, async (transaction) => {
         const tripRef = doc(firestore, "trips", trip.id);
         const offerRef = doc(firestore, "offers", offer.id);
@@ -55,6 +60,7 @@ export function useHistoryOps(user: any) {
           totalPrice: offer.price,
           currency: offer.currency || "JOD",
           passengersDetails: trip.passengersDetails || [],
+          paymentSnapshot: walletSnapshot, // [SCR-063] Frozen Financial Identity
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -79,7 +85,6 @@ export function useHistoryOps(user: any) {
     if (!firestore) return;
     setIsConfirmingPayment(true);
     try {
-      // [SCR-061]: Atomic Voucher Generation (Handshake DNA)
       const voucherId = `PAY-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
       const bookingRef = doc(firestore, "bookings", booking.id);
 

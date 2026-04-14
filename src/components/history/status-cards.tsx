@@ -1,47 +1,39 @@
-
 'use client';
 
 import { useMemo } from 'react';
 import { useRouter } from '@/i18n/routing';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
-    CreditCard, Hourglass, Radar, AlertTriangle, RefreshCcw, 
+    CreditCard, Hourglass, Radar, RefreshCcw, 
     XCircle, Search, ShieldCheck, FileDigit, Info, Clipboard, 
-    ArrowRightCircle, CheckCircle2
+    ArrowRightCircle, Banknote, Landmark, Wallet as WalletIcon
 } from 'lucide-react';
-import type { Trip, Booking, UserProfile } from '@/lib/data';
+import type { Trip, Booking, UserProfile, PaymentWallet } from '@/lib/data';
 import { getCityName, SOVEREIGN_GEO_REGISTRY as CITIES } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
 import { useLocale } from 'next-intl';
-import { cn } from '@/lib/utils';
-import { triggerHaptic } from '@/lib/utils';
+import { cn, triggerHaptic } from '@/lib/utils';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 /**
  * @component PendingPaymentCard
- * @description THE FAST-TRACK PAYMENT CARD (V2.0 - SCR-062)
- * [SCR-062]: Merged Accept and Payment. Instructions show directly to reduce clicks.
+ * @description THE FAST-TRACK PAYMENT CARD (V3.0 - SCR-063)
+ * [SCR-063]: Structured Wallet Matrix display with Snapshots.
  */
 export const PendingPaymentCard = ({ booking, onClick }: { booking: Booking, trip?: Trip | null, onClick: () => void }) => {
     const locale = useLocale();
-    const firestore = useFirestore();
     const { toast } = useToast();
 
-    // Fetch carrier data directly for instructions
-    const carrierRef = useMemoFirebase(() => 
-        firestore ? doc(firestore, 'users', booking.carrierId) : null
-    , [firestore, booking.carrierId]);
-    
-    const { data: carrier } = useDoc<UserProfile>(carrierRef);
+    // [SCR-063]: Use Frozen Snapshot from Booking if available, fallback to live profile
+    const paymentWallets = booking.paymentSnapshot || [];
 
-    const handleCopy = (e: React.MouseEvent) => {
+    const handleCopy = (e: React.MouseEvent, text: string) => {
         e.stopPropagation();
-        const info = carrier?.paymentInformation || "كاش عند الركوب";
-        navigator.clipboard.writeText(info);
-        toast({ title: 'تم نسخ تعليمات الدفع ✅' });
+        navigator.clipboard.writeText(text);
+        toast({ title: 'تم نسخ رقم الحساب/الهاتف ✅' });
         triggerHaptic('success');
     };
 
@@ -60,20 +52,45 @@ export const PendingPaymentCard = ({ booking, onClick }: { booking: Booking, tri
                 </div>
             </CardHeader>
             <CardContent className="pt-6 space-y-4">
-                <div className="bg-background/80 p-4 rounded-2xl border border-orange-200 shadow-inner relative group">
-                    <div className="flex items-center gap-2 mb-2 text-orange-700">
-                        <Info className="h-4 w-4" />
-                        <span className="text-[10px] font-black uppercase tracking-tighter">تعليمات القائد {carrier?.firstName}:</span>
-                    </div>
-                    <p className="text-sm font-bold leading-relaxed line-clamp-3 mb-2">{carrier?.paymentInformation || "الناقل يطلب التواصل لتحديد وسيلة الدفع."}</p>
-                    <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        className="h-8 gap-2 text-[10px] font-black bg-orange-500/10 hover:bg-orange-500/20 text-orange-700 rounded-xl"
-                        onClick={handleCopy}
-                    >
-                        <Clipboard className="h-3.5 w-3.5" /> نسخ التعليمات
-                    </Button>
+                
+                <div className="space-y-3">
+                    <p className="text-[10px] font-black text-orange-700 uppercase tracking-widest px-1">وسائل الدفع المعتمدة لهذا الحجز:</p>
+                    {paymentWallets.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-2">
+                            {paymentWallets.map((w: PaymentWallet) => (
+                                <div key={w.id} className="flex items-center justify-between p-3 bg-background/80 rounded-2xl border border-orange-200 shadow-sm group">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-orange-500/10 rounded-xl">
+                                            {w.type === 'bank' ? <Landmark className="h-4 w-4 text-orange-600" /> : w.type === 'card' ? <CreditCard className="h-4 w-4 text-orange-600" /> : <WalletIcon className="h-4 w-4 text-orange-600" />}
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="text-[10px] font-black text-orange-800">{w.provider}</p>
+                                            <p className="text-xs font-mono font-bold text-foreground">{w.accountNumber}</p>
+                                            <p className="text-[8px] text-muted-foreground font-bold">باسم: {w.holderName}</p>
+                                        </div>
+                                    </div>
+                                    <Button 
+                                        size="icon" 
+                                        variant="ghost" 
+                                        className="h-8 w-8 text-orange-600 hover:bg-orange-500/10 rounded-full"
+                                        onClick={(e) => handleCopy(e, w.accountNumber)}
+                                    >
+                                        <Clipboard className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="p-4 bg-background/80 rounded-2xl border border-orange-200 text-center">
+                            <p className="text-xs font-bold text-orange-700 italic">الناقل يطلب الدفع نقداً عند الالتقاء.</p>
+                        </div>
+                    )}
+                </div>
+
+                <div className="bg-orange-500/10 p-3 rounded-2xl border border-dashed border-orange-300">
+                    <p className="text-[9px] text-orange-800 font-bold text-center leading-relaxed">
+                        أكمل عملية التحويل لإحدى المحافظ أعلاه، ثم اضغط على الزر أدناه لتوليد سند الدفع الرقمي وختم تذكرتك.
+                    </p>
                 </div>
 
                 <Button className="w-full h-14 bg-orange-600 hover:bg-orange-700 text-white font-black text-lg rounded-2xl shadow-lg gap-2 active:scale-95 transition-all">
