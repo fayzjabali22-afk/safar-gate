@@ -236,7 +236,7 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
 
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="vehicleType" render={({ field }) => (
-                <FormItem><FormLabel>{t('vehicleType')}</FormLabel><FormControl><Input disabled placeholder="e.g., GMC Yukon 2023" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>{t('vehicleType')}</FormLabel><FormControl><Input placeholder="e.g., GMC Yukon 2023" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               {/* <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
                 <FormItem><FormLabel className="flex items-center gap-1"><Clock className="w-4" />{t('duration')} </FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>

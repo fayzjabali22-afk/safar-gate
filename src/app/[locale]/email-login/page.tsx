@@ -5,7 +5,7 @@ import { useRouter } from '@/i18n/routing';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit, doc, getDoc } from 'firebase/firestore';
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -94,16 +94,24 @@ export default function EmailLoginPage() {
             const user = credential.user;
 
             // 2. جيب الـ role من Firestore
+            // let role = 'traveler';
+            // let isDeactivated = false;
+            // const userQuery = query(collection(firestore, 'users'), where('uid', '==', user.uid), limit(1));
+            // const userSnap = await getDocs(userQuery);
+            // if (!userSnap.empty) {
+            //     const userData = userSnap.docs[0].data();
+            //     role = userData.role || 'traveler';
+            //     isDeactivated = userData.isDeactivated || false;
+            // }
             let role = 'traveler';
             let isDeactivated = false;
-            const userQuery = query(collection(firestore, 'users'), where('uid', '==', user.uid), limit(1));
-            const userSnap = await getDocs(userQuery);
-            if (!userSnap.empty) {
-                const userData = userSnap.docs[0].data();
+            const userRef = doc(firestore, 'users', user.uid);
+            const userSnap = await getDoc(userRef);
+            if (userSnap.exists()) {
+                const userData = userSnap.data();
                 role = userData.role || 'traveler';
                 isDeactivated = userData.isDeactivated || false;
             }
-
             if (isDeactivated) {
                 toast({
                     variant: 'destructive',
