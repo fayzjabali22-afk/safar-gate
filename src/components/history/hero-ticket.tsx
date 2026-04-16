@@ -7,7 +7,10 @@ import {
     UserCheck, MapPin, MessageSquare, ShieldCheck, CheckCircle2,
     QrCode, Printer, FileText, RefreshCw, Ban, Clock, Loader2, Users
 } from 'lucide-react';
-import type { Trip, Booking, UserProfile } from '@/lib/data';
+import type {
+    Trip, Booking, UserProfile,
+    PaymentWallet
+} from '@/lib/data';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 import { FinancialLogic } from '@/lib/financial-logic';

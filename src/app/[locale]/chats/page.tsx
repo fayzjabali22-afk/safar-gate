@@ -63,13 +63,16 @@ const ChatListItem = ({ chat, onClick }: { chat: Chat, onClick: () => void }) =>
  * Enforced useMemoFirebase for queries to ensure zero redundant reads.
  */
 
+// function ConditionalLayout({ children, profile, user, isEngaged, engagementType }: any) {
+//   if (profile?.role === 'carrier') {
+//     return <CarrierLayout>{children}</CarrierLayout>;
+//   }
+//   return <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>{children}</AppLayout>;
+// }
 function ConditionalLayout({ children, profile, user, isEngaged, engagementType }: any) {
-  if (profile?.role === 'carrier') {
-    return <CarrierLayout>{children}</CarrierLayout>;
-  }
+  // احذف الـ carrier check خالص
   return <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>{children}</AppLayout>;
 }
-
 export default function ChatsPage() {
   const t = useTranslations('chatsPage');
   const { user, isUserLoading } = useUser();
@@ -141,7 +144,7 @@ export default function ChatsPage() {
 
   return (
     <ConditionalLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
-      <div className="container mx-auto max-w-3xl p-4 space-y-6">
+      <div className="container mx-auto max-w-3xl p-4 space-y-6 pt-16">
         <Card className="bg-card border-primary/50">
           <CardHeader>
             <h1 className="text-2xl font-bold">{t('headerTitle')}</h1>

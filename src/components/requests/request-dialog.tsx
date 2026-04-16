@@ -409,6 +409,7 @@ export function RequestDialog({
                 <span>{searchParams.departureDate ? new Date(searchParams.departureDate).toLocaleDateString('ar-SA') : 'N/A'}</span>
               </p>
               <p className="flex justify-between"><strong>عدد الركاب:</strong> <span>{searchParams.passengers}</span></p>
+              {/* <p className="flex justify-between"><strong>عدد الركاب:</strong> <span>{searchParams.nationality}</span></p> */}
 
               {/* ✅ اسم الناقل */}
               {searchParams.carrierName && (

@@ -22,7 +22,9 @@ import {
   Shield, Zap, DollarSign, Star, Users, CheckCircle2,
   ArrowLeft, ArrowRight, Eye, AlertCircle, Loader2,
   CircleDot, Mail, Phone, Send,
-  EyeOff
+  EyeOff,
+  MusicIcon,
+  MenuIcon
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -258,36 +260,65 @@ export default function LandingPage() {
       setIsLoading(false);
     }
   };
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <main dir={t('hero.dir')} className="min-h-screen bg-[#321018] text-white font-body">
+    <main dir={locale === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-[#321018] text-white font-body">
+      {/* ── Navbar ── */}
+      <nav className="fixed h-16 rounded-b-lg  top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-3 bg-[#321018]/80 backdrop-blur-md border-b border-[#BFAF78]/20">
+        {/* Logo */}
+        <div className="h-16  flex items-center justify-center pt-5 ">
+          <Image
+            src={LOGO_URL}
+            alt="Safar Gate"
+            width={320}
+            height={80}
+            className="h-36 w-auto object-fill cursor-pointer"
+            unoptimized
+            onClick={handleLogoClick}
+          />
+        </div>
 
+        {/* Desktop buttons - مخفية على الموبايل */}
+        <div className="hidden sm:flex items-center gap-3">
+          <LanguageSwitcher />
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10 font-bold gap-2"
+            onClick={() => router.push(`/${locale}/email-login`)}
+          >
+            <Shield className="w-4 h-4" />
+            {isRTL ? 'دخول الوكيل' : 'Agent Login'}
+          </Button>
+        </div>
+
+        {/* Hamburger - ظاهر على الموبايل بس */}
+        <button
+          className="sm:hidden text-[#BFAF78]"
+          onClick={() => setMenuOpen(p => !p)}
+        >
+          <MenuIcon />
+        </button>
+        {/* Dropdown Menu */}
+        {menuOpen && (
+          <div className="sm:hidden absolute top-full left-0 right-0 bg-[#321018bd] border-b  px-6 py-4 flex flex-col gap-3">
+            <LanguageSwitcher fullWidth />
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10 font-bold gap-2 w-full"
+              onClick={() => { router.push(`/${locale}/email-login`); setMenuOpen(false); }}
+            >
+              <Shield className="w-4 h-4" />
+              {isRTL ? 'دخول الوكيل' : 'Agent Login'}
+            </Button>
+          </div>
+        )}
+      </nav>
       {/* ── Hero ── */}
-      <section className="min-h-screen flex items-center justify-center text-center px-4 relative">
-        <Image
-          src={imgHero.src}
-          alt="Hero Background"
-          fill
-          className="object-cover object-bottom opacity-15"
-          priority
-        />
-        <WavyDivider className="absolute w-full left-0 bottom-0 fill-[#321018]" />
+      <section className="min-h-screen flex items-center justify-center text-center px-4 relative pt-16 bg-[#200707]">
         <div className="max-w-3xl mx-auto z-10">
-          <div className="flex justify-center p-4">
-            <LanguageSwitcher />
-          </div>
-          <div className="flex justify-center mb-8 " >
-            <Image
-              src={LOGO_URL}
-              alt="Safar Gate"
-              width={220}
-              height={80}
-              className="h-20 w-100 object-cover cursor-pointer"
-              priority
-              unoptimized
-              onClick={handleLogoClick}
-            />
-          </div>
           <div className="inline-block text-sm px-4 py-2 rounded-full mb-6 bg-[#BFAF78]/10 border border-[#BFAF78]/30 text-[#BFAF78]">
             {t('hero.badge')}
           </div>
@@ -302,7 +333,7 @@ export default function LandingPage() {
             <Button
               size="lg"
               className="text-lg px-8 py-6 rounded-xl bg-[#BFAF78] text-[#1a0505] font-bold hover:bg-[#d4c98a]"
-              onClick={() => router.push(`/${locale}/login?role=traveler`)}
+              onClick={() => router.push(`/${locale}/dashboard`)}
             >
               <ArrowIcon className="w-5 h-5 mx-2" /> {t('hero.cta1')}
             </Button>
@@ -310,7 +341,7 @@ export default function LandingPage() {
               size="lg"
               variant="outline"
               className="text-lg px-8 py-6 rounded-xl border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10"
-              onClick={() => router.push(`/${locale}/login?role=carrier`)}
+              onClick={() => router.push(`/${locale}/email-login`)}
             >
               {t('hero.cta2')}
             </Button>
@@ -326,7 +357,7 @@ export default function LandingPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {([0, 1, 2] as const).map((i) => (
-              <Card key={i} className="transition-all duration-300 hover:-translate-y-1 bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78]">
+              <Card key={i} className="transition-all duration-300 hover:-translate-y-1 shadow-md shadow-black bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78]">
                 <CardContent className="p-8">
                   <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-5 bg-[#BFAF78]/10 text-[#BFAF78]">
                     {featureIcons[i]}
@@ -356,9 +387,9 @@ export default function LandingPage() {
                 key={i}
                 initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.15 }}
-                className="rounded-2xl bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-8"
+                className="rounded-2xl bg-[#2d0a0a] shadow-md shadow-black border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-8"
               >
-                <h3 className="text-lg font-bold text-[#BFAF78] mb-6">{t(`services.items.${i}.id`)}. {t(`services.items.${i}.title`)}</h3>
+                <h3 className="text-lg font-bold text-[#BFAF78] mb-6">{t(`services.items.${i}.title`)}</h3>
                 <ul className="flex flex-col gap-3">
                   {([0, 1, 2, 3] as const).map((j) => (
                     <li key={j} className="flex items-start gap-3 text-rose-100/70 text-sm leading-relaxed">
@@ -399,7 +430,7 @@ export default function LandingPage() {
                   key={i}
                   initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.15 }}
-                  className="text-rose-100/75 leading-relaxed text-base md:text-lg"
+                  className="rounded-2xl shadow-md shadow-black bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-5"
                 >
                   {t(`vision.paragraphs.${i}`)}
                 </motion.p>
@@ -421,11 +452,50 @@ export default function LandingPage() {
       {/* ── How it works ── */}
       <section className="py-24 px-4 bg-[#200707]">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('how.title')}</h2>
-            <p className="text-rose-200/60">{t('how.subtitle')}</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+          <motion.h2
+            initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} transition={{ duration: 0.5 }}
+            className="text-center text-3xl sm:text-4xl font-bold mb-14 text-[#BFAF78]"
+          >
+            <div className="text-center mb-16">
+              <h2 className="font-bold mb-4">{t('how.title')}</h2>
+              <p className="text-rose-200/60">{t('how.subtitle')}</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+              {(['travelers', 'carriers'] as const).map((group, gi) => (
+                <motion.div
+                  key={gi}
+                  initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }} transition={{ duration: 0.5, delay: gi * 0.15 }}
+                  className="rounded-2xl bg-[#2d0a0a] shadow-md shadow-black border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-8"
+                >
+                  <div className="flex items-center gap-3 mb-8">
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#BFAF78]/20 border border-[#BFAF78]">
+                      {gi === 0
+                        ? <Users className="w-5 h-5 text-[#BFAF78]" />
+                        : <Star className="w-5 h-5 text-[#BFAF78]" />}
+                    </div>
+                    <h3 className="text-2xl font-bold text-[#f5edd6]">{t(`how.${group}.title`)}</h3>
+                  </div>
+                  <div className="space-y-6">
+                    {([0, 1, 2] as const).map((i) => (
+                      <div key={i} className="flex items-center gap-4">
+                        <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 bg-[#BFAF78]/10 border border-[#BFAF78] text-[#BFAF78]">
+                          {i + 1}
+                        </div>
+                        <div className="flex items-center gap-3 text-white/70">
+                          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#BFAF78]" />
+                          <span className='text-lg'>{t(`how.${group}.steps.${i}`)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.h2>
+
+          {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
             {(['travelers', 'carriers'] as const).map((group, gi) => (
               <div key={gi}>
                 <div className="flex items-center gap-3 mb-8">
@@ -451,7 +521,7 @@ export default function LandingPage() {
                 </div>
               </div>
             ))}
-          </div>
+          </div> */}
         </div>
       </section>
 
@@ -481,7 +551,7 @@ export default function LandingPage() {
                   key={i}
                   initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.15 }}
-                  className="rounded-2xl bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-5"
+                  className="rounded-2xl shadow-md shadow-black bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-5"
                 >
                   {t(`ourGoals.items.${i}.title`) && (
                     <h3 className="text-lg font-bold text-[#BFAF78] mb-4">{t(`ourGoals.items.${i}.title`)}</h3>
@@ -526,14 +596,16 @@ export default function LandingPage() {
       {/* ── CTA ── */}
       <section className="py-24 px-4">
         <div className="max-w-4xl mx-auto">
-          <div className="rounded-3xl p-12 text-center bg-gradient-to-br from-[#3d1010] to-[#2d0a0a] border border-[#BFAF78]">
+          <div className="rounded-3xl p-12 text-center bg-gradient-to-br shadow-md shadow-black from-[#3d1010] to-[#2d0a0a] border border-[#BFAF78]">
             <h2 className="text-3xl md:text-4xl font-bold mb-4 text-[#f5edd6]">{t('cta.title')}</h2>
             <p className="text-lg mb-8 text-rose-200/60">{t('cta.subtitle')}</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button
                 size="lg"
                 className="text-lg px-8 py-6 rounded-xl font-bold bg-[#BFAF78] text-[#1a0505] hover:bg-[#d4c98a]"
-                onClick={() => router.push(`/${locale}/login?role=traveler`)}
+                onClick={() => router.push(
+                  `/${locale}/login?role=traveler`
+                )}
               >
                 {t('cta.btn1')}
               </Button>
@@ -541,7 +613,7 @@ export default function LandingPage() {
                 size="lg"
                 variant="outline"
                 className="text-lg px-8 py-6 rounded-xl border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10"
-                onClick={() => router.push(`/${locale}/login?role=carrier`)}
+                onClick={() => router.push(`/${locale}/email-login`)}
               >
                 {t('cta.btn2')}
               </Button>
@@ -594,9 +666,9 @@ export default function LandingPage() {
             <div className="flex gap-8 text-sm">
               {
                 [
-                  t('footer.links.0'),
-                  t('footer.links.1'),
-                  t('footer.links.2')
+                  t('footer.links.0.terms'),
+                  t('footer.links.1.travelers'),
+                  t('footer.links.2.carriers')
                 ].map((link, i) => (
                   <button key={i} className="text-white/50 hover:text-white transition-colors bg-transparent border-none cursor-pointer font-body">
                     {link}
@@ -613,9 +685,17 @@ export default function LandingPage() {
 
       {/* ── Admin Modal ── */}
       <Dialog open={showAdminModal} onOpenChange={setShowAdminModal}>
-        <DialogContent className="sm:max-w-md bg-card border-primary z-50">
+        <DialogContent className="sm:max-w-md bg-card border-primary z-50 [&>button]:hidden">
           <form onSubmit={handleAdminLogin}>
             <DialogHeader>
+              <button
+                type="button"
+                onClick={() => setShowAdminModal(false)}
+                className={`absolute top-3 border-0 text-[#BFAF78] hover:text-white transition-colors ${isRTL ? 'left-5' : 'right-5'
+                  }`}
+              >
+                ✕
+              </button>
               <DialogTitle className="flex items-center gap-2">
                 <Shield className="h-6 w-6 text-primary" />
                 {ta('admin.login')}
@@ -629,7 +709,7 @@ export default function LandingPage() {
                   {error}
                 </div>
               )}
-              <div className="space-y-2">
+              <div className="space-y-2 ">
                 <Label htmlFor="email-secret">{ta('auth.email')}</Label>
                 <Input id="email-secret" type="email" value={email} onChange={e => setEmail(e.target.value)} required dir="ltr" disabled={isLoading} className="font-mono" />
               </div>

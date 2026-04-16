@@ -251,6 +251,7 @@
     "scheduled": "مجدولة",
     "emptySeats": "المقاعد الفارغة",
     "meetingPoint": "نقطة الالتقاء",
+    "meetingPointPlaceholder": "أدخل مكان اللقاء",
     "takeOffTime": "انتهى وقت الإقلاع",
     "bookedYourClients": "يمكن الحجز لعملائك",
     "clientRequests": "عميل يطلب الحجز معك",
@@ -368,7 +369,9 @@
     "perPassenger": "لكل راكب.",
     "directTrip": "الرحلة مباشرة بدون توقف.",
     "tripsWithStops": "تتضمن الرحلة",
-    "stopStation": "محطة توقف."
+    "stopStation": "محطة توقف.",
+    "cancel": "إلغاء",
+    "endTrip": "⛔ الرحلة انتهت"
   },
   "offerCard": {
     "cheapest": "الأوفر سعراً",
@@ -583,7 +586,24 @@
     "notifCancelTitle": "تم إلغاء حجزك 🚫",
     "notifCancelMsg": "قام الناقل بإلغاء حجزك. السبب: {reason}"
   },
+  "editTripDialog": {
+    "title": "تعديل الرحلة السيادية",
+    "desc": "تحديث موازين الرحلة والروابط الاجتماعية.",
+    "date": "تاريخ ووقت المغادرة",
+    "price": "السعر",
+    "socialLinks": "روابط الثقة الاجتماعية",
+    "selectDate": "اختر تاريخاً",
 
+    "seatsWarningTitle": "تنبيه المقاعد المحجوزة",
+    "seatsWarningDesc": "لديك حالياً {count} ركاب مؤكدين",
+
+    "cancel": "إلغاء",
+    "save": "حفظ التعديلات",
+    "saving": "جاري الحفظ...",
+
+    "facebookPlaceholder": "رابط فيسبوك",
+    "instagramPlaceholder": "رابط إنستغرام"
+  },
   "chat": {
     "title": "الرسائل",
     "newMessage": "رسالة جديدة",
@@ -657,6 +677,7 @@
     "all": "الكل",
     "car": "سيارة",
     "bus": "حافلة",
+    "nationality": "الجنسية",
     "noTripsExact": "لا توجد رحلات مطابقة تماماً",
     "noTripsExpanded": "لا توجد نتائج حتى مع البحث الموسع",
     "tryFlexible": "لم نجد رحلة تطابق شروطك 100%. يمكنك البحث بمرونة أكبر أو إنشاء طلب خاص.",
@@ -739,7 +760,44 @@
     "confirmCancelTitle": "تأكيد الإلغاء",
     "confirmCancelDesc": "سيقوم النظام بالتحقق من وجود ركابة وتوجيهك للإجراء المناسب.",
     "cancel": "تراجع",
-    "continue": "متابعة"
+    "continue": "متابعة",
+    "createTrip": "أضف رحلة جديدة للبدء"
+  },
+
+  "addTripDialog": {
+    "title": "تأسيس رحلة جديدة",
+    "desc": "أدخل تفاصيل رحلتك. تحديد المدة والروابط الاجتماعية إلزامي لتعزيز ثقة المسافرين.",
+    "from": "من",
+    "to": "إلى",
+    "originCountry": "دولة الانطلاق",
+    "destinationCountry": "دولة الوصول",
+    "originCity": "مدينة الانطلاق",
+    "destinationCity": "مدينة الوصول",
+    "social": "هوية الثقة الاجتماعية (جسور التواصل)",
+    "socialInfo": "أضف روابط حساباتك العامة لتعزيز ثقة المسافرين بك. هذا الإجراء يغنيك عن رفع صور المركبة ويسرّع عملية القبول الميداني.",
+    "details": "التفاصيل والوقت",
+    "departureDate": "تاريخ المغادرة",
+    "departureTime": "وقت المغادرة",
+    "availableSeats": "المقاعد المتاحة",
+    "ticketTravel": "سيراها المسافر على تذكرته كعهد بالوصول.",
+    "duration": "مدة الرحلة التقديرية (ساعة)",
+    "meetingPoint": "نقطة التجمع",
+    "submit": "إرسال الرحلة للسوق",
+    "submitting": "جاري النشر...",
+    "cancel": "إلغاء",
+    "expiredTitle": "انتهت صلاحية التصريح",
+    "expiredDesc": "عذراً كابتن، لا يمكنك إضافة رحلات حالياً. يرجى تجديد الاشتراك.",
+    "renew": "تجديد الاشتراك الآن",
+    "errorProfile": "الملف الشخصي غير مكتمل ⚠️",
+    "errorProfileDesc": "يجب إكمال بيانات المركبة أولاً.",
+    "errorTripActive": "عندك رحلة نشطة بالفعل ⚠️",
+    "errorTripActiveDesc": "يجب إنهاء رحلتك الحالية قبل إنشاء رحلة جديدة.",
+    "errorCheck": "تعذر التحقق من الرحلة الحالية",
+    "errorCheckDesc": "حاول مرة أخرى.",
+    "facebook": "فيسبوك",
+    "instagram": "إنستجرام",
+    "tiktok": "تيك توك",
+    "meetingPointPlaceholder": "أدخل مكان اللقاء"
   },
   "carrierArchive": {
     "title": "الأرشيف والسجلات",

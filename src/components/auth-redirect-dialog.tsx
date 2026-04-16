@@ -1,4 +1,70 @@
 
+// 'use client';
+
+// import {
+//   AlertDialog,
+//   AlertDialogContent,
+//   AlertDialogDescription,
+//   AlertDialogFooter,
+//   AlertDialogHeader,
+//   AlertDialogTitle,
+// } from '@/components/ui/alert-dialog';
+// import { Button } from '@/components/ui/button';
+// import { useRouter } from 'next/navigation';
+// import { UserPlus, LogIn } from 'lucide-react';
+// import { useUser } from '@/firebase';
+// import { useEffect } from 'react';
+
+// interface AuthRedirectDialogProps {
+//     isOpen: boolean;
+//     onOpenChange: (isOpen: boolean) => void;
+//     onLoginSuccess?: () => void;
+// }
+
+// export function AuthRedirectDialog({ isOpen, onOpenChange, onLoginSuccess }: AuthRedirectDialogProps) {
+//     const router = useRouter();
+//     const { user, isUserLoading } = useUser();
+
+//     useEffect(() => {
+//         if (isOpen && user && !isUserLoading && onLoginSuccess) {
+//             onOpenChange(false);
+//             onLoginSuccess();
+//         }
+//     }, [user, isUserLoading, isOpen, onOpenChange, onLoginSuccess]);
+
+
+//     const handleLogin = () => {
+//         router.push('/login');
+//     };
+
+//     const handleSignup = () => {
+//         router.push('/signup');
+//     };
+
+//   return (
+//     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+//       <AlertDialogContent>
+//         <AlertDialogHeader>
+//           <AlertDialogTitle>You must log in first</AlertDialogTitle>
+//           <AlertDialogDescription>
+//             To continue and send your request, please log in to your account or create a new one if you are not yet registered.
+//           </AlertDialogDescription>
+//         </AlertDialogHeader>
+//         <AlertDialogFooter className="sm:justify-center flex-col sm:flex-col gap-2 pt-4">
+//           <Button onClick={handleLogin} className="w-full">
+//             <LogIn className="mr-2 h-4 w-4"/>
+//             Login (Existing Account)
+//           </Button>
+//           <Button variant="secondary" onClick={handleSignup} className="w-full">
+//             <UserPlus className="mr-2 h-4 w-4"/>
+//             Create New Account
+//           </Button>
+//         </AlertDialogFooter>
+//       </AlertDialogContent>
+//     </AlertDialog>
+//   );
+// }
+
 'use client';
 
 import {
@@ -10,36 +76,46 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/routing';
+import { usePathname } from '@/i18n/routing';
 import { UserPlus, LogIn } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { useEffect } from 'react';
 
 interface AuthRedirectDialogProps {
-    isOpen: boolean;
-    onOpenChange: (isOpen: boolean) => void;
-    onLoginSuccess?: () => void;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  onLoginSuccess?: () => void;
 }
 
-export function AuthRedirectDialog({ isOpen, onOpenChange, onLoginSuccess }: AuthRedirectDialogProps) {
-    const router = useRouter();
-    const { user, isUserLoading } = useUser();
+export function AuthRedirectDialog({
+  isOpen,
+  onOpenChange,
+  onLoginSuccess,
+}: AuthRedirectDialogProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { user, isUserLoading } = useUser();
 
-    useEffect(() => {
-        if (isOpen && user && !isUserLoading && onLoginSuccess) {
-            onOpenChange(false);
-            onLoginSuccess();
-        }
-    }, [user, isUserLoading, isOpen, onOpenChange, onLoginSuccess]);
+  useEffect(() => {
+    if (isOpen && user && !isUserLoading && onLoginSuccess) {
+      onOpenChange(false);
+      onLoginSuccess();
+    }
+  }, [user, isUserLoading, isOpen, onOpenChange, onLoginSuccess]);
 
+  const returnTo =
+    typeof window !== 'undefined'
+      ? `${window.location.pathname}${window.location.search}`
+      : pathname || '/dashboard';
 
-    const handleLogin = () => {
-        router.push('/login');
-    };
+  const handleLogin = () => {
+    router.push(`/login?role=traveler&returnTo=${encodeURIComponent(returnTo)}`);
+  };
 
-    const handleSignup = () => {
-        router.push('/signup');
-    };
+  const handleSignup = () => {
+    router.push(`/signup?role=traveler&returnTo=${encodeURIComponent(returnTo)}`);
+  };
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
@@ -47,17 +123,19 @@ export function AuthRedirectDialog({ isOpen, onOpenChange, onLoginSuccess }: Aut
         <AlertDialogHeader>
           <AlertDialogTitle>You must log in first</AlertDialogTitle>
           <AlertDialogDescription>
-            To continue and send your request, please log in to your account or create a new one if you are not yet registered.
+            To continue with booking or sending your request, please log in or create a traveler account.
           </AlertDialogDescription>
         </AlertDialogHeader>
+
         <AlertDialogFooter className="sm:justify-center flex-col sm:flex-col gap-2 pt-4">
           <Button onClick={handleLogin} className="w-full">
-            <LogIn className="mr-2 h-4 w-4"/>
-            Login (Existing Account)
+            <LogIn className="mr-2 h-4 w-4" />
+            Login
           </Button>
+
           <Button variant="secondary" onClick={handleSignup} className="w-full">
-            <UserPlus className="mr-2 h-4 w-4"/>
-            Create New Account
+            <UserPlus className="mr-2 h-4 w-4" />
+            Create traveler account
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -248,6 +248,7 @@
     "opportunityHub": "Opportunity Hub",
     "dynamicOffers": "Dynamic Offers",
     "scheduledTrips": "Scheduled Trips",
+    "meetingPointPlaceholder": "Enter the meeting place",
     "scheduled": "Scheduled",
     "inTheWay": "in the way",
     "emptySeats": "Empty Seats",
@@ -369,7 +370,8 @@
     "perPassenger": "per passenger.",
     "directTrip": "Direct trip with no stops.",
     "tripsWithStops": "Trip includes",
-    "stopStation": "stop(s)."
+    "stopStation": "stop(s).",
+    "endTrip": "End Trip ⛔"
   },
   "offerCard": {
     "cheapest": "Best Price",
@@ -391,6 +393,25 @@
     "carrierConditions": "Carrier conditions & notes:",
     "continueBooking": "Complete Booking",
     "depositRate": "Deposit"
+  },
+
+  "editTripDialog": {
+    "title": "Edit Trip",
+    "desc": "Update trip details and social connections.",
+    "date": "Departure Date & Time",
+    "price": "Price",
+    "socialLinks": "Social Links",
+    "selectDate": "Select a date",
+
+    "seatsWarningTitle": "Booked Seats Notice",
+    "seatsWarningDesc": "You currently have {count} confirmed passengers",
+
+    "cancel": "Cancel",
+    "save": "Save Changes",
+    "saving": "Saving...",
+
+    "facebookPlaceholder": "Facebook link",
+    "instagramPlaceholder": "Instagram link"
   },
 
   "traveler": {
@@ -659,6 +680,7 @@
     "all": "All",
     "car": "Car",
     "bus": "Bus",
+    "nationality": "nationality",
     "backToDashboard": "Return to Control Panel",
     "noTripsExact": "No exact matches found",
     "noTripsExpanded": "No results even with expanded search",
@@ -741,8 +763,45 @@
     "confirmCancellationTitle": "Confirm Cancellation",
     "confirmCancellationDesc": "The system will check for passengers and guide you accordingly.",
     "cancel": "Back",
-    "continue": "Continue"
+    "continue": "Continue",
+    "createTrip": "Add a new trip to get started."
   },
+  "addTripDialog": {
+    "title": "Create New Trip",
+    "desc": "Enter your trip details. Duration and social links are required to build trust.",
+    "from": "From",
+    "to": "To",
+    "originCountry": "Origin Country",
+    "destinationCountry": "Destination Country",
+    "originCity": "Origin City",
+    "destinationCity": "Destination City",
+    "social": "Social Trust Identity",
+    "socialInfo": "Add your public social profiles to increase traveler trust and speed up approval.",
+    "details": "Details & Time",
+    "departureDate": "Departure Date",
+    "departureTime": "Departure Time",
+    "availableSeats": "Available Seats",
+    "duration": "Estimated Duration (hours)",
+    "meetingPoint": "Meeting Point",
+    "meetingPointPlaceholder": "Enter the meeting place",
+    "submit": "Send Trip to Market",
+    "submitting": "Publishing...",
+    "cancel": "Cancel",
+    "expiredTitle": "Subscription Expired",
+    "expiredDesc": "You cannot add trips. Please renew your subscription.",
+    "renew": "Renew Now",
+    "errorProfile": "Incomplete Profile ⚠️",
+    "errorProfileDesc": "Complete your vehicle data first.",
+    "errorTripActive": "Active Trip Exists ⚠️",
+    "errorTripActiveDesc": "Finish current trip first.",
+    "errorCheck": "Failed to verify active trip",
+    "errorCheckDesc": "Please try again.",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "tiktok": "tiktok",
+    "ticketTravel": "The traveler will see it on their ticket as a guarantee of arrival."
+  },
+
   "carrierArchive": {
     "title": "Archive & Records",
     "myCompleted": "My Completed Trips",

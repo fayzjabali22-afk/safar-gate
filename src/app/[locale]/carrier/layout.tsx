@@ -87,7 +87,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
         : new Date(trip.departureDate || 0);
       const durationHours = (trip as any).estimatedDurationHours || 0;
       const endDate = new Date(depDate.getTime() + durationHours * 60 * 60 * 1000);
-      return endDate > new Date(); 
+      return endDate > new Date();
     });
   }, [activeTrips]);
 
@@ -120,7 +120,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   const navLinks = [
     { href: "/carrier", label: t("command"), icon: LayoutDashboard, exact: true, count: 0, mobile: true },
-    { href: "/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
+    { href: "/carrier/chats", label: t("messages"), icon: MessageSquare, exact: false, count: unreadChatsCount, mobile: true },
     { href: "/carrier/trips", label: t("myTrips"), icon: List, exact: false, count: 0 },
     { href: "/carrier/archive", label: t("archive"), icon: Archive, exact: true, count: 0 },
     { href: "/carrier/Permanent", label: t("permanentConditions"), icon: ListChecks, exact: true, count: 0 },
@@ -130,7 +130,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="fixed top-0 left-0 right-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between px-4">
           <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
             <SheetTrigger asChild>
@@ -144,18 +144,19 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
           </Sheet>
 
           <div className="flex items-center gap-2 ">
-            <Image 
-              src="/logo.png" 
-              alt="Safar Gate" 
-              width={150} 
-              height={150} 
+            <Image
+              src="/logo.png"
+              alt="Safar Gate"
+              width={150}
+
+              height={150}
               style={{ height: 'auto' }}
-              priority 
-              className="w-[110px] md:w-[150px] mt-5" 
+              priority
+              className="w-[110px] md:w-[150px] mt-5"
             />
           </div>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium ">
             {navLinks.filter(l => !l.mobile).map(link => (
               <Link key={link.href} href={link.href} className={pathname === link.href ? "text-primary" : "text-muted-foreground"}>
                 {link.label}
@@ -186,7 +187,7 @@ export default function CarrierLayout({ children }: { children: React.ReactNode 
         </div>
       </header>
 
-      <main className="flex-1 container py-6 px-4 mb-20">{children}</main>
+      <main className="flex-1 container pb-6 pt-16 px-4 mb-20">{children}</main>
 
       <CarrierBottomNav onAddTripClick={handleAddTripClick} navLinks={navLinks} hasActiveTrip={hasActiveTrip} />
       <AddTripDialog isOpen={isAddTripOpen} onOpenChange={setIsAddTripOpen} />

@@ -503,18 +503,29 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
   const hasBookings = trip.bookingIds && trip.bookingIds.length > 0;
   const carrierId = user?.uid || '';
 
-  const statusColor =
-    trip.status === 'Planned' ? 'from-blue-600 to-blue-800' :
-      trip.status === 'In-Transit' ? 'from-green-600 to-green-800' :
-        'from-slate-700 to-slate-900';
 
+  {/* <Card className={cn(
+        "overflow-hidden border-2 shadow-md transition-all duration-300",
+        isCompleted
+          ? "border-gray-500/40"
+          : "border-blue-400 hover:border-yellow-300 hover:shadow-[0_0_12px_2px_rgba(234,179,8,0.35)]"
+      )}></Card> */}
   return (
     <>
       <Card className={cn(
-        "overflow-hidden border-0 shadow-md",
-        isCompleted && "opacity-50 pointer-events-none grayscale"
+        "relative overflow-hidden border-2 shadow-md transition-all duration-300",
+        isCompleted
+          ? "border-gray-500/40 opacity-60 pointer-events-none"
+          : "border-blue-400 hover:border-yellow-300 hover:shadow-[0_0_12px_2px_rgba(234,179,8,0.35)]"
       )}>
-        <div className={cn("p-4 text-white bg-gradient-to-r", statusColor)}>
+        {isCompleted && (
+          <div className="absolute inset-0 bg-black/40 z-50 flex items-center justify-center">
+            <span className="text-white font-bold text-lg">
+              {t('endTrip')}
+            </span>
+          </div>
+        )}
+        <div className="p-4 text-white bg-[#200a0f89] border-b border-b-amber-200/30">
           <div className="flex justify-between items-start ">
             <h2 className="text-lg font-bold">
               {getCityName(trip.origin, locale)}<span className="mx-2 font-light opacity-70">←</span>{getCityName(trip.destination, locale)}
@@ -539,7 +550,7 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
           </div>
         </div>
 
-        <div className="p-4 space-y-4 bg-white dark:bg-slate-950">
+        <div className="p-4 space-y-4 bg-[#200a0f89]">
           <div className="h-3 w-full bg-secondary/50 rounded-full overflow-hidden border border-border/50">
             <div className={cn("h-full transition-all duration-500", isFull ? "bg-red-500" : fillPct > 80 ? "bg-orange-500" : "bg-emerald-500")}
               style={{ width: `${fillPct}%` }} />
@@ -556,7 +567,8 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
                 variant="outline"
                 className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10 text-xs"
                 onClick={() => setDirectBookingOpen(true)}
-                disabled={isDeparted}
+                // disabled={isDeparted}
+                disabled={isCompleted || !!isThisProcessing}
                 title={isDeparted ? t('takeOffTime') : ''}
               >
                 <UserPlus className="h-3.5 w-3.5" /> {t('bookedYourClients')}
@@ -603,11 +615,18 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
               </Button>
               <Button variant="ghost" size="icon"
                 className={cn("h-9 w-9", hasBookings ? "text-muted-foreground opacity-40 cursor-not-allowed" : "text-blue-600")}
-                onClick={() => !hasBookings && onEdit(trip)} disabled={!!isThisProcessing || !!hasBookings}>
+                onClick={() => !hasBookings && onEdit(trip)}
+                //  disabled={!!isThisProcessing || !!hasBookings}
+                disabled={isCompleted || !!isThisProcessing || !!hasBookings}
+
+              >
                 <Edit className="h-4 w-4" />
               </Button>
               <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 h-9 w-9"
-                onClick={() => hasBookings ? setShowBlockingAlert(true) : setCancelOpen(true)} disabled={!!isThisProcessing || !!hasBookings}>
+                onClick={() => hasBookings ? setShowBlockingAlert(true) : setCancelOpen(true)}
+                // disabled={!!isThisProcessing || !!hasBookings}
+                disabled={isCompleted || !!isThisProcessing || !!hasBookings}
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
@@ -650,12 +669,12 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
 // ── Main Export ────────────────────────────────────────────────────
 export function MyTripsList({ trips, isLoading, onEdit, carrierProfile }: MyTripsListProps) {
   if (isLoading) return <div className="text-center py-10 text-muted-foreground">جاري التحميل...</div>;
-
+  const t = useTranslations('myTripsList')
   if (!trips?.length) return (
     <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg bg-card col-span-full">
       <Route className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-      <p className="font-bold">لا توجد رحلات مجدولة</p>
-      <p className="text-sm mt-1">أضف رحلة جديدة للبدء</p>
+      <p className="font-bold">{t('emptyTitle')}</p>
+      <p className="text-sm mt-1">{t('createTrip')}</p>
     </div>
   );
 

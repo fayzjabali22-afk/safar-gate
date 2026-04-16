@@ -176,12 +176,31 @@ export default function middleware(request: NextRequest) {
     }
 
     // 5. 🛡️ Role Redirection Logic
+    // const hasAdminPower = isRootOwner || ["owner", "admin", "developer"].includes(role);
+
+    // if (isAdminZone && !hasAdminPower) {
+    //   return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+    // }
+
+    // // if (role === "carrier" && pathWithoutLocale.startsWith("/dashboard")) {
+    // //   return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+    // // }
+    // if (role === "carrier" && pathWithoutLocale === "/chats") {
+    //   return NextResponse.redirect(new URL(`/${locale}/carrier/chats`, request.url));
+    // }
+    // 5. 🛡️ Role Redirection Logic
     const hasAdminPower = isRootOwner || ["owner", "admin", "developer"].includes(role);
 
     if (isAdminZone && !hasAdminPower) {
       return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
     }
 
+    // ✅ الناقل يروح /carrier/chats مش /chats
+    if (role === "carrier" && pathWithoutLocale === "/chats") {
+      return NextResponse.redirect(new URL(`/${locale}/carrier/chats`, request.url));
+    }
+
+    // ✅ الناقل يروح /carrier مش /dashboard
     if (role === "carrier" && pathWithoutLocale.startsWith("/dashboard")) {
       return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
     }

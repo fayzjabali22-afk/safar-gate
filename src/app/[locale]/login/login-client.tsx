@@ -174,13 +174,24 @@ export default function LoginPhone() {
       className="flex min-h-screen flex-col items-center justify-center p-4 bg-background"
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
-      <div className="w-full max-w-md space-y-8">
+      <div className="w-full max-w-md space-y-3 ">
         <div className="flex flex-col items-center text-center">
           <Logo />
           <h2 className="text-3xl font-bold">{t("common.appName")}</h2>
           <p className="text-muted-foreground">{t("auth.signup")}</p>
         </div>
-
+        <div className="text-center pt-3">
+          <p className="text-xs text-muted-foreground">
+            {locale === 'ar' ? 'هل تمتلك حساب بالفعل؟ ' : 'Do you already have an account?'}
+            <button
+              type="button"
+              onClick={() => router.push('/email-login')}
+              className="text-primary underline font-bold hover:opacity-80"
+            >
+              {locale === 'ar' ? 'سجّل دخول من هنا' : 'Log in here'}
+            </button>
+          </p>
+        </div>
         <div className="space-y-6 bg-card p-6 rounded-xl border shadow-sm">
           <div className="space-y-4">
             <div className="border rounded-lg p-4 text-center flex flex-col items-center gap-2 bg-primary/10 border-primary">
@@ -348,6 +359,7 @@ export default function LoginPhone() {
                 {t("common.back")}
               </Button>
             </div>
+
           </div>
         </div>
       </div>

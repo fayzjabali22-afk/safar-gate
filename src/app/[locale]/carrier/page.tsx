@@ -101,11 +101,11 @@ export default function CarrierDashboardPage() {
 
         await updateDoc(doc(firestore, 'trips', trip.id), {
             price: Number(data.price), // ✅ توحيد السعر
-            availableSeats: data.availableSeats,
+            // availableSeats: data.availableSeats,
 
             // ✅ تحويل التاريخ لـ Timestamp
-            departureDate: Timestamp.fromDate(new Date(data.departureDate)),
-
+            // departureDate: Timestamp.fromDate(new Date(data.departureDate)),
+            departureDate: new Date(data.departureDate).toISOString(),
             updatedAt: serverTimestamp()
         });
     };

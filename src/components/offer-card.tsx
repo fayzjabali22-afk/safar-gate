@@ -13,6 +13,7 @@ import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useLocale, useTranslations } from 'next-intl';
+import { EMAILJS_CONFIG } from '@/lib/emailjs';
 
 interface OfferCardProps {
     offer: any;
@@ -41,7 +42,11 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
     };
 
     const handleEmailConfirmed = async (email: string) => {
-        if (!firestore) return;
+        if (!firestore) {
+            console.error('❌ Firestore not initialized');
+            return;
+        }
+
         setIsSendingEmail(true);
 
         const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -60,6 +65,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 createdAt: serverTimestamp(),
                 expiresAt: new Date(Date.now() + 30 * 60 * 1000),
             });
+            console.log('✅ Token created:', tokenDoc.id);
             tokenDocId = tokenDoc.id;
 
             const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
@@ -68,17 +74,33 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    service_id: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
-                    template_id: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
-                    user_id: process.env.NEXT_PUBLIC_EMAILJS_USER_ID!,
+                    // service_id: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
+                    // template_id: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
+                    // user_id: process.env.NEXT_PUBLIC_EMAILJS_USER_ID!,
+                    service_id: EMAILJS_CONFIG.serviceId,
+                    template_id: EMAILJS_CONFIG.templateId,
+                    user_id: EMAILJS_CONFIG.userId,
+                    // template_params: {
+                    //     to_email: email,
+                    //     trip_origin: trip.origin || '--',
+                    //     trip_destination: trip.destination || '--',
+                    //     carrier_name: trip.carrierName || '--',
+                    //     ticket_price: `${trip.price} ${trip.currency}`,
+                    //     deposit_amount: `${((trip.price ?? 0) * ((trip.depositPercentage ?? 0) / 100)).toFixed(2)}`,
+                    //     total_due: `${trip.price} ${trip.currency}`,
+                    //     departure_time: trip.departureDate || '--',
+                    //     meeting_point: trip.meetingPoint || '--',
+                    //     confirm_url: confirmUrl,
+                    // },
                     template_params: {
                         to_email: email,
                         trip_origin: trip.origin || '--',
                         trip_destination: trip.destination || '--',
                         carrier_name: trip.carrierName || '--',
-                        ticket_price: `${trip.price} ${trip.currency}`,
-                        deposit_amount: `${((trip.price ?? 0) * ((trip.depositPercentage ?? 0) / 100)).toFixed(2)}`,
-                        total_due: `${trip.price} ${trip.currency}`,
+                        ticket_price: `${offer.price} ${offer.currency}`,          // ← من الـ offer مش الـ trip
+                        deposit_percentage: `${offer.depositPercentage || 0}%`,    // ← أضف
+                        deposit_amount: `${((offer.price ?? 0) * ((offer.depositPercentage ?? 0) / 100)).toFixed(2)} ${offer.currency}`, // ← من الـ offer
+                        total_due: `${offer.price} ${offer.currency}`,             // ← من الـ offer
                         departure_time: trip.departureDate || '--',
                         meeting_point: trip.meetingPoint || '--',
                         confirm_url: confirmUrl,
@@ -100,7 +122,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
 
         } catch (error: any) {
             console.error('Email error:', error);
-
+            console.error('❌ Full error:', error); // شوف الـ console بعد كده
             if (tokenDocId) {
                 const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
                 toast({

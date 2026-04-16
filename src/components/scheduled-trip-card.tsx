@@ -2,14 +2,15 @@
 
 import type { UserProfile, Trip, Booking } from '@/lib/data';
 import { Button } from '@/components/ui/button';
-import { 
-  Star, Ticket, ChevronDown, Car, Facebook, 
-  Instagram, Video, ShieldCheck, Globe 
+import {
+  Star, Ticket, ChevronDown, Car, Facebook,
+  Instagram, Video, ShieldCheck, Globe
 } from 'lucide-react';
 import { useMemo, useState, useCallback, memo } from 'react';
 import { TripCardBase } from '@/components/trip/trip-card-base';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+// import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { CarrierTrustSheet } from './carrier/carrier-trust-sheet';
 import { BookingSummarySheet } from '@/components/booking/booking-summary-sheet';
@@ -17,50 +18,123 @@ import { EmailConfirmDialog } from '@/components/booking/email-confirm-dialog';
 import { useTranslations, useLocale } from 'next-intl';
 import { cn, triggerHaptic } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { EMAILJS_CONFIG } from '@/lib/emailjs';
 
+// const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
+//   const t = useTranslations('scheduledTripCard');
+//   const firestore = useFirestore();
+//   const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
+
+//   const carrierProfileRef = useMemoFirebase(() => {
+//     if (!firestore || !trip.carrierId) return null;
+//     return doc(firestore, 'users', trip.carrierId);
+//   }, [firestore, trip.carrierId]);
+
+//   const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
+
+//   const handleOpenTrustSheet = useCallback((e: React.MouseEvent) => {
+//     e.stopPropagation();
+//     triggerHaptic('light');
+//     setIsTrustSheetOpen(true);
+//   }, []);
+
+//   return (
+//     <>
+//       <button onClick={handleOpenTrustSheet} className="flex items-center gap-3 w-full text-right hover:bg-muted/50 p-2 rounded-xl transition-all group">
+//         <Avatar className="h-10 w-10 border-2 border-background shadow-md group-hover:border-primary/20 transition-all">
+//           <AvatarImage src={carrier?.photoURL || "/default-avatar.png"} alt={carrier?.officeName || carrier?.firstName || "Carrier Avatar"} />
+//           <AvatarFallback className="bg-primary/10 text-primary font-black">{carrier?.officeName?.[0] || carrier?.firstName?.[0] || "C"}</AvatarFallback>
+//         </Avatar>
+//         <div className="flex-1">
+//           <div className="flex items-center gap-1.5">
+//             <p className="text-sm font-bold group-hover:text-primary transition-colors">
+//               {carrier?.officeName || carrier?.firstName || trip.carrierName || '...'}
+//             </p>
+//             {carrier?.isVerifiedByAgent && <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 fill-emerald-500/10" />}
+//           </div>
+//           <div className="flex items-center gap-2 text-xs text-muted-foreground">
+//             <div className="flex items-center gap-1 text-amber-500">
+//               <Star className="h-3 w-3 fill-current" />
+//               <span>{carrier?.ratingStats?.average?.toFixed(1) || t('new')}</span>
+//             </div>
+//             <span>•</span>
+//             <span>{carrier?.ratingStats?.count || 0} {t('ratings')}</span>
+//           </div>
+//         </div>
+//       </button>
+//       <CarrierTrustSheet isOpen={isTrustSheetOpen} onClose={() => setIsTrustSheetOpen(false)} carrierId={carrier?.id || null} carrierName={carrier?.officeName || carrier?.firstName} carrierTier={carrier?.ratingStats?.tier} />
+//     </>
+//   );
+// });
 const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
   const t = useTranslations('scheduledTripCard');
   const firestore = useFirestore();
+  const { user } = useUser();
   const [isTrustSheetOpen, setIsTrustSheetOpen] = useState(false);
 
   const carrierProfileRef = useMemoFirebase(() => {
-    if (!firestore || !trip.carrierId) return null;
+    if (!user || !firestore || !trip.carrierId) return null;
     return doc(firestore, 'users', trip.carrierId);
-  }, [firestore, trip.carrierId]);
+  }, [user, firestore, trip.carrierId]);
 
   const { data: carrier } = useDoc<UserProfile>(carrierProfileRef);
 
   const handleOpenTrustSheet = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     triggerHaptic('light');
+
+    if (!user) return;
+
     setIsTrustSheetOpen(true);
-  }, []);
+  }, [user]);
 
   return (
     <>
-      <button onClick={handleOpenTrustSheet} className="flex items-center gap-3 w-full text-right hover:bg-muted/50 p-2 rounded-xl transition-all group">
+      <button
+        onClick={handleOpenTrustSheet}
+        className="flex items-center gap-3 w-full text-right hover:bg-muted/50 p-2 rounded-xl transition-all group"
+        type="button"
+      >
         <Avatar className="h-10 w-10 border-2 border-background shadow-md group-hover:border-primary/20 transition-all">
-          <AvatarImage src={carrier?.photoURL || "/default-avatar.png"} alt={carrier?.officeName || carrier?.firstName || "Carrier Avatar"} />
-          <AvatarFallback className="bg-primary/10 text-primary font-black">{carrier?.officeName?.[0] || carrier?.firstName?.[0] || "C"}</AvatarFallback>
+          <AvatarImage
+            src={user ? (carrier?.photoURL || "/default-avatar.png") : "/default-avatar.png"}
+            alt={carrier?.officeName || carrier?.firstName || trip.carrierName || "Carrier Avatar"}
+          />
+          <AvatarFallback className="bg-primary/10 text-primary font-black">
+            {carrier?.officeName?.[0] || carrier?.firstName?.[0] || trip.carrierName?.[0] || "C"}
+          </AvatarFallback>
         </Avatar>
+
         <div className="flex-1">
           <div className="flex items-center gap-1.5">
             <p className="text-sm font-bold group-hover:text-primary transition-colors">
               {carrier?.officeName || carrier?.firstName || trip.carrierName || '...'}
             </p>
-            {carrier?.isVerifiedByAgent && <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 fill-emerald-500/10" />}
+            {user && carrier?.isVerifiedByAgent && (
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 fill-emerald-500/10" />
+            )}
           </div>
+
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-1 text-amber-500">
               <Star className="h-3 w-3 fill-current" />
-              <span>{carrier?.ratingStats?.average?.toFixed(1) || t('new')}</span>
+              <span>{user ? (carrier?.ratingStats?.average?.toFixed(1) || t('new')) : t('new')}</span>
             </div>
             <span>•</span>
-            <span>{carrier?.ratingStats?.count || 0} {t('ratings')}</span>
+            <span>{user ? (carrier?.ratingStats?.count || 0) : 0} {t('ratings')}</span>
           </div>
         </div>
       </button>
-      <CarrierTrustSheet isOpen={isTrustSheetOpen} onClose={() => setIsTrustSheetOpen(false)} carrierId={carrier?.id || null} carrierName={carrier?.officeName || carrier?.firstName} carrierTier={carrier?.ratingStats?.tier} />
+
+      {user && (
+        <CarrierTrustSheet
+          isOpen={isTrustSheetOpen}
+          onClose={() => setIsTrustSheetOpen(false)}
+          carrierId={carrier?.id || null}
+          carrierName={carrier?.officeName || carrier?.firstName}
+          carrierTier={carrier?.ratingStats?.tier}
+        />
+      )}
     </>
   );
 });
@@ -69,7 +143,7 @@ CarrierInfo.displayName = 'CarrierInfo';
 
 const SocialLink = ({ href, icon, color }: { href?: string, icon: React.ReactNode, color: 'blue' | 'pink' | 'default' }) => {
   if (!href) return <div className="flex items-center justify-center h-10 rounded-xl bg-muted/10 opacity-30 grayscale">{icon}</div>;
-  
+
   const colors = {
     blue: "bg-blue-50 border-blue-100 text-blue-600 hover:bg-blue-100",
     pink: "bg-pink-50 border-pink-100 text-pink-600 hover:bg-pink-100",
@@ -77,8 +151,8 @@ const SocialLink = ({ href, icon, color }: { href?: string, icon: React.ReactNod
   };
 
   return (
-    <a href={href} target="_blank" rel="noreferrer" 
-       className={cn("flex items-center justify-center h-10 rounded-xl border transition-all active:scale-95", colors[color])}>
+    <a href={href} target="_blank" rel="noreferrer"
+      className={cn("flex items-center justify-center h-10 rounded-xl border transition-all active:scale-95", colors[color])}>
       {icon}
     </a>
   );
@@ -86,7 +160,7 @@ const SocialLink = ({ href, icon, color }: { href?: string, icon: React.ReactNod
 
 function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
   const [isOpen, setIsOpen] = useState(false);
-  
+
   const toggleAccordion = useCallback(() => {
     triggerHaptic('light');
     setIsOpen(prev => !prev);
@@ -94,8 +168,8 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
 
   return (
     <div className="border rounded-xl overflow-hidden text-xs bg-muted/5">
-      <button 
-        onClick={toggleAccordion} 
+      <button
+        onClick={toggleAccordion}
         className="w-full flex items-center justify-between px-4 py-3 bg-muted/20 hover:bg-muted/40 transition-colors"
       >
         <div className="flex items-center gap-2 font-black text-primary uppercase tracking-tighter">
@@ -108,9 +182,9 @@ function CarrierDetailsAccordion({ trip }: { trip: Trip }) {
       {isOpen && (
         <div className="p-4 space-y-4 bg-background animate-in slide-in-from-top-2 duration-300 border-t border-muted/10">
           <div className="grid grid-cols-3 gap-2">
-             <SocialLink href={trip.facebookProfile} icon={<Facebook className="h-5 w-5" />} color="blue" />
-             <SocialLink href={trip.instagramProfile} icon={<Instagram className="h-5 w-5" />} color="pink" />
-             <SocialLink href={trip.tiktokProfile} icon={<Video className="h-5 w-5" />} color="default" />
+            <SocialLink href={trip.facebookProfile} icon={<Facebook className="h-5 w-5" />} color="blue" />
+            <SocialLink href={trip.instagramProfile} icon={<Instagram className="h-5 w-5" />} color="pink" />
+            <SocialLink href={trip.tiktokProfile} icon={<Video className="h-5 w-5" />} color="default" />
           </div>
 
           <div className="bg-primary/5 p-3 rounded-xl flex gap-2 items-start border border-primary/10">
@@ -157,6 +231,7 @@ export function ScheduledTripCard({
 
   const t = useTranslations('scheduledTripCard');
   const firestore = useFirestore();
+  const { user } = useUser();
   const locale = useLocale();
   const { toast } = useToast();
 
@@ -166,19 +241,28 @@ export function ScheduledTripCard({
   const [isSendingEmail, setIsSendingEmail] = useState(false);
 
   const carrierRef = useMemoFirebase(() => {
-    if (!firestore || !trip.carrierId) return null;
+    if (!user || !firestore || !trip.carrierId) return null;
     return doc(firestore, 'users', trip.carrierId);
-  }, [firestore, trip.carrierId]);
+  }, [user, firestore, trip.carrierId]);
+
   const { data: carrierProfile } = useDoc<UserProfile>(carrierRef);
 
   const countryCode = useMemo(() => {
     return carrierProfile?.operatingCountry || 'JO';
   }, [carrierProfile]);
 
+
   const handleBookClick = useCallback(() => {
     triggerHaptic('light');
+
+    if (onBookNow) {
+      onBookNow(trip);
+      return;
+    }
+
     setIsBookingSheetOpen(true);
-  }, []);
+  }, [onBookNow, trip]);
+
 
   const handleSheetConfirm = useCallback(() => {
     setIsBookingSheetOpen(false);
@@ -186,7 +270,10 @@ export function ScheduledTripCard({
   }, []);
 
   const handleEmailConfirmed = useCallback(async (email: string) => {
-    if (!firestore) return;
+    if (!firestore) {
+      console.error('❌ Firestore not initialized');
+      return;
+    }
     setIsSendingEmail(true);
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     let tokenDocId: string | null = null;
@@ -201,6 +288,7 @@ export function ScheduledTripCard({
         createdAt: serverTimestamp(),
         expiresAt: new Date(Date.now() + 30 * 60 * 1000),
       });
+      console.log('✅ Token created:', tokenDoc.id);
       tokenDocId = tokenDoc.id;
       const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
 
@@ -208,9 +296,12 @@ export function ScheduledTripCard({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          service_id: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
-          template_id: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
-          user_id: process.env.NEXT_PUBLIC_EMAILJS_USER_ID!,
+          // service_id: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
+          // template_id: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
+          // user_id: process.env.NEXT_PUBLIC_EMAILJS_USER_ID!,
+          service_id: EMAILJS_CONFIG.serviceId,
+          template_id: EMAILJS_CONFIG.templateId,
+          user_id: EMAILJS_CONFIG.userId,
           template_params: {
             to_email: email,
             trip_origin: trip.origin || '--',
@@ -233,6 +324,7 @@ export function ScheduledTripCard({
       toast({ title: 'تم إرسال رسالة التحقق! ✉️', description: `تحقق من بريدك ${email} واضغط على "استكمال الحجز"` });
 
     } catch (error: any) {
+      console.error('❌ Full error:', error); // شوف الـ console بعد كده
       if (tokenDocId) {
         const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
         toast({ title: 'فشل إرسال الإيميل ⚠️', description: `يمكنك استكمال الحجز مباشرة من هذا الرابط`, action: (<Button size="sm" onClick={() => window.open(confirmUrl, '_blank')}>استكمل الحجز</Button>) });
@@ -275,16 +367,16 @@ export function ScheduledTripCard({
               </Button>
             )}
             <div className="grid grid-cols-2 gap-2">
-                {onCancelBooking && booking && (
+              {onCancelBooking && booking && (
                 <Button size="sm" variant="destructive" className="rounded-xl h-10 font-bold" onClick={() => onCancelBooking(trip, booking)}>
-                    {t('cancel')}
+                  {t('cancel')}
                 </Button>
-                )}
-                {booking?.status === 'Confirmed' && onMessageCarrier && (
+              )}
+              {booking?.status === 'Confirmed' && onMessageCarrier && (
                 <Button size="sm" variant="outline" className="rounded-xl h-10 font-bold border-primary/20" onClick={() => onMessageCarrier(booking, trip)}>
-                    {t('messageCarrier')}
+                  {t('messageCarrier')}
                 </Button>
-                )}
+              )}
             </div>
           </div>
         )}

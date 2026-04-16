@@ -137,7 +137,7 @@ export default function HistoryPage() {
 
     return (
         <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
-            <div className="w-full p-4 space-y-6 pb-24" dir="rtl">
+            <div className="w-full p-4 space-y-6 pb-24 pt-16" dir="rtl">
                 <Card className="bg-card/50 border-primary/20 shadow-xl overflow-hidden relative rounded-[2.5rem]">
                     <div className="absolute top-0 right-0 w-1.5 h-full bg-primary" />
                     <CardHeader className="bg-muted/30">
@@ -178,7 +178,7 @@ export default function HistoryPage() {
                     {!isEngaged && (
                         <div className="text-center py-24 text-muted-foreground border-2 border-dashed border-primary/10 rounded-[3rem] bg-card/20 animate-in zoom-in-95 duration-500">
                             <PackageOpen className="mx-auto h-16 w-16 opacity-10 mb-4" />
-                            <p className="font-black text-xl text-foreground/60">{t('noBookings')}</p>
+                            <p className="font-black text-xl text-foreground/60">{t('empty.noBookings')}</p>
                             <Button onClick={() => router.push('/dashboard')} className="mt-8 font-black h-14 px-10 rounded-2xl shadow-lg">ابدأ رحلة جديدة الآن</Button>
                         </div>
                     )}

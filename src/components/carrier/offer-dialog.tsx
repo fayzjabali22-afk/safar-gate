@@ -95,9 +95,13 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
 
   useEffect(() => {
     if (isOpen && pricingRule) {
-      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
+      // form.setValue('currency', pricingRule.currency, { shouldValidate: true });
+      form.setValue('price', trip.targetPrice || 0);
+      form.setValue('vehicleType', profile?.vehicleType || '');
+      form.setValue('currency', profile?.currency || 'د.أ');          // ← أضف
+      form.setValue('estimatedDurationHours', (trip as any).estimatedDurationHours || 1); // ← أضف
     }
-  }, [isOpen, pricingRule, form]);
+  }, [isOpen, profile, trip, pricingRule, form]);
 
   useEffect(() => {
     if (isOpen) {
@@ -201,8 +205,17 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
               <FormField control={form.control} name="price" render={({ field }) => (
                 <FormItem><FormLabel>{t('totalPrice')}</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
-              <FormField control={form.control} name="currency" render={({ field }) => (
+              {/* <FormField control={form.control} name="currency" render={({ field }) => (
                 <FormItem><FormLabel>{t('currency')}</FormLabel><FormControl><Input {...field} disabled className="bg-muted/50 font-mono" /></FormControl><FormMessage /></FormItem>
+              )} /> */}
+              <FormField control={form.control} name="currency" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('currency')}</FormLabel>
+                  <FormControl>
+                    <Input {...field} disabled className="bg-muted/50 font-mono cursor-not-allowed" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )} />
             </div>
 
@@ -223,10 +236,20 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
 
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="vehicleType" render={({ field }) => (
-                <FormItem><FormLabel>{t('vehicleType')}</FormLabel><FormControl><Input placeholder="e.g., GMC Yukon 2023" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>{t('vehicleType')}</FormLabel><FormControl><Input disabled placeholder="e.g., GMC Yukon 2023" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
-              <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
+              {/* <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
                 <FormItem><FormLabel className="flex items-center gap-1"><Clock className="w-4" />{t('duration')} </FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+              )} /> */}
+              <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-1"><Clock className="w-4" />{t('duration')}</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} disabled className="bg-muted/50 cursor-not-allowed" />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">مدة الرحلة المحددة عند إنشاء الرحلة</p>
+                  <FormMessage />
+                </FormItem>
               )} />
             </div>
 
