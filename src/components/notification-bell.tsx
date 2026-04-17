@@ -15,16 +15,16 @@ import { useNotifications } from '@/hooks/use-notifications';
 import { useRouter } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import type { Notification } from '@/lib/data';
-
+import { useTranslations } from 'next-intl';
 const notifIcons: Record<string, string> = {
-  booking_confirmed:   '✅',
+  booking_confirmed: '✅',
   new_booking_request: '🎟️',
-  trip_update:         '✏️',
-  new_offer:           '🏷️',
-  rating_request:      '⭐',
-  payment_reminder:    '💳',
-  group_chat_message:  '💬',
-  SOVEREIGN:           '🏛️',
+  trip_update: '✏️',
+  new_offer: '🏷️',
+  rating_request: '⭐',
+  payment_reminder: '💳',
+  group_chat_message: '💬',
+  SOVEREIGN: '🏛️',
 };
 
 /**
@@ -35,7 +35,7 @@ const notifIcons: Record<string, string> = {
 export function NotificationBell() {
   const { notifications, unreadCount, markAllAsRead, markOneAsRead } = useNotifications();
   const router = useRouter();
-
+  const t = useTranslations('common');
   // [SC-707] Stratified Sorting Logic: Sovereign items override time sorting
   const sortedNotifications = useMemo(() => {
     return [...notifications].sort((a, b) => {
@@ -63,14 +63,14 @@ export function NotificationBell() {
               {unreadCount > 9 ? '+9' : unreadCount}
             </Badge>
           )}
-          <span className="sr-only">الإشعارات</span>
+          <span className="sr-only">{t('notifications')}</span>
         </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-80">
         <div className="flex items-center justify-between px-3 py-2" dir="rtl">
           <DropdownMenuLabel className="p-0 text-sm font-bold">
-            الإشعارات {unreadCount > 0 && <span className="text-primary">({unreadCount})</span>}
+            {t('notifications')} {unreadCount > 0 && <span className="text-primary">({unreadCount})</span>}
           </DropdownMenuLabel>
           {unreadCount > 0 && (
             <Button
@@ -80,7 +80,7 @@ export function NotificationBell() {
               onClick={markAllAsRead}
             >
               <CheckCheck className="h-3.5 w-3.5" />
-              قراءة الكل
+              {t('markAllRead')}
             </Button>
           )}
         </div>
@@ -89,7 +89,7 @@ export function NotificationBell() {
         {sortedNotifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-muted-foreground gap-2" dir="rtl">
             <BellOff className="h-8 w-8 opacity-40" />
-            <p className="text-xs">لا توجد إشعارات جديدة</p>
+            <p className="text-xs">{t('noNotifications')}</p>
           </div>
         ) : (
           <div className="max-h-80 overflow-y-auto" dir="rtl">
@@ -109,16 +109,16 @@ export function NotificationBell() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
                     <p className={cn("text-xs font-semibold leading-tight", notif.isSovereign ? "text-primary" : "text-foreground")}>
-                        {notif.title}
+                      {notif.title}
                     </p>
                     {notif.isSovereign && (
-                        <Badge variant="default" className="h-4 text-[8px] px-1 bg-primary text-primary-foreground font-black uppercase">رسمي</Badge>
+                      <Badge variant="default" className="h-4 text-[8px] px-1 bg-primary text-primary-foreground font-black uppercase">{t('official')}</Badge>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground leading-snug line-clamp-2">{notif.message}</p>
                 </div>
                 {!notif.isRead && (
-                    <span className="h-2 w-2 rounded-full bg-primary shrink-0 mt-1.5" />
+                  <span className="h-2 w-2 rounded-full bg-primary shrink-0 mt-1.5" />
                 )}
               </button>
             ))}

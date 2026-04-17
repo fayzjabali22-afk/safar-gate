@@ -47,7 +47,8 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
   const functions = useFunctions();
   const locale = useLocale();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
+  // [SCR-983]: Strict Schema Enforcement
   const form = useForm<z.infer<typeof StaffSchema>>({
     resolver: zodResolver(StaffSchema),
     defaultValues: {
@@ -99,7 +100,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     if (fullName && fullName.trim().split(' ').length >= 2) {
       const generatedEmail = generateSovereignEmail(fullName);
       const generatedPin = generateTemporaryPIN();
-      
+
       if (!form.getValues('email')) form.setValue('email', generatedEmail);
       if (!form.getValues('tempPassword')) form.setValue('tempPassword', generatedPin);
     } else if (!fullName) {
@@ -113,16 +114,16 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
     setIsSubmitting(true);
     try {
       if (data.role === 'agent') {
-          data.permissions = {
-              fieldControl: false, sovereignComm: false, liveMonitoring: false,
-              socialMedia: false, treasury: false, securityAdmin: false, financeVault: false,
-              financeAnalytics: false,
-          };
+        data.permissions = {
+          fieldControl: false, sovereignComm: false, liveMonitoring: false,
+          socialMedia: false, treasury: false, securityAdmin: false, financeVault: false,
+          financeAnalytics: false,
+        };
       }
 
       const recruitFn = httpsCallable(functions, 'recruitSovereignStaff');
       await recruitFn(data);
-      
+
       toast({ title: "تم التجنيد بنجاح ✅", description: `تم إنشاء الهوية السحابية والملف المهني لـ ${data.fullName}.` });
       setOpen(false);
       form.reset();
@@ -236,7 +237,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-muted/10 p-4 rounded-xl border border-dashed">
               <FormField control={form.control} name="role" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-primary font-bold flex items-center gap-1"><ShieldCheck className="h-3 w-3"/> الرتبة</FormLabel>
+                  <FormLabel className="text-primary font-bold flex items-center gap-1"><ShieldCheck className="h-3 w-3" /> الرتبة</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
                     <FormControl><SelectTrigger className="h-11 bg-background"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
@@ -250,10 +251,10 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                   <FormMessage />
                 </FormItem>
               )} />
-              
+
               <FormField control={form.control} name="workType" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-1"><Briefcase className="h-3 w-3"/> طبيعة العمل</FormLabel>
+                  <FormLabel className="flex items-center gap-1"><Briefcase className="h-3 w-3" /> طبيعة العمل</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
                     <FormControl><SelectTrigger className="h-11 bg-background"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
@@ -268,7 +269,7 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
 
               <FormField control={form.control} name="paymentSystem" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-1"><DollarSign className="h-3 w-3"/> نظام الأجور</FormLabel>
+                  <FormLabel className="flex items-center gap-1"><DollarSign className="h-3 w-3" /> نظام الأجور</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
                     <FormControl><SelectTrigger className="h-11 bg-background"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
@@ -285,21 +286,21 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
                 <div className="col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4 mt-2 animate-in zoom-in-95 duration-300">
                   <FormField control={form.control} name="agentTarget" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-1 text-blue-600 font-bold"><Target className="h-3 w-3"/> هدف الرحلات (Target)</FormLabel>
+                      <FormLabel className="flex items-center gap-1 text-blue-600 font-bold"><Target className="h-3 w-3" /> هدف الرحلات (Target)</FormLabel>
                       <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-blue-200" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="agentBonus" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-1 text-emerald-600 font-bold"><Gift className="h-3 w-3"/> مكافأة الهدف (Bonus)</FormLabel>
+                      <FormLabel className="flex items-center gap-1 text-emerald-600 font-bold"><Gift className="h-3 w-3" /> مكافأة الهدف (Bonus)</FormLabel>
                       <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-emerald-200" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="commissionRate" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-1 text-orange-600 font-bold"><Zap className="h-3 w-3"/> عمولة الرحلة (اختياري)</FormLabel>
+                      <FormLabel className="flex items-center gap-1 text-orange-600 font-bold"><Zap className="h-3 w-3" /> عمولة الرحلة (اختياري)</FormLabel>
                       <FormControl><Input type="number" {...field} disabled={isSubmitting} className="font-bold border-orange-200" /></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -319,16 +320,16 @@ export function AddStaffDialog({ onSuccess }: { onSuccess?: () => void }) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-primary/5 p-4 rounded-xl border border-primary/20">
-                <div className="space-y-2">
-                  <FormLabel className="text-primary font-bold">📧 البريد المولد للوكيل</FormLabel>
-                  <Input value={form.watch('email')} readOnly className="bg-background font-mono text-xs" dir="ltr" />
+              <div className="space-y-2">
+                <FormLabel className="text-primary font-bold">📧 البريد المولد للوكيل</FormLabel>
+                <Input value={form.watch('email')} readOnly className="bg-background font-mono text-xs" dir="ltr" />
+              </div>
+              <div className="space-y-2">
+                <FormLabel className="text-destructive font-bold">🔑 رمز PIN المبدئي</FormLabel>
+                <div className="bg-background border rounded-lg px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive shadow-inner">
+                  {form.watch('tempPassword') || '----'}
                 </div>
-                <div className="space-y-2">
-                  <FormLabel className="text-destructive font-bold">🔑 رمز PIN المبدئي</FormLabel>
-                  <div className="bg-background border rounded-lg px-3 py-2 font-mono font-black text-center tracking-widest text-lg text-destructive shadow-inner">
-                    {form.watch('tempPassword') || '----'}
-                  </div>
-                </div>
+              </div>
             </div>
 
             <div className="space-y-4">

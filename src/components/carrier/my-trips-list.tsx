@@ -20,7 +20,7 @@ import { useFirestore, useUser, useCollection, useMemoFirebase, useDoc } from '@
 import { collection, query, where, addDoc, updateDoc, doc, serverTimestamp, increment, orderBy, limit } from 'firebase/firestore';
 import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -37,6 +37,8 @@ interface MyTripsListProps {
 
 // ── Direct Booking Dialog ──────────────────────────────────────────
 function DirectBookingDialog({ trip, isOpen, onClose }: { trip: Trip; isOpen: boolean; onClose: () => void }) {
+  const locale = useLocale();
+  const t = useTranslations('carrier');
   const firestore = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
@@ -49,16 +51,16 @@ function DirectBookingDialog({ trip, isOpen, onClose }: { trip: Trip; isOpen: bo
       ? (trip.departureDate as any).toDate()
       : new Date(trip.departureDate);
     if (depDate < new Date()) {
-      toast({ variant: 'destructive', title: 'انتهى وقت الإقلاع', description: 'لا يمكن إضافة ركاب بعد موعد الرحلة.' });
+      toast({ variant: 'destructive', title: t('timeExpired'), description: t('timeExpiredDesc') });
       return;
     }
 
     if (!form.name.trim() || !form.nationality.trim() || !form.documentNumber.trim()) {
-      toast({ variant: 'destructive', title: 'يجب إدخال جميع البيانات' });
+      toast({ variant: 'destructive', title: t('fillAllFields') });
       return;
     }
     if (form.seats > (trip.availableSeats || 0)) {
-      toast({ variant: 'destructive', title: 'عدد المقاعد أكبر من المتاح' });
+      toast({ variant: 'destructive', title: t('seatsExceeded') });
       return;
     }
     setLoading(true);
@@ -74,11 +76,11 @@ function DirectBookingDialog({ trip, isOpen, onClose }: { trip: Trip; isOpen: bo
         bookingIds: [...(trip.bookingIds || []), bookingRef.id],
         updatedAt: serverTimestamp(),
       });
-      toast({ title: 'تم الحجز المباشر بنجاح ✅' });
+      toast({ title: t('bookingSuccess') });
       onClose();
       setForm({ name: '', nationality: '', documentNumber: '', type: 'adult', seats: 1 });
     } catch (e: any) {
-      toast({ variant: 'destructive', title: 'فشل الحجز', description: e?.message });
+      toast({ variant: 'destructive', title: t('bookingFailed'), description: e?.message });
     } finally {
       setLoading(false);
     }
@@ -86,43 +88,42 @@ function DirectBookingDialog({ trip, isOpen, onClose }: { trip: Trip; isOpen: bo
 
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !loading && !o && onClose()}>
-      <DialogContent className="sm:max-w-md bg-card border-2 border-primary/20 rounded-[2.5rem] shadow-2xl" dir="rtl">
-        <DialogHeader className="text-right">
-          <div className="p-3 bg-primary/10 w-fit rounded-xl mb-2"><UserPlus className="h-6 w-6 text-primary" /></div>
-          <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">حجز مقعد مباشر</DialogTitle>
-          <DialogDescription className="text-xs font-bold text-muted-foreground">
-            {getCityName(trip.origin, 'ar')} ◄ {getCityName(trip.destination, 'ar')} | متاح: {trip.availableSeats} مقعد
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5 text-primary" />{t('directBookingTitle')}</DialogTitle>
+          <DialogDescription>
+            {getCityName(trip.origin, locale)} {locale === 'ar' ? '←' : '→'} {getCityName(trip.destination, locale)} | {t('available')}: {trip.availableSeats} {t('seat')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-6 py-4">
           <div className="space-y-2">
-            <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">الاسم الكامل (للكشف الرسمي)</Label>
-            <Input placeholder="أدخل اسم الراكب الرباعي" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={loading} className="h-12 bg-muted/20 border-primary/10 font-bold" />
+            <Label>{t('fullName')}<span className="text-destructive">*</span></Label>
+            <Input placeholder={t('passengerName')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={loading} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">الجنسية</Label>
-              <Input placeholder="أردني / سوري..." value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} disabled={loading} className="h-12 bg-muted/20 border-primary/10 font-bold" />
+              <Label>{t('nationality')}<span className="text-destructive">*</span></Label>
+              <Input placeholder={t('nationalityPlaceholder')} value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} disabled={loading} />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">رقم الوثيقة</Label>
-              <Input placeholder="رقم الجواز / الهوية" value={form.documentNumber} onChange={(e) => setForm({ ...form, documentNumber: e.target.value })} disabled={loading} className="h-12 bg-muted/20 border-primary/10 font-mono font-bold ltr text-center" />
+              <Label>{t('docNumber')}<span className="text-destructive">*</span></Label>
+              <Input placeholder={t('docPlaceholder')} value={form.documentNumber} onChange={(e) => setForm({ ...form, documentNumber: e.target.value })} disabled={loading} className="font-mono" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">نوع الراكب</Label>
+              <Label> {t('passengerType')}</Label>
               <Select value={form.type} onValueChange={(v: any) => setForm({ ...form, type: v })}>
-                <SelectTrigger className="h-12 bg-muted/20 border-primary/10 font-bold"><SelectValue /></SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  <SelectItem value="adult" className="font-bold">بالغ</SelectItem>
-                  <SelectItem value="minor" className="font-bold">قاصر</SelectItem>
-                  <SelectItem value="infant" className="font-bold">رضيع</SelectItem>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="adult">{t('adult')}</SelectItem>
+                  <SelectItem value="minor">{t('minor')}</SelectItem>
+                  <SelectItem value="infant">{t('infant')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">عدد المقاعد</Label>
+              <Label>{t('seatsCount')}</Label>
               <Select value={String(form.seats)} onValueChange={(v) => setForm({ ...form, seats: Number(v) })}>
                 <SelectTrigger className="h-12 bg-muted/20 border-primary/10 font-mono font-black"><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-xl">
@@ -133,15 +134,17 @@ function DirectBookingDialog({ trip, isOpen, onClose }: { trip: Trip; isOpen: bo
               </Select>
             </div>
           </div>
-          <div className="bg-primary/5 rounded-2xl p-4 border border-dashed border-primary/20 flex justify-between items-center shadow-inner">
-              <span className="text-[10px] font-black text-muted-foreground uppercase">المبلغ الإجمالي</span>
-              <span className="font-black text-xl text-primary">{((trip.price || 0) * form.seats).toFixed(2)} {trip.currency}</span>
+          <div className="bg-muted/40 rounded-lg p-3 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">{t('total')}</span>
+              <span className="font-bold">{((trip.price || 0) * form.seats).toFixed(2)} {trip.currency}</span>
+            </div>
           </div>
         </div>
-        <DialogFooter className="gap-3 pt-4">
-          <Button variant="ghost" onClick={onClose} disabled={loading} className="rounded-2xl font-bold h-14">إلغاء</Button>
-          <Button onClick={handleSubmit} disabled={loading} className="flex-1 h-14 rounded-2xl font-black shadow-xl gap-2 active:scale-95 transition-all">
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><UserPlus className="h-5 w-5" /> إنفاذ الحجز المباشر</>}
+        <DialogFooter className="gap-2">
+          <Button variant="secondary" onClick={onClose} disabled={loading}>{t('cancel')}</Button>
+          <Button onClick={handleSubmit} disabled={loading}>
+            {loading ? <><Loader2 className="h-4 w-4 animate-spin ml-2" />{t('bookingInProgress')}</> : <><UserPlus className="h-4 w-4 ml-2" /> {t('confirmBooking')}</>}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -156,7 +159,7 @@ function TripPassengers({ trip }: { trip: Trip }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
   const [loadingCancel, setLoadingCancel] = useState(false);
-
+  const t = useTranslations('carrier')
   const bookingsQuery1 = useMemoFirebase(() => {
     if (!firestore || !trip.id) return null;
     return query(
@@ -214,23 +217,23 @@ function TripPassengers({ trip }: { trip: Trip }) {
       });
       if (booking.userId) {
         await addDoc(collection(firestore, 'notifications'), {
-          userId: booking.userId, title: 'تم إلغاء حجزك 🚫',
-          message: 'قام الناقل بإلغاء حجزك.', type: 'trip_update',
+          userId: booking.userId, title: t('cancelledNotif'),
+          message: t('cancelledByCarrier'), type: 'trip_update',
           isRead: false, createdAt: serverTimestamp()
         });
       }
-      toast({ title: 'تم إلغاء الحجز ✅' });
+      toast({ title: t('cancelSuccess') });
       setCancellingBookingId(null);
       setSelectedIndex(null);
     } catch {
-      toast({ variant: 'destructive', title: 'فشل الإلغاء' });
+      toast({ variant: 'destructive', title: t('cancelFailed') });
     } finally {
       setLoadingCancel(false);
     }
   };
 
   if (allPassengers.length === 0) return (
-    <p className="text-[10px] font-bold text-muted-foreground text-center py-4 opacity-40 italic">لا يوجد مقاعد محجوزة بعد</p>
+    <p className="text-xs text-muted-foreground text-center py-2">{t('noSeatsYet')}</p>
   );
 
   return (
@@ -244,20 +247,35 @@ function TripPassengers({ trip }: { trip: Trip }) {
                 <span className="font-mono text-[9px] text-muted-foreground group-hover:text-primary transition-colors">#{i + 1}</span>
                 <span className="font-black text-foreground/90">{p.name}</span>
               </span>
-              <Badge variant={p.bookingStatus === 'Confirmed' ? 'default' : 'secondary'} className="text-[8px] font-black h-5 px-2 uppercase tracking-tighter">
-                {p.bookingStatus === 'Confirmed' ? 'مؤكد' :
-                  p.bookingStatus === 'Pending-Carrier-Confirmation' ? 'بانتظار التأكيد' : 'بانتظار الدفع'}
+              <Badge variant={p.bookingStatus === 'Confirmed' ? 'default' : 'secondary'} className="text-[10px]">
+                {p.bookingStatus === 'Confirmed' ? t('confirmed') :
+                  p.bookingStatus === 'Pending-Carrier-Confirmation' ? t('pendingConfirm') : t('pendingPayment')}
               </Badge>
             </button>
             {selectedIndex === i && (
-              <div className="bg-primary/5 border border-t-0 border-white/5 rounded-b-2xl p-4 space-y-3 text-[11px] animate-in slide-in-from-top-2 duration-300 shadow-inner">
-                <div className="flex justify-between font-bold text-muted-foreground"><span>عدد المقاعد</span><span className="text-foreground font-black">{p.seats}</span></div>
-                <div className="flex justify-between font-bold text-muted-foreground"><span>الجنسية</span><span className="text-foreground font-black">{p.nationality}</span></div>
-                <div className="flex justify-between font-bold text-muted-foreground"><span>رقم الوثيقة</span><span className="font-mono text-primary font-black">{p.documentNumber}</span></div>
+              <div className="bg-muted/20 border border-t-0 rounded-b-lg px-3 py-2 space-y-2 text-sm animate-in fade-in duration-150">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">{t('seatsNum')}</span>
+                  <span className="font-semibold">{p.seats}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">{t('nationality')}</span>
+                  <span className="font-semibold">{p.nationality}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">{t('docNumber')}</span>
+                  <span className="font-mono font-semibold">{p.documentNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">{t('docType')}</span>
+                  <span className="font-semibold">
+                    {p.type === 'adult' ? t('adult') : p.type === 'minor' ? t('minor') : t('infant')}
+                  </span>
+                </div>
                 {p.bookedByCarrier && (
                   <Button variant="destructive" size="sm" className="w-full h-10 rounded-xl gap-2 font-black text-[10px] mt-2 shadow-lg"
                     onClick={() => setCancellingBookingId(p.bookingId)}>
-                    <Ban className="h-3 w-3" /> إلغاء حجز الراكب 🚫
+                    <Ban className="h-3.5 w-3.5" /> {t('cancelBooking')}
                   </Button>
                 )}
               </div>
@@ -269,22 +287,182 @@ function TripPassengers({ trip }: { trip: Trip }) {
       <AlertDialog open={!!cancellingBookingId} onOpenChange={(o) => !o && setCancellingBookingId(null)}>
         <AlertDialogContent className="bg-card border-2 border-destructive/20 rounded-[2.5rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive flex items-center gap-2 font-black italic uppercase">
-              <AlertTriangle className="h-6 w-6" /> تأكيد إلغاء الحجز
+            <AlertDialogTitle className="text-destructive flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5" /> {t('confirmCancelTitle')}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs font-bold leading-relaxed">
-              أيها القائد، هل أنت متأكد من إلغاء هذا الحجز الموثق؟ سيتم تحرير المقعد في النخاع السحابي وإبلاغ المسافر بالإلغاء.
+            <AlertDialogDescription>
+              {t('confirmCancelDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel disabled={loadingCancel} className="rounded-2xl font-bold h-12">تراجع</AlertDialogCancel>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={loadingCancel}>{t('goBack')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleCancelBooking} disabled={loadingCancel}
-              className="bg-destructive text-white rounded-2xl font-black h-12 flex-1 shadow-xl">
-              {loadingCancel ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد البتر الجنائي'}
+              className="bg-destructive">
+              {loadingCancel ? <Loader2 className="h-4 w-4 animate-spin" /> : t('confirmCancelTitle')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </>
+  );
+}
+
+// ── صف طلب واحد ──
+function OpportunityRow({ opportunity, carrierId, isOpen, onToggle, onOffer }: {
+  opportunity: Trip; carrierId: string; isOpen: boolean; onToggle: () => void; onOffer: (passengerIntentId: string) => void;
+}) {
+  const firestore = useFirestore();
+  const travelerRef = useMemoFirebase(() =>
+    firestore ? doc(firestore, 'users', opportunity.userId) : null,
+    [firestore, opportunity.userId]
+  );
+  const t = useTranslations('carrier')
+  const { data: traveler } = useDoc<UserProfile>(travelerRef);
+  const isDirectRequest = opportunity.requestType === 'Direct' && opportunity.targetCarrierId === carrierId;
+
+  return (
+    <div>
+      <button onClick={onToggle}
+        className={cn(
+          "w-full flex items-center justify-between px-3 py-2 rounded-lg border transition-colors text-sm",
+          isDirectRequest
+            ? "bg-primary/10 border-primary/30 hover:bg-primary/20"
+            : "bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20"
+        )}>
+        <span className="flex items-center gap-2">
+          <UserCircle className={cn("h-4 w-4", isDirectRequest ? "text-primary" : "text-amber-500")} />
+          <span className="font-semibold">{traveler?.firstName || t('traveler')}</span>
+          <span className="text-xs text-muted-foreground">• {opportunity.passengers} {t('seat')}</span>
+        </span>
+        <div className="flex items-center gap-2">
+          {isDirectRequest && (
+            <Badge className="bg-primary text-[10px] gap-1"><Star className="h-3 w-3" /> {t('customRequest')}</Badge>
+          )}
+        </div>
+      </button>
+      {isOpen && (
+        <div className="bg-muted/20 border border-t-0 rounded-b-lg px-3 py-3 space-y-2 text-sm animate-in fade-in duration-150">
+          <div className="flex justify-between"><span className="text-muted-foreground">{t('travelerName')}</span><span className="font-semibold">{traveler?.firstName} {traveler?.lastName}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">{t('seatsNum')}</span><span className="font-semibold">{opportunity.passengers} {t('seatsNum')}</span></div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">{t('requestType')}</span>
+            <span className={cn("font-semibold", isDirectRequest ? "text-primary" : "text-muted-foreground")}>
+              {isDirectRequest ? t('directForYou') : t('generalMarket')}
+            </span>
+          </div>
+          {opportunity.notes && <div className="bg-muted/30 rounded p-2 text-xs text-muted-foreground">{opportunity.notes}</div>}
+          <Button size="sm" className="w-full mt-2"
+            onClick={() => onOffer(opportunity.id)}>
+            {t('sendOffer')}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── ✅ طلبات Direct — عميل طلب الناقل بالاسم ──
+function DirectOpportunities({ trip, carrierId }: { trip: Trip; carrierId: string }) {
+  const firestore = useFirestore();
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState('');
+  const t = useTranslations('carrier')
+  // [PROTOCOL 16]: Clean Hook Consumption - AI Residue Purged
+  const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, handleSendOffer } = useOfferDialog();
+
+  const q = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(
+      collection(firestore, 'trips'),
+      where('status', '==', 'Awaiting-Offers'),
+      where('origin', '==', trip.origin),
+      where('destination', '==', trip.destination),
+      limit(10)
+    );
+  }, [firestore, trip.origin, trip.destination, carrierId]);
+
+  const { data: opps } = useCollection<Trip>(q);
+
+  const filteredOpps = useMemo(() => {
+    if (!opps) return [];
+    return opps.filter(opp =>
+      opp.requestType === 'Direct' && opp.targetCarrierId === carrierId
+    );
+  }, [opps, carrierId]);
+
+  if (!filteredOpps || filteredOpps.length === 0) return (
+    <p className="text-xs text-muted-foreground text-center py-2">{t('noDirectOrders')}</p>
+  );
+
+  return (
+    <>
+      <div className="space-y-2">
+        {filteredOpps.map((opp, i) => (
+          <OpportunityRow key={opp.id} opportunity={opp} carrierId={carrierId}
+            isOpen={selectedIndex === i} onToggle={() => setSelectedIndex(selectedIndex === i ? null : i)}
+            onOffer={(passengerIntentId) => {
+              openOfferDialog(trip);
+              setCurrentPassengerIntentId(passengerIntentId);
+            }}
+          />
+        ))}
+      </div>
+      {selectedTrip && (
+        <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip}
+          onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)}
+        />
+      )}
+    </>
+  );
+}
+
+// ── ✅ طلبات General — طلبات عامة على نفس المسار ──
+function GeneralOpportunities({ trip, carrierId }: { trip: Trip; carrierId: string }) {
+  const firestore = useFirestore();
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [currentPassengerIntentId, setCurrentPassengerIntentId] = useState('');
+  const t = useTranslations('carrier')
+  // [PROTOCOL 16]: Clean Hook Consumption - AI Residue Purged
+  const { openOfferDialog, selectedTrip, isDialogOpen, setIsDialogOpen, handleSendOffer } = useOfferDialog();
+
+  const q = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(
+      collection(firestore, 'trips'),
+      where('status', '==', 'Awaiting-Offers'),
+      where('origin', '==', trip.origin),
+      where('destination', '==', trip.destination),
+      limit(10)
+    );
+  }, [firestore, trip.origin, trip.destination]);
+
+  const { data: opps } = useCollection<Trip>(q);
+
+  const filteredOpps = useMemo(() => {
+    if (!opps) return [];
+    return opps.filter(opp => opp.requestType === 'General');
+  }, [opps]);
+
+  if (!filteredOpps || filteredOpps.length === 0) return <p className="text-xs text-muted-foreground text-center py-2">{t('noGeneralOrders')}</p>;
+
+  return (
+    <>
+      <div className="space-y-2">
+        {filteredOpps.map((opp, i) => (
+          <OpportunityRow key={opp.id} opportunity={opp} carrierId={carrierId}
+            isOpen={selectedIndex === i} onToggle={() => setSelectedIndex(selectedIndex === i ? null : i)}
+            onOffer={(passengerIntentId) => {
+              openOfferDialog(trip);
+              setCurrentPassengerIntentId(passengerIntentId);
+            }}
+          />
+        ))}
+      </div>
+      {selectedTrip && (
+        <OfferDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} trip={selectedTrip}
+          onSendOffer={(offerData) => handleSendOffer(offerData, currentPassengerIntentId)}
+        />
+      )}
     </>
   );
 }
@@ -298,7 +476,7 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
   const [showBlockingAlert, setShowBlockingAlert] = useState(false);
   const [directBookingOpen, setDirectBookingOpen] = useState(false);
   const { isProcessing, completeTrip, cancelTrip } = useTripActions();
-
+  const t = useTranslations('carrier')
   const isCompleted = useMemo(() => {
     if (['Completed', 'Cancelled'].includes(trip.status)) return true;
     const depDate = (trip.departureDate as any)?.toDate?.()
@@ -325,71 +503,63 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
   const hasBookings = trip.bookingIds && trip.bookingIds.length > 0;
   const carrierId = user?.uid || '';
 
-  const statusColor =
-    trip.status === 'Planned' ? 'from-blue-900/60 to-blue-950/80 border-blue-500/30' :
-      trip.status === 'In-Transit' ? 'from-green-900/60 to-green-950/80 border-green-500/30' :
-        'from-slate-900/60 to-slate-950/80 border-white/5';
 
+  {/* <Card className={cn(
+        "overflow-hidden border-2 shadow-md transition-all duration-300",
+        isCompleted
+          ? "border-gray-500/40"
+          : "border-blue-400 hover:border-yellow-300 hover:shadow-[0_0_12px_2px_rgba(234,179,8,0.35)]"
+      )}></Card> */}
   return (
     <>
       <Card className={cn(
-        "overflow-hidden border-2 transition-all duration-500 rounded-[2.5rem] bg-card/40 backdrop-blur-xl shadow-2xl relative group",
-        statusColor,
-        isCompleted && "opacity-50 grayscale pointer-events-none"
+        "relative overflow-hidden border-2 shadow-md transition-all duration-300",
+        isCompleted
+          ? "border-gray-500/40 opacity-60 pointer-events-none"
+          : "border-blue-400 hover:border-yellow-300 hover:shadow-[0_0_12px_2px_rgba(234,179,8,0.35)]"
       )}>
-        <div className="p-6 relative">
-          <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none group-hover:rotate-12 transition-transform duration-1000">
-              <Route className="h-24 w-24" />
+        {isCompleted && (
+          <div className="absolute inset-0 bg-black/40 z-50 flex items-center justify-center">
+            <span className="text-white font-bold text-lg">
+              {t('endTrip')}
+            </span>
           </div>
-          
-          <div className="space-y-4 relative z-10">
-            <div className="flex justify-between items-start">
-              <h2 className="text-xl font-black tracking-tighter leading-none flex items-center gap-2 flex-wrap italic">
-                {getCityName(trip.origin, locale)}
-                <span className="text-primary/40 font-light text-lg">◄</span>
-                {getCityName(trip.destination, locale)}
-              </h2>
-              <Badge variant="outline" className="bg-white/5 text-white border-white/10 text-[8px] font-black uppercase tracking-widest px-3 h-6">
-                {trip.status === 'Planned' ? 'SCHEDULED' : trip.status === 'In-Transit' ? 'LIVE PULSE' : trip.status}
-              </Badge>
+        )}
+        <div className="p-4 text-white bg-[#200a0f89] border-b border-b-amber-200/30">
+          <div className="flex justify-between items-start ">
+            <h2 className="text-lg font-bold">
+              {getCityName(trip.origin, locale)}<span className="mx-2 font-light opacity-70">←</span>{getCityName(trip.destination, locale)}
+            </h2>
+            <Badge variant="outline" className="text-white border-white/40 text-[10px]">
+              {trip.status === 'Planned' ? t('scheduled') : trip.status === 'In-Transit' ? t('inTheWay') : trip.status}
+            </Badge>
+          </div>
+          <div className="grid grid-cols-3 gap-2 mt-3 text-center">
+            <div className="bg-white/10 rounded-lg p-2">
+              <p className="text-[10px] opacity-70">{t('flightNumber')}</p>
+              <p className="font-mono font-bold text-sm">{trip.id.slice(-6).toUpperCase()}</p>
             </div>
-
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="bg-black/40 rounded-2xl p-3 border border-white/5 shadow-inner">
-                <p className="text-[8px] font-black text-muted-foreground uppercase mb-1">الموعد</p>
-                <p className="font-black text-[11px] text-white">{formatDate(trip.departureDate, 'hh:mm a', locale)}</p>
-              </div>
-              <div className="bg-black/40 rounded-2xl p-3 border border-white/5 shadow-inner">
-                <p className="text-[8px] font-black text-muted-foreground uppercase mb-1">التاريخ</p>
-                <p className="font-black text-[11px] text-white">{formatDate(trip.departureDate, 'dd/MM/yyyy', locale)}</p>
-              </div>
-              <div className="bg-black/40 rounded-2xl p-3 border border-white/5 shadow-inner">
-                <p className="text-[8px] font-black text-muted-foreground uppercase mb-1">رقم الرحلة</p>
-                <p className="font-black text-[11px] text-primary font-mono tracking-tighter">{trip.id.slice(-6).toUpperCase()}</p>
-              </div>
+            <div className="bg-white/10 rounded-lg p-2">
+              <p className="text-[10px] opacity-70">{t('departureTime')}</p>
+              <p className="font-bold text-sm">{formatDate(trip.departureDate, 'hh:mm a', locale)}</p>
+            </div>
+            <div className="bg-white/10 rounded-lg p-2">
+              <p className="text-[10px] opacity-70">{t('date')}</p>
+              <p className="font-bold text-sm">{formatDate(trip.departureDate, 'dd/MM/yyyy', locale)}</p>
             </div>
           </div>
         </div>
 
-        <div className="p-6 space-y-6 bg-transparent">
-          {/* Capacity Pulse */}
-          <div className="space-y-2">
-              <div className="flex justify-between items-end px-1">
-                  <span className="text-[10px] font-black uppercase text-muted-foreground flex items-center gap-2">
-                      <Zap className="h-3 w-3 text-primary" /> حالة الإشغال الميداني
-                  </span>
-                  <span className="text-[10px] font-black text-foreground">{booked} / {capacity}</span>
-              </div>
-              <div className="h-2.5 w-full bg-black/40 rounded-full overflow-hidden border border-white/5 p-0.5">
-                <div className={cn("h-full transition-all duration-1000 rounded-full", isFull ? "bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]" : fillPct > 80 ? "bg-orange-500" : "bg-emerald-500")}
-                  style={{ width: `${fillPct}%` }} />
-              </div>
+        <div className="p-4 space-y-4 bg-[#200a0f89]">
+          <div className="h-3 w-full bg-secondary/50 rounded-full overflow-hidden border border-border/50">
+            <div className={cn("h-full transition-all duration-500", isFull ? "bg-red-500" : fillPct > 80 ? "bg-orange-500" : "bg-emerald-500")}
+              style={{ width: `${fillPct}%` }} />
           </div>
 
-          <div className="flex items-center justify-between gap-4">
-            <h3 className="text-xs font-black italic uppercase tracking-tighter flex items-center gap-2">
-                {isFull ? <Ban className="h-4 w-4 text-red-500" /> : <Clock className="h-4 w-4 text-primary animate-pulse" />}
-                {isFull ? 'الرحلة ممتلئة بالكامل' : `المقاعد المتاحة: ${available}`}
+          <div className="flex items-center justify-between">
+            {/* <h3 className="text-sm font-bold">{isFull ? '🚫 '+{t('flightFull')} : `🪑{t('emptySeats')} : ${available}`}</h3> */}
+            <h3 className="text-sm font-bold">
+              {isFull ? `🚫 ${t('flightFull')}` : `🪑 ${t('emptySeats')} : ${available}`}
             </h3>
             {!isFull && (
               <Button
@@ -397,24 +567,41 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
                 variant="outline"
                 className="h-9 rounded-xl border-primary/20 bg-primary/5 text-primary hover:bg-primary hover:text-black font-black text-[10px] gap-2 transition-all shadow-lg"
                 onClick={() => setDirectBookingOpen(true)}
-                disabled={isDeparted}
+                // disabled={isDeparted}
+                disabled={isCompleted || !!isThisProcessing}
+                title={isDeparted ? t('takeOffTime') : ''}
               >
-                <UserPlus className="h-3.5 w-3.5" /> حجز ركابك يدوياً
+                <UserPlus className="h-3.5 w-3.5" /> {t('bookedYourClients')}
               </Button>
             )}
           </div>
 
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-              <User className="h-4 w-4 text-primary" />
-              <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">مانيفست الركاب الحالي ({booked})</h3>
+          <div className="space-y-2">
+            <div className="flex gap-1 items-center">
+              <UserCircle className="size-4 text-primary" />
+              <h3 className="text-sm font-bold">{t('clientRequests')}</h3>
             </div>
+            <DirectOpportunities trip={trip} carrierId={carrierId} />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex gap-1 items-center">
+              <Store className="size-4 text-amber-500" />
+              <h3 className="text-sm font-bold">{t('requestsMarket')}</h3>
+            </div>
+            <GeneralOpportunities trip={trip} carrierId={carrierId} />
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="text-sm font-bold flex items-center gap-2">
+              <User className="h-4 w-4 text-primary" />{t('reservedSeats')} ({booked})
+            </h3>
             <TripPassengers trip={trip} />
           </div>
 
-          <div className="grid grid-cols-2 gap-4 bg-black/20 p-4 rounded-2xl border border-white/5 shadow-inner">
-            <div><p className="text-[8px] font-black text-muted-foreground uppercase mb-1">تسعيرة الركوب</p><p className="font-black text-lg text-primary tracking-tighter">{trip.price} {trip.currency}</p></div>
-            <div className="text-left"><p className="text-[8px] font-black text-muted-foreground uppercase mb-1 text-right">نقطة الانطلاق</p><p className="font-bold text-[11px] text-foreground truncate text-right">{trip.meetingPoint || '---'}</p></div>
+          <div className="grid grid-cols-2 gap-3 text-sm pt-1 border-t">
+            <div><p className="text-xs text-muted-foreground">{t('price')}</p><p className="font-semibold">{trip.price} {trip.currency}</p></div>
+            <div><p className="text-xs text-muted-foreground">{t('meetingPoint')}</p><p className="font-semibold text-xs truncate">{trip.meetingPoint || '—'}</p></div>
           </div>
 
           {trip.status === 'In-Transit' ? (
@@ -423,9 +610,25 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
               أكدتُ الوصول والمغادرة ✅
             </Button>
           ) : (
-            <div className="flex gap-3 h-14">
-              <Button variant="outline" className="flex-1 h-full rounded-2xl font-black text-xs uppercase tracking-widest bg-white/5 border-primary/20 hover:bg-primary/10 gap-2 transition-all shadow-lg" onClick={() => setManifestOpen(true)} disabled={!!isThisProcessing}>
-                <FileText className="h-4 w-4 text-primary" /> كشف الحدود
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" className="flex-1 gap-1" onClick={() => setManifestOpen(true)} disabled={!!isThisProcessing}>
+                <User className="h-4 w-4" /> {t('Statement')}
+              </Button>
+              <Button variant="ghost" size="icon"
+                className={cn("h-9 w-9", hasBookings ? "text-muted-foreground opacity-40 cursor-not-allowed" : "text-blue-600")}
+                onClick={() => !hasBookings && onEdit(trip)}
+                //  disabled={!!isThisProcessing || !!hasBookings}
+                disabled={isCompleted || !!isThisProcessing || !!hasBookings}
+
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 h-9 w-9"
+                onClick={() => hasBookings ? setShowBlockingAlert(true) : setCancelOpen(true)}
+                // disabled={!!isThisProcessing || !!hasBookings}
+                disabled={isCompleted || !!isThisProcessing || !!hasBookings}
+              >
+                <Trash2 className="h-4 w-4" />
               </Button>
               <div className="flex gap-2 shrink-0">
                 <Button variant="ghost" size="icon"
@@ -480,13 +683,13 @@ function TripCard({ trip, onEdit, carrierProfile }: { trip: Trip; onEdit: (trip:
 
 // ── Main Export ────────────────────────────────────────────────────
 export function MyTripsList({ trips, isLoading, onEdit, carrierProfile }: MyTripsListProps) {
-  if (isLoading) return <div className="flex flex-col items-center justify-center py-20 opacity-30"><Loader2 className="h-12 w-12 animate-spin text-primary" /><p className="font-black text-xs mt-4 uppercase tracking-[0.3em]">Syncing Field Assets...</p></div>;
-
+  if (isLoading) return <div className="text-center py-10 text-muted-foreground">جاري التحميل...</div>;
+  const t = useTranslations('myTripsList')
   if (!trips?.length) return (
-    <div className="flex flex-col items-center justify-center py-32 px-8 border-2 border-dashed border-primary/10 rounded-[3rem] bg-card/20 text-center animate-in fade-in duration-1000 shadow-inner">
-      <div className="bg-primary/5 p-6 rounded-full mb-6 border border-primary/10"><Route className="h-16 w-16 text-primary/20 animate-pulse" /></div>
-      <h3 className="text-2xl font-black text-foreground/60 uppercase tracking-tighter">الساحة الميدانية فارغة</h3>
-      <p className="text-sm text-muted-foreground font-bold mt-2 max-w-[240px]">أيها القائد، لا توجد رحلات مجدولة في سجلك. اضغط على الزر العائم (+) لتأسيس رحلتك السيادية الأولى.</p>
+    <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg bg-card col-span-full">
+      <Route className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
+      <p className="font-bold">{t('emptyTitle')}</p>
+      <p className="text-sm mt-1">{t('createTrip')}</p>
     </div>
   );
 

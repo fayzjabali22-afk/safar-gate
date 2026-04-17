@@ -31,19 +31,26 @@ async function getNextAtomicId(counterName: string, prefix: string, padding: num
   });
 }
 
-export const generateUserAtomicId = onDocumentCreated('users/{userId}', async (event) => {
-    const snap = event.data;
-    if (!snap || snap.data().atomicId) return;
-    const data = snap.data();
-    const role = data.role || 'traveler';
-    let prefix = 'T-26-';
-    let counterName = 'travelersCount';
-    if (role === 'carrier') { prefix = 'C-26-'; counterName = 'carriersCount'; }
-    else if (role === 'agent') { prefix = 'A-26-'; counterName = 'agentsCount'; }
-    try {
-        const newId = await getNextAtomicId(counterName, prefix, 4);
-        await snap.ref.update({ atomicId: newId });
-    } catch (e) { console.error(`[Atomic Forge] User Rupture:`, e); }
+export const generateUserAtomicId = onDocumentCreated("users/{userId}", async (event) => {
+  const snap = event.data;
+  if (!snap || snap.data().atomicId) return;
+  const data = snap.data();
+  const role = data.role || "traveler";
+  let prefix = "T-26-";
+  let counterName = "travelersCount";
+  if (role === "carrier") {
+    prefix = "C-26-";
+    counterName = "carriersCount";
+  } else if (role === "agent") {
+    prefix = "A-26-";
+    counterName = "agentsCount";
+  }
+  try {
+    const newId = await getNextAtomicId(counterName, prefix, 4);
+    await snap.ref.update({ atomicId: newId });
+  } catch (e) {
+    console.error(`[Atomic Forge] User Rupture:`, e);
+  }
 });
 
 export const generateTripAtomicId = onDocumentCreated("trips/{tripId}", async (event) => {
@@ -144,132 +151,177 @@ export const toggleStaffStatusSovereign = onCall({ cors: true }, async (request)
   if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
   const { staffId, currentStatus, reason } = request.data;
 
-  try {
-    const batch = db.batch();
-    const staffRef = db.collection('staff_registry').doc(staffId);
-    const userRef = db.collection('users').doc(staffId);
-    const logRef = db.collection('admin_logs').doc();
+/**
+ * [SCR-919] ATOMIC TRANSFER REACTOR
+ * Ensures full consistency between Trip, Bookings, and Transfer Requests.
+ */
+export const acceptTransferSovereign = onCall({ cors: CORS_ORIGINS }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
+  const { transferRequestId } = request.data;
+  if (!transferRequestId) throw new HttpsError("invalid-argument", "MISSING_REQUEST_ID");
 
-    const newStatus = !currentStatus;
+  const transferRef = db.collection("transferRequests").doc(transferRequestId);
 
-    batch.update(staffRef, { isActive: newStatus, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    batch.update(userRef, { isDeactivated: !newStatus, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    
-    batch.set(logRef, {
-      action: newStatus ? 'UNFREEZE' : 'FREEZE',
-      targetUserId: staffId,
-      adminId: request.auth.uid,
-      adminEmail: request.auth.token.email,
-      reason: `[Staff Action]: ${reason}`,
-      timestamp: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    await batch.commit();
-    return { success: true };
-  } catch (e: any) {
-    throw new HttpsError('internal', e.message);
-  }
-});
-
-// --- 💰 SECTION 3: TREASURY & VAULT REACTORS ---
-
-export const verifySovereignPin = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
-  const { pin } = request.data;
-
-  const configSnap = await db.collection('system_config').doc('security').get();
-  const masterPin = configSnap.data()?.masterPin || "9000";
-
-  return { success: pin === masterPin };
-});
-
-export const addManualLedgerEntry = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
-  const data = request.data;
-
-  try {
-    const ledgerRef = db.collection('central_ledger').doc();
-    await ledgerRef.set({
-      ...data,
-      adminId: request.auth.uid,
-      adminEmail: request.auth.token.email,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      status: 'completed'
-    });
-
-    const summaryRef = db.collection('finance_summary').doc(data.currency || 'JOD');
-    const increment = data.type === 'credit' ? data.amount : -data.amount;
-    
-    await summaryRef.set({
-      sovereignBalance: admin.firestore.FieldValue.increment(increment),
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-
-    return { success: true };
-  } catch (e: any) {
-    throw new HttpsError('internal', e.message);
-  }
-});
-
-// --- 🌩️ SECTION 4: OPERATIONAL REACTORS ---
-
-export const acceptTransferSovereign = onCall({ cors: true }, async (request) => {
-    if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
-    const { transferRequestId } = request.data;
-    if (!transferRequestId) throw new HttpsError('invalid-argument', 'MISSING_DATA_OR_PASSENGERS');
-
-    const transferRef = db.collection('transferRequests').doc(transferRequestId);
-    
-    return db.runTransaction(async (transaction) => {
-        const transferSnap = await transaction.get(transferRef);
-        if (!transferSnap.exists) throw new Error("REQUEST_NOT_FOUND");
-        
-        const tData = transferSnap.data()!;
-        if (tData.status !== 'pending' && tData.status !== 'Pending') throw new Error("REQUEST_NOT_PENDING");
-        if (tData.toCarrierId !== request.auth.uid) throw new Error("NOT_TARGET_CARRIER");
-
-        const tripId = tData.originalTripId;
-        const tripRef = db.collection('trips').doc(tripId);
-        
-        transaction.update(tripRef, {
-            carrierId: tData.toCarrierId,
-            originalCarrierId: tData.fromCarrierId,
-            transferStatus: 'Transferred',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        transaction.update(transferRef, {
-            status: 'accepted',
-            acceptedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        return { success: true };
-    });
-});
-
-export const cancelBookingSovereign = onCall({ cors: true }, async (request) => {
-  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "UNAUTHENTICATED");
-  const { bookingId, reason, cancelledBy } = request.data;
-
-  const bookingRef = db.collection("bookings").doc(bookingId);
   return db.runTransaction(async (transaction) => {
-    const bookingSnap = await transaction.get(bookingRef);
-    if (!bookingSnap.exists) throw new Error("BOOKING_NOT_FOUND");
+    const transferSnap = await transaction.get(transferRef);
+    if (!transferSnap.exists) throw new Error("REQUEST_NOT_FOUND");
 
-    const bData = bookingSnap.data()!;
-    transaction.update(bookingRef, {
-      status: "Cancelled",
-      cancelReason: reason,
-      cancelledBy: cancelledBy || "system",
+    const tData = transferSnap.data()!;
+    if (tData.status !== "pending") throw new Error("REQUEST_NOT_PENDING");
+    // if (tData.toCarrierId !== request.auth.uid) throw new Error("NOT_TARGET_CARRIER");
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
+    }
+
+    const tripId = tData.originalTripId;
+    const tripRef = db.collection("trips").doc(tripId);
+    const tripSnap = await transaction.get(tripRef);
+    if (!tripSnap.exists) throw new Error("TRIP_NOT_FOUND");
+
+    // 1. Update Trip Ownership & Status
+    transaction.update(tripRef, {
+      carrierId: tData.toCarrierId,
+      originalCarrierId: tData.fromCarrierId,
+      transferStatus: "Transferred",
+      transferredAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    if (["Confirmed", "Pending-Payment"].includes(bData.status)) {
-      transaction.update(db.collection("trips").doc(bData.tripId), {
-        availableSeats: admin.firestore.FieldValue.increment(bData.seats || 1),
+    // 2. Update all associated active Bookings
+    const bookingsQuery = db
+      .collection("bookings")
+      .where("tripId", "==", tripId)
+      .where("status", "in", ["Confirmed", "Pending-Payment", "Pending-Carrier-Confirmation", "Rated"]);
+
+    const bookingsSnap = await transaction.get(bookingsQuery);
+    bookingsSnap.docs.forEach((bDoc) => {
+      transaction.update(bDoc.ref, {
+        carrierId: tData.toCarrierId,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
-    }
+    });
+
+    // 3. Close the Transfer Request
+    transaction.update(transferRef, {
+      status: "accepted",
+      acceptedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    // 4. Inject Forensic System Message
+    const chatMsgRef = db.collection("chats").doc(tripId).collection("messages").doc();
+    transaction.set(chatMsgRef, {
+      content: `إشعار سيادي: تم نقل مسؤولية هذه الرحلة لقائد جديد لضمان استمرار الخدمة بأمان.`,
+      senderId: "SYSTEM",
+      senderName: "نظام سفريات",
+      type: "system",
+      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
     return { success: true };
+  });
+});
+
+// export const cancelBookingSovereign = onCall({ cors: CORS_ORIGINS }, async (request) => {
+//   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
+//   const { bookingId, tripId, reason, cancelledBy } = request.data;
+
+//   return db.runTransaction(async (transaction) => {
+//     if (bookingId) {
+//       const bookingRef = db.collection("bookings").doc(bookingId);
+//       const bookingSnap = await transaction.get(bookingRef);
+//       if (!bookingSnap.exists) throw new Error("BOOKING_NOT_FOUND");
+
+//       const bData = bookingSnap.data()!;
+//       transaction.update(bookingRef, {
+//         status: "Cancelled",
+//         cancelReason: reason || "إلغاء سيادي",
+//         cancelledBy: cancelledBy || "system",
+//         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+//       });
+
+//       if (["Confirmed", "Pending-Payment"].includes(bData.status)) {
+//         transaction.update(db.collection("trips").doc(bData.tripId), {
+//           availableSeats: admin.firestore.FieldValue.increment(bData.seats || 1),
+//         });
+//       }
+//       return { success: true };
+//     }
+
+//     if (tripId) {
+//       const tripRef = db.collection("trips").doc(tripId);
+//       transaction.update(tripRef, { status: "Cancelled", cancelReason: reason || "سحب الطلب" });
+//       return { success: true };
+//     }
+//     throw new Error("MISSING_DATA");
+//   });
+// });
+
+export const cancelBookingSovereign = onCall({ cors: CORS_ORIGINS }, async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
+  }
+
+  const { bookingId, tripId, reason, cancelledBy } = request.data;
+
+  const bookingRef = db.collection("bookings").doc(bookingId);
+  return db.runTransaction(async (transaction) => {
+    if (bookingId) {
+      const bookingRef = db.collection("bookings").doc(bookingId);
+      const bookingSnap = await transaction.get(bookingRef);
+
+      if (!bookingSnap.exists) {
+        throw new HttpsError("not-found", "BOOKING_NOT_FOUND");
+      }
+
+      const bData = bookingSnap.data()!;
+
+      transaction.update(bookingRef, {
+        status: "Cancelled",
+        cancelReason: reason || "إلغاء سيادي",
+        cancelledBy: cancelledBy || "system",
+        cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      if (["Confirmed", "Pending-Payment"].includes(bData.status)) {
+        transaction.update(db.collection("trips").doc(bData.tripId), {
+          availableSeats: admin.firestore.FieldValue.increment(bData.seats || 1),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+
+      return { success: true, mode: "booking" };
+    }
+
+    if (tripId) {
+      const tripRef = db.collection("trips").doc(tripId);
+      const tripSnap = await transaction.get(tripRef);
+
+      if (!tripSnap.exists) {
+        throw new HttpsError("not-found", "TRIP_NOT_FOUND");
+      }
+
+      const tripData = tripSnap.data()!;
+
+      transaction.update(tripRef, {
+        status: "Cancelled",
+        cancelReason: reason || "سحب الطلب",
+        cancelledBy: cancelledBy || "system",
+        cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      if (tripData.carrierId) {
+        transaction.update(db.collection("users").doc(tripData.carrierId), {
+          currentActiveTripId: null,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+
+      return { success: true, mode: "trip" };
+    }
+
+    throw new HttpsError("invalid-argument", "MISSING_DATA");
   });
 });
 
@@ -298,37 +350,92 @@ export const confirmArrivalSovereign = onCall({ cors: true }, async (request) =>
     return { success: true };
   });
 });
+/**
+ * ✅ confirmArrivalSovereign
+ * يُستدعى من المسافر أو الناقل لتأكيد الوصول وإنهاء الرحلة.
+ */
+// export const confirmArrivalSovereign = onCall({ cors: CORS_ORIGINS }, async (request) => {
+//   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "AUTH_REQUIRED");
+//   const { tripId } = request.data;
+//   if (!tripId) throw new HttpsError("invalid-argument", "TRIP_ID_REQUIRED");
+
+//   return db.runTransaction(async (transaction) => {
+//     const tripRef = db.collection("trips").doc(tripId);
+//     const tripSnap = await transaction.get(tripRef);
+//     if (!tripSnap.exists) throw new HttpsError("not-found", "TRIP_NOT_FOUND");
+
+//     const tripData = tripSnap.data()!;
+//     if (tripData.status === "Completed") throw new HttpsError("failed-precondition", "ALREADY_CANCELLED");
+
+//     // تحديث الرحلة لـ Completed
+//     transaction.update(tripRef, {
+//       status: "Completed",
+//       completedAt: admin.firestore.FieldValue.serverTimestamp(),
+//       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+//     });
+
+//     // تحديث الحجوزات المرتبطة لـ Completed
+//     const bookingsSnap = await db.collection("bookings").where("tripId", "==", tripId).where("status", "in", ["Confirmed", "Pending-Payment"]).get();
+
+//     bookingsSnap.docs.forEach((bookingDoc) => {
+//       transaction.update(bookingDoc.ref, {
+//         status: "Completed",
+//         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+//       });
+//     });
+
+//     // تحرير الناقل من الرحلة النشطة
+//     if (tripData.carrierId) {
+//       transaction.update(db.collection("users").doc(tripData.carrierId), {
+//         currentActiveTripId: null,
+//         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+//       });
+//     }
+
+//     return { success: true };
+//   });
+// });
 
 // --- 🛠️ SECTION 5: BLACK BOX & COMMUNICATIONS ---
 
-export const repairSystemRupture = onCall({ cors: true }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'UNAUTHENTICATED');
-  const { crashId, resolveNote } = request.data;
+/**
+ * [SCR-927] 24h Early Warning Reactor
+ * Scans for carriers whose subscription expires in the next 24 hours.
+ * Protocol 88: Targeted query to minimize read volume.
+ */
+export const checkCarrierSubscriptionExpiry = onSchedule("every 24 hours", async (event) => {
+  const now = admin.firestore.Timestamp.now();
+  // Tomorrow Window: now + 24h
+  const tomorrowSeconds = now.seconds + 86400;
+  const tomorrow = new admin.firestore.Timestamp(tomorrowSeconds, now.nanoseconds);
 
   try {
-    const crashRef = db.collection('fatal_crashes').doc(crashId);
-    const logRef = db.collection('admin_logs').doc();
+    const expiringSnap = await db
+      .collection("users")
+      .where("role", "==", "carrier")
+      .where("expiryDate", ">", now)
+      .where("expiryDate", "<=", tomorrow)
+      .get();
 
-    await db.runTransaction(async (t) => {
-      t.update(crashRef, {
-        status: 'resolved',
-        resolveNote,
-        resolvedAt: admin.firestore.FieldValue.serverTimestamp(),
-        resolverId: request.auth?.uid
-      });
+    if (expiringSnap.empty) return;
 
-      t.set(logRef, {
-        action: 'SYSTEM_REPAIR',
-        targetUserId: crashId,
-        adminId: request.auth?.uid,
-        reason: resolveNote,
-        timestamp: admin.firestore.FieldValue.serverTimestamp()
+    const batch = db.batch();
+    expiringSnap.docs.forEach((doc) => {
+      const notifRef = db.collection("users").doc(doc.id).collection("notifications").doc();
+      batch.set(notifRef, {
+        title: "⚠️ تنبيه سيادي: انتهاء التصريح",
+        message: "يتبقى 24 ساعة فقط على انتهاء تصريحك التشغيلي. جدد اشتراكك الآن لضمان استمرار ظهورك في رادار الرحلات.",
+        type: "SOVEREIGN",
+        isRead: false,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        link: "/carrier/Permanent",
       });
     });
 
-    return { success: true };
-  } catch (e: any) {
-    throw new HttpsError('internal', e.message);
+    await batch.commit();
+    console.log(`[SCR-927] Sent warning pulses to ${expiringSnap.size} carriers.`);
+  } catch (e) {
+    console.error("[SCR-927] Early Warning Reactor Failure:", e);
   }
 });
 

@@ -28,6 +28,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { useTranslations } from 'next-intl';
 
 interface EditTripDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export type EditTripFormValues = z.infer<typeof editTripSchema>;
 
 export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTripDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const t = useTranslations('editTripDialog')
   const form = useForm<EditTripFormValues>({
     resolver: zodResolver(editTripSchema),
     defaultValues: {
@@ -63,10 +64,10 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
 
   useEffect(() => {
     if (trip && isOpen) {
-      const departureDate = trip.departureDate 
-        ? (typeof (trip.departureDate as any).toDate === 'function' 
-            ? (trip.departureDate as any).toDate() 
-            : new Date(trip.departureDate))
+      const departureDate = trip.departureDate
+        ? (typeof (trip.departureDate as any).toDate === 'function'
+          ? (trip.departureDate as any).toDate()
+          : new Date(trip.departureDate))
         : new Date();
 
       form.reset({
@@ -99,9 +100,9 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-black">تعديل الرحلة السيادية</DialogTitle>
-          <DialogDescription className="pt-2 text-xs font-bold">
-            تحديث موازين الرحلة والروابط الاجتماعية.
+          <DialogTitle className="flex items-center gap-2 font-black pt-3"> {t('title')} </DialogTitle>
+          <DialogDescription className="flex items-center gap-2  pt-2 text-xs font-bold">
+            {t('desc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -109,8 +110,8 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
           <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-start gap-3 animate-in zoom-in">
             <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
             <div>
-              <p className="text-[10px] font-black text-amber-800 uppercase">تنبيه المقاعد المحجوزة</p>
-              <p className="text-[11px] text-amber-700 font-bold">لديك حالياً {bookedCount} ركاب مؤكدين.</p>
+              <p className="text-[10px] font-black text-amber-800 uppercase"> {t('seatsWarningTitle')} </p>
+              <p className="text-[11px] text-amber-700 font-bold">  {t('seatsWarningDesc', { count: bookedCount })}</p>
             </div>
           </div>
         )}
@@ -122,7 +123,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
               name="departureDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs font-bold">تاريخ ووقت المغادرة</FormLabel>
+                  <FormLabel className="text-xs font-bold"> {t('date')} </FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -135,7 +136,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                         >
                           {field.value && !isNaN(new Date(field.value).getTime())
                             ? format(new Date(field.value), "PPP")
-                            : <span>اختر تاريخاً</span>
+                            : <span>{t('selectDate')} </span>
                           }
                           <CalendarIcon className="h-4 w-4 opacity-50" />
                         </Button>
@@ -160,13 +161,13 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="price"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-bold">السعر ({trip?.currency})</FormLabel>
+                    <FormLabel className="text-xs font-bold">{t('price')} ({trip?.currency})</FormLabel>
                     <FormControl>
                       <Input type="number" {...field} className="h-12 bg-muted/20 font-black text-lg rounded-xl" />
                     </FormControl>
@@ -174,7 +175,7 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                   </FormItem>
                 )}
               />
-              <FormField
+              {/* <FormField
                 control={form.control}
                 name="availableSeats"
                 render={({ field }) => (
@@ -186,28 +187,28 @@ export function EditTripDialog({ isOpen, onOpenChange, trip, onConfirm }: EditTr
                     <FormMessage />
                   </FormItem>
                 )}
-              />
+              /> */}
             </div>
 
             <div className="space-y-4 bg-primary/5 p-4 rounded-2xl border border-primary/10">
-                <p className="text-[10px] font-black text-primary uppercase">روابط الثقة الاجتماعية</p>
-                <div className="space-y-3">
-                    <FormField control={form.control} name="facebookProfile" render={({ field }) => (
-                        <FormItem><FormControl><div className="relative"><Facebook className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-600" /><Input placeholder="Facebook Link" className="pl-10 h-10 text-[10px] ltr rounded-xl" {...field} /></div></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="instagramProfile" render={({ field }) => (
-                        <FormItem><FormControl><div className="relative"><Instagram className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-pink-600" /><Input placeholder="Instagram Link" className="pl-10 h-10 text-[10px] ltr rounded-xl" {...field} /></div></FormControl><FormMessage /></FormItem>
-                    )} />
-                </div>
+              <p className="text-[10px] font-black text-primary uppercase">  {t('socialLinks')}</p>
+              <div className="space-y-3">
+                <FormField control={form.control} name="facebookProfile" render={({ field }) => (
+                  <FormItem><FormControl><div className="relative"><Facebook className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-600" /><Input placeholder={t('facebookPlaceholder')} className="pl-10 h-10 text-[10px] ltr rounded-xl" {...field} /></div></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="instagramProfile" render={({ field }) => (
+                  <FormItem><FormControl><div className="relative"><Instagram className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-pink-600" /><Input placeholder={t('instagramPlaceholder')} className="pl-10 h-10 text-[10px] ltr rounded-xl" {...field} /></div></FormControl><FormMessage /></FormItem>
+                )} />
+              </div>
             </div>
 
             <DialogFooter className="gap-2 sm:gap-0 pt-4">
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting}>{t('cancel')}</Button>
               <Button type="submit" disabled={isSubmitting} className="font-black h-12 shadow-lg rounded-xl px-8">
                 {isSubmitting ? (
-                  <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري الحفظ...</>
+                  <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> {t('saving')}</>
                 ) : (
-                  <><Save className="ml-2 h-4 w-4" /> حفظ التعديلات</>
+                  <><Save className="ml-2 h-4 w-4" />  {t('save')}</>
                 )}
               </Button>
             </DialogFooter>

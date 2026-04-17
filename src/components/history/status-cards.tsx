@@ -13,11 +13,9 @@ import {
 import type { Trip, Booking, UserProfile, PaymentWallet } from '@/lib/data';
 import { getCityName, SOVEREIGN_GEO_REGISTRY as CITIES } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
-import { useLocale } from 'next-intl';
-import { cn, triggerHaptic } from '@/lib/utils';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { useToast } from '@/hooks/use-toast';
+import { useLocale, useTranslations } from 'next-intl';
+import { cn } from '@/lib/utils';
+import { triggerHaptic } from '@/lib/utils';
 
 /**
  * @component PendingPaymentCard
@@ -26,106 +24,25 @@ import { useToast } from '@/hooks/use-toast';
  */
 export const PendingPaymentCard = ({ booking, onClick }: { booking: Booking, trip?: Trip | null, onClick: () => void }) => {
     const locale = useLocale();
-    const { toast } = useToast();
-
-    const paymentWallets = booking.paymentSnapshot || [];
-
-    const handleCopy = (e: React.MouseEvent, text: string) => {
-        e.stopPropagation();
-        navigator.clipboard.writeText(text);
-        toast({ title: 'تم نسخ رقم الحساب/الهاتف ✅' });
-        triggerHaptic('success');
-    };
-
+    const t = useTranslations('PendingPaymentCard')
     return (
-        <Card className="border-orange-500/40 border-2 bg-gradient-to-br from-orange-500/10 to-transparent cursor-pointer hover:border-orange-500/60 mb-6 rounded-[2.5rem] overflow-hidden shadow-[0_20px_50px_rgba(249,115,22,0.15)] animate-in zoom-in duration-700" onClick={() => { triggerHaptic('light'); onClick(); }}>
-            <CardHeader className="bg-orange-500/10 p-6 border-b border-orange-500/10">
-                <div className="flex justify-between items-center">
-                    <div className="space-y-1">
-                        <CardTitle className="text-2xl font-black text-orange-500 italic uppercase tracking-tighter">إجراء مالي عاجل</CardTitle>
-                        <CardDescription className="text-[10px] font-black text-orange-400/60 uppercase tracking-[0.2em]">Action Required: Deposit Security</CardDescription>
+        <Card className="border-orange-500 border-2 bg-orange-500/5 cursor-pointer hover:bg-orange-500/10 mb-4" onClick={() => { triggerHaptic('light'); onClick(); }}>
+            <CardHeader>
+                <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle className="text-lg">{trip ? `${getCityName(trip.origin, locale)} - ${getCityName(trip.destination, locale)}` : t('loading')}</CardTitle>
+                        <CardDescription>{t('withCarrier')}: {trip?.carrierName || '...'}</CardDescription>
                     </div>
-                    <div className="bg-orange-500/20 p-3 rounded-2xl border border-orange-500/30 animate-pulse">
-                        <CreditCard className="h-6 w-6 text-orange-500" />
-                    </div>
+                    <Badge variant="outline" className="flex items-center gap-2 bg-orange-100 text-orange-800 border-orange-300">
+                        <CreditCard className="h-4 w-4 animate-pulse" />
+                        {t('waitingDeposit')}
+                    </Badge>
                 </div>
             </CardHeader>
-            <CardContent className="p-6 space-y-6">
-                
-                <div className="space-y-4">
-                    <p className="text-[10px] font-black text-orange-400 uppercase tracking-widest px-1">قنوات التحويل المعتمدة للقائد:</p>
-                    <div className="grid grid-cols-1 gap-3">
-                        {paymentWallets.length > 0 ? paymentWallets.map((w: PaymentWallet) => (
-                            <div key={w.id} className="flex items-center justify-between p-4 bg-black/40 rounded-3xl border border-orange-500/10 shadow-inner group hover:border-orange-500/30 transition-all">
-                                <div className="flex items-center gap-4">
-                                    <div className="p-3 bg-orange-500/5 rounded-2xl border border-orange-500/10 group-hover:bg-orange-500/20 transition-colors">
-                                        {w.type === 'bank' ? <Landmark className="h-5 w-5 text-orange-500" /> : w.type === 'card' ? <CreditCard className="h-5 w-5 text-orange-500" /> : <WalletIcon className="h-5 w-5 text-orange-500" />}
-                                    </div>
-                                    <div className="text-right">
-                                        <p className="text-[10px] font-black text-orange-300 uppercase tracking-tight">{w.provider}</p>
-                                        <p className="text-lg font-mono font-black text-white leading-none mt-1">{w.accountNumber}</p>
-                                        <p className="text-[9px] font-bold text-orange-200/40 mt-1">باسم: {w.holderName}</p>
-                                    </div>
-                                </div>
-                                <Button 
-                                    size="icon" 
-                                    variant="ghost" 
-                                    className="h-10 w-10 text-orange-500 hover:bg-orange-500 hover:text-black rounded-xl transition-all"
-                                    onClick={(e) => handleCopy(e, w.accountNumber)}
-                                >
-                                    <Clipboard className="h-5 w-5" />
-                                </Button>
-                            </div>
-                        )) : (
-                            <div className="p-8 border-2 border-dashed border-orange-500/20 rounded-[2rem] text-center bg-orange-500/5">
-                                <p className="text-xs font-bold text-orange-400 italic">الناقل يطلب التنسيق اليدوي للدفع.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                <div className="bg-orange-500/5 p-4 rounded-3xl border border-dashed border-orange-500/20">
-                    <p className="text-[10px] text-orange-200/60 font-bold text-center leading-relaxed italic">
-                        أكمل عملية التحويل لإحدى القنوات أعلاه، ثم وثّق إقرارك لتفعيل تذكرتك الذكية فوراً.
-                    </p>
-                </div>
-
-                <Button className="w-full h-16 bg-orange-600 hover:bg-orange-700 text-white font-black text-xl rounded-3xl shadow-[0_15px_40px_rgba(249,115,22,0.3)] gap-3 active:scale-95 transition-all">
-                    <Zap className="h-6 w-6" /> أكملتُ التحويل، وثّق حجزك
-                </Button>
-            </CardContent>
-        </Card>
-    );
-};
-
-export const PendingVerificationCard = ({ booking }: { booking: Booking, trip?: Trip | null }) => {
-    return (
-        <Card className="border-blue-500/40 border-2 bg-gradient-to-br from-blue-500/10 to-transparent mb-6 animate-in slide-in-from-top-10 duration-1000 rounded-[3rem] overflow-hidden shadow-2xl relative">
-            <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
-                <ShieldCheck className="h-32 w-32 text-blue-400" />
-            </div>
-            <CardContent className="p-8 space-y-6 text-center">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="bg-blue-500/20 p-5 rounded-full border border-blue-500/30 shadow-[0_0_40px_rgba(59,130,246,0.3)]">
-                        <Hourglass className="h-10 w-10 text-blue-400 animate-spin-slow" />
-                    </div>
-                    <div className="space-y-2">
-                        <h3 className="text-2xl font-black text-blue-400 italic uppercase tracking-tighter">قيد المصادقة الجنائية</h3>
-                        <p className="text-xs font-bold text-blue-200/60 leading-relaxed px-6">
-                            تمَّ إرسال برهان الدفع إلى القائد. تذكرتك الذكية مفتوحة بالأسفل، وسيختفي قفل الحماية بمجرد مطابقة السند.
-                        </p>
-                    </div>
-                </div>
-
-                <div className="flex flex-col items-center gap-2 py-5 bg-black/40 border-2 border-dashed border-blue-500/20 rounded-[2rem] shadow-inner relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" />
-                    <span className="text-[10px] font-black text-blue-400/60 uppercase tracking-[0.3em] flex items-center gap-2">
-                        <FileDigit className="h-4 w-4" /> بصمة السند الرقمي الموحد
-                    </span>
-                    <span className="text-3xl font-black font-mono text-blue-400 tracking-[0.2em]">
-                        {booking.depositVoucherId || '---'}
-                    </span>
-                </div>
+            <CardContent>
+                <p className="font-bold text-center text-orange-600">
+                    {t('accptCarrier')}
+                </p>
             </CardContent>
         </Card>
     );
@@ -133,33 +50,26 @@ export const PendingVerificationCard = ({ booking }: { booking: Booking, trip?: 
 
 export const PendingConfirmationCard = ({ booking, trip }: { booking: Booking, trip?: Trip | null }) => {
     const locale = useLocale();
+    const t = useTranslations('PendingPaymentCard')
+
     return (
         <Card className="border-primary/30 border-2 bg-primary/5 mb-6 rounded-[2.5rem] overflow-hidden shadow-xl animate-in zoom-in duration-700">
             <CardHeader className="bg-primary/10 p-6 border-b border-primary/10">
                 <div className="flex justify-between items-center">
                     <div>
-                        <CardTitle className="text-xl font-black tracking-tighter text-primary">بانتظار نداء القائد</CardTitle>
-                        <CardDescription className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Status: Pending Carrier Seal</CardDescription>
+                        <CardTitle className="text-lg">{trip ? `${getCityName(trip.origin, locale)} - ${getCityName(trip.destination, locale)}` : t('loading')}</CardTitle>
+                        <CardDescription>{t('withCarrier')}: {trip?.carrierName || '...'}</CardDescription>
                     </div>
-                    <div className="bg-primary/20 p-3 rounded-2xl border border-primary/30">
-                        <Radar className="h-6 w-6 text-primary animate-pulse" />
-                    </div>
+                    <Badge variant="outline" className="flex items-center gap-2 bg-yellow-100 text-yellow-800 border-yellow-300">
+                        <Hourglass className="h-4 w-4 animate-spin" />
+                        {t('waitingAccpt')}
+                    </Badge>
                 </div>
             </CardHeader>
-            <CardContent className="p-6">
-                <div className="bg-black/20 p-4 rounded-2xl border border-white/5 space-y-3">
-                    <div className="flex justify-between items-center text-xs">
-                        <span className="font-bold opacity-40 uppercase">المسار:</span>
-                        <span className="font-black text-white">{trip ? `${getCityName(trip.origin, locale)} ◄ ${getCityName(trip.destination, locale)}` : 'جاري جلب الإحداثيات...'}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                        <span className="font-bold opacity-40 uppercase">عدد المقاعد:</span>
-                        <span className="font-mono font-black text-white">{booking.seats}</span>
-                    </div>
-                    <div className="flex justify-between items-center pt-2 border-t border-white/5">
-                        <span className="font-black text-primary uppercase text-[10px]">المبلغ الكلي:</span>
-                        <span className="font-black text-xl text-primary">{booking.totalPrice.toFixed(2)} {booking.currency}</span>
-                    </div>
+            <CardContent>
+                <div className="text-sm space-y-1">
+                    <p><strong>{t('seatsNum')}:</strong> {booking.seats}</p>
+                    <p><strong>{t('totalPrice')}:</strong> {booking.totalPrice.toFixed(2)} {booking.currency}</p>
                 </div>
             </CardContent>
         </Card>
@@ -183,6 +93,7 @@ export const AwaitingOffersCard = ({
 }) => {
     const router = useRouter();
     const locale = useLocale();
+    const t = useTranslations('statusCards');
 
     const findCountryByCity = (cityKey: string) => {
         return Object.keys(CITIES).find(countryKey => (CITIES as any)[countryKey].cities.includes(cityKey));
@@ -190,7 +101,7 @@ export const AwaitingOffersCard = ({
 
     const handleRadarRedirect = (e: React.MouseEvent) => {
         e.stopPropagation();
-        triggerHaptic('light'); 
+        triggerHaptic('light');
         const oc = findCountryByCity(trip.origin);
         const dc = findCountryByCity(trip.destination);
         const date = trip.departureDate.split('T')[0];
@@ -213,23 +124,24 @@ export const AwaitingOffersCard = ({
             <div className="cursor-pointer group" onClick={() => { triggerHaptic('light'); onClick(); }}>
                 <CardHeader className="p-8 pb-4">
                     <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                            <CardTitle className="text-3xl font-black tracking-tighter text-white italic">{getCityName(trip.origin, locale)} ◄ {getCityName(trip.destination, locale)}</CardTitle>
-                            <CardDescription className="text-xs font-bold text-primary/60 uppercase tracking-widest">Scanning Marketplace for Offers</CardDescription>
+                        <div>
+                            <CardTitle className="text-lg">{getCityName(trip.origin, locale)} - {getCityName(trip.destination, locale)}</CardTitle>
+                            <CardDescription>{t('awaitingOffers.publishedInMarket')}</CardDescription>
                         </div>
-                        <div className="p-4 bg-primary/10 rounded-[1.5rem] border border-primary/20 group-hover:bg-primary group-hover:text-black transition-all">
-                            <Radar className="h-8 w-8 text-primary group-hover:text-black animate-pulse" />
-                        </div>
+                        <Badge variant="outline" className="flex items-center gap-2 bg-blue-100 text-blue-800 border-blue-300">
+                            <Radar className="h-4 w-4 animate-pulse" />
+                            {t('awaitingOffers.badge')}
+                        </Badge>
                     </div>
                 </CardHeader>
                 <CardContent className="p-8 pt-0">
                     {(!offers || offers.length === 0) ? (
-                        <div className="text-center py-6 space-y-4">
-                            <div className="inline-flex flex-col items-center justify-center p-8 bg-black/40 rounded-full border border-white/5 shadow-inner">
-                                <span className="text-6xl font-black text-primary/20 leading-none">0</span>
-                                <span className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.3em] mt-2">عروض حية</span>
+                        <div className="text-center">
+                            <div className="inline-flex flex-col items-center justify-center p-4 bg-background/50 rounded-full border border-primary/10 shadow-inner">
+                                <span className="text-4xl font-black text-primary leading-none">0</span>
+                                <span className="text-[0.5rem] text-muted-foreground font-bold uppercase tracking-widest mt-1 ">{t('awaitingOffers.offReceived')}</span>
                             </div>
-                            <p className="text-sm text-muted-foreground font-bold leading-relaxed max-w-[240px] mx-auto">لم تصلك عروض سيادية بعد. الرادار نشط وسنخطرك فوراً عند أول نبضة عرض.</p>
+                            <p className="text-xs text-muted-foreground mt-3">{t('awaitingOffers.havenotReq')}</p>
                         </div>
                     ) : (
                         <div className="space-y-4">
@@ -262,6 +174,33 @@ export const AwaitingOffersCard = ({
                 </CardContent>
             </div>
 
+            {isStagnant && (
+                <div className="p-4 border-t border-primary/10">
+                    <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
+                        <div className="flex items-start gap-3">
+                            <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
+                            <div className="flex-1">
+                                <h4 className="text-sm font-semibold text-amber-800 dark:text-amber-200">{t('stagnation.title')}</h4>
+                                <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                                    {t('stagnation.description')}
+                                </p>
+                                <div className="flex gap-2 mt-3">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-8 text-xs bg-white dark:bg-black border-amber-300 hover:bg-amber-100 text-amber-900"
+                                        onClick={handleRadarRedirect}
+                                    >
+                                        <RefreshCcw className="h-3 w-3 mr-1" />
+                                        {t('stagnation.searchScheduled')}
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {onWithdraw && (
                 <div className="p-4 border-t border-white/5 bg-black/20">
                     <Button
@@ -269,12 +208,12 @@ export const AwaitingOffersCard = ({
                         className="w-full h-12 text-[10px] font-black text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-2xl transition-all gap-2"
                         onClick={(e) => {
                             e.stopPropagation();
-                            triggerHaptic('heavy'); 
+                            triggerHaptic('heavy');
                             onWithdraw();
                         }}
                     >
-                        <XCircle className="h-4 w-4" />
-                        سحب الطلب وإعدام البيانات من السوق
+                        <XCircle className="h-3.5 w-3.5" />
+                        {t('awaitingOffers.withdraw')}
                     </Button>
                 </div>
             )}

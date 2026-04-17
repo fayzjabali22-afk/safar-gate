@@ -33,6 +33,7 @@ import { Badge } from '../ui/badge';
 import { updateDoc } from 'firebase/firestore';
 import { useCountryPricing } from '@/hooks/use-country-pricing';
 import { COUNTRY_CODE_MAP } from '@/lib/constants';
+import { useLocale, useTranslations } from 'next-intl';
 
 const offerFormSchema = z.object({
   price: z.coerce.number().positive('يجب أن يكون السعر رقماً موجباً'),
@@ -63,7 +64,8 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { profile, userProfileRef } = useUserProfile();
   const { toast } = useToast();
-
+  const t = useTranslations('carrier');
+  const locale = useLocale();
   const form = useForm<OfferFormValues>({
     resolver: zodResolver(offerFormSchema),
     defaultValues: {
@@ -93,9 +95,13 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
 
   useEffect(() => {
     if (isOpen && pricingRule) {
-      form.setValue('currency', pricingRule.currency, { shouldValidate: true });
+      // form.setValue('currency', pricingRule.currency, { shouldValidate: true });
+      form.setValue('price', trip.targetPrice || 0);
+      form.setValue('vehicleType', profile?.vehicleType || '');
+      form.setValue('currency', profile?.currency || 'د.أ');          // ← أضف
+      form.setValue('estimatedDurationHours', (trip as any).estimatedDurationHours || 1); // ← أضف
     }
-  }, [isOpen, pricingRule, form]);
+  }, [isOpen, profile, trip, pricingRule, form]);
 
   useEffect(() => {
     if (isOpen) {
@@ -122,7 +128,7 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
     localStorage.setItem('carrier_offer_templates_v1', JSON.stringify(updated));
     setTemplateName('');
     if (userProfileRef) updateDoc(userProfileRef, { savedTemplates: updated });
-    toast({ title: "تم حفظ القالب" });
+    toast({ title: t('templateSaved') });
   }, [templateName, priceValue, notesValue, templates, userProfileRef, toast]);
 
   const loadTemplate = useCallback((t: { price: number, notes: string }) => {
@@ -139,10 +145,10 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
       form.setValue('price', trip.targetPrice || 0);
       form.setValue('vehicleType', profile?.vehicleType || '');
       const defaultConditions = [];
-      if (profile?.bagsPerSeat) defaultConditions.push(`حقيبة ${profile.bagsPerSeat} لكل راكب.`);
+      if (profile?.bagsPerSeat) defaultConditions.push(`${t('bagPerPassenger')}  ${profile.bagsPerSeat} ${t('perPassenger')}`);
       if (profile?.numberOfStops !== undefined) {
-        if (profile.numberOfStops === 0) defaultConditions.push('الرحلة مباشرة بدون توقف.');
-        else defaultConditions.push(`تتضمن الرحلة ${profile.numberOfStops} محطة توقف.`);
+        if (profile.numberOfStops === 0) defaultConditions.push(t('directTrip'));
+        else defaultConditions.push(`${t('tripsWithStops')} ${profile.numberOfStops} ${t('stopStation')}`);
       }
       if (defaultConditions.length > 0) form.setValue('conditions', defaultConditions.join('\n'));
     }
@@ -151,7 +157,7 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
   const onSubmit = useCallback(async (data: OfferFormValues) => {
     if (!profile) return;
     if (data.depositPercentage > 0 && (!profile.paymentInformation || profile.paymentInformation.trim().length < 5)) {
-      toast({ variant: "destructive", title: "بيانات الدفع ناقصة", description: "لطلب عربون، يجب عليك أولاً تحديد تفاصيل استلام الدفع." });
+      toast({ variant: "destructive", title: t('missingPayment'), description: t('missingPaymentDesc') });
       return;
     }
     setIsSubmitting(true);
@@ -178,8 +184,8 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>تقديم عرض جديد</DialogTitle>
-          <DialogDescription>أدخل تفاصيل عرضك لرحلة {trip.origin} إلى {trip.destination}.</DialogDescription>
+          <DialogTitle>{t('offerTitle')}</DialogTitle>
+          <DialogDescription>{t('offerDesc')} {trip.origin} {t('offerTo')}  {trip.destination}.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -190,28 +196,37 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
                 ))}
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
-                <Input placeholder="الاسم..." className="h-7 w-24 text-xs" value={templateName} onChange={(e) => setTemplateName(e.target.value)} />
+                <Input placeholder={t('templateNamePlaceholder')} className="h-7 w-24 text-xs" value={templateName} onChange={(e) => setTemplateName(e.target.value)} />
                 <Button type="button" size="icon" variant="ghost" className="h-7 w-7" onClick={saveTemplate} disabled={!templateName || !priceValue}><Save className="h-3 w-3" /></Button>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="price" render={({ field }) => (
-                <FormItem><FormLabel>السعر الإجمالي</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>{t('totalPrice')}</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
+              {/* <FormField control={form.control} name="currency" render={({ field }) => (
+                <FormItem><FormLabel>{t('currency')}</FormLabel><FormControl><Input {...field} disabled className="bg-muted/50 font-mono" /></FormControl><FormMessage /></FormItem>
+              )} /> */}
               <FormField control={form.control} name="currency" render={({ field }) => (
-                <FormItem><FormLabel>العملة</FormLabel><FormControl><Input {...field} disabled className="bg-muted/50 font-mono" /></FormControl><FormMessage /></FormItem>
+                <FormItem>
+                  <FormLabel>{t('currency')}</FormLabel>
+                  <FormControl>
+                    <Input {...field} disabled className="bg-muted/50 font-mono cursor-not-allowed" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )} />
             </div>
 
             <FormField control={form.control} name="depositPercentage" render={({ field }) => (
               <FormItem>
                 <div className="flex justify-between items-center mb-2">
-                  <FormLabel>نسبة العربون</FormLabel>
-                  <span className="text-sm font-bold text-primary">قيمة العربون: {depositAmount} {form.watch('currency')}</span>
+                  <FormLabel>{t('depositRate')}</FormLabel>
+                  <span className="text-sm font-bold text-primary">{t('depositValue')} {depositAmount} {form.watch('currency')}</span>
                 </div>
                 <Select onValueChange={(value) => field.onChange(parseInt(value))} value={String(field.value)}>
-                  <FormControl><SelectTrigger><SelectValue placeholder="اختر نسبة العربون" /></SelectTrigger></FormControl>
+                  <FormControl><SelectTrigger><SelectValue placeholder={t('depositPlaceholder')} /></SelectTrigger></FormControl>
                   <SelectContent>{[0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100].map(p => <SelectItem key={p} value={String(p)}>{p}%</SelectItem>)}</SelectContent>
                 </Select>
                 <FormMessage />
@@ -221,19 +236,29 @@ export function OfferDialog({ isOpen, onOpenChange, trip, onSendOffer }: OfferDi
 
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="vehicleType" render={({ field }) => (
-                <FormItem><FormLabel>نوع المركبة</FormLabel><FormControl><Input placeholder="e.g., GMC Yukon 2023" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>{t('vehicleType')}</FormLabel><FormControl><Input placeholder="e.g., GMC Yukon 2023" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
+              {/* <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
+                <FormItem><FormLabel className="flex items-center gap-1"><Clock className="w-4" />{t('duration')} </FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+              )} /> */}
               <FormField control={form.control} name="estimatedDurationHours" render={({ field }) => (
-                <FormItem><FormLabel className="flex items-center gap-1"><Clock className="w-4" />المدة (ساعات)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem>
+                  <FormLabel className="flex items-center gap-1"><Clock className="w-4" />{t('duration')}</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} disabled className="bg-muted/50 cursor-not-allowed" />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">مدة الرحلة المحددة عند إنشاء الرحلة</p>
+                  <FormMessage />
+                </FormItem>
               )} />
             </div>
 
             <FormField control={form.control} name="conditions" render={({ field }) => (
-              <FormItem><FormLabel><ListChecks className="h-4 w-4" />شروط العرض</FormLabel><FormControl><Textarea {...field} maxLength={200} /></FormControl><div className="text-xs text-muted-foreground text-left">{conditionsValue?.length || 0}/200</div><FormMessage /></FormItem>
+              <FormItem><FormLabel><ListChecks className="h-4 w-4" />{t('offerConditions')}</FormLabel><FormControl><Textarea {...field} maxLength={200} /></FormControl><div className="text-xs text-muted-foreground text-left">{conditionsValue?.length || 0}/200</div><FormMessage /></FormItem>
             )} />
             <DialogFooter className="gap-2 flex">
-              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>إلغاء</Button>
-              <Button type="submit" disabled={isSubmitting}>{isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" /> جاري الإرسال...</> : <><Send className="ml-2 h-4 w-4" /> إرسال العرض</>}</Button>
+              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>{t('cancel')}</Button>
+              <Button type="submit" disabled={isSubmitting}>{isSubmitting ? <><Loader2 className="ml-2 h-4 w-4 animate-spin" />{t('sending')}</> : <><Send className="ml-2 h-4 w-4" />{t('sendOffer')}</>}</Button>
             </DialogFooter>
           </form>
         </Form>

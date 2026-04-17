@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useTransition } from 'react';
 import type { Offer, Trip, UserProfile } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Clock, Star, DollarSign, LayoutGrid } from 'lucide-react';
@@ -10,6 +10,7 @@ import { collection, query, where, documentId } from 'firebase/firestore';
 import { OfferCard } from '@/components/offer-card';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTranslations } from 'next-intl';
 
 interface OfferDecisionRoomProps {
   trip: Trip;
@@ -27,6 +28,7 @@ interface OfferDecisionRoomProps {
 export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, onBack }: OfferDecisionRoomProps) {
   const [sortMode, setSortMode] = useState<'recommended' | 'price' | 'rating'>('recommended');
   const firestore = useFirestore();
+  const t = useTranslations('statusCards');
 
   const carrierIds = useMemo(() => [...new Set(offers.map(o => o.carrierId))], [offers]);
 
@@ -84,7 +86,7 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
     return (
       <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
         <Clock className="h-12 w-12 mb-4 animate-pulse opacity-20" />
-        <p>بانتظار وصول العروض...</p>
+        <p>{t('awaitingOffers.badge')}</p>
       </div>
     );
   }
@@ -93,12 +95,12 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
     <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={onBack} className="gap-1 text-muted-foreground">
-          <ArrowRight className="h-4 w-4" /> رجوع
+          <ArrowRight className="h-4 w-4" /> {t('offerDesc.back')}
         </Button>
         <div className="flex gap-2">
-          <Button variant={sortMode === 'recommended' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('recommended')} className="h-8 text-xs gap-1"><LayoutGrid className="h-3 w-3" /> المقترح</Button>
-          <Button variant={sortMode === 'price' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('price')} className="h-8 text-xs gap-1"><DollarSign className="h-3 w-3" /> الأوفر</Button>
-          <Button variant={sortMode === 'rating' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('rating')} className="h-8 text-xs gap-1"><Star className="h-3 w-3" /> الأفضل</Button>
+          <Button variant={sortMode === 'recommended' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('recommended')} className="h-8 text-xs gap-1"><LayoutGrid className="h-3 w-3" /> {t('offerDesc.proposal')}</Button>
+          <Button variant={sortMode === 'price' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('price')} className="h-8 text-xs gap-1"><DollarSign className="h-3 w-3" /> {t('offerDesc.mostAffordable')}</Button>
+          <Button variant={sortMode === 'rating' ? 'default' : 'outline'} size="sm" onClick={() => setSortMode('rating')} className="h-8 text-xs gap-1"><Star className="h-3 w-3" /> {t('offerDesc.best')}</Button>
         </div>
       </div>
 
@@ -121,7 +123,7 @@ export function OfferDecisionRoom({ trip, offers, onAcceptOffer, isProcessing, o
       </Carousel>
 
       <div className="text-center text-[10px] text-muted-foreground">
-        اسحب للمقارنة بين {offers.length} عروض متوفرة حالياً
+        {t('footer.swipeToCompare')} {offers.length} {t('footer.offerAvailiable')}
       </div>
     </div>
   );

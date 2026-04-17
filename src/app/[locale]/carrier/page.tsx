@@ -53,6 +53,7 @@ export default function CarrierDashboardPage() {
     const { data: pendingBookings, isLoading: loadingBookings } = useCollection<Booking>(pendingBookingsQuery);
     const { data: nextTripsRaw, isLoading: loadingTrip } = useCollection<Trip>(nextTripQuery);
 
+
     const upcomingTrips = useMemo(() => {
         if (!nextTripsRaw || nextTripsRaw.length === 0) return [];
         return [...nextTripsRaw]
@@ -83,9 +84,12 @@ export default function CarrierDashboardPage() {
     const handleConfirmEdit = async (trip: Trip, data: EditTripFormValues) => {
         if (!firestore) return;
         await updateDoc(doc(firestore, 'trips', trip.id), {
-            price: Number(data.price), 
-            availableSeats: data.availableSeats,
-            departureDate: Timestamp.fromDate(new Date(data.departureDate)),
+            price: Number(data.price), // ✅ توحيد السعر
+            // availableSeats: data.availableSeats,
+
+            // ✅ تحويل التاريخ لـ Timestamp
+            // departureDate: Timestamp.fromDate(new Date(data.departureDate)),
+            departureDate: new Date(data.departureDate).toISOString(),
             updatedAt: serverTimestamp()
         });
     };
