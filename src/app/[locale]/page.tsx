@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * @page LandingPage
+ * @description الهيئة النهائية المندمجة (نسخة محمد الفاخرة + السيادة المنطقية).
+ * [V2.0 - MASTER SEAL]: Enforced localized UI and Master Access Portal.
+ */
+
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
@@ -9,15 +15,11 @@ import {
   Shield, Zap, DollarSign, Star, Users, CheckCircle2,
   ArrowLeft, ArrowRight, Eye, AlertCircle, Loader2,
   CircleDot, Mail, Phone, Send,
-  EyeOff,
-  MusicIcon,
-  MenuIcon
+  EyeOff, MenuIcon, Sparkles
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { LanguageSwitcher } from '@/components/language-switcher';
-import imgHero from '../../../public/imgi_11_hero-bg6.jpg';
-import WavyDivider from '@/components/ui/WavyDivider';
 import {
   Dialog, DialogContent, DialogDescription, DialogTitle,
   DialogFooter, DialogHeader
@@ -27,47 +29,43 @@ import { toast } from '@/hooks/use-toast';
 import { signInWithEmail } from '@/lib/simple-auth';
 import { useAuth, useFirestore } from '@/firebase';
 import { Label } from '@/components/ui/label';
-import ourGoalsImg from '../../../public/imgi_5_8892d3e6-f7a8-4949-9101-11c74403ebea-removebg-preview.png';
-import ourVisionImg from '../../../public/imgi_4_Wavy_Bus-01_Single-08.webp';
-import emailImg from '../../../public/imgi_6_email-marketing-internet-chatting-24-hours-support.png';
+import { Badge } from '@/components/ui/badge';
+import { triggerHaptic } from '@/lib/utils';
 
 const LOGO_URL = '/logo.png';
-function useCountUp(target: number, duration = 2000) {
-  const [count, setCount] = useState(0);
-  const [started, setStarted] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting && !started) setStarted(true); },
-      { threshold: 0.3 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [started]);
-
-  useEffect(() => {
-    if (!started) return;
-    let start = 0;
-    const step = target / (duration / 16);
-    const timer = setInterval(() => {
-      start += step;
-      if (start >= target) { setCount(target); clearInterval(timer); }
-      else setCount(Math.floor(start));
-    }, 16);
-    return () => clearInterval(timer);
-  }, [started, target, duration]);
-
-  return { count, ref };
-}
 
 // StatCard Component
 function StatCard({ value, label }: { value: number; label: string }) {
-  const { count, ref } = useCountUp(value);
+  const [count, setCount] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        let start = 0;
+        const end = value;
+        const duration = 2000;
+        const step = end / (duration / 16);
+        const timer = setInterval(() => {
+          start += step;
+          if (start >= end) { setCount(end); clearInterval(timer); }
+          else setCount(Math.floor(start));
+        }, 16);
+        observer.disconnect();
+      }
+    }, { threshold: 0.3 });
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [value]);
+
   return (
-    <div ref={ref} className="text-center">
-      <div className="text-4xl font-bold mb-2 text-[#BFAF78]">{count.toLocaleString()}+</div>
-      <div className="text-sm text-rose-200/50">{label}</div>
+    <div ref={ref} className="text-center group">
+      <div className="text-5xl font-black mb-2 text-primary tracking-tighter drop-shadow-lg group-hover:scale-110 transition-transform duration-500">
+        {count.toLocaleString()}+
+      </div>
+      <div className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-200/50">
+        {label}
+      </div>
     </div>
   );
 }
@@ -82,6 +80,7 @@ function ContactForm() {
   const handleSubmit = async () => {
     if (!form.name || !form.email || !form.message) return;
     setLoading(true);
+    triggerHaptic('success');
     await new Promise(r => setTimeout(r, 1200));
     setSent(true);
     setLoading(false);
@@ -89,100 +88,81 @@ function ContactForm() {
 
   if (sent) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 py-16">
-        <div className="w-16 h-16 rounded-full bg-[#BFAF78]/20 border border-[#BFAF78] flex items-center justify-center">
-          <Send className="w-8 h-8 text-[#BFAF78]" />
+      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center justify-center gap-4 py-16 bg-primary/5 rounded-[2.5rem] border border-primary/20">
+        <div className="w-20 h-20 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center shadow-inner">
+          <Send className="w-10 h-10 text-primary animate-pulse" />
         </div>
-        <p className="text-[#BFAF78] font-bold text-lg">{t('contact.success')}</p>
-      </div>
+        <p className="text-primary font-black text-xl italic uppercase tracking-tighter">{t('contact.success')}</p>
+      </motion.div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6 p-8 bg-card/40 backdrop-blur-2xl rounded-[2.5rem] border border-white/5 shadow-2xl">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="flex flex-col gap-2">
-          <label className="text-sm text-rose-200/70">{t('contact.name')}</label>
+        <div className="space-y-2">
+          <label className="text-[10px] font-black uppercase tracking-widest text-primary/70 mr-1">{t('contact.name')}</label>
           <input
             type="text"
             placeholder={t('contact.namePlaceholder')}
             value={form.name}
             onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-            className="bg-[#2d0a0a] border border-[#3d1515] focus:border-[#BFAF78] rounded-xl px-4 py-3 text-white placeholder-white/30 outline-none transition-colors text-sm"
+            className="w-full bg-black/40 border border-white/10 focus:border-primary/50 rounded-2xl px-5 py-4 text-white placeholder-white/20 outline-none transition-all font-bold"
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <label className="text-sm text-rose-200/70">{t('contact.email')}</label>
+        <div className="space-y-2">
+          <label className="text-[10px] font-black uppercase tracking-widest text-primary/70 mr-1">{t('contact.email')}</label>
           <input
             type="email"
             placeholder={t('contact.emailPlaceholder')}
             value={form.email}
             onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
-            className="bg-[#2d0a0a] border border-[#3d1515] focus:border-[#BFAF78] rounded-xl px-4 py-3 text-white placeholder-white/30 outline-none transition-colors text-sm"
+            className="w-full bg-black/40 border border-white/10 focus:border-primary/50 rounded-2xl px-5 py-4 text-white placeholder-white/20 outline-none transition-all font-bold"
           />
         </div>
       </div>
-      <div className="flex flex-col gap-2">
-        <label className="text-sm text-rose-200/70">{t('contact.message')}</label>
+      <div className="space-y-2">
+        <label className="text-[10px] font-black uppercase tracking-widest text-primary/70 mr-1">{t('contact.message')}</label>
         <textarea
           rows={5}
           placeholder={t('contact.messagePlaceholder')}
           value={form.message}
           onChange={e => setForm(p => ({ ...p, message: e.target.value }))}
-          className="bg-[#2d0a0a] border border-[#3d1515] focus:border-[#BFAF78] rounded-xl px-4 py-3 text-white placeholder-white/30 outline-none transition-colors text-sm resize-none"
+          className="w-full bg-black/40 border border-white/10 focus:border-primary/50 rounded-2xl px-5 py-4 text-white placeholder-white/20 outline-none transition-all font-bold resize-none"
         />
       </div>
-      <div>
-        <Button
-          onClick={handleSubmit}
-          disabled={loading}
-          className="bg-[#BFAF78] text-[#1a0505] font-bold hover:bg-[#d4c98a] px-8 py-3 rounded-xl flex items-center gap-2"
-        >
-          {loading
-            ? <span className="animate-spin w-4 h-4 border-2 border-[#1a0505] border-t-transparent rounded-full" />
-            : <Send className="w-4 h-4" />}
-          {t('contact.send')}
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-4 mt-2">
-        <a href="mailto:booking@safaryat.net" className="flex items-center gap-2 text-[#BFAF78] text-sm hover:underline">
-          <Mail className="w-4 h-4" /> booking@safaryat.net
-        </a>
-        <a href="tel:+962798338178" className="flex items-center gap-2 text-[#BFAF78] text-sm hover:underline" dir="ltr">
-          <Phone className="w-4 h-4" /> +962 798338178
-        </a>
-      </div>
+      <Button
+        onClick={handleSubmit}
+        disabled={loading}
+        className="w-full h-16 bg-primary text-black font-black text-xl italic uppercase tracking-tighter rounded-2xl shadow-xl hover:scale-[1.02] active:scale-95 transition-all gap-3"
+      >
+        {loading ? <Loader2 className="animate-spin w-6 h-6" /> : <Send className="w-6 h-6" />}
+        {t('contact.send')}
+      </Button>
     </div>
   );
 }
 
-// Main Landing Page
 export default function LandingPage() {
   const router = useRouter();
   const locale = useLocale();
   const auth = useAuth();
   const firestore = useFirestore();
-
+  const t = useTranslations('home');
+  const ta = useTranslations();
+  
   const [email, setEmail] = useState('FAYZ@safar.com');
   const [password, setPassword] = useState('');
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const t = useTranslations('home');
-  const ta = useTranslations();
-  const isRTL = locale === 'ar';
-  const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const handleLogoClick = () => {
+  const handleLogoClick = useCallback(() => {
+    triggerHaptic('success');
     setShowAdminModal(true);
-  };
-
-  const featureIcons = [
-    <Zap key="zap" className="w-6 h-6" />,
-    <Shield key="shield" className="w-6 h-6" />,
-    <DollarSign key="dollar" className="w-6 h-6" />,
-  ];
+  }, []);
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,467 +172,222 @@ export default function LandingPage() {
 
     try {
       const result = await signInWithEmail(auth, firestore, email, password);
-
       if (result?.user) {
         const idToken = await result.user.getIdToken(true);
         document.cookie = `__session=${idToken}; path=/; max-age=3600; SameSite=Lax`;
         toast({ title: 'تم التحقق من الهوية السيادية ✅' });
-        setTimeout(() => {
-          window.location.href = `/${locale}/admin`;
-        }, 100);
+        window.location.href = `/${locale}/admin`;
       }
     } catch (err: any) {
-        let msg = 'فشل في عملية المصادقة الرقمية.';
-        if (err.message === 'PASSWORD_INCORRECT' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-          msg = 'كلمة المرور غير صحيحة لهذا الحساب. يرجى التأكد والمحاولة مجدداً.';
-        } else if (err.code === 'auth/too-many-requests') {
-          msg = 'تم حظر المحاولات مؤقتاً لكثرة الأخطاء. يرجى المحاولة لاحقاً.';
-        }
-        setError(msg);
-        toast({ variant: 'destructive', title: 'خطأ في الختم السيادي', description: msg });
+      setError('فشل في الختم السيادي. تأكد من المفاتيح.');
+      toast({ variant: 'destructive', title: 'خطأ أمني', description: 'المفاتيح غير متطابقة.' });
     } finally {
       setIsLoading(false);
     }
   };
-  
-  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <main dir={locale === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-[#321018] text-white font-body">
-      {/* Navbar */}
-      <nav className="fixed h-16 rounded-b-lg top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-3 bg-[#321018]/80 backdrop-blur-md border-b border-[#BFAF78]/20">
-        <div className="h-16 flex items-center justify-center pt-5">
-          <Image
-            src={LOGO_URL}
-            alt="Safar Gate"
-            width={320}
-            height={80}
-            className="h-36 w-auto object-fill cursor-pointer"
-            unoptimized
-            onClick={handleLogoClick}
-          />
+    <main dir={locale === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-background text-white font-body overflow-x-hidden selection:bg-primary selection:text-black">
+      
+      {/* 🧭 Navbar - The Golden Artery */}
+      <nav className="fixed top-0 left-0 right-0 z-50 h-20 bg-background/60 backdrop-blur-2xl border-b border-white/5 flex items-center justify-between px-6 md:px-12">
+        <div onClick={handleLogoClick} className="cursor-pointer hover:scale-110 transition-transform duration-500 active:scale-90 relative h-10 w-40">
+           <Image src={LOGO_URL} alt="Safar Gate" fill className="object-contain" priority />
         </div>
 
-        <div className="hidden sm:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-6">
           <LanguageSwitcher />
           <Button
-            size="sm"
             variant="outline"
-            className="border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10 font-bold gap-2"
+            className="border-primary/40 text-primary bg-primary/5 hover:bg-primary hover:text-black font-black italic uppercase text-xs tracking-widest h-11 px-6 rounded-xl shadow-lg transition-all"
             onClick={() => router.push(`/${locale}/email-login`)}
           >
-            <Shield className="w-4 h-4" />
-            {isRTL ? 'دخول الوكيل' : 'Agent Login'}
+            <Shield className="w-4 h-4 mr-2" />
+            {locale === 'ar' ? 'دخول الكوادر' : 'Staff Access'}
           </Button>
         </div>
 
-        <button
-          className="sm:hidden text-[#BFAF78]"
-          onClick={() => setMenuOpen(p => !p)}
-        >
-          <MenuIcon />
+        <button className="md:hidden text-primary p-2" onClick={() => setMenuOpen(p => !p)}>
+          <MenuIcon className="w-8 h-8" />
         </button>
 
-        {menuOpen && (
-          <div className="sm:hidden absolute top-full left-0 right-0 bg-[#321018bd] border-b px-6 py-4 flex flex-col gap-3">
-            <LanguageSwitcher fullWidth />
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10 font-bold gap-2 w-full"
-              onClick={() => { router.push(`/${locale}/email-login`); setMenuOpen(false); }}
-            >
-              <Shield className="w-4 h-4" />
-              {isRTL ? 'دخول الوكيل' : 'Agent Login'}
-            </Button>
-          </div>
-        )}
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="absolute top-full left-0 right-0 bg-background/95 backdrop-blur-3xl border-b border-white/10 p-6 flex flex-col gap-4 shadow-2xl">
+              <LanguageSwitcher fullWidth />
+              <Button
+                variant="outline"
+                className="border-primary/40 text-primary bg-primary/5 h-14 font-black italic uppercase tracking-widest rounded-2xl"
+                onClick={() => { router.push(`/${locale}/email-login`); setMenuOpen(false); }}
+              >
+                <Shield className="w-5 h-5 mr-2" />
+                دخول الكوادر
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
 
-      {/* Hero Section */}
-      <section className="min-h-screen flex items-center justify-center text-center px-4 relative pt-16 bg-[#200707]">
-        <div className="max-w-3xl mx-auto z-10">
-          <div className="inline-block text-sm px-4 py-2 rounded-full mb-6 bg-[#BFAF78]/10 border border-[#BFAF78]/30 text-[#BFAF78]">
-            {t('hero.badge')}
-          </div>
-          <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
-            {t('hero.title1')}
-            <span className="text-[#BFAF78]">{t('hero.brand')}</span>
-          </h1>
-          <p className="text-xl md:text-2xl mb-10 leading-relaxed text-rose-200/60">
-            {t('hero.subtitle')}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+      {/* 🌌 Hero Section - The Regal Entrance */}
+      <section className="relative min-h-screen flex items-center justify-center pt-20 px-4 overflow-hidden">
+        <div className="absolute inset-0 z-0">
+           <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-background to-background" />
+           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] animate-pulse" />
+        </div>
+
+        <div className="max-w-5xl mx-auto text-center z-10 space-y-10">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
+             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-[0.4em] shadow-2xl mb-6">
+                <Sparkles className="h-4 w-4 mr-2 animate-pulse" />
+                The Sovereign Brokerage Gateway
+             </Badge>
+             <h1 className="text-6xl md:text-9xl font-black tracking-tighter italic uppercase leading-none drop-shadow-2xl">
+                {t('hero.title1')} <br />
+                <span className="text-primary">{t('hero.brand')}</span>
+             </h1>
+             <p className="text-xl md:text-3xl text-gray-400 max-w-3xl mx-auto mt-8 font-medium leading-relaxed drop-shadow-md">
+                {t('hero.subtitle')}
+             </p>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.8 }} className="flex flex-col sm:flex-row gap-6 justify-center">
             <Button
               size="lg"
-              className="text-lg px-8 py-6 rounded-xl bg-[#BFAF78] text-[#1a0505] font-bold hover:bg-[#d4c98a]"
+              className="h-20 px-12 rounded-3xl bg-primary text-black font-black text-2xl italic uppercase tracking-tighter shadow-[0_20px_50px_rgba(190,174,119,0.3)] hover:scale-105 active:scale-95 transition-all gap-4"
               onClick={() => router.push(`/${locale}/dashboard`)}
             >
-              <ArrowIcon className="w-5 h-5 mx-2" /> {t('hero.cta1')}
+              {t('hero.cta1')} <ArrowLeft className="w-6 h-6" />
             </Button>
             <Button
               size="lg"
               variant="outline"
-              className="text-lg px-8 py-6 rounded-xl border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10"
-              onClick={() => router.push(`/${locale}/email-login`)}
+              className="h-20 px-12 rounded-3xl border-2 border-primary/30 text-primary bg-white/5 font-black text-2xl italic uppercase tracking-tighter hover:bg-primary hover:text-black shadow-2xl transition-all"
+              onClick={() => router.push(`/${locale}/login?role=carrier`)}
             >
               {t('hero.cta2')}
             </Button>
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-24 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('features.title')}</h2>
-            <p className="text-rose-200/60">{t('features.subtitle')}</p>
+      {/* 📊 Stats Section */}
+      <section className="py-32 px-4 relative">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-16 md:gap-8">
+           {(t.raw('stats.items') as Array<{ value: number, label: string }>).map((s, i) => (
+             <StatCard key={i} value={s.value} label={s.label} />
+           ))}
+        </div>
+      </section>
+
+      {/* 🏛️ Features Section */}
+      <section className="py-32 px-4 bg-black/20">
+        <div className="max-w-6xl mx-auto space-y-20">
+          <div className="text-center space-y-4">
+            <h2 className="text-4xl md:text-6xl font-black italic uppercase tracking-tighter">{t('features.title')}</h2>
+            <p className="text-rose-200/40 font-bold uppercase tracking-widest text-sm">{t('features.subtitle')}</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {([0, 1, 2] as const).map((i) => (
-              <Card key={i} className="transition-all duration-300 hover:-translate-y-1 shadow-md shadow-black bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78]">
-                <CardContent className="p-8">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-5 bg-[#BFAF78]/10 text-[#BFAF78]">
-                    {featureIcons[i]}
-                  </div>
-                  <h3 className="text-xl font-bold mb-3 text-[#f5edd6]">{t(`features.items.${i}.title`)}</h3>
-                  <p className="text-rose-200/60 leading-relaxed">{t(`features.items.${i}.desc`)}</p>
-                </CardContent>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[0, 1, 2].map((i) => (
+              <Card key={i} className="group overflow-hidden rounded-[2.5rem] border-2 border-white/5 bg-card/40 backdrop-blur-2xl hover:border-primary/40 transition-all duration-500 shadow-2xl">
+                 <CardContent className="p-10 space-y-6">
+                    <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-500 shadow-inner">
+                       {i === 0 ? <Zap className="w-8 h-8" /> : i === 1 ? <Shield className="w-8 h-8" /> : <DollarSign className="w-8 h-8" />}
+                    </div>
+                    <h3 className="text-2xl font-black text-white italic uppercase">{t(`features.items.${i}.title`)}</h3>
+                    <p className="text-rose-200/60 leading-relaxed font-medium">{t(`features.items.${i}.desc`)}</p>
+                 </CardContent>
               </Card>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Services Section */}
-      <section className="py-20 sm:py-28 px-4 bg-[#200707]">
-        <div className="max-w-6xl mx-auto">
-          <motion.h2
-            initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }} transition={{ duration: 0.5 }}
-            className="text-center text-3xl sm:text-4xl font-bold mb-14 text-[#BFAF78]"
-          >
-            {t('services.title')}
-          </motion.h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            {([0, 1] as const).map((i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.15 }}
-                className="rounded-2xl bg-[#2d0a0a] shadow-md shadow-black border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-8"
-              >
-                <h3 className="text-lg font-bold text-[#BFAF78] mb-6">{t(`services.items.${i}.title`)}</h3>
-                <ul className="flex flex-col gap-3">
-                  {([0, 1, 2, 3] as const).map((j) => (
-                    <li key={j} className="flex items-start gap-3 text-rose-100/70 text-sm leading-relaxed">
-                      <span className="mt-1.5 w-2 h-2 rounded-full border-2 border-[#BFAF78] shrink-0" />
-                      {t(`services.items.${i}.features.${j}`)}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
+      {/* ✉️ Contact Section */}
+      <section className="py-32 px-4">
+        <div className="max-w-4xl mx-auto space-y-16">
+           <div className="text-center">
+              <h2 className="text-4xl md:text-6xl font-black italic uppercase tracking-tighter mb-4 text-[#BFAF78]">{t('contact.title')}</h2>
+              <div className="h-1 w-24 bg-primary mx-auto rounded-full" />
+           </div>
+           <ContactForm />
+           
+           <div className="flex flex-col md:flex-row items-center justify-center gap-12 pt-8 opacity-60">
+              <a href="mailto:booking@safaryat.net" className="flex items-center gap-4 text-primary font-black uppercase tracking-widest text-xs hover:scale-105 transition-all">
+                <div className="p-3 bg-primary/10 rounded-xl"><Mail className="w-5 h-5" /></div>
+                booking@safaryat.net
+              </a>
+              <a href="tel:+962798338178" className="flex items-center gap-4 text-primary font-black uppercase tracking-widest text-xs hover:scale-105 transition-all" dir="ltr">
+                <div className="p-3 bg-primary/10 rounded-xl"><Phone className="w-5 h-5" /></div>
+                +962 798338178
+              </a>
+           </div>
         </div>
       </section>
 
-      {/* Vision Section */}
-      <section className="py-20 sm:py-28 px-4 bg-[#321018]">
-        <div className="max-w-6xl mx-auto">
-          <motion.h2
-            initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }} transition={{ duration: 0.5 }}
-            className="text-center text-3xl sm:text-4xl font-bold mb-16 text-white"
-          >
-            {t('vision.title')}
-          </motion.h2>
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: isRTL ? 32 : -32 }} whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }} transition={{ duration: 0.6 }}
-              className="flex flex-col gap-6"
-            >
-              <div className="flex justify-center md:justify-start mb-2">
-                <div className="w-14 h-14 rounded-full bg-[#BFAF78]/10 border border-[#BFAF78]/40 flex items-center justify-center">
-                  <Eye className="w-7 h-7 text-[#BFAF78]" />
-                </div>
-              </div>
-              {([0, 1, 2] as const).map((i) => (
-                <motion.p
-                  key={i}
-                  initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.15 }}
-                  className="rounded-2xl shadow-md shadow-black bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-5"
-                >
-                  {t(`vision.paragraphs.${i}`)}
-                </motion.p>
+      {/* 🏢 Footer */}
+      <footer className="border-t border-white/5 py-20 px-6">
+        <div className="max-w-7xl mx-auto flex flex-col items-center gap-12">
+           <div className="relative h-12 w-48 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all duration-500">
+              <Image src={LOGO_URL} alt="Safar Gate" fill className="object-contain" />
+           </div>
+           
+           <div className="flex flex-wrap justify-center gap-10 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+              {['Terms', 'Travelers', 'Carriers'].map((link, i) => (
+                <button key={i} className="hover:text-primary transition-colors">{link}</button>
               ))}
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, x: isRTL ? -32 : 32 }} whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.2 }}
-              className="flex justify-center"
-            >
-              <Image src={ourVisionImg} alt="Our Vision" width={475} height={475} />
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* How it works Section */}
-      <section className="py-24 px-4 bg-[#200707]">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#BFAF78]">{t('how.title')}</h2>
-              <p className="text-rose-200/60">{t('how.subtitle')}</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-              {(['travelers', 'carriers'] as const).map((group, gi) => (
-                <motion.div
-                  key={gi}
-                  initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }} transition={{ duration: 0.5, delay: gi * 0.15 }}
-                  className="rounded-2xl bg-[#2d0a0a] shadow-md shadow-black border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-8"
-                >
-                  <div className="flex items-center gap-3 mb-8">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#BFAF78]/20 border border-[#BFAF78]">
-                      {gi === 0
-                        ? <Users className="w-5 h-5 text-[#BFAF78]" />
-                        : <Star className="w-5 h-5 text-[#BFAF78]" />}
-                    </div>
-                    <h3 className="text-2xl font-bold text-[#f5edd6]">{t(`how.${group}.title`)}</h3>
-                  </div>
-                  <div className="space-y-6">
-                    {([0, 1, 2] as const).map((i) => (
-                      <div key={i} className="flex items-center gap-4">
-                        <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 bg-[#BFAF78]/10 border border-[#BFAF78] text-[#BFAF78]">
-                          {i + 1}
-                        </div>
-                        <div className="flex items-center gap-3 text-white/70">
-                          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#BFAF78]" />
-                          <span className='text-lg'>{t(`how.${group}.steps.${i}`)}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Our Goals Section */}
-      <section className="py-20 sm:py-28 px-4 bg-[#321018]">
-        <div className="max-w-6xl mx-auto">
-          <motion.h2
-            initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }} transition={{ duration: 0.5 }}
-            className="text-center text-3xl sm:text-4xl font-bold mb-16 text-white"
-          >
-            {t('ourGoals.title')}
-          </motion.h2>
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: isRTL ? 32 : -32 }} whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }} transition={{ duration: 0.6 }}
-              className="flex flex-col gap-6"
-            >
-              <div className="flex justify-center md:justify-start mb-2">
-                <div className="w-14 h-14 rounded-full bg-[#BFAF78]/10 border border-[#BFAF78]/40 flex items-center justify-center">
-                  <CircleDot className="w-7 h-7 text-[#BFAF78]" />
-                </div>
-              </div>
-              {([0, 1, 2] as const).map((i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.15 }}
-                  className="rounded-2xl shadow-md shadow-black bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-5"
-                >
-                  {t(`ourGoals.items.${i}.title`) && (
-                    <h3 className="text-lg font-bold text-[#BFAF78] mb-4">{t(`ourGoals.items.${i}.title`)}</h3>
-                  )}
-                  <ul className="flex flex-col gap-3">
-                    {([0] as const).map((j) => (
-                      <li key={j} className="flex items-start gap-3 text-rose-100/70 text-sm leading-relaxed">
-                        <span className="mt-1.5 w-2 h-2 rounded-full border-2 border-[#BFAF78] shrink-0" />
-                        {t(`ourGoals.items.${i}.paragraphs.${j}`)}
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-              ))}
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, x: isRTL ? -32 : 32 }} whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.2 }}
-              className="flex justify-center"
-            >
-              <Image src={ourGoalsImg} alt="Our Goals" width={475} height={475} />
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="py-24 px-4 bg-[#200707]">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('stats.title')}</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {(t.raw('stats.items') as Array<{ value: number, label: string }>).map((s, i) => (
-              <StatCard key={i} value={s.value} label={s.label} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-24 px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="rounded-3xl p-12 text-center bg-gradient-to-br shadow-md shadow-black from-[#3d1010] to-[#2d0a0a] border border-[#BFAF78]">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4 text-[#f5edd6]">{t('cta.title')}</h2>
-            <p className="text-lg mb-8 text-rose-200/60">{t('cta.subtitle')}</p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button
-                size="lg"
-                className="text-lg px-8 py-6 rounded-xl font-bold bg-[#BFAF78] text-[#1a0505] hover:bg-[#d4c98a]"
-                onClick={() => router.push(`/${locale}/login?role=traveler`)}
-              >
-                {t('cta.btn1')}
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="text-lg px-8 py-6 rounded-xl border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10"
-                onClick={() => router.push(`/${locale}/email-login`)}
-              >
-                {t('cta.btn2')}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Contact Section */}
-      <section className="py-20 sm:py-28 px-4 bg-[#200707]">
-        <div className="max-w-6xl mx-auto">
-          <motion.h2
-            initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }} transition={{ duration: 0.5 }}
-            className="text-center text-3xl sm:text-4xl font-bold mb-16 text-white"
-          >
-            {t('contact.title')}
-          </motion.h2>
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: isRTL ? -32 : 32 }} whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }} transition={{ duration: 0.6 }}
-              className="flex justify-center order-2 md:order-1"
-            >
-              <Image src={emailImg} alt="Our emailImg" width={475} height={475} />
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, x: isRTL ? 32 : -32 }} whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.15 }}
-              className="order-1 md:order-2"
-            >
-              <ContactForm />
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-[#BFAF78] py-12 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex flex-col items-start gap-2">
-              <Image src={LOGO_URL} alt="Safar Gate" width={120} height={40} className="h-10 w-auto object-contain" unoptimized />
-              <p className="text-sm text-white/50">{t('footer.tagline')}</p>
-            </div>
-            <div className="flex gap-8 text-sm">
-              {
-                [
-                  t('footer.links.0.terms'),
-                  t('footer.links.1.travelers'),
-                  t('footer.links.2.carriers')
-                ].map((link, i) => (
-                  <button key={i} className="text-white/50 hover:text-white transition-colors bg-transparent border-none cursor-pointer font-body">
-                    {link}
-                  </button>
-                ))
-              }
-            </div>
-          </div>
-          <div className="mt-8 pt-8 text-center text-sm border-t border-[#BFAF78] text-white/50">
-            {t('footer.copy')}
-          </div>
+           </div>
+           
+           <div className="text-center space-y-4">
+              <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.5em]">Sovereign Logistics • Digital Constitution 2.0</p>
+              <p className="text-[8px] text-muted-foreground/30">© 2026 SAFAR GATE — ALL RIGHTS RESERVED IN THE BLACK BOX</p>
+           </div>
         </div>
       </footer>
 
-      {/* Admin Modal */}
+      {/* 🔐 Admin Modal - The Secret Portal */}
       <Dialog open={showAdminModal} onOpenChange={setShowAdminModal}>
-        <DialogContent className="sm:max-w-md bg-card border-primary z-50 [&>button]:hidden">
+        <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-3xl border-2 border-primary/20 rounded-[3rem] shadow-[0_0_100px_rgba(0,0,0,0.8)] z-[100]" dir="rtl">
           <form onSubmit={handleAdminLogin}>
-            <DialogHeader>
-              <button
-                type="button"
-                onClick={() => setShowAdminModal(false)}
-                className={`absolute top-3 border-0 text-[#BFAF78] hover:text-white transition-colors ${isRTL ? 'left-5' : 'right-5'
-                  }`}
-              >
-                ✕
-              </button>
-              <DialogTitle className="flex items-center gap-2">
-                <Shield className="h-6 w-6 text-primary" />
-                {ta('admin.login')}
-              </DialogTitle>
-              <DialogDescription>{ta('admin.title')}</DialogDescription>
+            <DialogHeader className="text-center space-y-4">
+              <div className="mx-auto p-5 bg-primary/10 rounded-[1.5rem] w-fit border border-primary/20 shadow-inner">
+                <Shield className="h-10 w-10 text-primary animate-pulse" />
+              </div>
+              <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">{ta('admin.login')}</DialogTitle>
+              <DialogDescription className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">{ta('admin.title')}</DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
+            
+            <div className="grid gap-6 py-8">
               {error && (
-                <div className="bg-destructive/10 p-4 rounded-xl border border-destructive/20 text-destructive text-sm text-center font-bold flex items-center gap-2">
-                  <AlertCircle className="h-5 w-5 shrink-0" />
-                  {error}
-                </div>
+                <motion.div initial={{ x: -10 }} animate={{ x: 0 }} className="bg-destructive/10 p-4 rounded-2xl border border-destructive/20 text-destructive text-xs text-center font-bold">
+                  <AlertCircle className="h-4 w-4 inline mr-2" /> {error}
+                </motion.div>
               )}
-              <div className="space-y-2 ">
-                <Label htmlFor="email-secret">{ta('auth.email')}</Label>
-                <Input id="email-secret" type="email" value={email} onChange={e => setEmail(e.target.value)} required dir="ltr" disabled={isLoading} className="font-mono" />
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70 mr-1">البريد السيادي المعتمد</Label>
+                <Input type="email" value={email} onChange={e => setEmail(e.target.value)} required dir="ltr" className="font-mono h-14 bg-black/40 border-white/5 rounded-2xl text-white focus:ring-primary/30" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password-secret">{ta('auth.password')}</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70 mr-1">مفتاح الدخول (PIN)</Label>
                 <div className="relative">
                   <Input
-                    id="password-secret"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    required
-                    dir="ltr"
-                    disabled={isLoading}
-                    className="font-mono pr-10"
+                    required dir="ltr"
+                    className="font-mono h-14 bg-black/40 border-white/5 rounded-2xl text-white focus:ring-primary/30 pr-12 text-center text-xl tracking-[0.2em]"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(p => !p)}
-                    className="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <button type="button" onClick={() => setShowPassword(p => !p)} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors">
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
               </div>
             </div>
-            <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setShowAdminModal(false)} disabled={isLoading}>
-                {ta('common.cancel')}
-              </Button>
-              <Button type="submit" disabled={isLoading} className="min-w-[120px]">
-                {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : ta('admin.loginAdmin')}
+
+            <DialogFooter className="gap-3 flex-col sm:flex-row">
+              <Button type="button" variant="ghost" onClick={() => setShowAdminModal(false)} className="rounded-2xl font-black uppercase text-[10px] tracking-widest h-14">إغلاق البوابة</Button>
+              <Button type="submit" disabled={isLoading} className="flex-1 h-14 rounded-2xl bg-primary text-black font-black text-lg italic uppercase tracking-tighter shadow-2xl active:scale-95 transition-all">
+                {isLoading ? <Loader2 className="animate-spin h-6 w-6" /> : "إلغاء القفل والعبور"}
               </Button>
             </DialogFooter>
           </form>
