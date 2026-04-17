@@ -4,12 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { AskAiTrigger } from '@/components/ai/ask-ai-trigger';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 /**
  * @file src/components/layout/app-providers.tsx
- * @description THE REINFORCED STABLE WRAPPER (SC-806 - V3.0 - AI ENFORCED)
- * [SCR-069]: Injected Sovereign AI Assistant at the highest node.
- * Protocol 16: Diamond Sterilized.
+ * @description THE REINFORCED STABLE WRAPPER (V4.0 - ULTIMATE SEAL)
+ * [SCR-074]: Hardened Provider order to ensure ErrorListener is primed.
  */
 
 export default function AppProviders({ children }: { children: React.ReactNode }) {
@@ -23,6 +23,7 @@ export default function AppProviders({ children }: { children: React.ReactNode }
 
   return (
     <FirebaseClientProvider>
+      <FirebaseErrorListener />
       {children}
       <AskAiTrigger />
       <Toaster />
