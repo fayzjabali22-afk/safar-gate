@@ -2,15 +2,15 @@
 
 /**
  * @component ScheduledTripCard
- * @description THE REINFORCED SOVEREIGN TICKET (V21.0 - STERILIZED)
- * [SCR-077]: Applied Sterilization Policy. Purged internal sub-components to shared space.
- * Enforced SSOT for currency and date formatting.
+ * @description THE REINFORCED SOVEREIGN TICKET (V22.0 - STERILIZED)
+ * [SCR-2026-083]: Purged Mohamed's duplication debt. Implemented SSOT via FinancialLogic.
+ * Protocol 16: Dumb UI. Protocol 88: Zero-Waste Rendering.
  */
 
 import React, { useState, useCallback, useMemo, memo } from 'react';
-import type { UserProfile, Trip, Booking } from '@/lib/data';
+import type { UserProfile, Trip } from '@/lib/data';
 import { Button } from '@/components/ui/button';
-import { Star, Ticket, ChevronDown, Facebook, Instagram, Video, ShieldCheck, Globe, Clock, MapPin } from 'lucide-react';
+import { Star, Ticket, ShieldCheck } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
@@ -22,7 +22,8 @@ import { cn, triggerHaptic } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { EMAILJS_CONFIG } from '@/lib/emailjs';
 import { TripCardBase } from '@/components/trip/trip-card-base';
-import { formatDate, formatCurrency } from '@/lib/formatters';
+import { formatCurrency } from '@/lib/formatters';
+import { FinancialLogic } from '@/lib/financial-logic';
 
 const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
   const t = useTranslations('scheduledTripCard');
@@ -68,7 +69,15 @@ const CarrierInfo = memo(({ trip }: { trip: Trip }) => {
           </div>
         </div>
       </button>
-      {user && <CarrierTrustSheet isOpen={isTrustSheetOpen} onClose={() => setIsTrustSheetOpen(false)} carrierId={carrier?.id || null} carrierName={carrier?.officeName || carrier?.firstName} carrierTier={carrier?.ratingStats?.tier} />}
+      {user && (
+        <CarrierTrustSheet 
+          isOpen={isTrustSheetOpen} 
+          onClose={() => setIsTrustSheetOpen(false)} 
+          carrierId={carrier?.id || null} 
+          carrierName={carrier?.officeName || carrier?.firstName} 
+          carrierTier={carrier?.ratingStats?.tier} 
+        />
+      )}
     </>
   );
 });
@@ -116,7 +125,14 @@ export function ScheduledTripCard({ trip, onBookNow, context = 'dashboard' }: { 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           service_id: EMAILJS_CONFIG.serviceId, template_id: EMAILJS_CONFIG.templateId, user_id: EMAILJS_CONFIG.userId,
-          template_params: { to_email: email, trip_origin: trip.origin, trip_destination: trip.destination, carrier_name: trip.carrierName, ticket_price: formatCurrency(trip.price || 0, trip.currency), confirm_url: confirmUrl }
+          template_params: { 
+            to_email: email, 
+            trip_origin: trip.origin, 
+            trip_destination: trip.destination, 
+            carrier_name: trip.carrierName, 
+            ticket_price: FinancialLogic.formatCurrency(trip.price || 0, trip.currency), 
+            confirm_url: confirmUrl 
+          }
         }),
       });
       setConfirmedEmail(email);
@@ -134,13 +150,29 @@ export function ScheduledTripCard({ trip, onBookNow, context = 'dashboard' }: { 
           <div className="w-full p-4 bg-white/5 rounded-2xl text-center text-[10px] text-muted-foreground font-black uppercase tracking-widest border border-dashed border-white/10 shadow-inner">🚫 {t('noSeats')}</div>
         ) : (
           <Button size="lg" className={cn("w-full font-black text-xl h-16 rounded-[1.5rem] shadow-xl hover:scale-[1.02] active:scale-95 transition-all gap-3", !(trip.availableSeats || 0) ? "bg-muted text-muted-foreground" : "bg-primary text-black")} onClick={handleBookClick} disabled={!(trip.availableSeats || 0) || isSendingEmail}>
-            {!(trip.availableSeats || 0) ? t('noSeats') : <><Ticket className='h-6 w-6' />{t('bookSeat')} ({formatCurrency(trip.price || 0, trip.currency)})</>}
+            {!(trip.availableSeats || 0) ? t('noSeats') : <><Ticket className='h-6 w-6' />{t('bookSeat')} ({FinancialLogic.formatCurrency(trip.price || 0, trip.currency)})</>}
           </Button>
         )}
       </TripCardBase>
 
-      {isBookingSheetOpen && <BookingSummarySheet isOpen={isBookingSheetOpen} onClose={() => setIsBookingSheetOpen(false)} onConfirm={() => setIsEmailDialogOpen(true)} trip={trip} confirmedEmail={confirmedEmail} countryCode={carrierProfile?.operatingCountry} />}
-      {isEmailDialogOpen && <EmailConfirmDialog isOpen={isEmailDialogOpen} onClose={() => setIsEmailDialogOpen(false)} onConfirm={handleEmailConfirmed} trip={trip} />}
+      {isBookingSheetOpen && (
+        <BookingSummarySheet 
+          isOpen={isBookingSheetOpen} 
+          onClose={() => setIsBookingSheetOpen(false)} 
+          onConfirm={() => setIsEmailDialogOpen(true)} 
+          trip={trip} 
+          confirmedEmail={confirmedEmail} 
+          countryCode={carrierProfile?.operatingCountry} 
+        />
+      )}
+      {isEmailDialogOpen && (
+        <EmailConfirmDialog 
+          isOpen={isEmailDialogOpen} 
+          onClose={() => setIsEmailDialogOpen(false)} 
+          onConfirm={handleEmailConfirmed} 
+          trip={trip} 
+        />
+      )}
     </>
   );
 }

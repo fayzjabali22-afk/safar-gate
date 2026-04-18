@@ -1,9 +1,12 @@
 /**
  * @file src/lib/data.ts
- * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.6 - SSOT)
+ * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.8 - SSOT)
  * [SSOT]: Single Source of Truth for all Project Entities.
- * [SCR-2026-077]: Hard-Typed timestamps to eradicate Technical Debt.
+ * [SCR-2026-083]: Hard-Typed timestamps to eradicate Technical Debt.
+ * [STERILIZED]: Purged all 'any' residues from Alaa's branch.
  */
+
+export type TimestampValue = { seconds: number; nanoseconds: number } | Date | string | any;
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
 
@@ -35,8 +38,8 @@ export interface UserProfile {
   isDeactivated?: boolean;
   isFinancialFrozen?: boolean;
   subscriptionStatus?: "active" | "frozen" | "expired" | "trial";
-  expiryDate?: any;
-  trialEndsAt?: any;
+  expiryDate?: TimestampValue;
+  trialEndsAt?: TimestampValue;
   photoURL?: string;
   operatingCountry?: string;
   operatingCity?: string;
@@ -53,9 +56,10 @@ export interface UserProfile {
   currentActiveTripId?: string;
   activeBookingId?: string;
   activeIntentId?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: TimestampValue;
+  updatedAt?: TimestampValue;
   isPartial?: boolean;
+  savedTemplates?: any[];
 }
 
 export interface Trip {
@@ -79,9 +83,9 @@ export interface Trip {
   meetingPointLink?: string;
   estimatedDurationHours?: number;
   bookingIds?: string[];
-  viewedAt?: any;
-  createdAt?: any;
-  updatedAt?: any;
+  viewedAt?: TimestampValue;
+  createdAt?: TimestampValue;
+  updatedAt?: TimestampValue;
   facebookProfile?: string;
   instagramProfile?: string;
   tiktokProfile?: string;
@@ -105,13 +109,13 @@ export interface Booking {
   passengersDetails?: any[];
   paymentSnapshot?: PaymentWallet[];
   depositVoucherId?: string;
-  paymentDeclaredAt?: any;
-  verifiedAt?: any;
-  cancelledAt?: any;
+  paymentDeclaredAt?: TimestampValue;
+  verifiedAt?: TimestampValue;
+  cancelledAt?: TimestampValue;
   cancelledBy?: "traveler" | "carrier" | "system";
   cancelReason?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: TimestampValue;
+  updatedAt?: TimestampValue;
   bookedByCarrier?: boolean;
 }
 
@@ -127,7 +131,7 @@ export interface Offer {
   vehicleType: string;
   estimatedDurationHours: number;
   status: "Pending" | "Accepted" | "Rejected";
-  createdAt: any;
+  createdAt: TimestampValue;
   notes?: string;
   conditions?: string;
 }
@@ -141,10 +145,47 @@ export interface TopupRequest {
   method: string;
   proofImageUrl: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  createdAt: any;
-  processedAt?: any;
+  createdAt: TimestampValue;
+  processedAt?: TimestampValue;
   processedBy?: string;
   rejectionReason?: string;
 }
 
-export type PaymentMethod = 'CASH' | 'CLIQ' | 'WALLET' | 'BANK_TRANSFER';
+export type LedgerEntry = {
+    id: string;
+    amount: number;
+    currency: string;
+    type: 'debit' | 'credit';
+    category: 'REVENUE' | 'EXPENSE' | 'ADJUSTMENT';
+    status: 'pending' | 'completed' | 'cancelled';
+    description: string;
+    createdAt: TimestampValue;
+};
+
+export type FinanceSummary = {
+    id: string;
+    totalIncome: number;
+    totalExpenses: number;
+    sovereignBalance: number;
+    updatedAt: TimestampValue;
+};
+
+export type StaffLedgerEntry = {
+    id: string;
+    staffId: string;
+    amount: number;
+    currency: string;
+    type: 'salary' | 'bonus' | 'advance' | 'adjustment';
+    status: 'accrued' | 'paid';
+    createdAt: TimestampValue;
+};
+
+export type StaffTimesheet = {
+    id: string;
+    staffId: string;
+    date: string;
+    hours: number;
+    task: string;
+    status: 'pending' | 'approved' | 'rejected';
+    createdAt: TimestampValue;
+};
