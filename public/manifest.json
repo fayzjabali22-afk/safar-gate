@@ -1,12 +1,14 @@
+
 {
-  "name": "سفريات — الوسيط الأول للسفر البري",
+  "name": "سفريات — بوابة السفر البري",
   "short_name": "سفريات",
-  "description": "منصة الوساطة الذكية للربط بين المسافرين والناقلين الدوليين بكل أمان وموثوقية.",
+  "description": "الوسيط الأول والذكي للنقل البري الدولي",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1F0A10",
   "theme_color": "#1F0A10",
   "orientation": "portrait",
+  "scope": "/",
   "icons": [
     {
       "src": "/icons/icon-192x192.png",
@@ -19,6 +21,13 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "الرادار",
+      "url": "/dashboard",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     }
   ]
 }

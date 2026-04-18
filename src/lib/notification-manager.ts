@@ -1,3 +1,4 @@
+
 "use client";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
 import { getApp } from "firebase/app";
@@ -10,14 +11,14 @@ import { ShieldCheck } from "lucide-react";
 
 /**
  * @file src/lib/notification-manager.ts
- * @description THE REINFORCED NOTIFICATION ENGINE (SC-707)
- * [SC-707]: Injected high-priority handling for Sovereign alerts.
- * Protocol 13: High contrast visual feedback for official pulses.
+ * @description THE REINFORCED NOTIFICATION ENGINE (V3.0 - ARTA-005)
+ * [SC-707]: High-priority handling for Sovereign alerts.
+ * [P30]: Strict FCM Token registration in user document.
  */
 
 export const setupNotifications = async (firestore: Firestore, user: User) => {
   if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("Notification" in window)) {
-    console.log("Push notifications are not supported in this environment.");
+    console.warn("[Safar-Gate Notif] Environment does not support Push pulses.");
     return;
   }
 
@@ -26,9 +27,10 @@ export const setupNotifications = async (firestore: Firestore, user: User) => {
     const app = getApp();
     const messaging = getMessaging(app);
 
+    // [iOS BRIDGE]: Requesting permission explicitly
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
-      console.log("Notification permission denied by user.");
+      console.log("[Safar-Gate Notif] Permission denied by user.");
       return;
     }
 
@@ -39,41 +41,28 @@ export const setupNotifications = async (firestore: Firestore, user: User) => {
 
     if (currentToken) {
       const userDocRef = doc(firestore, "users", user.uid);
+      // [PROTOCOL 88]: Atomic Token Injection
       await updateDoc(userDocRef, {
         fcmTokens: arrayUnion(currentToken),
         lastTokenUpdate: serverTimestamp(),
       }).catch((err) => {
-        if (err.code === "messaging/token-subscribe-failed") {
-          console.warn(`[FB-NOTIF-WARN] Failed to subscribe FCM token.`);
-        }
+        console.warn(`[Safar-Gate Notif] Token registry pulse failed:`, err.message);
       });
 
-      console.log("FCM Token Registered Successfully.");
+      console.log("[Safar-Gate Notif] Digital Seal (FCM Token) synchronized.");
     }
 
-    // [SC-707] THE REINFORCED LISTENER: Official Voice vs Operational Noise
+    // [FOREGROUND LISTENER]:
     onMessage(messaging, (payload) => {
-      console.log("Foreground Pulse Received:", payload);
-
       const isSovereign = payload.data?.isSovereign === "true" || payload.data?.type === "SOVEREIGN";
 
       toast({
-        title: isSovereign ? "بلاغ سيادي رسمي" : "إشعار",
-
-        description: isSovereign
-          ? React.createElement(
-              "div",
-              { className: "flex items-center gap-2 text-primary font-black animate-in zoom-in" },
-              React.createElement(ShieldCheck, { className: "h-4 w-4" }),
-              React.createElement("span", null, "بلاغ سيادي رسمي"),
-            )
-          : undefined,
-        // description: payload.notification?.body,
-        // Sovereign alerts are "Sticky" - they require manual dismissal to ensure accountability
-        duration: isSovereign ? Infinity : 5000,
+        title: isSovereign ? "🏛️ بلاغ سيادي رسمي" : payload.notification?.title || "إشعار",
+        description: payload.notification?.body,
+        duration: isSovereign ? Infinity : 6000,
       });
     });
   } catch (error) {
-    console.warn("Notification Setup Warning:", error);
+    console.warn("[Safar-Gate Notif] System setup rupture:", error);
   }
 };
