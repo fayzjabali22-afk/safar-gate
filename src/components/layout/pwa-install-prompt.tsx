@@ -8,8 +8,8 @@ import { useLocale } from 'next-intl';
 
 /**
  * @component PwaInstallPrompt
- * @description THE REINFORCED INSTALL REACTOR (V4.0 - SCR-106)
- * [SCR-106]: Proactive iOS detection and local asset protection.
+ * @description THE REINFORCED INSTALL REACTOR (V4.5 - GLOBAL STANDARD)
+ * [SCR-110]: Injected Dynamic OS Detection & Forced Prompt Artery.
  * Protocol 16: Sterilized. Protocol 13: High Contrast interactions.
  */
 export function PwaInstallPrompt() {
@@ -32,7 +32,7 @@ export function PwaInstallPrompt() {
 
     // 2. [DETECT]: الكشف عن النظام (iOS vs Android)
     const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIOS = /iphone|ipad|ipod/.test(userAgent) && !/crios/.test(userAgent); // استثناء Chrome على iOS
+    const isIOS = /iphone|ipad|ipod/.test(userAgent) && !/crios/.test(userAgent);
     const isAndroid = /android/.test(userAgent);
 
     setPlatform(isIOS ? 'ios' : isAndroid ? 'android' : 'other');
@@ -46,14 +46,13 @@ export function PwaInstallPrompt() {
       }
     };
 
-    // [ANDROID]: اعتراض نبضة التثبيت التلقائية
     const handleBeforeInstallPrompt = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
       checkAndShowPrompt();
     };
 
-    // [iOS]: إطلاق الوكيل الإرشادي بعد 4 ثوانٍ فقط (تحسين زمن الاستجابة)
+    // [iOS]: إطلاق الوكيل الإرشادي بعد 4 ثوانٍ
     if (isIOS) {
       const timer = setTimeout(checkAndShowPrompt, 4000);
       return () => clearTimeout(timer);
