@@ -69,7 +69,6 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onCancelBooking, onM
             </CardHeader>
 
             <CardContent className="p-6 space-y-6">
-                {/* Carrier Node */}
                 <div className="p-4 bg-background/50 rounded-2xl border border-primary/20 space-y-3 shadow-inner">
                     <p className="font-black text-[10px] uppercase tracking-widest text-primary flex items-center gap-2"><UserCheck className="h-4 w-4" /> الناقل المعتمد</p>
                     <div className="flex justify-between items-center">
@@ -78,7 +77,6 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onCancelBooking, onM
                     </div>
                 </div>
 
-                {/* Logistics Grid */}
                 <div className="grid grid-cols-2 gap-4">
                     <div className="p-4 bg-white/5 rounded-2xl border border-white/5 shadow-sm">
                         <p className="text-[9px] font-black text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-widest"><Clock className="h-3 w-3 text-primary" /> موعد الإقلاع</p>
@@ -92,7 +90,6 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onCancelBooking, onM
                     </div>
                 </div>
 
-                {/* Financial Reactor - SSOT ENFORCED */}
                 <div className="p-6 bg-black/40 rounded-[2.5rem] border-2 border-dashed border-primary/20 text-center space-y-2 shadow-inner group hover:border-primary/40 transition-all">
                     <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">المبلغ المتبقي للقائد (كاش)</span>
                     <p className="text-4xl font-black text-white font-mono tracking-tighter">

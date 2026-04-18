@@ -1,16 +1,17 @@
-'use client';
+"use client";
 
-import { useState, useCallback, useMemo } from 'react';
-import { useRouter, usePathname } from '@/i18n/routing';
-import { useSearchParams } from 'next/navigation';
-import { AppLayout } from '@/components/app-layout';
-import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { Skeleton } from '@/components/ui/skeleton';
-import { collection, query, where, doc } from 'firebase/firestore';
-import type { Trip, Offer, Booking, UserProfile } from '@/lib/data';
-import { PackageOpen, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import { useState, useCallback, useMemo } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ShieldCheck, ArrowRight, Zap, PackageOpen } from "lucide-react";
+import { AppLayout } from "@/components/app-layout";
+import { useUser } from "@/hooks/use-user";
+import { useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase";
+import { collection, query, where, doc } from "firebase/firestore";
+import type { Trip, Booking, Offer, UserProfile } from "@/lib/data";
+import { Skeleton } from "@/components/ui/skeleton";
+
 import { OfferDecisionRoom } from '@/components/offer-decision-room';
 import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
@@ -26,8 +27,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @page HistoryPage
- * @description THE RECONSTRUCTED SOVEREIGN HUB (V21.2 - DIAMOND STERILIZED)
- * [SCR-090]: Resolved JSX dangling tags and enforced Structural Hygiene.
+ * @description THE RECONSTRUCTED SOVEREIGN HUB (V22.0 - DIAMOND STERILIZED)
+ * [SCR-090]: Resolved JSX dangling tags. Full structural alignment.
+ * [PROTOCOL 16]: Logic segregation. Purely consumes data pulse.
  */
 
 const AwaitingOffersWrapper = ({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) => {
@@ -40,12 +42,12 @@ const AwaitingOffersWrapper = ({ trip, onClick, onWithdraw }: { trip: Trip, onCl
     const { data: offers } = useCollection<Offer>(offersQuery);
 
     return (
-        <AwaitingOffersCard
-            trip={trip}
-            offerCount={offers?.length || 0}
-            offers={offers || []}
-            onClick={onClick}
-            onWithdraw={onWithdraw}
+        <AwaitingOffersCard 
+            trip={trip} 
+            offerCount={offers?.length || 0} 
+            offers={offers || []} 
+            onClick={onClick} 
+            onWithdraw={onWithdraw} 
         />
     );
 };
@@ -54,21 +56,21 @@ const ConfirmedTripWrapper = ({ booking, onRate, onCancel, onPrivateChat, onGrou
     const firestore = useFirestore();
     const tripRef = useMemoFirebase(() => firestore ? doc(firestore, 'trips', booking.tripId) : null, [firestore, booking.tripId]);
     const carrierRef = useMemoFirebase(() => firestore ? doc(firestore, 'users', booking.carrierId) : null, [firestore, booking.carrierId]);
-
+    
     const { data: trip } = useDoc<Trip>(tripRef);
     const { data: carrierProfile } = useDoc<UserProfile>(carrierRef);
-
+    
     if (!trip) return <Skeleton className="h-64 w-full rounded-[2.5rem] mb-4 bg-primary/5" />;
-
+    
     return (
-        <HeroTicket
-            trip={trip}
-            booking={booking}
-            carrierProfile={carrierProfile}
-            onRateTrip={onRate}
-            onCancelBooking={onCancel}
-            onMessageCarrier={onPrivateChat}
-            onMessageGroup={onGroupChat}
+        <HeroTicket 
+            trip={trip} 
+            booking={booking} 
+            carrierProfile={carrierProfile} 
+            onRateTrip={onRate} 
+            onCancelBooking={onCancel} 
+            onMessageCarrier={onPrivateChat} 
+            onMessageGroup={onGroupChat} 
         />
     );
 };
@@ -82,11 +84,11 @@ export default function HistoryPage() {
     const t = useTranslations('history');
     const tr = useTranslations('chat');
 
-    const {
-        isProcessingOffer, isConfirmingPayment, isCancelling,
-        handleAcceptOffer, handleConfirmPayment, handleConfirmCancellation, handleWithdrawRequest
+    const { 
+        isProcessingOffer, isConfirmingPayment, isCancelling, 
+        handleAcceptOffer, handleConfirmPayment, handleConfirmCancellation, handleWithdrawRequest 
     } = useHistoryOps(user);
-
+    
     const showDecisionRoom = useMemo(() => searchParams.get('view') === 'decision', [searchParams]);
 
     const setView = useCallback((view: 'list' | 'decision') => {
@@ -110,15 +112,15 @@ export default function HistoryPage() {
     const activeBooking = useMemo(() => engagementType === 'BOOKING' ? activeEngagement?.data as Booking : null, [engagementType, activeEngagement]);
     const activeIntent = useMemo(() => (engagementType === 'INTENT' && activeEngagement) ? { ...activeEngagement.data, id: activeEngagement.id } as Trip : null, [engagementType, activeEngagement]);
 
-    const onAcceptOfferCb = useCallback((t: Trip, o: Offer) => {
-        setPendingOfferAccept({ trip: t, offer: o });
-        setIsEmailDialogOpen(true);
+    const onAcceptOfferCb = useCallback((t: Trip, o: Offer) => { 
+        setPendingOfferAccept({ trip: t, offer: o }); 
+        setIsEmailDialogOpen(true); 
     }, []);
 
-    const handleEmailConfirm = useCallback(async (email: string) => {
-        if (!pendingOfferAccept) return;
-        setIsEmailDialogOpen(false);
-        await handleAcceptOffer(pendingOfferAccept.trip, pendingOfferAccept.offer, () => setView('list'));
+    const handleEmailConfirm = useCallback(async (email: string) => { 
+        if (!pendingOfferAccept) return; 
+        setIsEmailDialogOpen(false); 
+        await handleAcceptOffer(pendingOfferAccept.trip, pendingOfferAccept.offer, () => setView('list')); 
     }, [pendingOfferAccept, handleAcceptOffer, setView]);
 
     const onWithdrawCb = useCallback(() => activeIntent && handleWithdrawRequest(activeIntent.id), [activeIntent, handleWithdrawRequest]);
@@ -130,8 +132,6 @@ export default function HistoryPage() {
     return (
         <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
             <div className="w-full p-4 space-y-6 pb-24 pt-16" dir="rtl">
-                
-                {/* Header Card: Sealed Structure */}
                 <Card className="bg-card/50 backdrop-blur-xl border-primary/20 shadow-xl overflow-hidden relative rounded-[2.5rem]">
                     <div className="absolute top-0 right-0 w-1.5 h-full bg-primary" />
                     <CardHeader className="bg-muted/30">
@@ -145,13 +145,11 @@ export default function HistoryPage() {
                                     {showDecisionRoom ? 'Sovereign Decision Room v1.5' : 'Operations Control'}
                                 </CardDescription>
                             </div>
-                            
                             {!isEngaged && !showDecisionRoom && (
                                 <Button variant="outline" size="sm" onClick={() => router.push('/dashboard')} className="font-black gap-2 rounded-2xl border-primary/20 bg-primary/5 hover:bg-primary hover:text-black transition-all shadow-lg">
                                     <ArrowRight className="h-4 w-4" /> العودة للرادار
                                 </Button>
                             )}
-                            
                             {showDecisionRoom && (
                                 <Button variant="ghost" size="sm" onClick={() => setView('list')} className="gap-2 font-black text-primary">
                                     <ArrowRight className="h-4 w-4" /> الرجوع للموجز
@@ -161,18 +159,11 @@ export default function HistoryPage() {
                     </CardHeader>
                 </Card>
 
-                {/* Main Action Area: Isolated Siblings for Structural Integrity */}
                 <LocalErrorBoundary fallbackTitle="تعثرت وحدة العمليات الميدانية">
                     <div className="space-y-6">
                         {engagementType === 'INTENT' && activeIntent && (
                             showDecisionRoom ? (
-                                <OfferDecisionRoom 
-                                    trip={activeIntent} 
-                                    offers={[]} 
-                                    onAcceptOffer={onAcceptOfferCb} 
-                                    isProcessing={isProcessingOffer} 
-                                    onBack={() => setView('list')} 
-                                />
+                                <OfferDecisionRoom trip={activeIntent} offers={[]} onAcceptOffer={onAcceptOfferCb} isProcessing={isProcessingOffer} onBack={() => setView('list')} />
                             ) : (
                                 <AwaitingOffersWrapper trip={activeIntent} onClick={() => setView('decision')} onWithdraw={onWithdrawCb} />
                             )
@@ -183,9 +174,7 @@ export default function HistoryPage() {
                                 {activeBooking.status === 'Pending-Payment' && (
                                     <PendingPaymentCard booking={activeBooking} onClick={() => { setSelectedBookingForPayment(activeBooking); setIsPaymentDialogOpen(true); }} />
                                 )}
-                                {activeBooking.status === 'Pending-Carrier-Confirmation' && (
-                                    <PendingConfirmationCard booking={activeBooking} />
-                                )}
+                                {activeBooking.status === 'Pending-Carrier-Confirmation' && <PendingConfirmationCard booking={activeBooking} />}
                                 {(['Confirmed', 'Rated', 'Completed'].includes(activeBooking.status)) && (
                                     <ConfirmedTripWrapper
                                         booking={activeBooking}
@@ -208,44 +197,17 @@ export default function HistoryPage() {
                     </div>
                 </LocalErrorBoundary>
 
-                {/* Footer Pulse */}
                 <div className="flex flex-col items-center justify-center gap-2 pt-10 opacity-20">
                     <div className="h-px w-24 bg-primary" />
                     <p className="text-[8px] font-black uppercase tracking-[0.5em] text-muted-foreground">Sovereign Immune System Active • Protocol 16</p>
                 </div>
             </div>
 
-            {/* MODALS: Pure Logic Portals */}
             <RateTripDialog isOpen={isRatingDialogOpen} onOpenChange={setIsRatingDialogOpen} trip={selectedTripForClosure} onConfirm={() => { }} />
             <CancellationDialog isOpen={isCancellationDialogOpen} onOpenChange={setIsCancellationDialogOpen} isCancelling={isCancelling} onConfirm={onConfirmCancelCb} trip={itemToCancel?.trip} />
-            {selectedChatInfo && (
-                <ChatDialog 
-                    isOpen={isChatOpen} 
-                    onOpenChange={setIsChatOpen} 
-                    bookingId={selectedChatInfo.id} 
-                    otherPartyName={selectedChatInfo.title} 
-                    otherPartyId={selectedChatInfo.otherPartyId} 
-                    chatType={selectedChatInfo.chatType} 
-                />
-            )}
-            {selectedBookingForPayment && (
-                <BookingPaymentDialog 
-                    isOpen={isPaymentDialogOpen} 
-                    onOpenChange={setIsPaymentDialogOpen} 
-                    trip={{} as Trip} 
-                    booking={selectedBookingForPayment} 
-                    onConfirm={onConfirmPaymentCb} 
-                    isProcessing={isConfirmingPayment} 
-                />
-            )}
-            {pendingOfferAccept && (
-                <EmailConfirmDialog
-                    isOpen={isEmailDialogOpen}
-                    onClose={() => setIsEmailDialogOpen(false)}
-                    onConfirm={handleEmailConfirm}
-                    trip={pendingOfferAccept.trip}
-                />
-            )}
+            {selectedChatInfo && <ChatDialog isOpen={isChatOpen} onOpenChange={setIsChatOpen} bookingId={selectedChatInfo.id} otherPartyName={selectedChatInfo.title} otherPartyId={selectedChatInfo.otherPartyId} chatType={selectedChatInfo.chatType} />}
+            {selectedBookingForPayment && <BookingPaymentDialog isOpen={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen} trip={{} as Trip} booking={selectedBookingForPayment} onConfirm={onConfirmPaymentCb} isProcessing={isConfirmingPayment} />}
+            {pendingOfferAccept && <EmailConfirmDialog isOpen={isEmailDialogOpen} onClose={() => setIsEmailDialogOpen(false)} onConfirm={handleEmailConfirm} trip={pendingOfferAccept.trip} />}
         </AppLayout>
     );
 }

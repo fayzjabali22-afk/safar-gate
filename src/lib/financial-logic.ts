@@ -39,7 +39,7 @@ export const FinancialLogic = {
   formatCurrency: (amount: number, currency: string = 'JOD'): string => {
     const val = Number(amount || 0).toFixed(2);
     // Standardizing output for Arabic sector: "50.00 د.أ" or "50.00 JOD"
-    const currencyLabel = currency === 'JOD' ? 'د.أ' : currency === 'SAR' ? 'ر.س' : currency;
+    const currencyLabel = currency === 'JOD' || currency === 'د.أ' ? 'د.أ' : currency === 'SAR' || currency === 'ر.س' ? 'ر.س' : currency;
     return `${val} ${currencyLabel}`;
   }
 };
