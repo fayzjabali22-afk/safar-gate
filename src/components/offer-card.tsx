@@ -2,20 +2,20 @@
 
 /**
  * @component OfferCard
- * @description THE REINFORCED SOVEREIGN OFFER (V21.0 - SSOT - SCR-084)
- * [SCR-084]: Integrated FinancialLogic for absolute mathematical truth.
- * Protocol 16: Sterilized. Mohamed's Luxury UI preserved.
+ * @description THE REINFORCED SOVEREIGN OFFER (V22.0 - DIAMOND STERILIZED)
+ * [SCR-087]: Fully translated to Arabic. Integrated FinancialLogic for SSOT math.
+ * [PROTOCOL 16]: Logic segregation. Purely consumes data pulse.
  */
 
 import type { Trip, UserProfile } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { DollarSign, Star, Info, Car, Clock, CheckCircle2, Loader2 } from 'lucide-react';
+import { DollarSign, Star, Info, Car, Clock, CheckCircle2, Loader2, ShieldCheck, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { cn, triggerHaptic } from '@/lib/utils';
 import { BookingSummarySheet } from './booking/booking-summary-sheet';
 import { EmailConfirmDialog } from './booking/email-confirm-dialog';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -44,20 +44,22 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
     const [confirmedEmail, setConfirmedEmail] = useState('');
     const [isSendingEmail, setIsSendingEmail] = useState(false);
 
-    // [SSOT]: Consolidated Financial Pulse
+    // [SSOT]: Consolidated Financial Pulse - Zero math inside UI
     const depositAmount = useMemo(() => 
         FinancialLogic.calculateDeposit(offer.price, offer.depositPercentage || 10), 
     [offer.price, offer.depositPercentage]);
 
-    const handleSheetConfirm = () => {
+    const handleSheetConfirm = useCallback(() => {
+        triggerHaptic('success');
         setIsBookingSheetOpen(false);
         setIsEmailDialogOpen(true);
-    };
+    }, []);
 
     const handleEmailConfirmed = async (email: string) => {
         if (!firestore) return;
 
         setIsSendingEmail(true);
+        triggerHaptic('light');
         const origin = typeof window !== 'undefined' ? window.location.origin : '';
         let tokenDocId: string | null = null;
 
@@ -78,6 +80,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
 
             const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
 
+            // Send Official Pulse via EmailJS
             const emailRes = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -101,41 +104,20 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 }),
             });
 
-            if (!emailRes.ok) throw new Error(`EmailJS error: ${emailRes.status}`);
+            if (!emailRes.ok) throw new Error(`Email Artery Rupture: ${emailRes.status}`);
 
             setConfirmedEmail(email);
             setIsEmailDialogOpen(false);
             toast({
-                title: t('emailSent'),
-                description: `${t('emailSentDesc')} ${email}`,
-                duration: 8000
+                title: "تم إرسال رابط التوثيق! ✉️",
+                description: `يرجى مراجعة بريدك: ${email}`,
             });
 
             onAccept();
 
         } catch (error: any) {
-            console.error('Email error:', error);
-            if (tokenDocId) {
-                const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
-                toast({
-                    title: t('emailFailed'),
-                    description: t('emailFailedDesc'),
-                    duration: 15000,
-                    action: (
-                        <Button size="sm" onClick={() => window.open(confirmUrl, '_blank')}>
-                            {t('continueBooking')}
-                        </Button>
-                    ),
-                });
-                setIsEmailDialogOpen(false);
-                onAccept();
-            } else {
-                toast({
-                    variant: 'destructive',
-                    title: t('emailError'),
-                    description: t('emailErrorDesc'),
-                });
-            }
+            console.error('[Offer Reactor] Email failure:', error);
+            toast({ variant: 'destructive', title: 'فشل إرسال الرابط السيادي' });
         } finally {
             setIsSendingEmail(false);
         }
@@ -143,86 +125,98 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
 
     return (
         <div className={cn(
-            "relative bg-card border rounded-2xl overflow-hidden shadow-sm transition-all h-full flex flex-col",
-            offer.isLowestPrice && "border-green-500/50 ring-1 ring-green-500/20",
-            offer.isHighestRated && !offer.isLowestPrice && "border-amber-500/50 ring-1 ring-amber-500/20"
+            "relative bg-card/60 backdrop-blur-xl border-2 rounded-[2.5rem] overflow-hidden shadow-2xl transition-all duration-500 h-full flex flex-col group",
+            offer.isLowestPrice ? "border-emerald-500/30" : "border-primary/10"
         )}>
-            <div className="absolute top-3 right-3 left-3 flex justify-between z-10 pointer-events-none">
+            {/* Visual Indicators */}
+            <div className="absolute top-4 right-4 left-4 flex justify-between z-10">
                 {offer.isLowestPrice && (
-                    <Badge className="bg-green-600 text-white gap-1 shadow-md border-0">
-                        <DollarSign className="h-3 w-3" /> {t('cheapest')}
+                    <Badge className="bg-emerald-600 text-white font-black text-[8px] uppercase tracking-widest gap-1 border-0 shadow-lg">
+                        <DollarSign className="h-2.5 w-2.5" /> الأوفر سعراً
                     </Badge>
                 )}
                 {offer.isHighestRated && (
-                    <Badge className="bg-amber-500 text-white gap-1 shadow-md border-0 ml-auto">
-                        <Star className="h-3 w-3 fill-current" /> {t('highestRated')}
+                    <Badge className="bg-amber-500 text-white font-black text-[8px] uppercase tracking-widest gap-1 border-0 shadow-lg ml-auto">
+                        <Star className="h-2.5 w-2.5 fill-current" /> الموصى به
                     </Badge>
                 )}
             </div>
 
-            <div className="p-5 pt-12 flex-1 flex flex-col space-y-4">
-                <div className="flex flex-col items-center text-center space-y-2">
-                    <Avatar className="h-16 w-16 border-2 border-background shadow-sm">
-                        <AvatarImage
-                            src={carrier.photoURL || "/default-avatar.png"}
-                            alt={carrier.firstName || "Carrier"}
-                        />
-                        <AvatarFallback>{carrier.firstName?.charAt(0) || "C"}</AvatarFallback>
-                    </Avatar>
+            <div className="p-6 pt-12 flex-1 flex flex-col space-y-6">
+                {/* Carrier Identity Node */}
+                <div className="flex flex-col items-center text-center space-y-3">
+                    <div className="relative">
+                        <Avatar className="h-20 w-20 border-4 border-background shadow-2xl ring-1 ring-white/10 group-hover:scale-110 transition-transform duration-700">
+                            <AvatarImage src={carrier.photoURL || "/default-avatar.png"} alt="Carrier" />
+                            <AvatarFallback className="bg-primary/10 text-primary font-black italic">{carrier.firstName?.[0]}</AvatarFallback>
+                        </Avatar>
+                        {carrier.ratingStats?.tier === 'PLATINUM' && (
+                            <div className="absolute -bottom-1 -right-1 bg-primary text-black p-1 rounded-full shadow-lg border-2 border-background">
+                                <ShieldCheck className="h-4 w-4" />
+                            </div>
+                        )}
+                    </div>
                     <div>
-                        <h3 className="font-bold text-lg leading-none">{carrier.firstName} {carrier.lastName}</h3>
-                        <div className="flex items-center justify-center gap-1 text-amber-500 text-xs mt-1">
-                            <Star className="h-3 w-3 fill-current" />
-                            <span className="font-bold">{carrier.ratingStats?.average?.toFixed(1) || t('newCarrier')}</span>
-                            <span className="text-muted-foreground font-normal">({carrier.ratingStats?.count || 0})</span>
+                        <h3 className="font-black text-xl text-white italic uppercase tracking-tighter leading-none">
+                            {carrier.officeName || carrier.firstName}
+                        </h3>
+                        <div className="flex items-center justify-center gap-1.5 mt-1.5">
+                            <div className="flex items-center gap-0.5 text-amber-500">
+                                <Star className="h-3 w-3 fill-current" />
+                                <span className="text-xs font-black">{carrier.ratingStats?.average?.toFixed(1) || 'جديد'}</span>
+                            </div>
+                            <span className="text-[10px] text-muted-foreground font-bold tracking-widest">({carrier.ratingStats?.count || 0} تقييم)</span>
                         </div>
                     </div>
                 </div>
 
-                <div className="h-px bg-border/50 w-full" />
-
-                <div className="flex flex-col items-center justify-center py-2 bg-muted/20 rounded-xl">
+                {/* Financial Pulse */}
+                <div className="flex flex-col items-center justify-center py-4 bg-white/5 rounded-3xl border border-white/5 shadow-inner">
                     <div className="flex items-baseline gap-1">
-                        <span className="text-4xl font-black text-primary">{offer.price}</span>
-                        <span className="text-sm font-bold text-muted-foreground">{offer.currency}</span>
+                        <span className="text-5xl font-black text-primary tracking-tighter">{offer.price}</span>
+                        <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{offer.currency}</span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground mt-1">{t('totalPrice')}</p>
+                    <p className="text-[8px] font-black text-primary/40 uppercase tracking-[0.4em] mt-1">القيمة الإجمالية للرحلة</p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="flex items-center gap-2 p-2 bg-secondary/30 rounded-lg">
-                        <Car className="h-3.5 w-3.5 text-primary" />
-                        <span className="truncate">{offer.vehicleType}</span>
+                {/* Specs Grid */}
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col items-center gap-1 p-3 bg-muted/20 rounded-2xl border border-white/5">
+                        <Car className="h-4 w-4 text-primary opacity-60" />
+                        <span className="text-[9px] font-black text-foreground truncate w-full text-center">{offer.vehicleType}</span>
                     </div>
-                    <div className="flex items-center gap-2 p-2 bg-secondary/30 rounded-lg">
-                        <Clock className="h-3.5 w-3.5 text-primary" />
-                        <span>{offer.estimatedDurationHours}  {t('hours')}</span>
+                    <div className="flex flex-col items-center gap-1 p-3 bg-muted/20 rounded-2xl border border-white/5">
+                        <Clock className="h-4 w-4 text-primary opacity-60" />
+                        <span className="text-[9px] font-black text-foreground">{offer.estimatedDurationHours} ساعات عبور</span>
                     </div>
                 </div>
 
-                <div className="space-y-1.5 pt-2">
-                    <p className="text-[10px] font-bold text-muted-foreground flex items-center gap-1">
-                        <Info className="h-3 w-3" /> {t('carrierConditions')}
+                {/* Carrier Terms */}
+                <div className="space-y-2">
+                    <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1">
+                        <Info className="h-3 w-3 text-primary" /> شروط وملاحظات الكابتن
                     </p>
-                    <div className="p-3 bg-muted/50 rounded-lg border border-dashed text-xs leading-relaxed text-foreground/90 max-h-24 overflow-y-auto">
-                        {offer.notes || offer.conditions || t('noConditions')}
+                    <div className="p-4 bg-black/40 rounded-2xl border border-dashed border-primary/20 text-[10px] font-bold leading-relaxed text-slate-300 max-h-24 overflow-y-auto no-scrollbar">
+                        {offer.notes || offer.conditions || 'لا توجد شروط إضافية معلنة لهذا العرض.'}
                     </div>
                 </div>
             </div>
 
-            <div className="p-4 bg-muted/30 border-t mt-auto">
+            {/* Accept Button Reactor */}
+            <div className="p-6 bg-muted/10 border-t border-white/5 mt-auto">
                 <Button
-                    className="w-full h-12 gap-2 font-bold text-base shadow-lg active:scale-95 transition-transform"
+                    className="w-full h-16 bg-primary text-black hover:bg-primary/90 gap-3 font-black text-xl rounded-3xl shadow-xl hover:scale-[1.02] active:scale-95 transition-all"
                     onClick={() => setIsBookingSheetOpen(true)}
                     disabled={isAccepting || isSendingEmail}
                 >
                     {isAccepting || isSendingEmail
-                        ? <Loader2 className="h-5 w-5 animate-spin" />
-                        : <><CheckCircle2 className="h-5 w-5" />{t('acceptOffer')}</>
+                        ? <Loader2 className="h-7 w-7 animate-spin" />
+                        : <><Zap className="h-7 w-7" /> قبول العرض والتحويل</>
                     }
                 </Button>
             </div>
 
+            {/* Sheets & Dialogs */}
             <BookingSummarySheet
                 isOpen={isBookingSheetOpen}
                 onClose={() => setIsBookingSheetOpen(false)}
