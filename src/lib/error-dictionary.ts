@@ -1,8 +1,7 @@
 /**
  * @file src/lib/error-dictionary.ts
- * @description THE REINFORCED ERROR CONSTITUTION (SSOT) - V4.0 [SCR-2026-064]
- * [SCR-064]: Injected Handshake & Financial Matrix error codes.
- * Ensures the system has a single, authoritative voice for all ruptures.
+ * @description THE REINFORCED ERROR CONSTITUTION (SSOT) - V5.0 [SCR-2026-099]
+ * [SCR-099]: Injected ALREADY_VERIFIED and structural error codes.
  */
 
 export interface ErrorEntry {
@@ -20,35 +19,18 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
   },
   ALREADY_VERIFIED: {
     title: "تم الختم مسبقاً",
-    description: "هذا الحجز تمَّ ختمه وتأكيده مسبقاً في السجل الجنائي.",
-    guidance: "أيها القائد، الحجز مؤكد بالفعل. لا حاجة لتكرار عملية التحقق.",
+    description: "هذا الحجز تمَّ ختمه وتأكيده مسبقاً في السجل الجنائي للمنصة.",
+    guidance: "أيها القائد، الحجز مؤكد بالفعل. لا حاجة لتكرار عملية التحقق لضمان سلامة المقاعد.",
+  },
+  ALREADY_CONFIRMED: {
+    title: "عملية مكررة",
+    description: "تم رصد محاولة تأكيد حجز مُعالج مسبقاً.",
+    guidance: "الحجز سليم ومؤكد، يمكنك المتابعة في قائمة الرحلات النشطة.",
   },
   FINANCIAL_CONTRADICTION: {
     title: "تعارض مالي",
     description: "تم رصد محاولة ختم حجز في حالة غير صالحة (مثلاً حجز ملغى).",
     guidance: "يرجى مراجعة حالة الحجز في صندوق المهام قبل الإنفاذ.",
-  },
-  INSUFFICIENT_DEPOSIT: {
-    title: "نقص في العربون",
-    description: "القيمة المدخلة في السند لا تطابق الحد الأدنى لسياسة القطاع.",
-    guidance: "تأكد من تحويل المبلغ الموضح في الفاتورة المعتمدة.",
-  },
-
-  // --- 🛡️ Agent & Staff Recruitment Errors ---
-  MISSING_DATA_OR_PASSENGERS: {
-    title: "بيانات غير مكتملة",
-    description: "توقف سيادي: لم يتم العثور على مصفوفة البيانات الكاملة (الاسم، البريد، أو الرقم الوطني).",
-    guidance: "أيها القائد، يرجى التأكد من ملء كافة الحقول، وخاصة الرقم الوطني المكون من 10 خانات.",
-  },
-  EMAIL_ALREADY_EXISTS: {
-    title: "الحساب موجود مسبقاً",
-    description: "البريد الإلكتروني المولد أو المدخل مستخدم بالفعل في سجلات القلعة.",
-    guidance: "هذا الموظف مسجل مسبقاً، يرجى مراجعة سجل الكوادر للتأكد من هويته.",
-  },
-  INVALID_NATIONAL_ID: {
-    title: "الرقم الوطني غير صالح",
-    description: "يجب أن يتكون الرقم الوطني من 10 خانات رقمية دقيقة.",
-    guidance: "يرجى مراجعة خانة الرقم الوطني والتأكد من عدم وجود رموز أو نقص في الأرقام.",
   },
 
   // --- 🛡️ Auth & Security Errors ---
@@ -76,16 +58,18 @@ export const SOVEREIGN_ERROR_DICTIONARY: Record<string, ErrorEntry> = {
 
 /**
  * getErrorMessage
- * [SCR-064]: Enhanced Intelligence. Prioritizes Handshake codes.
+ * [SCR-099]: Enhanced Intelligence. Maps server errors to dictionary entries.
  */
 export function getErrorMessage(error: any, fallback: string): string {
   if (!error) return fallback;
 
   const message = (error.message || "").toUpperCase();
 
-  // High-Priority Handshake Scan
-  if (message.includes("ALREADY_VERIFIED")) return SOVEREIGN_ERROR_DICTIONARY["ALREADY_VERIFIED"].description;
-  if (message.includes("VOUCHER")) return SOVEREIGN_ERROR_DICTIONARY["VOUCHER_ID_REQUIRED"].description;
+  if (message.includes("ALREADY_VERIFIED") || message.includes("ALREADY_CONFIRMED")) 
+    return SOVEREIGN_ERROR_DICTIONARY["ALREADY_VERIFIED"].description;
+    
+  if (message.includes("VOUCHER")) 
+    return SOVEREIGN_ERROR_DICTIONARY["VOUCHER_ID_REQUIRED"].description;
 
   for (const key of Object.keys(SOVEREIGN_ERROR_DICTIONARY)) {
     if (message.includes(key)) {

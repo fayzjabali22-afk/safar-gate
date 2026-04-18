@@ -2,9 +2,9 @@
 
 /**
  * @component OfferCard
- * @description THE REINFORCED SOVEREIGN OFFER (V22.0 - DIAMOND STERILIZED)
- * [SCR-087]: Fully translated to Arabic. Integrated FinancialLogic for SSOT math.
- * [PROTOCOL 16]: Logic segregation. Purely consumes data pulse.
+ * @description THE REINFORCED SOVEREIGN OFFER (V23.0 - DIAMOND STERILIZED)
+ * [SCR-099]: Fully translated to Arabic. Integrated FinancialLogic for SSOT math.
+ * Protocol 16: Dumb UI. Pure presentation of verified data.
  */
 
 import type { Trip, UserProfile } from '@/lib/data';
@@ -44,7 +44,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
     const [confirmedEmail, setConfirmedEmail] = useState('');
     const [isSendingEmail, setIsSendingEmail] = useState(false);
 
-    // [SSOT]: Consolidated Financial Pulse - Zero math inside UI
+    // [SSOT]: دقة مالية مطلقة من النخاع المركزي
     const depositAmount = useMemo(() => 
         FinancialLogic.calculateDeposit(offer.price, offer.depositPercentage || 10), 
     [offer.price, offer.depositPercentage]);
@@ -80,7 +80,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
 
             const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
 
-            // Send Official Pulse via EmailJS
+            // إرسال النبض السيادي عبر الإيميل
             const emailRes = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -128,7 +128,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
             "relative bg-card/60 backdrop-blur-xl border-2 rounded-[2.5rem] overflow-hidden shadow-2xl transition-all duration-500 h-full flex flex-col group",
             offer.isLowestPrice ? "border-emerald-500/30" : "border-primary/10"
         )}>
-            {/* Visual Indicators */}
+            {/* مؤشرات التميز */}
             <div className="absolute top-4 right-4 left-4 flex justify-between z-10">
                 {offer.isLowestPrice && (
                     <Badge className="bg-emerald-600 text-white font-black text-[8px] uppercase tracking-widest gap-1 border-0 shadow-lg">
@@ -143,7 +143,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
             </div>
 
             <div className="p-6 pt-12 flex-1 flex flex-col space-y-6">
-                {/* Carrier Identity Node */}
+                {/* هوية الناقل */}
                 <div className="flex flex-col items-center text-center space-y-3">
                     <div className="relative">
                         <Avatar className="h-20 w-20 border-4 border-background shadow-2xl ring-1 ring-white/10 group-hover:scale-110 transition-transform duration-700">
@@ -170,7 +170,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                     </div>
                 </div>
 
-                {/* Financial Pulse */}
+                {/* الميزان المالي */}
                 <div className="flex flex-col items-center justify-center py-4 bg-white/5 rounded-3xl border border-white/5 shadow-inner">
                     <div className="flex items-baseline gap-1">
                         <span className="text-5xl font-black text-primary tracking-tighter">{offer.price}</span>
@@ -179,7 +179,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                     <p className="text-[8px] font-black text-primary/40 uppercase tracking-[0.4em] mt-1">القيمة الإجمالية للرحلة</p>
                 </div>
 
-                {/* Specs Grid */}
+                {/* التفاصيل الفنية */}
                 <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col items-center gap-1 p-3 bg-muted/20 rounded-2xl border border-white/5">
                         <Car className="h-4 w-4 text-primary opacity-60" />
@@ -191,7 +191,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                     </div>
                 </div>
 
-                {/* Carrier Terms */}
+                {/* ملاحظات الكابتن */}
                 <div className="space-y-2">
                     <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1">
                         <Info className="h-3 w-3 text-primary" /> شروط وملاحظات الكابتن
@@ -202,7 +202,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 </div>
             </div>
 
-            {/* Accept Button Reactor */}
+            {/* زر القبول والتحويل */}
             <div className="p-6 bg-muted/10 border-t border-white/5 mt-auto">
                 <Button
                     className="w-full h-16 bg-primary text-black hover:bg-primary/90 gap-3 font-black text-xl rounded-3xl shadow-xl hover:scale-[1.02] active:scale-95 transition-all"
@@ -216,7 +216,7 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 </Button>
             </div>
 
-            {/* Sheets & Dialogs */}
+            {/* المكونات الإضافية */}
             <BookingSummarySheet
                 isOpen={isBookingSheetOpen}
                 onClose={() => setIsBookingSheetOpen(false)}

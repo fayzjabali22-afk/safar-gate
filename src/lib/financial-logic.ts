@@ -2,8 +2,7 @@
  * @file src/lib/financial-logic.ts
  * @description THE REINFORCED FINANCIAL BRAIN (STERILIZED - SSOT)
  * [PROTOCOL 16]: Diamond Sterilization. Centralized mathematical truth.
- * [SCR-2026-083]: Enforced central math to eliminate UI duplications.
- * [SCR-087]: Added localized currency formatting for the Arab sector.
+ * [SCR-2026-099]: Enforced Arabic formatting and central math to eliminate UI duplications.
  */
 
 export const FinancialLogic = {
@@ -38,8 +37,15 @@ export const FinancialLogic = {
    */
   formatCurrency: (amount: number, currency: string = 'JOD'): string => {
     const val = Number(amount || 0).toFixed(2);
-    // Standardizing output for Arabic sector: "50.00 د.أ" or "50.00 JOD"
-    const currencyLabel = currency === 'JOD' || currency === 'د.أ' ? 'د.أ' : currency === 'SAR' || currency === 'ر.س' ? 'ر.س' : currency;
+    const labels: Record<string, string> = {
+        'JOD': 'د.أ',
+        'د.أ': 'د.أ',
+        'SAR': 'ر.س',
+        'ر.س': 'ر.س',
+        'USD': '$',
+        'EGP': 'ج.م'
+    };
+    const currencyLabel = labels[currency.toUpperCase()] || currency;
     return `${val} ${currencyLabel}`;
   }
 };

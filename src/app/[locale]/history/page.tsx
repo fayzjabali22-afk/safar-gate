@@ -28,8 +28,7 @@ import { useTranslations } from 'next-intl';
 /**
  * @page HistoryPage
  * @description THE RECONSTRUCTED SOVEREIGN HUB (V22.0 - DIAMOND STERILIZED)
- * [SCR-090]: Resolved JSX dangling tags. Full structural alignment.
- * [PROTOCOL 16]: Logic segregation. Purely consumes data pulse.
+ * [SCR-099]: Fixed structural JSX tags and ensured arterial alignment.
  */
 
 const AwaitingOffersWrapper = ({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) => {
@@ -137,11 +136,11 @@ export default function HistoryPage() {
                     <CardHeader className="bg-muted/30">
                         <div className="flex justify-between items-center">
                             <div>
-                                <CardTitle className="font-black text-xl flex items-center gap-2">
+                                <CardTitle className="font-black text-xl flex items-center gap-2 text-foreground">
                                     <ShieldCheck className="h-6 w-6 text-primary" /> 
                                     {showDecisionRoom ? 'غرفة اتخاذ القرار' : 'غرفة العمليات'}
                                 </CardTitle>
-                                <CardDescription className="text-[10px] font-bold uppercase tracking-widest">
+                                <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                                     {showDecisionRoom ? 'Sovereign Decision Room v1.5' : 'Operations Control'}
                                 </CardDescription>
                             </div>
@@ -151,7 +150,7 @@ export default function HistoryPage() {
                                 </Button>
                             )}
                             {showDecisionRoom && (
-                                <Button variant="ghost" size="sm" onClick={() => setView('list')} className="gap-2 font-black text-primary">
+                                <Button variant="ghost" size="sm" onClick={() => setView('list')} className="gap-2 font-black text-primary hover:bg-primary/10">
                                     <ArrowRight className="h-4 w-4" /> الرجوع للموجز
                                 </Button>
                             )}

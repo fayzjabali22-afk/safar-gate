@@ -7,13 +7,13 @@ import { useUserProfile } from "@/hooks/use-user-profile";
 import { doc, serverTimestamp, runTransaction, increment } from "firebase/firestore";
 import type { Booking } from "@/lib/data";
 import { SovereignBlackBox } from "@/lib/sovereign-monitor";
+import { getErrorMessage } from "@/lib/error-dictionary";
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (V6.8 - DIAMOND FORTIFIED)
- * @protection [P13/P18]: Logic segregation. Prevents double-decrement on seats.
- * @protection [P20]: Integrated with Sovereign Error Dictionary.
- * @fix [ALREADY_CONFIRMED]: Hard-locked status check inside transaction for absolute integrity.
+ * @description THE REINFORCED OPERATIONAL ENGINE (V7.0 - DIAMOND FORTIFIED)
+ * [SCR-2026-099]: Injected Idempotency Shield (ALREADY_VERIFIED).
+ * Protocol 16: Sterilized. Protocol 30: Backend-First Authority.
  */
 export function useTripActions() {
   const firestore = useFirestore();
@@ -23,9 +23,9 @@ export function useTripActions() {
 
   /**
    * verifyBookingReceipt: المفاعل الذري لختم استلام العربون وتأكيد الحجز
+   * [SCR-099]: يمنع خصم المقاعد مرتين عبر فحص الحالة داخل العملية الذرية.
    */
   const verifyBookingReceipt = useCallback(async (booking: Booking) => {
-    // [P13] Idempotency Shield: منع العمليات المتكررة
     if (isProcessing === `verify-${booking.id}`) return;
     
     if (!firestore || !profile) {
@@ -45,10 +45,10 @@ export function useTripActions() {
         const bookingSnap = await transaction.get(bookingRef);
         if (!bookingSnap.exists()) throw new Error("BOOKING_NOT_FOUND");
         
-        // [SOVEREIGN LOCK]: التحقق الجنائي لمنع التلاعب بالمقاعد واستنزاف الموارد
+        // [SOVEREIGN LOCK]: منع تكرار الختم المالي واستنزاف المقاعد
         const currentStatus = bookingSnap.data().status;
         if (currentStatus === "Confirmed") {
-           throw new Error("ALREADY_CONFIRMED");
+           throw new Error("ALREADY_VERIFIED");
         }
 
         // 1. ختم الحجز بالحالة المعتمدة
@@ -65,16 +65,11 @@ export function useTripActions() {
         });
       });
 
-      toast({ title: "تم تأكيد الحجز بنجاح! ✅" });
+      toast({ title: "تم تأكيد الحجز وتشميعه بنجاح! ✅" });
     } catch (error: any) {
-      // [PROTOCOL 20]: توثيق الانهيار في الصندوق الأسود
       SovereignBlackBox.reportLethalCrash(error, "VERIFY_RECEIPT_RUPTURE", { bookingId: booking.id });
       
-      let errorMessage = "فشل في تنفيذ العملية";
-      if (error.message === "ALREADY_CONFIRMED") {
-        errorMessage = "تم تأكيد هذا الحجز مسبقاً";
-      }
-
+      const errorMessage = getErrorMessage(error, "فشل في تنفيذ العملية الميدانية.");
       toast({ 
         variant: "destructive", 
         title: "خطأ في الختم", 
