@@ -1,12 +1,12 @@
 {
-  "name": "سفريات — بوابتك للسفر البري",
+  "name": "سفريات — الوسيط الأول للسفر البري",
   "short_name": "سفريات",
-  "description": "الوسيط الأول لربط المسافرين بأفضل شركات النقل البري الدولي.",
+  "description": "منصة الوساطة الذكية للربط بين المسافرين والناقلين الدوليين بكل أمان وموثوقية.",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#1F0A10",
   "theme_color": "#1F0A10",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "/icons/icon-192x192.png",
@@ -19,15 +19,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    }
-  ],
-  "categories": ["travel", "productivity"],
-  "screenshots": [
-    {
-      "src": "/icons/screenshot-mobile.png",
-      "sizes": "1080x1920",
-      "type": "image/png",
-      "form_factor": "narrow"
     }
   ]
 }

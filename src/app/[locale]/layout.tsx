@@ -83,6 +83,23 @@ export default async function LocaleLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
         
+        {/* [P13] Sovereign Service Worker Heartbeat Registration */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                  navigator.serviceWorker.register('/sw.js').then(function(reg) {
+                    console.log('Safar-Gate Heartbeat: Active', reg.scope);
+                  }).catch(function(err) {
+                    console.error('Safar-Gate Heartbeat: Muted', err);
+                  });
+                });
+              }
+            `,
+          }}
+        />
+
         {/* [PROTOCOL 20] Chunk Error Auto-Recovery Pulse */}
         <script
           dangerouslySetInnerHTML={{
