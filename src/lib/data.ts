@@ -1,8 +1,9 @@
+
 /**
  * @file src/lib/data.ts
- * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.2 - SSOT)
+ * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.5 - SSOT)
  * [SSOT]: Single Source of Truth for all Project Entities.
- * Enforced version control to prevent "Ghost Overwrites" during merges.
+ * [SCR-2026-075]: Locked schemas to prevent "Schema Schism" by backendElement.
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";

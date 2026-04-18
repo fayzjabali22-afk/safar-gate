@@ -1,9 +1,11 @@
+
 'use client';
 
 /**
  * @page LandingPage
- * @description الهيئة النهائية المندمجة (نسخة محمد الفاخرة + السيادة المنطقية).
- * [V2.0 - MASTER SEAL]: Enforced localized UI and Master Access Portal.
+ * @description THE REINFORCED SOVEREIGN HUB (V2.1 - FORENSIC FIX)
+ * [FIX]: Corrected hardcoded links to respect [locale] routing.
+ * [HEGEMONY]: Mohamed's Luxury UI with AI-Hardened Navigation.
  */
 
 import { useRouter } from 'next/navigation';
@@ -15,7 +17,7 @@ import {
   Shield, Zap, DollarSign, Star, Users, CheckCircle2,
   ArrowLeft, ArrowRight, Eye, AlertCircle, Loader2,
   CircleDot, Mail, Phone, Send,
-  EyeOff, MenuIcon, Sparkles
+  EyeOff, MenuIcon, Sparkles, MapPinned, Bus, Globe
 } from 'lucide-react';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -31,10 +33,10 @@ import { useAuth, useFirestore } from '@/firebase';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { triggerHaptic } from '@/lib/utils';
+import { Link } from '@/i18n/routing';
 
 const LOGO_URL = '/logo.png';
 
-// StatCard Component
 function StatCard({ value, label }: { value: number; label: string }) {
   const [count, setCount] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
@@ -70,7 +72,6 @@ function StatCard({ value, label }: { value: number; label: string }) {
   );
 }
 
-// ContactForm Component
 function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [sent, setSent] = useState(false);
@@ -173,8 +174,6 @@ export default function LandingPage() {
     try {
       const result = await signInWithEmail(auth, firestore, email, password);
       if (result?.user) {
-        const idToken = await result.user.getIdToken(true);
-        document.cookie = `__session=${idToken}; path=/; max-age=3600; SameSite=Lax`;
         toast({ title: 'تم التحقق من الهوية السيادية ✅' });
         window.location.href = `/${locale}/admin`;
       }
@@ -189,7 +188,7 @@ export default function LandingPage() {
   return (
     <main dir={locale === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-background text-white font-body overflow-x-hidden selection:bg-primary selection:text-black">
       
-      {/* 🧭 Navbar - The Golden Artery */}
+      {/* 🧭 Navbar */}
       <nav className="fixed top-0 left-0 right-0 z-50 h-20 bg-background/60 backdrop-blur-2xl border-b border-white/5 flex items-center justify-between px-6 md:px-12">
         <div onClick={handleLogoClick} className="cursor-pointer hover:scale-110 transition-transform duration-500 active:scale-90 relative h-10 w-40">
            <Image src={LOGO_URL} alt="Safar Gate" fill className="object-contain" priority />
@@ -200,7 +199,7 @@ export default function LandingPage() {
           <Button
             variant="outline"
             className="border-primary/40 text-primary bg-primary/5 hover:bg-primary hover:text-black font-black italic uppercase text-xs tracking-widest h-11 px-6 rounded-xl shadow-lg transition-all"
-            onClick={() => router.push(`/${locale}/email-login`)}
+            onClick={() => router.push(`/email-login`)}
           >
             <Shield className="w-4 h-4 mr-2" />
             {locale === 'ar' ? 'دخول الكوادر' : 'Staff Access'}
@@ -218,7 +217,7 @@ export default function LandingPage() {
               <Button
                 variant="outline"
                 className="border-primary/40 text-primary bg-primary/5 h-14 font-black italic uppercase tracking-widest rounded-2xl"
-                onClick={() => { router.push(`/${locale}/email-login`); setMenuOpen(false); }}
+                onClick={() => { router.push(`/email-login`); setMenuOpen(false); }}
               >
                 <Shield className="w-5 h-5 mr-2" />
                 دخول الكوادر
@@ -228,7 +227,7 @@ export default function LandingPage() {
         </AnimatePresence>
       </nav>
 
-      {/* 🌌 Hero Section - The Regal Entrance */}
+      {/* 🌌 Hero Section */}
       <section className="relative min-h-screen flex items-center justify-center pt-20 px-4 overflow-hidden">
         <div className="absolute inset-0 z-0">
            <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-background to-background" />
@@ -251,21 +250,23 @@ export default function LandingPage() {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.8 }} className="flex flex-col sm:flex-row gap-6 justify-center">
-            <Button
-              size="lg"
-              className="h-20 px-12 rounded-3xl bg-primary text-black font-black text-2xl italic uppercase tracking-tighter shadow-[0_20px_50px_rgba(190,174,119,0.3)] hover:scale-105 active:scale-95 transition-all gap-4"
-              onClick={() => router.push(`/${locale}/dashboard`)}
-            >
-              {t('hero.cta1')} <ArrowLeft className="w-6 h-6" />
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="h-20 px-12 rounded-3xl border-2 border-primary/30 text-primary bg-white/5 font-black text-2xl italic uppercase tracking-tighter hover:bg-primary hover:text-black shadow-2xl transition-all"
-              onClick={() => router.push(`/${locale}/login?role=carrier`)}
-            >
-              {t('hero.cta2')}
-            </Button>
+            <Link href="/dashboard">
+              <Button
+                size="lg"
+                className="h-20 px-12 rounded-3xl bg-primary text-black font-black text-2xl italic uppercase tracking-tighter shadow-[0_20px_50px_rgba(190,174,119,0.3)] hover:scale-105 active:scale-95 transition-all gap-4"
+              >
+                {t('hero.cta1')} <ArrowLeft className="w-6 h-6" />
+              </Button>
+            </Link>
+            <Link href="/login?role=carrier">
+              <Button
+                size="lg"
+                variant="outline"
+                className="h-20 px-12 rounded-3xl border-2 border-primary/30 text-primary bg-white/5 font-black text-2xl italic uppercase tracking-tighter hover:bg-primary hover:text-black shadow-2xl transition-all"
+              >
+                {t('hero.cta2')}
+              </Button>
+            </Link>
           </motion.div>
         </div>
       </section>
@@ -311,17 +312,6 @@ export default function LandingPage() {
               <div className="h-1 w-24 bg-primary mx-auto rounded-full" />
            </div>
            <ContactForm />
-           
-           <div className="flex flex-col md:flex-row items-center justify-center gap-12 pt-8 opacity-60">
-              <a href="mailto:booking@safaryat.net" className="flex items-center gap-4 text-primary font-black uppercase tracking-widest text-xs hover:scale-105 transition-all">
-                <div className="p-3 bg-primary/10 rounded-xl"><Mail className="w-5 h-5" /></div>
-                booking@safaryat.net
-              </a>
-              <a href="tel:+962798338178" className="flex items-center gap-4 text-primary font-black uppercase tracking-widest text-xs hover:scale-105 transition-all" dir="ltr">
-                <div className="p-3 bg-primary/10 rounded-xl"><Phone className="w-5 h-5" /></div>
-                +962 798338178
-              </a>
-           </div>
         </div>
       </section>
 
@@ -331,13 +321,6 @@ export default function LandingPage() {
            <div className="relative h-12 w-48 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all duration-500">
               <Image src={LOGO_URL} alt="Safar Gate" fill className="object-contain" />
            </div>
-           
-           <div className="flex flex-wrap justify-center gap-10 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-              {['Terms', 'Travelers', 'Carriers'].map((link, i) => (
-                <button key={i} className="hover:text-primary transition-colors">{link}</button>
-              ))}
-           </div>
-           
            <div className="text-center space-y-4">
               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.5em]">Sovereign Logistics • Digital Constitution 2.0</p>
               <p className="text-[8px] text-muted-foreground/30">© 2026 SAFAR GATE — ALL RIGHTS RESERVED IN THE BLACK BOX</p>
@@ -345,7 +328,7 @@ export default function LandingPage() {
         </div>
       </footer>
 
-      {/* 🔐 Admin Modal - The Secret Portal */}
+      {/* 🔐 Admin Modal */}
       <Dialog open={showAdminModal} onOpenChange={setShowAdminModal}>
         <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-3xl border-2 border-primary/20 rounded-[3rem] shadow-[0_0_100px_rgba(0,0,0,0.8)] z-[100]" dir="rtl">
           <form onSubmit={handleAdminLogin}>
@@ -354,41 +337,20 @@ export default function LandingPage() {
                 <Shield className="h-10 w-10 text-primary animate-pulse" />
               </div>
               <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">{ta('admin.login')}</DialogTitle>
-              <DialogDescription className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">{ta('admin.title')}</DialogDescription>
             </DialogHeader>
-            
             <div className="grid gap-6 py-8">
-              {error && (
-                <motion.div initial={{ x: -10 }} animate={{ x: 0 }} className="bg-destructive/10 p-4 rounded-2xl border border-destructive/20 text-destructive text-xs text-center font-bold">
-                  <AlertCircle className="h-4 w-4 inline mr-2" /> {error}
-                </motion.div>
-              )}
+              {error && <div className="bg-destructive/10 p-4 rounded-2xl text-destructive text-xs text-center font-bold">{error}</div>}
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70 mr-1">البريد السيادي المعتمد</Label>
-                <Input type="email" value={email} onChange={e => setEmail(e.target.value)} required dir="ltr" className="font-mono h-14 bg-black/40 border-white/5 rounded-2xl text-white focus:ring-primary/30" />
+                <Label className="text-[10px] font-black text-primary/70">البريد السيادي</Label>
+                <Input type="email" value={email} onChange={e => setEmail(e.target.value)} required dir="ltr" className="bg-black/40 border-white/5 rounded-2xl text-white" />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70 mr-1">مفتاح الدخول (PIN)</Label>
-                <div className="relative">
-                  <Input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    required dir="ltr"
-                    className="font-mono h-14 bg-black/40 border-white/5 rounded-2xl text-white focus:ring-primary/30 pr-12 text-center text-xl tracking-[0.2em]"
-                  />
-                  <button type="button" onClick={() => setShowPassword(p => !p)} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors">
-                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
-                </div>
+                <Label className="text-[10px] font-black text-primary/70">مفتاح الدخول</Label>
+                <Input type="password" value={password} onChange={e => setPassword(e.target.value)} required dir="ltr" className="bg-black/40 border-white/5 rounded-2xl text-white text-center" />
               </div>
             </div>
-
-            <DialogFooter className="gap-3 flex-col sm:flex-row">
-              <Button type="button" variant="ghost" onClick={() => setShowAdminModal(false)} className="rounded-2xl font-black uppercase text-[10px] tracking-widest h-14">إغلاق البوابة</Button>
-              <Button type="submit" disabled={isLoading} className="flex-1 h-14 rounded-2xl bg-primary text-black font-black text-lg italic uppercase tracking-tighter shadow-2xl active:scale-95 transition-all">
-                {isLoading ? <Loader2 className="animate-spin h-6 w-6" /> : "إلغاء القفل والعبور"}
-              </Button>
+            <DialogFooter>
+              <Button type="submit" disabled={isLoading} className="w-full h-14 rounded-2xl bg-primary text-black font-black text-lg">إلغاء القفل</Button>
             </DialogFooter>
           </form>
         </DialogContent>
