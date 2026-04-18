@@ -2,10 +2,9 @@
 
 /**
  * @page AgentDashboard
- * @description THE DIAMOND STERILIZED AGENT CLOUD (V41.0 - STERILIZED)
- * [PROTOCOL 16]: Pure Orchestration. Decoupled UI Shell.
- * [PROTOCOL 88]: Zero Prop-Drilling.
- * Structural Hygiene: Uses unified reactors for data and filters.
+ * @description THE DIAMOND STERILIZED AGENT CLOUD (V42.0 - SCR-086)
+ * [PROTOCOL 16]: Diamond Sterilized. Loose Coupling. Structural Hygiene.
+ * [PROTOCOL 55]: URL Persistence for Active Tab and Radar filters.
  */
 
 import { useUserProfile } from '@/hooks/use-user-profile';
@@ -21,11 +20,26 @@ import { LocalErrorBoundary } from '@/components/ui/local-error-boundary';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from '@/i18n/routing';
 import { useAgentArchive } from '@/hooks/use-agent-archive';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { useCallback } from 'react';
 
 export default function AgentDashboard() {
   const { profile, isLoading: isProfileLoading, isMaster } = useUserProfile();
   const { activeMarkets, isLoading: isLoadingMarkets } = useActiveMarkets();
   const { recent, archive, isLoading: isArchiveLoading, counts } = useAgentArchive();
+  
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // [PROTOCOL 55]: Tab Persistence in URL
+  const activeTab = searchParams.get('tab') || 'operations';
+
+  const handleTabChange = useCallback((val: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', val);
+    router.replace(`${pathname}?${params.toString()}`);
+  }, [router, pathname, searchParams]);
 
   const isGlobalLoading = isProfileLoading || isLoadingMarkets;
 
@@ -45,10 +59,10 @@ export default function AgentDashboard() {
       
       <header className="flex justify-between items-center px-2">
           <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-xl border border-primary/20"><Cloud className="h-6 w-6 text-primary" /></div>
+              <div className="p-2 bg-primary/10 rounded-xl border border-primary/20 shadow-inner"><Cloud className="h-6 w-6 text-primary" /></div>
               <div>
-                <h1 className="font-black text-xl tracking-tighter text-foreground">سحاب الوكيل</h1>
-                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v41.0 [DIAMOND]</p>
+                <h1 className="font-black text-xl tracking-tighter text-foreground uppercase italic">سحاب الوكيل</h1>
+                <p className="text-[10px] font-mono text-primary/60 uppercase tracking-widest">Arterial Pulse v42.0 [DIAMOND]</p>
               </div>
           </div>
           <Link href="/agent/cockpit">
@@ -69,12 +83,12 @@ export default function AgentDashboard() {
         />
       </LocalErrorBoundary>
 
-      <Tabs defaultValue="operations" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-6 shadow-sm">
-          <TabsTrigger value="operations" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+        <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border rounded-[1.5rem] p-1 mb-6 shadow-sm border-white/5">
+          <TabsTrigger value="operations" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all uppercase tracking-tighter">
             <Zap className="h-4 w-4" /> رادار العمليات
           </TabsTrigger>
-          <TabsTrigger value="financials" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all">
+          <TabsTrigger value="financials" className="font-black text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-black rounded-2xl transition-all uppercase tracking-tighter">
             <History className="h-4 w-4" /> السجل التاريخي
           </TabsTrigger>
         </TabsList>
@@ -92,8 +106,8 @@ export default function AgentDashboard() {
           </div>
 
           <div className="space-y-4 pt-4">
-            <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
-                <Zap className="h-3 w-3 text-primary" /> غرفة الحجز بالإنابة
+            <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] px-2 flex items-center justify-start gap-2">
+                <Zap className="h-3 w-3 text-primary" /> مفاعل الحجز بالإنابة
             </h3>
             <ProxyBookingForm />
           </div>
