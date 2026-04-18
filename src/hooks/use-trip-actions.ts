@@ -2,8 +2,9 @@
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (V6.8 - DIAMOND FORTIFIED)
- * [SCR-088]: Absolute Idempotency (P13). Single point of verification.
+ * @description THE REINFORCED OPERATIONAL ENGINE (V7.0 - DIAMOND FORTIFIED)
+ * [SCR-089]: Enforced ALREADY_VERIFIED shield and Transaction Idempotency.
+ * Protocol 16: Sterilized. Protocol 30: Token/Backend Authority.
  */
 
 import { useState, useCallback } from "react";
@@ -23,7 +24,7 @@ export function useTripActions() {
 
   /**
    * verifyBookingReceipt: المفاعل الذري لختم استلام العربون
-   * يمنع التكرار ويضمن استقرار المقاعد.
+   * يمنع التكرار (Idempotency Shield) ويضمن استقرار المقاعد.
    */
   const verifyBookingReceipt = useCallback(async (booking: Booking) => {
     if (!firestore || !profile) return;
@@ -40,17 +41,21 @@ export function useTripActions() {
         const bookingSnap = await transaction.get(bookingRef);
         if (!bookingSnap.exists()) throw new Error("BOOKING_NOT_FOUND");
         
-        // منع الختم المزدوج
-        if (bookingSnap.data().status === "Confirmed") {
+        const bData = bookingSnap.data();
+        
+        // [ALREADY_VERIFIED SHIELD]: منع الختم المزدوج للحماية من استنزاف المقاعد
+        if (bData.status === "Confirmed" || bData.verifiedAt) {
             throw new Error("ALREADY_VERIFIED");
         }
 
+        // 1. Update Booking Status to Confirmed
         transaction.update(bookingRef, {
           status: "Confirmed",
           verifiedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
 
+        // 2. Decrement Available Seats Atomically
         transaction.update(tripRef, {
           availableSeats: increment(-booking.seats),
           updatedAt: serverTimestamp(),
@@ -59,7 +64,11 @@ export function useTripActions() {
 
       toast({ title: "تم تأكيد استلام العربون سيادياً! ✅" });
     } catch (error: any) {
-      SovereignBlackBox.reportLethalCrash(error, "VERIFY_RECEIPT_RUPTURE", { bookingId: booking.id });
+      // [PROTOCOL 20]: Digital Immune System Injection
+      if (error.message !== "ALREADY_VERIFIED") {
+        SovereignBlackBox.reportLethalCrash(error, "VERIFY_RECEIPT_RUPTURE", { bookingId: booking.id });
+      }
+
       toast({ 
         variant: "destructive", 
         title: "فشل الختم", 
