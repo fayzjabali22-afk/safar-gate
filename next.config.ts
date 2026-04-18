@@ -11,16 +11,16 @@ const withPWA = require('next-pwa')({
 });
 
 /**
- * [SCR-2026-FUSION-ULTIMATE-V33]: THE CHUNK RESILIENCE SEAL
- * [FIX]: إبادة خطأ Cannot find module (Webpack Chunks)
+ * [SCR-2026-FUSION-ULTIMATE-V34]: THE CHUNK RESILIENCE SEAL
+ * [FIX]: إبادة خطأ Cannot find module (Webpack Chunks / 'call' of undefined)
  * [STABILITY]: Hardening build stability and forcing a clean state via Build ID.
  */
 const nextConfig = {
   reactStrictMode: true,
   
-  // [PROTOCOL 88]: Fresh Build ID to eradicate stale chunk references
+  // [PROTOCOL 88]: Fresh Build ID to eradicate stale chunk references and force cache purge
   generateBuildId: async () => {
-    return 'safar-gate-ultimate-seal-v33-chunk-resilience';
+    return 'safar-gate-ultimate-seal-v34-nuclear-resilience';
   },
 
   typescript: { 
@@ -30,7 +30,15 @@ const nextConfig = {
     ignoreDuringBuilds: true 
   },
 
-  // [PROTOCOL 30]: Strict isolation of server-only modules
+  // [PROTOCOL 16]: Transpile sensitive packages to prevent runtime schisms
+  transpilePackages: [
+    'framer-motion',
+    'recharts',
+    'lucide-react',
+    'date-fns'
+  ],
+
+  // [PROTOCOL 30]: Strict isolation of server-only modules from the client artery
   serverExternalPackages: [
     'firebase-admin',
     'genkit',
@@ -84,7 +92,7 @@ const nextConfig = {
       };
     }
     
-    // Hardening the runtime to prevent 'call' errors and module resolution schisms
+    // [PROTOCOL 16]: Hardening the runtime to prevent 'call' errors and module resolution schisms
     config.optimization.moduleIds = 'deterministic';
     
     return config;
