@@ -1,7 +1,6 @@
 /**
- * 💀 ERADICATED BY SCR-923: Shadow Duplicate.
- * Status: DEAD / STERILIZED.
- * Reason: Component consolidated to src/components/carrier/add-trip-dialog.tsx.
- * [DIAMOND SEAL APPLIED]
+ * @file src/app/[locale]/carrier/add-trip-dialog.tsx
+ * @description 💀 ERADICATED BY SCR-077: System Sterilization.
+ * Logic fully consolidated to src/components/carrier/add-trip-dialog.tsx.
  */
-export default function EradicatedComponent() { return null; }
+export {};

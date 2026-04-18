@@ -1,8 +1,6 @@
-
 /**
- * 💀 ERADICATED BY SCR-923: Structural Waste.
- * Status: DEAD / STERILIZED.
- * Reason: No active consumers in current operational architecture.
- * [DIAMOND SEAL APPLIED]
+ * @file src/components/map-placeholder.tsx
+ * @description 💀 ERADICATED BY SCR-077: System Sterilization.
+ * Legacy placeholder purged to minimize build tree weight.
  */
-export const MapPlaceholder = () => null;
+export {};

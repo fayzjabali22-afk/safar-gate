@@ -3,9 +3,8 @@ import { arSA } from "date-fns/locale";
 
 /**
  * @file src/lib/formatters.ts
- * @description THE REINFORCED TIME RESOLVER (STERILIZED - SC-806 V5.8)
- * Protocol 16: Sterilized Universal Date Resolver.
- * NO 'use client' - Must be accessible by Server Components and Middleware.
+ * @description THE REINFORCED TIME RESOLVER (STERILIZED - V6.0 - SCR-077)
+ * [PROTOCOL 16]: Added support for smart currency formatting to enforce SSOT.
  */
 
 export const formatDate = (date: any, formatString: string = "d MMMM yyyy", locale: string): string => {
@@ -29,6 +28,10 @@ export const formatDate = (date: any, formatString: string = "d MMMM yyyy", loca
   } catch {
     return "تاريخ غير صالح";
   }
+};
+
+export const formatCurrency = (amount: number, currency: string = 'JOD'): string => {
+  return `${Number(amount).toFixed(2)} ${currency}`;
 };
 
 export const combineDateAndTime = (date: Date, timeString: string): Date => {

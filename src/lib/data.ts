@@ -1,10 +1,8 @@
-
 /**
  * @file src/lib/data.ts
- * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.5 - SSOT)
+ * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.6 - SSOT)
  * [SSOT]: Single Source of Truth for all Project Entities.
- * [SCR-2026-075]: Locked schemas to prevent "Schema Schism" by backend elements.
- * Protocol 16: Sterilized. Protocol 30: Dictatorship of the Naming.
+ * [SCR-2026-077]: Hard-Typed timestamps to eradicate Technical Debt.
  */
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
