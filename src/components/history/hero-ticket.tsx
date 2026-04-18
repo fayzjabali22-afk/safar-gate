@@ -2,7 +2,8 @@
 
 /**
  * @component HeroTicket
- * @description THE REINFORCED SOVEREIGN TICKET (V20.0 - LUXURY)
+ * @description THE REINFORCED SOVEREIGN TICKET (V21.0 - LUXURY - SCR-084)
+ * [SCR-084]: Integrated FinancialLogic SSOT. Corrected "Due to Captain" calculation.
  * [SCR-062]: Fast-Track Handshake with Seal Overlay.
  */
 
@@ -14,9 +15,22 @@ import { getCityName } from '@/lib/constants';
 import { formatDate } from '@/lib/formatters';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { useMemo } from 'react';
+import { FinancialLogic } from '@/lib/financial-logic';
 
 export const HeroTicket = ({ trip, booking, carrierProfile, onCancelBooking }: any) => {
     const locale = useLocale();
+    
+    // [SSOT]: Absolute Financial Accuracy
+    const depositPercentage = trip.depositPercentage || 20;
+    const depositAmount = useMemo(() => 
+        FinancialLogic.calculateDeposit(booking.totalPrice, depositPercentage), 
+    [booking.totalPrice, depositPercentage]);
+    
+    const remainingAmount = useMemo(() => 
+        FinancialLogic.calculateRemaining(booking.totalPrice, depositAmount), 
+    [booking.totalPrice, depositAmount]);
+
     const isUnsealed = booking.status === 'Pending-Payment-Verification';
 
     return (
@@ -40,7 +54,7 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onCancelBooking }: a
 
             <CardHeader className="bg-gradient-to-br from-blue-900/40 to-transparent p-6 border-b border-white/5">
                 <div className="flex justify-between items-center">
-                    <CardTitle className="text-3xl font-black tracking-tighter leading-none italic">
+                    <CardTitle className="text-3xl font-black tracking-tighter leading-none italic text-right">
                         {getCityName(trip.origin, locale)} 
                         <span className="text-primary/40 mx-2">◄</span> 
                         {getCityName(trip.destination, locale)}
@@ -74,7 +88,12 @@ export const HeroTicket = ({ trip, booking, carrierProfile, onCancelBooking }: a
 
                 <div className="p-6 bg-black/40 rounded-[2.5rem] border-2 border-dashed border-primary/20 text-center space-y-2 shadow-inner">
                     <span className="text-[10px] font-black text-primary uppercase tracking-widest">المبلغ المتبقي للقائد</span>
-                    <p className="text-4xl font-black text-white font-mono">{booking.totalPrice} <span className="text-sm font-bold text-muted-foreground">{booking.currency}</span></p>
+                    <p className="text-4xl font-black text-white font-mono">
+                        {FinancialLogic.formatCurrency(remainingAmount, booking.currency)}
+                    </p>
+                    <p className="text-[9px] text-muted-foreground font-bold italic opacity-60">
+                        (إجمالي الحجز {FinancialLogic.formatCurrency(booking.totalPrice, booking.currency)} - عربون مدفوع {FinancialLogic.formatCurrency(depositAmount, booking.currency)})
+                    </p>
                 </div>
             </CardContent>
 

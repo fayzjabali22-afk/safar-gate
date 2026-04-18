@@ -1,5 +1,10 @@
-
 'use client';
+
+/**
+ * @component PrintableTicket
+ * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - V3.6 - SCR-084)
+ * [SCR-084]: Integrated FinancialLogic SSOT for absolute proof.
+ */
 
 import {
   Dialog,
@@ -15,7 +20,8 @@ import { useLocale } from 'next-intl';
 import { formatDate } from '@/lib/formatters';
 import { addHours } from 'date-fns';
 import QRCode from "react-qr-code";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { FinancialLogic } from '@/lib/financial-logic';
 
 interface PrintableTicketProps {
   isOpen: boolean;
@@ -23,16 +29,9 @@ interface PrintableTicketProps {
   trip: Trip;
   booking: Booking;
   carrier: UserProfile | null;
-  isAdminView?: boolean; // [SC-533] Audit Watermark Prop
+  isAdminView?: boolean;
 }
 
-/**
- * @component PrintableTicket
- * @description THE OFFICIAL TRAVELER VOUCHER (STERILIZED - SC-529)
- * High-contrast, sterile document for physical evidence.
- * [SC-533] Injected: Sovereign Audit Watermark for admin views.
- * [SC-547-FIX] Defer timestamp to prevent Hydration mismatch.
- */
 export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, isAdminView }: PrintableTicketProps) {
   const locale = useLocale();
   const [mounted, setMounted] = useState(false);
@@ -49,9 +48,14 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, 
     }
   };
 
-  const depositPercentage = trip.depositPercentage || 20;
-  const depositAmount = (booking.totalPrice * (depositPercentage / 100)).toFixed(2);
-  const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
+  // [SSOT]: Absolute Financial Accuracy
+  const depositAmount = useMemo(() => 
+    FinancialLogic.calculateDeposit(booking.totalPrice, trip.depositPercentage || 20), 
+  [booking.totalPrice, trip.depositPercentage]);
+  
+  const remainingAmount = useMemo(() => 
+    FinancialLogic.calculateRemaining(booking.totalPrice, depositAmount), 
+  [booking.totalPrice, depositAmount]);
 
   const arrivalDate = trip.estimatedDurationHours ? addHours(new Date(trip.departureDate), trip.estimatedDurationHours) : null;
 
@@ -64,8 +68,8 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, 
                     <Printer className="h-5 w-5" />
                 </div>
                 <div>
-                    <DialogTitle className="text-lg">تذكرة العبور الرسمية</DialogTitle>
-                    <p className="text-[10px] text-muted-foreground">Official Traveler Voucher v3.5</p>
+                    <DialogTitle className="text-lg text-right">تذكرة العبور الرسمية</DialogTitle>
+                    <p className="text-[10px] text-muted-foreground">Official Traveler Voucher v3.6 [SCR-084]</p>
                 </div>
             </div>
             <div className="flex gap-2">
@@ -80,7 +84,6 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, 
         </div>
 
         <div className="flex-1 min-h-0 bg-white dark:bg-slate-950 overflow-y-auto print-manifest-container relative">
-            {/* [SC-533] Sovereign Audit Watermark */}
             {isAdminView && (
                 <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] dark:opacity-[0.05] pointer-events-none z-0">
                     <span className="text-9xl font-black rotate-[-45deg] uppercase tracking-widest text-red-600">AUDIT COPY</span>
@@ -125,33 +128,28 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, 
                 <div className="grid grid-cols-2 gap-10">
                     <div className="space-y-6 border-r border-black/10 pr-10">
                         <div className="space-y-1.5">
-                            <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><MapPin className="h-3 w-3"/> Pickup Point</p>
-                            <p className="font-bold text-sm leading-tight">{trip.meetingPoint || 'Main Terminal'}</p>
+                            <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1 text-right justify-end"><MapPin className="h-3 w-3"/> Pickup Point</p>
+                            <p className="font-bold text-sm leading-tight text-right">{trip.meetingPoint || 'Main Terminal'}</p>
                         </div>
                         <div className="space-y-1.5">
-                            <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><Bus className="h-3 w-3"/> Transport Details</p>
+                            <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1 text-right justify-end"><Bus className="h-3 w-3"/> Transport Details</p>
                             {carrier?.officeName && (
-                                <p className="font-bold text-sm border-b border-black/10 pb-1 mb-1">
+                                <p className="font-bold text-sm border-b border-black/10 pb-1 mb-1 text-right">
                                     {carrier.officeName}
                                     {carrier.officePhone && <span className="opacity-60 font-normal ml-2">({carrier.officePhone})</span>}
                                 </p>
                             )}
-                            <p className="font-bold text-sm">{carrier?.vehicleType || trip.vehicleType} | {carrier?.plateNumber || trip.vehiclePlateNumber || 'N/A'}</p>
-                            {carrier?.sidePanelNumber && (
-                                <p className="text-xs bg-slate-100 p-1 inline-block border border-black/20 font-black mt-1">
-                                    Side Number: {carrier.sidePanelNumber}
-                                </p>
-                            )}
+                            <p className="font-bold text-sm text-right">{carrier?.vehicleType || trip.vehicleType} | {carrier?.plateNumber || trip.vehiclePlateNumber || 'N/A'}</p>
                         </div>
                         <div className="space-y-2">
-                            <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><CreditCard className="h-3 w-3"/> Financial Balance</p>
+                            <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1 text-right justify-end"><CreditCard className="h-3 w-3"/> Financial Balance</p>
                             <div className="bg-slate-50 p-3 rounded border border-black/10 space-y-1">
-                                <div className="flex justify-between text-xs"><span>Total Price:</span> <span>{booking.totalPrice} {booking.currency}</span></div>
+                                <div className="flex justify-between text-xs"><span>Total Price:</span> <span>{FinancialLogic.formatCurrency(booking.totalPrice, booking.currency)}</span></div>
                                 <div className="flex justify-between text-xs text-green-700 font-bold border-b border-black/5 pb-1">
-                                    <span>Deposit (Paid):</span> <span>-{depositAmount} {booking.currency}</span>
+                                    <span>Deposit (Paid):</span> <span>-{FinancialLogic.formatCurrency(depositAmount, booking.currency)}</span>
                                 </div>
                                 <div className="flex justify-between font-black text-sm pt-1">
-                                    <span>Due to Captain:</span> <span className="text-lg underline decoration-double">{remainingAmount} {booking.currency}</span>
+                                    <span>Due to Captain:</span> <span className="text-lg underline decoration-double">{FinancialLogic.formatCurrency(remainingAmount, booking.currency)}</span>
                                 </div>
                             </div>
                         </div>
@@ -159,12 +157,12 @@ export function PrintableTicket({ isOpen, onOpenChange, trip, booking, carrier, 
 
                     <div className="space-y-6 flex flex-col">
                         <div className="space-y-3 flex-1">
-                            <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1"><User className="h-3 w-3"/> Passenger Identity</p>
+                            <p className="text-[10px] font-bold uppercase opacity-50 flex items-center gap-1 text-right justify-end"><User className="h-3 w-3"/> Passenger Identity</p>
                             {booking.passengersDetails?.map((pax, idx) => (
                                 <div key={idx} className="flex justify-between items-start border-b border-black/5 pb-2">
-                                    <div className="space-y-0.5">
+                                    <div className="space-y-0.5 text-right">
                                         <p className="font-bold text-sm">{pax.name}</p>
-                                        <p className="text-[10px] opacity-60 font-mono flex items-center gap-1">
+                                        <p className="text-[10px] opacity-60 font-mono flex items-center gap-1 justify-end">
                                             <FileText className="h-2 w-2" /> ID: {pax.documentNumber}
                                         </p>
                                     </div>

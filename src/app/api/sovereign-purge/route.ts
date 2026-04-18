@@ -1,8 +1,7 @@
-
 /**
- * 💀 ERADICATED BY SCR-923: Structural Purge.
- * Status: DEAD / STERILIZED.
- * Reason: Ghost Remnant - Legacy API endpoint abandoned for security.
- * [DIAMOND SEAL APPLIED]
+ * 💀 ERADICATED BY SCR-084: Structural Purge.
+ * Status: STERILIZED.
  */
-export async function GET() { return new Response('ERADICATED'); }
+export async function GET() { 
+  return new Response('SYSTEM_STERILIZED', { status: 200 }); 
+}

@@ -1,12 +1,15 @@
 /**
  * @file src/lib/data.ts
- * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.8 - SSOT)
+ * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.9 - SSOT)
  * [SSOT]: Single Source of Truth for all Project Entities.
- * [SCR-2026-083]: Hard-Typed timestamps to eradicate Technical Debt.
- * [STERILIZED]: Purged all 'any' residues from Alaa's branch.
+ * [SCR-2026-084]: Hard-Typed timestamps to eradicate Technical Debt.
+ * Protocol 16: Sterilized. Removed 'any' from TimestampValue.
  */
 
-export type TimestampValue = { seconds: number; nanoseconds: number } | Date | string | any;
+export type TimestampValue = 
+  | { seconds: number; nanoseconds: number } 
+  | Date 
+  | string;
 
 export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
 

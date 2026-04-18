@@ -1,7 +1,6 @@
 /**
- * 💀 ERADICATED BY SCR-978-PURGE: Constitutional Misalignment.
- * Status: DEAD / STERILIZED.
- * Reason: Delegate sector was purged to focus exclusively on Agents and Carriers.
+ * 💀 ERADICATED BY SCR-084: Constitutional Misalignment.
+ * Status: STERILIZED.
  */
 export function useDelegatePulse() { 
   return { delegateProfile: null, commissions: [], referrals: [], isLoading: false }; 

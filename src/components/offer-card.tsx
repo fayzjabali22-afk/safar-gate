@@ -1,5 +1,12 @@
 'use client';
 
+/**
+ * @component OfferCard
+ * @description THE REINFORCED SOVEREIGN OFFER (V21.0 - SSOT - SCR-084)
+ * [SCR-084]: Integrated FinancialLogic for absolute mathematical truth.
+ * Protocol 16: Sterilized. Mohamed's Luxury UI preserved.
+ */
+
 import type { Trip, UserProfile } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -8,12 +15,13 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { BookingSummarySheet } from './booking/booking-summary-sheet';
 import { EmailConfirmDialog } from './booking/email-confirm-dialog';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useLocale, useTranslations } from 'next-intl';
 import { EMAILJS_CONFIG } from '@/lib/emailjs';
+import { FinancialLogic } from '@/lib/financial-logic';
 
 interface OfferCardProps {
     offer: any;
@@ -36,19 +44,20 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
     const [confirmedEmail, setConfirmedEmail] = useState('');
     const [isSendingEmail, setIsSendingEmail] = useState(false);
 
+    // [SSOT]: Consolidated Financial Pulse
+    const depositAmount = useMemo(() => 
+        FinancialLogic.calculateDeposit(offer.price, offer.depositPercentage || 10), 
+    [offer.price, offer.depositPercentage]);
+
     const handleSheetConfirm = () => {
         setIsBookingSheetOpen(false);
         setIsEmailDialogOpen(true);
     };
 
     const handleEmailConfirmed = async (email: string) => {
-        if (!firestore) {
-            console.error('❌ Firestore not initialized');
-            return;
-        }
+        if (!firestore) return;
 
         setIsSendingEmail(true);
-
         const origin = typeof window !== 'undefined' ? window.location.origin : '';
         let tokenDocId: string | null = null;
 
@@ -65,7 +74,6 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 createdAt: serverTimestamp(),
                 expiresAt: new Date(Date.now() + 30 * 60 * 1000),
             });
-            console.log('✅ Token created:', tokenDoc.id);
             tokenDocId = tokenDoc.id;
 
             const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
@@ -74,33 +82,18 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    // service_id: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID!,
-                    // template_id: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID!,
-                    // user_id: process.env.NEXT_PUBLIC_EMAILJS_USER_ID!,
                     service_id: EMAILJS_CONFIG.serviceId,
                     template_id: EMAILJS_CONFIG.templateId,
                     user_id: EMAILJS_CONFIG.userId,
-                    // template_params: {
-                    //     to_email: email,
-                    //     trip_origin: trip.origin || '--',
-                    //     trip_destination: trip.destination || '--',
-                    //     carrier_name: trip.carrierName || '--',
-                    //     ticket_price: `${trip.price} ${trip.currency}`,
-                    //     deposit_amount: `${((trip.price ?? 0) * ((trip.depositPercentage ?? 0) / 100)).toFixed(2)}`,
-                    //     total_due: `${trip.price} ${trip.currency}`,
-                    //     departure_time: trip.departureDate || '--',
-                    //     meeting_point: trip.meetingPoint || '--',
-                    //     confirm_url: confirmUrl,
-                    // },
                     template_params: {
                         to_email: email,
                         trip_origin: trip.origin || '--',
                         trip_destination: trip.destination || '--',
-                        carrier_name: trip.carrierName || '--',
-                        ticket_price: `${offer.price} ${offer.currency}`,          // ← من الـ offer مش الـ trip
-                        deposit_percentage: `${offer.depositPercentage || 0}%`,    // ← أضف
-                        deposit_amount: `${((offer.price ?? 0) * ((offer.depositPercentage ?? 0) / 100)).toFixed(2)} ${offer.currency}`, // ← من الـ offer
-                        total_due: `${offer.price} ${offer.currency}`,             // ← من الـ offer
+                        carrier_name: carrier.firstName || '--',
+                        ticket_price: FinancialLogic.formatCurrency(offer.price, offer.currency),
+                        deposit_percentage: `${offer.depositPercentage || 0}%`,
+                        deposit_amount: FinancialLogic.formatCurrency(depositAmount, offer.currency),
+                        total_due: FinancialLogic.formatCurrency(offer.price, offer.currency),
                         departure_time: trip.departureDate || '--',
                         meeting_point: trip.meetingPoint || '--',
                         confirm_url: confirmUrl,
@@ -122,7 +115,6 @@ export function OfferCard({ offer, carrier, trip, onAccept, isAccepting }: Offer
 
         } catch (error: any) {
             console.error('Email error:', error);
-            console.error('❌ Full error:', error); // شوف الـ console بعد كده
             if (tokenDocId) {
                 const confirmUrl = `${origin}/${locale}/confirm-booking?token=${tokenDocId}`;
                 toast({
