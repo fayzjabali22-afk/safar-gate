@@ -1,33 +1,27 @@
-
 {
   "name": "سفريات — بوابة السفر البري",
   "short_name": "سفريات",
-  "description": "الوسيط الأول والذكي للنقل البري الدولي",
+  "description": "الوسيط الأول لربط المسافرين بأفضل شركات النقل البري الدولي.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1F0A10",
   "theme_color": "#1F0A10",
   "orientation": "portrait",
   "scope": "/",
+  "dir": "rtl",
+  "lang": "ar",
   "icons": [
     {
-      "src": "/icons/icon-192x192.png",
+      "src": "https://i.postimg.cc/13q2m8G2/safar-logo.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/icons/icon-512x512.png",
+      "src": "https://i.postimg.cc/13q2m8G2/safar-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "الرادار",
-      "url": "/dashboard",
-      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     }
   ]
 }

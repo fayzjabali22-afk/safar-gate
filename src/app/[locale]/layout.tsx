@@ -1,4 +1,3 @@
-
 import { NextIntlClientProvider } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
@@ -79,8 +78,18 @@ export default async function LocaleLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
-        
-        {/* [P13] Sovereign Service Worker Heartbeat Registration */}
+      </head>
+      <body className={`${tajawal.variable} font-body antialiased min-h-screen bg-background`} suppressHydrationWarning>
+        <NextIntlClientProvider messages={messages} locale={locale}>
+          <AppProviders>
+            <NetworkIndicator />
+            <NotificationSetup />
+            {children}
+            <PwaInstallPrompt />
+          </AppProviders>
+        </NextIntlClientProvider>
+
+        {/* [P13] Sovereign Service Worker Registration - Fixed for hydration stability */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -96,16 +105,6 @@ export default async function LocaleLayout({
             `,
           }}
         />
-      </head>
-      <body className={`${tajawal.variable} font-body antialiased min-h-screen bg-background`}>
-        <NextIntlClientProvider messages={messages} locale={locale}>
-          <AppProviders>
-            <NetworkIndicator />
-            <NotificationSetup />
-            {children}
-            <PwaInstallPrompt />
-          </AppProviders>
-        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -11,16 +11,16 @@ const withPWA = require('next-pwa')({
 });
 
 /**
- * [SCR-2026-FUSION-ULTIMATE-V34]: THE CHUNK RESILIENCE SEAL
- * [FIX]: إبادة خطأ Cannot find module (Webpack Chunks / 'call' of undefined)
- * [STABILITY]: Hardening build stability and forcing a clean state via Build ID.
+ * [SCR-2026-FUSION-ULTIMATE-V36]: THE DIAMOND STABILITY SEAL
+ * [FIX]: Eradicating TypeError: Cannot read properties of undefined (reading 'call')
+ * [STABILITY]: Enforcing deterministic module IDs and fresh Build ID.
  */
 const nextConfig = {
   reactStrictMode: true,
   
-  // [PROTOCOL 88]: Fresh Build ID to eradicate stale chunk references and force cache purge
+  // [PROTOCOL 88]: Fresh Build ID to force absolute cache purge and chunk alignment
   generateBuildId: async () => {
-    return 'safar-gate-ultimate-seal-v34-nuclear-resilience';
+    return 'safar-gate-ultimate-seal-v36-diamond-resilience';
   },
 
   typescript: { 
@@ -30,15 +30,16 @@ const nextConfig = {
     ignoreDuringBuilds: true 
   },
 
-  // [PROTOCOL 16]: Transpile sensitive packages to prevent runtime schisms
+  // [PROTOCOL 16]: Transpile sensitive packages known to cause chunk schisms
   transpilePackages: [
     'framer-motion',
     'recharts',
     'lucide-react',
-    'date-fns'
+    'date-fns',
+    'react-phone-number-input'
   ],
 
-  // [PROTOCOL 30]: Strict isolation of server-only modules from the client artery
+  // [PROTOCOL 30]: Strict isolation of server modules
   serverExternalPackages: [
     'firebase-admin',
     'genkit',
@@ -77,7 +78,6 @@ const nextConfig = {
   },
 
   webpack: (config, { isServer }) => {
-    // [PROTOCOL 88]: Handle node-specific modules in client bundles gracefully
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -92,7 +92,8 @@ const nextConfig = {
       };
     }
     
-    // [PROTOCOL 16]: Hardening the runtime to prevent 'call' errors and module resolution schisms
+    // [PROTOCOL 16]: Hardening the runtime against 'call' undefined errors
+    // Enforcing deterministic IDs for chunks stability
     config.optimization.moduleIds = 'deterministic';
     
     return config;
