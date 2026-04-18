@@ -1,10 +1,9 @@
-
 'use client';
 
 /**
  * @page LandingPage
- * @description THE REINFORCED SOVEREIGN HUB (V2.1 - FORENSIC FIX)
- * [FIX]: Corrected hardcoded links to respect [locale] routing.
+ * @description THE REINFORCED SOVEREIGN HUB (V2.2 - NAVIGATION FIX - SCR-080)
+ * [SCR-080]: Updated Links to ensure Mohamed's Login Logic receives the required 'role'.
  * [HEGEMONY]: Mohamed's Luxury UI with AI-Hardened Navigation.
  */
 
@@ -14,10 +13,9 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  Shield, Zap, DollarSign, Star, Users, CheckCircle2,
-  ArrowLeft, ArrowRight, Eye, AlertCircle, Loader2,
-  CircleDot, Mail, Phone, Send,
-  EyeOff, MenuIcon, Sparkles, MapPinned, Bus, Globe
+  Shield, Zap, DollarSign, Users,
+  ArrowLeft, Mail, Send,
+  MenuIcon, Sparkles
 } from 'lucide-react';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -157,7 +155,6 @@ export default function LandingPage() {
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogoClick = useCallback(() => {
@@ -250,7 +247,8 @@ export default function LandingPage() {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.8 }} className="flex flex-col sm:flex-row gap-6 justify-center">
-            <Link href="/dashboard">
+            {/* [SCR-080] FIXED LINK: Points to login with traveler context to satisfy Mohamed's logic and prevent home-redirect loops. */}
+            <Link href="/login?role=traveler">
               <Button
                 size="lg"
                 className="h-20 px-12 rounded-3xl bg-primary text-black font-black text-2xl italic uppercase tracking-tighter shadow-[0_20px_50px_rgba(190,174,119,0.3)] hover:scale-105 active:scale-95 transition-all gap-4"
