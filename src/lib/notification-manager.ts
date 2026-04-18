@@ -7,12 +7,11 @@ import type { Firestore } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { toast } from "@/hooks/use-toast";
 import React from "react";
-import { ShieldCheck } from "lucide-react";
 
 /**
  * @file src/lib/notification-manager.ts
- * @description THE REINFORCED NOTIFICATION ENGINE (V3.0 - ARTA-005)
- * [SC-707]: High-priority handling for Sovereign alerts.
+ * @description THE REINFORCED NOTIFICATION ENGINE (V3.1 - SCR-109)
+ * [SCR-109]: Injected explicit Token logging for "Echo Maneuver" testing.
  * [P30]: Strict FCM Token registration in user document.
  */
 
@@ -40,6 +39,10 @@ export const setupNotifications = async (firestore: Firestore, user: User) => {
     });
 
     if (currentToken) {
+      // [SCR-109]: THE ECHO KEY - Print token for Owner testing
+      console.log("%c[SOVEREIGN_ECHO_PULSE] Target Token Found:", "color: #beae77; font-weight: bold; font-size: 12px;");
+      console.log(currentToken);
+
       const userDocRef = doc(firestore, "users", user.uid);
       // [PROTOCOL 88]: Atomic Token Injection
       await updateDoc(userDocRef, {
