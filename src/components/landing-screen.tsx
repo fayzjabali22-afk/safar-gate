@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/badge';
 /**
  * @page LandingScreen (Merged Sovereign Edition)
  * @description الهيئة النهائية المندمجة لهوم بيج سفريات.
- * [SCR-081]: Fixed Role Swapping in links.
+ * [SCR-084]: Removed Hero redundant CTAs for visual consolidation.
  * [HEGEMONY]: Mohamed's Luxury UI with Absolute Logical Separation.
  */
 export default function LandingScreen() {
@@ -168,7 +168,7 @@ export default function LandingScreen() {
 
       {/* 🔐 Sovereign Admin Portal (Our Logic) */}
       <Dialog open={showAdminModal} onOpenChange={setShowAdminModal}>
-        <DialogContent className="sm:max-w-md bg-card border-2 border-primary/20 rounded-[2.5rem] shadow-[0_0_100px_rgba(0,0,0,0.8)]" dir="rtl">
+        <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-3xl border-2 border-primary/20 rounded-[3rem] shadow-[0_0_100px_rgba(0,0,0,0.8)] z-[100]" dir="rtl">
           <form onSubmit={handleAdminLogin}>
             <DialogHeader className="text-center">
               <div className="mx-auto p-4 bg-primary/10 rounded-2xl w-fit mb-2 border border-primary/20">
@@ -185,11 +185,11 @@ export default function LandingScreen() {
               )}
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary mr-1">البريد السيادي</Label>
-                <Input id="email-secret" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" disabled={isLoading} className="font-mono h-12 bg-muted/20 border-primary/10 rounded-xl" />
+                <Input id="email-secret" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 rounded-xl" />
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary mr-1">مفتاح الدخول</Label>
-                <Input id="password-secret" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" disabled={isLoading} className="font-mono h-12 bg-muted/20 border-primary/10 rounded-xl" />
+                <Input id="password-secret" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" className="font-mono h-12 bg-muted/20 border-primary/10 rounded-xl" />
               </div>
             </div>
             <DialogFooter className="gap-3">

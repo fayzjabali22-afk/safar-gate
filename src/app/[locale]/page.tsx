@@ -2,8 +2,8 @@
 
 /**
  * @page LandingPage
- * @description THE REINFORCED SOVEREIGN HUB (V2.3 - ROLE FIX - SCR-081)
- * [SCR-081]: Fixed Role Swapping. Strictly mapped Traveler and Carrier paths.
+ * @description THE REINFORCED SOVEREIGN HUB (V2.4 - UI PURGE - SCR-084)
+ * [SCR-084]: Removed redundant Hero CTA buttons. Portals now exclusively via Cards & Navbar.
  * [HEGEMONY]: Mohamed's Luxury UI with Absolute Logical Separation.
  */
 
@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   Shield, Zap, DollarSign, Users,
   ArrowLeft, Mail, Send,
@@ -225,7 +225,7 @@ export default function LandingPage() {
       </nav>
 
       {/* 🌌 Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center pt-20 px-4 overflow-hidden">
+      <section className="relative min-h-[70vh] flex items-center justify-center pt-20 px-4 overflow-hidden">
         <div className="absolute inset-0 z-0">
            <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-background to-background" />
            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] animate-pulse" />
@@ -245,32 +245,12 @@ export default function LandingPage() {
                 {t('hero.subtitle')}
              </p>
           </motion.div>
-
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.8 }} className="flex flex-col sm:flex-row gap-6 justify-center">
-            {/* [SCR-081] FIXED ROLES: Strictly mapped to prevent context sliding. */}
-            <Link href="/login?role=traveler">
-              <Button
-                size="lg"
-                className="h-20 px-12 rounded-3xl bg-primary text-black font-black text-2xl italic uppercase tracking-tighter shadow-[0_20px_50px_rgba(190,174,119,0.3)] hover:scale-105 active:scale-95 transition-all gap-4"
-              >
-                {t('hero.cta1')} <ArrowLeft className="w-6 h-6" />
-              </Button>
-            </Link>
-            <Link href="/login?role=carrier">
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-20 px-12 rounded-3xl border-2 border-primary/30 text-primary bg-white/5 font-black text-2xl italic uppercase tracking-tighter hover:bg-primary hover:text-black shadow-2xl transition-all"
-              >
-                {t('hero.cta2')}
-              </Button>
-            </Link>
-          </motion.div>
+          {/* [SCR-084]: Hero CTA Buttons Purged to consolidate focus on Cards. */}
         </div>
       </section>
 
       {/* 🏛️ Portal Cards Section */}
-      <section className="py-32 px-4 relative bg-black/20">
+      <section className="py-20 px-4 relative bg-black/20">
         <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* 🧳 Traveler Portal (Hegemony: Mohamed) */}
           <Card className="group relative overflow-hidden rounded-[2.5rem] border-2 border-white/5 bg-card/40 backdrop-blur-2xl transition-all duration-500 hover:border-primary/40 hover:shadow-[0_0_50px_rgba(190,174,119,0.15)]">
