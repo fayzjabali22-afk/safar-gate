@@ -6,8 +6,8 @@ import { SOVEREIGN_MASTER_EMAIL, ELITE_ROLES, PROTECTED_ROUTES } from "./lib/con
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V17.0 - SCR-081)
- * [SCR-081]: Hardened Role Enforcement. Prevents cross-role access.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V18.0 - SCR-082)
+ * [SCR-082]: Enforced Nuclear Redirection for AGENTS. Strict isolation of Staff vs Audience.
  * Protocol 30: Dictatorship of the Token.
  */
 
@@ -32,7 +32,9 @@ export default function middleware(request: NextRequest) {
   }
 
   const isAdminZone = pathWithoutLocale.startsWith("/admin");
-  const isLoginRoute = pathWithoutLocale === "/login" || pathWithoutLocale === "/admin/login";
+  const isAgentZone = pathWithoutLocale.startsWith("/agent");
+  const isCarrierZone = pathWithoutLocale.startsWith("/carrier");
+  const isLoginRoute = pathWithoutLocale === "/login" || pathWithoutLocale === "/admin/login" || pathWithoutLocale === "/email-login";
   const isProtectedRoute = PROTECTED_ROUTES.some((p) => pathWithoutLocale.startsWith(p));
 
   // 2. 🛡️ Anonymous Access Control with Smart Role Inference
@@ -41,13 +43,14 @@ export default function middleware(request: NextRequest) {
       const target = isAdminZone ? `/${locale}/admin/login` : `/${locale}/login`;
       const redirectUrl = new URL(target, request.url);
       
-      // Preserve return path
       redirectUrl.searchParams.set("returnTo", pathname + search);
       
-      // [SCR-081] ROBUST INFERENCE: Default to traveler unless specifically in carrier territory.
       if (!isAdminZone) {
-        if (pathWithoutLocale.startsWith('/carrier')) {
+        if (isCarrierZone) {
           redirectUrl.searchParams.set("role", "carrier");
+        } else if (isAgentZone) {
+          // Agents must use the staff portal
+          return NextResponse.redirect(new URL(`/${locale}/email-login?role=agent`, request.url));
         } else {
           redirectUrl.searchParams.set("role", "traveler");
         }
@@ -62,9 +65,6 @@ export default function middleware(request: NextRequest) {
     const payload = decodeJwt(session);
     const email = ((payload.email as string) || "").toLowerCase().trim();
     const role = ((payload.role as string) || "").toLowerCase();
-
-    // [SCR-2026-045] MW_AUDIT
-    console.log(`MW_AUDIT: [${email}] [${role}] [Target: ${pathWithoutLocale}]`);
 
     // 3. 🛡️ Security Check (Deactivated Account)
     if (!!payload.isDeactivated) {
@@ -83,33 +83,39 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // 5. 🛡️ Absolute Role Enforcement (CROSS-ROLE BLOCKING)
+    // 5. 🛡️ Absolute Role Enforcement (NUCLEAR REDIRECTION)
     const hasAdminPower = isRootOwner || ["owner", "admin", "developer"].includes(role);
 
+    // ADMIN GUARD
     if (isAdminZone && !hasAdminPower) {
       return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
     }
 
-    // ✅ FORCE CARRIER TO CARRIER HUB
+    // AGENT GUARD
+    if (role === "agent") {
+        if (!isAgentZone) {
+            return NextResponse.redirect(new URL(`/${locale}/agent`, request.url));
+        }
+    }
+
+    // CARRIER GUARD
     if (role === "carrier") {
         if (pathWithoutLocale === "/chats") {
             return NextResponse.redirect(new URL(`/${locale}/carrier/chats`, request.url));
         }
-        // [SCR-081]: Prevent carriers from seeing the public dashboard to avoid state confusion
         if (pathWithoutLocale === "/dashboard" || pathWithoutLocale === "/") {
             return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
         }
     }
 
-    // ✅ FORCE TRAVELER TO TRAVELER HUB
+    // TRAVELER GUARD
     if (role === "traveler") {
-        if (pathWithoutLocale.startsWith("/carrier")) {
+        if (isCarrierZone || isAgentZone || isAdminZone) {
             return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
         }
     }
 
   } catch (error) {
-    console.error(`MW_CRASH: Auth rupture for session.`, error);
     const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
     response.cookies.delete("__session");
     return response;
