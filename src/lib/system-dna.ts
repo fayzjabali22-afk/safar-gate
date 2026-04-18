@@ -1,8 +1,8 @@
 /**
  * @file src/lib/system-dna.ts
- * @description THE REINFORCED SYSTEM GENOME (SCR-2026-024 - RESTORED)
+ * @description THE REINFORCED SYSTEM GENOME (STERILIZED - V3.0 - SCR-102)
  * [SSOT]: Defines the architectural mapping of the Fortress.
- * [SCR-2026-024]: Ensuring 'zone' type-safety for visual components.
+ * [SCR-102]: Aligned with the Sovereign System Tree (Constitution 2.0).
  */
 
 export interface FileDNA {
@@ -14,7 +14,7 @@ export interface FileDNA {
   description?: string;
   isLocked: boolean;
   id?: string;
-  zone: 'NUCLEUS' | 'ARTERY' | 'BORDER_GUARD' | 'FIELD' | 'red' | 'yellow' | 'green'; 
+  zone: 'NUCLEUS' | 'ARTERY' | 'BORDER_GUARD' | 'NEURAL' | 'FIELD' | 'red' | 'yellow' | 'green'; 
   risk?: 'CRITICAL' | 'STABLE';
   protocols?: string[];
   archiveReference?: string;
@@ -34,6 +34,34 @@ export const SYSTEM_DNA: FileDNA[] = [
     protocols: ['P111', 'P20'],
     description: 'النخاع الشوكي للبيانات؛ يحتوي على كافة التعريفات والأنماط السيادية للنظام.',
     archiveReference: 'SCR-2026-FUSION-V31'
+  },
+  {
+    id: 'GEO_REGISTRY',
+    path: 'src/lib/constants.ts',
+    name: 'Geographic Genome',
+    type: 'lib',
+    protocol: 'P16',
+    securityLevel: 'yellow',
+    isLocked: true,
+    zone: 'ARTERY',
+    risk: 'STABLE',
+    protocols: ['P16', 'P88'],
+    description: 'تعريف الجغرافيا الدولية والمدن المعتمدة في رادار سفريات.',
+    archiveReference: 'SCR-2026-GEO-V2'
+  },
+  {
+    id: 'PWA_NEURAL',
+    path: 'src/components/layout/pwa-install-prompt.tsx',
+    name: 'PWA Neural Agent',
+    type: 'component',
+    protocol: 'P13',
+    securityLevel: 'green',
+    isLocked: false,
+    zone: 'NEURAL',
+    risk: 'STABLE',
+    protocols: ['P13'],
+    description: 'الوكيل المسؤول عن هوية التطبيق والاستيطان الرقمي على هواتف المستخدمين.',
+    archiveReference: 'SCR-073-PWA'
   },
   {
     id: 'MW_SHIELD',
@@ -62,19 +90,5 @@ export const SYSTEM_DNA: FileDNA[] = [
     protocols: ['P13', 'P88'],
     description: 'محرك الذكاء الاصطناعي؛ يتولى معالجة النبض الذكي ودعم اتخاذ القرار.',
     archiveReference: 'V1.0-GENKIT'
-  },
-  {
-    id: 'ADMIN_HUD',
-    path: 'src/app/[locale]/admin/owner-cockpit/page.tsx',
-    name: 'Sovereign HUD',
-    type: 'page',
-    protocol: 'P16',
-    securityLevel: 'green',
-    isLocked: false,
-    zone: 'ARTERY',
-    risk: 'STABLE',
-    protocols: ['P16', 'P13'],
-    description: 'قمرة القيادة العليا للمالك؛ توفر رؤية استخباراتية شاملة لكافة العمليات.',
-    archiveReference: 'SCR-942-PURIFIED'
   }
 ];

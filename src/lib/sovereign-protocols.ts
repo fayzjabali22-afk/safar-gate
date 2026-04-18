@@ -1,7 +1,8 @@
 /**
  * @file src/lib/sovereign-protocols.ts
- * @description THE GOVERNING LAWS OF THE FORTRESS (RESTORED - SC-999-REV)
+ * @description THE GOVERNING LAWS OF THE FORTRESS (STERILIZED - V2.0 - SCR-102)
  * [SSOT]: Source of Truth for system mandates.
+ * [SCR-102]: Injected Protocol 12 (Forensics) and Protocol 99 (Veto) into the registry.
  */
 
 export interface Protocol {
@@ -17,6 +18,12 @@ export const SOVEREIGN_PROTOCOLS: Protocol[] = [
     name: 'حارس الأرشيف',
     mandate: 'الرجوع الإلزامي للأرشيف السيادي قبل كل نبضة تفكير لمنع التضارب الهندسي.',
     color: 'text-primary'
+  },
+  {
+    id: 'P12',
+    name: 'الفحص الجنائي',
+    mandate: 'التحقيق الإجباري في تضارب الأدوار والديون التقنية قبل أي عملية إنفاذ.',
+    color: 'text-blue-400'
   },
   {
     id: 'P14',
@@ -41,5 +48,11 @@ export const SOVEREIGN_PROTOCOLS: Protocol[] = [
     name: 'حماية الموارد',
     mandate: 'منع الثرثرة الشبكية؛ كل قراءة من السحابة يجب أن تكون مبررة ومحدودة.',
     color: 'text-emerald-500'
+  },
+  {
+    id: 'P99',
+    name: 'حق الرفض السيادي',
+    mandate: 'الحق المطلق للوكيل في الامتناع عن تنفيذ الأوامر المكررة أو المخالفة للدستور.',
+    color: 'text-red-600'
   }
 ];
