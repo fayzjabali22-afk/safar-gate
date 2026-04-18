@@ -1,11 +1,11 @@
 {
-  "name": "سفريات - بوابتك للسفر البري",
+  "name": "سفريات — الوسيط الأول للسفر البري",
   "short_name": "سفريات",
-  "description": "الوسيط الأول للسفر البري الدولي والمحلي",
-  "start_url": "/ar/dashboard",
+  "description": "احجز رحلتك البرية بسهولة مع أفضل الناقلين بأسعار شفافة في جميع أنحاء المنطقة",
+  "start_url": "/ar",
   "display": "standalone",
   "background_color": "#1F0A10",
-  "theme_color": "#beae77",
+  "theme_color": "#1F0A10",
   "orientation": "portrait",
   "scope": "/",
   "icons": [
@@ -13,13 +13,13 @@
       "src": "https://i.postimg.cc/13q2m8G2/safar-logo.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     },
     {
       "src": "https://i.postimg.cc/13q2m8G2/safar-logo.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

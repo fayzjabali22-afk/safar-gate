@@ -6,7 +6,7 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import AppProviders from '@/components/layout/app-providers';
 import { NetworkIndicator } from '@/components/layout/network-indicator';
 import { PwaInstallPrompt } from '@/components/layout/pwa-install-prompt';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Tajawal } from 'next/font/google';
 
 const tajawal = Tajawal({
@@ -15,6 +15,15 @@ const tajawal = Tajawal({
   display: 'swap',
   variable: '--font-tajawal',
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: '#1F0A10',
+  viewportFit: 'cover',
+};
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -37,10 +46,14 @@ export async function generateMetadata({
       capable: true,
       statusBarStyle: 'black-translucent',
       title: 'سفريات',
+      startupImage: 'https://i.postimg.cc/13q2m8G2/safar-logo.png'
     },
     formatDetection: {
       telephone: false,
     },
+    icons: {
+      apple: 'https://i.postimg.cc/13q2m8G2/safar-logo.png',
+    }
   };
 }
 
@@ -58,19 +71,15 @@ export default async function LocaleLayout({
   }
 
   const messages = (await import(`@/messages/${locale}.json`)).default;
-  const logoImage = PlaceHolderImages.find((img) => img.id === 'safar-logo');
   const isRTL = locale === 'ar';
 
   return (
     <html lang={locale} dir={isRTL ? 'rtl' : 'ltr'} className="dark" suppressHydrationWarning>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-        <meta name="theme-color" content="#1F0A10" />
+        {/* [SC-572] Sovereign Auto-Recovery & PWA Tags */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="apple-touch-icon" href="https://i.postimg.cc/13q2m8G2/safar-logo.png" />
-        
-        {/* [SC-572] Sovereign Auto-Recovery */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
