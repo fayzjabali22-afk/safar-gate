@@ -1,9 +1,9 @@
 /**
  * @file src/lib/data.ts
- * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V26.9 - SSOT)
+ * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - V27.0 - SSOT)
  * [SSOT]: Single Source of Truth for all Project Entities.
- * [SCR-2026-084]: Hard-Typed timestamps to eradicate Technical Debt.
- * Protocol 16: Sterilized. Removed 'any' from TimestampValue.
+ * [PROTOCOL 16]: Diamond Sterilization. Hard-typed everything.
+ * [SCR-2026-088]: Eradicated Technical Debt.
  */
 
 export type TimestampValue = 
@@ -59,6 +59,9 @@ export interface UserProfile {
   currentActiveTripId?: string;
   activeBookingId?: string;
   activeIntentId?: string;
+  agentTarget?: number;
+  agentBonus?: number;
+  lifetimeEarnings?: number;
   createdAt?: TimestampValue;
   updatedAt?: TimestampValue;
   isPartial?: boolean;
@@ -138,57 +141,3 @@ export interface Offer {
   notes?: string;
   conditions?: string;
 }
-
-export interface TopupRequest {
-  id: string;
-  carrierId: string;
-  carrierName: string;
-  amount: number;
-  currency: string;
-  method: string;
-  proofImageUrl: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  createdAt: TimestampValue;
-  processedAt?: TimestampValue;
-  processedBy?: string;
-  rejectionReason?: string;
-}
-
-export type LedgerEntry = {
-    id: string;
-    amount: number;
-    currency: string;
-    type: 'debit' | 'credit';
-    category: 'REVENUE' | 'EXPENSE' | 'ADJUSTMENT';
-    status: 'pending' | 'completed' | 'cancelled';
-    description: string;
-    createdAt: TimestampValue;
-};
-
-export type FinanceSummary = {
-    id: string;
-    totalIncome: number;
-    totalExpenses: number;
-    sovereignBalance: number;
-    updatedAt: TimestampValue;
-};
-
-export type StaffLedgerEntry = {
-    id: string;
-    staffId: string;
-    amount: number;
-    currency: string;
-    type: 'salary' | 'bonus' | 'advance' | 'adjustment';
-    status: 'accrued' | 'paid';
-    createdAt: TimestampValue;
-};
-
-export type StaffTimesheet = {
-    id: string;
-    staffId: string;
-    date: string;
-    hours: number;
-    task: string;
-    status: 'pending' | 'approved' | 'rejected';
-    createdAt: TimestampValue;
-};
