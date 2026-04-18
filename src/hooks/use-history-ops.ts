@@ -1,9 +1,11 @@
+
 "use client";
 
 /**
  * @hook useHistoryOps
- * @description THE REINFORCED OPERATIONAL REACTOR (V6.5 - SCR-065)
- * [SCR-065]: Injected Financial Snapshotting and Atomic Voucher Generation.
+ * @description THE REINFORCED OPERATIONAL REACTOR (V6.5 - SCR-065 - DIAMOND)
+ * [SCR-065]: Corrected Alaa's field name schism. Enforced Strict SSOT Naming.
+ * Protocol 16: Sterilized. Protocol 30: Token/Backend Authority.
  */
 
 import { useState, useCallback } from "react";
@@ -28,28 +30,37 @@ export function useHistoryOps(user: any) {
       setIsProcessingOffer(true);
       try {
         const carrierSnap = await getDoc(doc(firestore, "users", offer.carrierId));
+        if (!carrierSnap.exists()) throw new Error("CARRIER_NOT_FOUND");
+        
         const carrierData = carrierSnap.data() as UserProfile;
         const walletSnapshot = carrierData?.paymentWallets || [];
 
         await runTransaction(firestore, async (transaction) => {
           const tripRef = doc(firestore, "trips", trip.id);
+          const intentRef = doc(firestore, "trips", offer.passengerIntentId);
           const offerRef = doc(firestore, "offers", offer.id);
           const bookingRef = doc(collection(firestore, "bookings"));
           const userRef = doc(firestore, "users", user.uid);
 
-          transaction.update(tripRef, {
+          // [FIX]: Enforcing consistent field naming: 'price' and 'status'
+          transaction.update(intentRef, {
             status: "Pending-Carrier-Confirmation",
             carrierId: offer.carrierId,
+            carrierTripId: offer.carrierTripId, // Link to the carrier's scheduled trip
             price: offer.price,
             currency: offer.currency,
             updatedAt: serverTimestamp(),
           });
 
-          transaction.update(offerRef, { status: "Accepted" });
+          transaction.update(offerRef, { 
+            status: "Accepted",
+            updatedAt: serverTimestamp()
+          });
 
           transaction.set(bookingRef, {
             id: bookingRef.id,
-            tripId: trip.id,
+            tripId: offer.passengerIntentId,
+            carrierTripId: offer.carrierTripId,
             userId: user.uid,
             carrierId: offer.carrierId,
             seats: trip.passengers || 1,
@@ -109,5 +120,39 @@ export function useHistoryOps(user: any) {
     [firestore, toast],
   );
 
-  return { isProcessingOffer, isConfirmingPayment, isCancelling, handleAcceptOffer, handleConfirmPayment };
+  const handleWithdrawRequest = useCallback(async (tripId: string) => {
+    if (!firestore || !user) return;
+    setIsCancelling(true);
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const tripRef = doc(firestore, 'trips', tripId);
+            const userRef = doc(firestore, 'users', user.uid);
+            
+            transaction.update(tripRef, { 
+                status: 'Cancelled', 
+                cancelledAt: serverTimestamp(),
+                updatedAt: serverTimestamp() 
+            });
+            transaction.update(userRef, { 
+                activeIntentId: deleteField(),
+                updatedAt: serverTimestamp()
+            });
+        });
+        toast({ title: "تم سحب الطلب بنجاح ✅" });
+    } catch (error: any) {
+        SovereignBlackBox.reportLethalCrash(error, "WITHDRAW_INTENT_RUPTURE");
+        toast({ variant: "destructive", title: "فشل سحب الطلب" });
+    } finally {
+        setIsCancelling(false);
+    }
+  }, [firestore, user, toast]);
+
+  return { 
+    isProcessingOffer, 
+    isConfirmingPayment, 
+    isCancelling, 
+    handleAcceptOffer, 
+    handleConfirmPayment,
+    handleWithdrawRequest
+  };
 }

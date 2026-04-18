@@ -19,6 +19,7 @@ import { SOVEREIGN_MASTER_EMAIL } from "@/lib/constants";
  * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V9.5)
  * [SCR-2026-075]: Hard-Locked public registration to 'traveler' to prevent role forgery.
  * Eradicated insecure carrier signup via client-side injection.
+ * [PROTOCOL 30]: Dictatorship of the Token.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -50,7 +51,7 @@ export async function checkUserExistence(db: Firestore, phone: string) {
  * registerNewUser
  * [SCR-2026-075]: STRICT SOVEREIGN ENFORCEMENT
  * Public registration is RESTRICTED to travelers.
- * Carriers and Staff MUST be recruited via Official Admin Citadel.
+ * Carriers and Staff MUST be recruited via Official Admin Citadel to ensure Custom Claims.
  */
 export async function registerNewUser(
   db: Firestore,
@@ -83,7 +84,8 @@ export async function registerNewUser(
     const batch = writeBatch(db);
     const userRef = doc(db, "users", user.uid);
 
-    // [SOVEREIGN SEAL]: Override any attempt to register as carrier
+    // [SOVEREIGN SEAL]: Override any attempt to register as carrier via client
+    // Only travelers are allowed to self-register.
     const safeRole = "traveler";
 
     batch.set(userRef, {
@@ -93,6 +95,7 @@ export async function registerNewUser(
       firstName: name,
       email: email || user.email || "",
       role: safeRole,
+      isAdmin: false,
       operatingCountry: countryCode.toLowerCase(),
       createdAt: serverTimestamp(),
       isPartial: false,
@@ -120,6 +123,8 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
   try {
     const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
+    // [PROTOCOL 30]: Force token refresh to sync server-side claims
+    await userCredential.user.getIdToken(true);
     await syncSessionCookie(userCredential);
     return userCredential;
   } catch (error: any) {
@@ -145,6 +150,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
           updatedAt: serverTimestamp(),
         });
 
+        await userCredential.user.getIdToken(true);
         await syncSessionCookie(userCredential);
         return userCredential;
       } catch (createError: any) {
@@ -177,6 +183,7 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
         lastName: lastNameParts.join(" ") || "",
         email: user.email!,
         role: "traveler",
+        isAdmin: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         isPartial: true,
