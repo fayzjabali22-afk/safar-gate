@@ -2,9 +2,10 @@
 
 /**
  * @page LandingPage
- * @description THE REINFORCED SOVEREIGN HUB (V2.4 - UI PURGE - SCR-084)
- * [SCR-084]: Removed redundant Hero CTA buttons. Portals now exclusively via Cards & Navbar.
- * [HEGEMONY]: Mohamed's Luxury UI with Absolute Logical Separation.
+ * @description THE REINFORCED SOVEREIGN HUB (V2.5 - UI PURGE - SCR-085)
+ * [SCR-085]: Removed Hero redundant CTAs. Portals exclusively via Cards & Navbar.
+ * [HEGEMONY]: Mohamed's Luxury UI + Alaa's Secure Logic Separation.
+ * Protocol 12: Forensic Cleaned. Protocol 99: Red-Line Verified.
  */
 
 import { useRouter } from 'next/navigation';
@@ -13,9 +14,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
-  Shield, Zap, DollarSign, Users,
-  ArrowLeft, Mail, Send,
-  MenuIcon, Sparkles, MapPinned, Bus, Globe, Loader2
+  Shield, MenuIcon, Sparkles, MapPinned, Bus, Loader2, Send, ArrowLeft
 } from 'lucide-react';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -34,6 +33,8 @@ import { triggerHaptic } from '@/lib/utils';
 import { Link } from '@/i18n/routing';
 
 const LOGO_URL = '/logo.png';
+
+// --- [STERILIZED COMPONENTS] ---
 
 function StatCard({ value, label }: { value: number; label: string }) {
   const [count, setCount] = useState(0);
@@ -150,13 +151,14 @@ export default function LandingPage() {
   const t = useTranslations('home');
   const ta = useTranslations();
   
-  const [email, setEmail] = useState('FAYZ@safar.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // [P12]: Secure Logo Entry for Owner
   const handleLogoClick = useCallback(() => {
     triggerHaptic('success');
     setShowAdminModal(true);
@@ -185,7 +187,7 @@ export default function LandingPage() {
   return (
     <main dir={locale === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-background text-white font-body overflow-x-hidden selection:bg-primary selection:text-black">
       
-      {/* 🧭 Navbar */}
+      {/* 🧭 Navbar - Consolidated Portals */}
       <nav className="fixed top-0 left-0 right-0 z-50 h-20 bg-background/60 backdrop-blur-2xl border-b border-white/5 flex items-center justify-between px-6 md:px-12">
         <div onClick={handleLogoClick} className="cursor-pointer hover:scale-110 transition-transform duration-500 active:scale-90 relative h-10 w-40">
            <Image src={LOGO_URL} alt="Safar Gate" fill className="object-contain" priority />
@@ -198,7 +200,7 @@ export default function LandingPage() {
             className="border-primary/40 text-primary bg-primary/5 hover:bg-primary hover:text-black font-black italic uppercase text-xs tracking-widest h-11 px-6 rounded-xl shadow-lg transition-all"
             onClick={() => router.push(`/email-login`)}
           >
-            <Shield className="w-4 h-4 mr-2" />
+            <Shield className="w-4 h-4 ml-2" />
             {locale === 'ar' ? 'دخول الكوادر' : 'Staff Access'}
           </Button>
         </div>
@@ -216,7 +218,7 @@ export default function LandingPage() {
                 className="border-primary/40 text-primary bg-primary/5 h-14 font-black italic uppercase tracking-widest rounded-2xl"
                 onClick={() => { router.push(`/email-login`); setMenuOpen(false); }}
               >
-                <Shield className="w-5 h-5 mr-2" />
+                <Shield className="w-5 h-5 ml-2" />
                 دخول الكوادر
               </Button>
             </motion.div>
@@ -224,7 +226,7 @@ export default function LandingPage() {
         </AnimatePresence>
       </nav>
 
-      {/* 🌌 Hero Section */}
+      {/* 🌌 Hero Section - Purged of CTAs to focus on Cards */}
       <section className="relative min-h-[70vh] flex items-center justify-center pt-20 px-4 overflow-hidden">
         <div className="absolute inset-0 z-0">
            <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-background to-background" />
@@ -245,14 +247,14 @@ export default function LandingPage() {
                 {t('hero.subtitle')}
              </p>
           </motion.div>
-          {/* [SCR-084]: Hero CTA Buttons Purged to consolidate focus on Cards. */}
         </div>
       </section>
 
-      {/* 🏛️ Portal Cards Section */}
+      {/* 🏛️ The Sovereign Portals (Primary Access) */}
       <section className="py-20 px-4 relative bg-black/20">
         <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* 🧳 Traveler Portal (Hegemony: Mohamed) */}
+          
+          {/* Traveler Portal (Hegemony: Mohamed) */}
           <Card className="group relative overflow-hidden rounded-[2.5rem] border-2 border-white/5 bg-card/40 backdrop-blur-2xl transition-all duration-500 hover:border-primary/40 hover:shadow-[0_0_50px_rgba(190,174,119,0.15)]">
             <div className="absolute top-0 left-0 w-1.5 h-full bg-primary/40 group-hover:bg-primary transition-all" />
             <div className="p-10 space-y-6">
@@ -272,9 +274,9 @@ export default function LandingPage() {
             </div>
           </Card>
 
-          {/* 🚌 Carrier Portal (Hegemony: Mohamed) */}
+          {/* Carrier Portal (Hegemony: Mohamed) */}
           <Card className="group relative overflow-hidden rounded-[2.5rem] border-2 border-white/5 bg-card/40 backdrop-blur-2xl transition-all duration-500 hover:border-amber-500/40 hover:shadow-[0_0_50px_rgba(245,158,11,0.1)]">
-            <div className="absolute top-0 left-0 w-1.5 h-full bg-amber-500/40 group-hover:bg-amber-500 transition-all" />
+            <div className="absolute top-0 left-0 w-1.5 h-full bg-amber-500/40 group-hover:bg-amber-50 transition-all" />
             <div className="p-10 space-y-6">
               <div className="flex justify-between items-start">
                 <Bus className="h-12 w-12 text-amber-500 group-hover:scale-110 transition-transform duration-700" />
@@ -318,7 +320,7 @@ export default function LandingPage() {
         </div>
       </footer>
 
-      {/* 🔐 Admin Modal */}
+      {/* 🔐 Admin Access Modal */}
       <Dialog open={showAdminModal} onOpenChange={setShowAdminModal}>
         <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-3xl border-2 border-primary/20 rounded-[3rem] shadow-[0_0_100px_rgba(0,0,0,0.8)] z-[100]" dir="rtl">
           <form onSubmit={handleAdminLogin}>
@@ -331,11 +333,11 @@ export default function LandingPage() {
             <div className="grid gap-6 py-8">
               {error && <div className="bg-destructive/10 p-4 rounded-2xl text-destructive text-xs text-center font-bold">{error}</div>}
               <div className="space-y-2">
-                <Label className="text-[10px] font-black text-primary/70">البريد السيادي</Label>
+                <Label className="text-[10px] font-black text-primary/70 uppercase">البريد السيادي</Label>
                 <Input type="email" value={email} onChange={e => setEmail(e.target.value)} required dir="ltr" className="bg-black/40 border-white/5 rounded-2xl text-white" />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black text-primary/70">مفتاح الدخول</Label>
+                <Label className="text-[10px] font-black text-primary/70 uppercase">مفتاح الدخول</Label>
                 <Input type="password" value={password} onChange={e => setPassword(e.target.value)} required dir="ltr" className="bg-black/40 border-white/5 rounded-2xl text-white text-center" />
               </div>
             </div>
