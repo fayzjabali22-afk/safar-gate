@@ -1,4 +1,3 @@
-
 "use client";
 import { type Firestore, collection, query, where, getDocs, limit, doc, setDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import {
@@ -16,10 +15,10 @@ import { SOVEREIGN_MASTER_EMAIL } from "@/lib/constants";
 
 /**
  * @file src/lib/simple-auth.ts
- * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - SC-806 V9.5)
- * [SCR-2026-075]: Hard-Locked public registration to 'traveler' to prevent role forgery.
- * Eradicated insecure carrier signup via client-side injection.
+ * @description THE REINFORCED AUTH GATEWAY (DIAMOND STERILIZED - V9.6)
  * [PROTOCOL 30]: Dictatorship of the Token.
+ * [SCR-2026-086]: Multi-Portal Support - Carriers are sandboxed as 'pending_approval'.
+ * [PROTOCOL 20]: Forensic reporting of DB failures in existence check.
  */
 
 const syncSessionCookie = async (userCredential: UserCredential) => {
@@ -42,23 +41,23 @@ export async function checkUserExistence(db: Firestore, phone: string) {
     }
     return { exists: false, data: null };
   } catch (error) {
-    console.error("[Sovereign Auth] Check Rupture:", error);
-    return { exists: false, data: null };
+    // [PROTOCOL 20]: Explicit criminal reporting of DB failures
+    console.error("[Sovereign Auth] Database Connection Rupture:", error);
+    throw new Error("DATABASE_CONNECTION_FAILED");
   }
 }
 
 /**
  * registerNewUser
- * [SCR-2026-075]: STRICT SOVEREIGN ENFORCEMENT
- * Public registration is RESTRICTED to travelers.
- * Carriers and Staff MUST be recruited via Official Admin Citadel to ensure Custom Claims.
+ * [SOVEREIGN MULTI-PORTAL LOGIC]: Travelers are active immediately. 
+ * Carriers are sandboxed as 'pending_approval' for Admin vetting.
  */
 export async function registerNewUser(
   db: Firestore,
   auth: Auth,
   phone: string,
   name: string,
-  _ignoredRequestedRole: string,
+  requestedRole: string,
   countryCode: string = "JO",
   _ignoredRef?: string,
   email?: string,
@@ -84,9 +83,11 @@ export async function registerNewUser(
     const batch = writeBatch(db);
     const userRef = doc(db, "users", user.uid);
 
-    // [SOVEREIGN SEAL]: Override any attempt to register as carrier via client
-    // Only travelers are allowed to self-register.
-    const safeRole = "traveler";
+    // [SOVEREIGN SEAL]: Smart Role Assignment with Sandbox Guard
+    const safeRole = requestedRole?.toLowerCase() === "carrier" ? "carrier" : "traveler";
+    
+    // Travelers get instant access. Carriers must be vetted by Admin (Constitutional Requirement).
+    const initialStatus = safeRole === "carrier" ? "pending_approval" : "active";
 
     batch.set(userRef, {
       uid: user.uid,
@@ -99,7 +100,7 @@ export async function registerNewUser(
       operatingCountry: countryCode.toLowerCase(),
       createdAt: serverTimestamp(),
       isPartial: false,
-      status: "active",
+      status: initialStatus, 
       termsAgreed: true,
       termsVersion: "1.5",
       updatedAt: serverTimestamp(),
@@ -107,10 +108,10 @@ export async function registerNewUser(
 
     await batch.commit();
 
-    const token = await user.getIdToken(true);
-    document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
+    // Ensure session is synchronized for Middleware boundary
+    await syncSessionCookie({ user } as UserCredential);
 
-    return { success: true, user };
+    return { success: true, user, role: safeRole, status: initialStatus };
   } catch (error) {
     console.error("[Sovereign Auth] Registration Rupture:", error);
     return { success: false, error };
@@ -123,7 +124,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
 
   try {
     const userCredential = await signInWithEmailAndPassword(auth, inputEmail, password);
-    // [PROTOCOL 30]: Force token refresh to sync server-side claims
+    // [PROTOCOL 30]: Force token refresh to capture latest administrative claims
     await userCredential.user.getIdToken(true);
     await syncSessionCookie(userCredential);
     return userCredential;
@@ -146,6 +147,7 @@ export async function signInWithEmail(auth: Auth, firestore: Firestore, email: s
           email: inputEmail,
           role: "owner",
           isAdmin: true,
+          status: "active",
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -182,16 +184,16 @@ export async function initiateGoogleSignIn(auth: Auth, firestore: Firestore): Pr
         firstName: firstName || "User",
         lastName: lastNameParts.join(" ") || "",
         email: user.email!,
-        role: "traveler",
+        role: "traveler", 
         isAdmin: false,
+        status: "active",
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         isPartial: true,
       });
     }
 
-    const token = await user.getIdToken(true);
-    document.cookie = `__session=${token}; path=/; max-age=432000; SameSite=Strict; Secure`;
+    await syncSessionCookie(result);
     return true;
   } catch (error) {
     console.error("[Sovereign Auth] Google Rupture:", error);
