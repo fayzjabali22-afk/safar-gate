@@ -46,13 +46,14 @@ export async function generateMetadata({
       capable: true,
       statusBarStyle: 'black-translucent',
       title: 'سفريات',
-      startupImage: 'https://i.postimg.cc/13q2m8G2/safar-logo.png'
+      startupImage: '/icons/icon-512x512.png'
     },
     formatDetection: {
       telephone: false,
     },
     icons: {
-      apple: 'https://i.postimg.cc/13q2m8G2/safar-logo.png',
+      apple: '/icons/icon-192x192.png',
+      shortcut: '/icons/icon-192x192.png',
     }
   };
 }
@@ -76,10 +77,13 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={isRTL ? 'rtl' : 'ltr'} className="dark" suppressHydrationWarning>
       <head>
-        {/* [SC-572] Sovereign Auto-Recovery & PWA Tags */}
+        {/* [SC-572] Sovereign PWA & Apple Specific Tags */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <link rel="apple-touch-icon" href="https://i.postimg.cc/13q2m8G2/safar-logo.png" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+        
+        {/* [PROTOCOL 20] Chunk Error Auto-Recovery Pulse */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
