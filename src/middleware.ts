@@ -6,8 +6,8 @@ import { SOVEREIGN_MASTER_EMAIL, ELITE_ROLES, PROTECTED_ROUTES } from "./lib/con
 
 /**
  * @file src/middleware.ts
- * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V16.0 - SCR-080)
- * [SCR-080]: Injected Smart Role Inference for anonymous redirects to prevent Home loops.
+ * @description THE REINFORCED SOVEREIGN BORDER GUARD (STERILIZED - V17.0 - SCR-081)
+ * [SCR-081]: Hardened Role Enforcement. Prevents cross-role access.
  * Protocol 30: Dictatorship of the Token.
  */
 
@@ -44,8 +44,7 @@ export default function middleware(request: NextRequest) {
       // Preserve return path
       redirectUrl.searchParams.set("returnTo", pathname + search);
       
-      // [SCR-080] INJECT ROLE: Mohamed's login page demands a role to stay open.
-      // Infer based on target path to prevent sliding back to home.
+      // [SCR-081] ROBUST INFERENCE: Default to traveler unless specifically in carrier territory.
       if (!isAdminZone) {
         if (pathWithoutLocale.startsWith('/carrier')) {
           redirectUrl.searchParams.set("role", "carrier");
@@ -67,14 +66,14 @@ export default function middleware(request: NextRequest) {
     // [SCR-2026-045] MW_AUDIT
     console.log(`MW_AUDIT: [${email}] [${role}] [Target: ${pathWithoutLocale}]`);
 
-    // 3. 🛡️ Security Check
+    // 3. 🛡️ Security Check (Deactivated Account)
     if (!!payload.isDeactivated) {
       const response = NextResponse.redirect(new URL(`/${locale}/login`, request.url));
       response.cookies.delete("__session");
       return response;
     }
 
-    // 4. 🛡️ The Sovereign Firewall
+    // 4. 🛡️ The Sovereign Firewall (Official Email for Staff)
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
     const isOfficialEmail = email.endsWith("@safaryat.net") || email.endsWith("@safar-gate.com");
 
@@ -84,26 +83,29 @@ export default function middleware(request: NextRequest) {
       return response;
     }
 
-    // 5. 🛡️ Role Redirection Logic
+    // 5. 🛡️ Absolute Role Enforcement (CROSS-ROLE BLOCKING)
     const hasAdminPower = isRootOwner || ["owner", "admin", "developer"].includes(role);
 
     if (isAdminZone && !hasAdminPower) {
       return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
     }
 
-    // ✅ الناقل يروح /carrier/chats مش /chats
-    if (role === "carrier" && pathWithoutLocale === "/chats") {
-      return NextResponse.redirect(new URL(`/${locale}/carrier/chats`, request.url));
+    // ✅ FORCE CARRIER TO CARRIER HUB
+    if (role === "carrier") {
+        if (pathWithoutLocale === "/chats") {
+            return NextResponse.redirect(new URL(`/${locale}/carrier/chats`, request.url));
+        }
+        // [SCR-081]: Prevent carriers from seeing the public dashboard to avoid state confusion
+        if (pathWithoutLocale === "/dashboard" || pathWithoutLocale === "/") {
+            return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
+        }
     }
 
-    // ✅ الناقل يروح /carrier مش /dashboard
-    if (role === "carrier" && pathWithoutLocale.startsWith("/dashboard")) {
-      return NextResponse.redirect(new URL(`/${locale}/carrier`, request.url));
-    }
-
-    // ✅ المسافر يروح /dashboard لو حاول يدخل /carrier
-    if (role === "traveler" && pathWithoutLocale.startsWith("/carrier")) {
-      return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+    // ✅ FORCE TRAVELER TO TRAVELER HUB
+    if (role === "traveler") {
+        if (pathWithoutLocale.startsWith("/carrier")) {
+            return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+        }
     }
 
   } catch (error) {

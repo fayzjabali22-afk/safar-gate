@@ -17,12 +17,13 @@ import { Link } from '@/i18n/routing';
 import { LanguageSwitcher } from './language-switcher';
 import { useToast } from '@/hooks/use-toast';
 import { cn, triggerHaptic } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * @page LandingScreen (Merged Sovereign Edition)
  * @description الهيئة النهائية المندمجة لهوم بيج سفريات.
- * [HEGEMONY]: نسخة محمد البصرية هي المهيمنة (High Luxury UI).
- * [SOVEREIGNTY]: المنطق البرمجي وبوابة الإدارة محصنة بالكامل.
+ * [SCR-081]: Fixed Role Swapping in links.
+ * [HEGEMONY]: Mohamed's Luxury UI with Absolute Logical Separation.
  */
 export default function LandingScreen() {
   const t = useTranslations();
@@ -85,7 +86,7 @@ export default function LandingScreen() {
 
       {/* 🧭 Top Navigation Artery */}
       <nav className="absolute top-0 left-0 right-0 z-50 p-6 flex justify-between items-center">
-        <div onClick={handleLogoClick} className="cursor-pointer hover:scale-105 transition-transform duration-500 active:scale-95">
+        <div onClick={handleLogoClick} className="cursor-pointer hover:scale-105 transition-transform duration-500 active:scale-90 relative h-10 w-40">
           <Logo />
         </div>
         <div className="flex items-center gap-4">
@@ -119,7 +120,7 @@ export default function LandingScreen() {
             <CardHeader className="p-8">
               <div className="flex justify-between items-start mb-4">
                 <MapPinned className="h-12 w-12 text-primary group-hover:scale-110 transition-transform duration-700" />
-                <Badge variant="outline" className="font-black text-[8px] tracking-widest uppercase">Traveler Node</Badge>
+                <Badge variant="outline" className="font-black text-[8px] tracking-widest uppercase border-primary/20 text-primary">Traveler Node</Badge>
               </div>
               <CardTitle className="text-3xl font-black text-white italic">{t('traveler.title')}</CardTitle>
               <CardDescription className="text-gray-400 text-sm font-bold mt-2">{t('traveler.searchTrips')}</CardDescription>

@@ -2,9 +2,9 @@
 
 /**
  * @page LandingPage
- * @description THE REINFORCED SOVEREIGN HUB (V2.2 - NAVIGATION FIX - SCR-080)
- * [SCR-080]: Updated Links to ensure Mohamed's Login Logic receives the required 'role'.
- * [HEGEMONY]: Mohamed's Luxury UI with AI-Hardened Navigation.
+ * @description THE REINFORCED SOVEREIGN HUB (V2.3 - ROLE FIX - SCR-081)
+ * [SCR-081]: Fixed Role Swapping. Strictly mapped Traveler and Carrier paths.
+ * [HEGEMONY]: Mohamed's Luxury UI with Absolute Logical Separation.
  */
 
 import { useRouter } from 'next/navigation';
@@ -15,7 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import {
   Shield, Zap, DollarSign, Users,
   ArrowLeft, Mail, Send,
-  MenuIcon, Sparkles
+  MenuIcon, Sparkles, MapPinned, Bus, Globe, Loader2
 } from 'lucide-react';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -247,7 +247,7 @@ export default function LandingPage() {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.8 }} className="flex flex-col sm:flex-row gap-6 justify-center">
-            {/* [SCR-080] FIXED LINK: Points to login with traveler context to satisfy Mohamed's logic and prevent home-redirect loops. */}
+            {/* [SCR-081] FIXED ROLES: Strictly mapped to prevent context sliding. */}
             <Link href="/login?role=traveler">
               <Button
                 size="lg"
@@ -269,36 +269,48 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 📊 Stats Section */}
-      <section className="py-32 px-4 relative">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-16 md:gap-8">
-           {(t.raw('stats.items') as Array<{ value: number, label: string }>).map((s, i) => (
-             <StatCard key={i} value={s.value} label={s.label} />
-           ))}
-        </div>
-      </section>
+      {/* 🏛️ Portal Cards Section */}
+      <section className="py-32 px-4 relative bg-black/20">
+        <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* 🧳 Traveler Portal (Hegemony: Mohamed) */}
+          <Card className="group relative overflow-hidden rounded-[2.5rem] border-2 border-white/5 bg-card/40 backdrop-blur-2xl transition-all duration-500 hover:border-primary/40 hover:shadow-[0_0_50px_rgba(190,174,119,0.15)]">
+            <div className="absolute top-0 left-0 w-1.5 h-full bg-primary/40 group-hover:bg-primary transition-all" />
+            <div className="p-10 space-y-6">
+              <div className="flex justify-between items-start">
+                <MapPinned className="h-12 w-12 text-primary group-hover:scale-110 transition-transform duration-700" />
+                <Badge variant="outline" className="font-black text-[8px] tracking-widest uppercase border-primary/20 text-primary">Traveler Node</Badge>
+              </div>
+              <div>
+                <h3 className="text-3xl font-black text-white italic uppercase tracking-tighter">{ta('traveler.title')}</h3>
+                <p className="text-rose-200/60 leading-relaxed font-medium mt-2">{ta('traveler.searchTrips')}</p>
+              </div>
+              <Link href="/login?role=traveler">
+                <Button className="w-full h-16 rounded-2xl bg-primary text-black font-black text-lg gap-3 shadow-2xl hover:scale-[1.02] transition-all">
+                  {ta('traveler.bookNow')} <ArrowLeft className="h-5 w-5" />
+                </Button>
+              </Link>
+            </div>
+          </Card>
 
-      {/* 🏛️ Features Section */}
-      <section className="py-32 px-4 bg-black/20">
-        <div className="max-w-6xl mx-auto space-y-20">
-          <div className="text-center space-y-4">
-            <h2 className="text-4xl md:text-6xl font-black italic uppercase tracking-tighter">{t('features.title')}</h2>
-            <p className="text-rose-200/40 font-bold uppercase tracking-widest text-sm">{t('features.subtitle')}</p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[0, 1, 2].map((i) => (
-              <Card key={i} className="group overflow-hidden rounded-[2.5rem] border-2 border-white/5 bg-card/40 backdrop-blur-2xl hover:border-primary/40 transition-all duration-500 shadow-2xl">
-                 <CardContent className="p-10 space-y-6">
-                    <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-500 shadow-inner">
-                       {i === 0 ? <Zap className="w-8 h-8" /> : i === 1 ? <Shield className="w-8 h-8" /> : <DollarSign className="w-8 h-8" />}
-                    </div>
-                    <h3 className="text-2xl font-black text-white italic uppercase">{t(`features.items.${i}.title`)}</h3>
-                    <p className="text-rose-200/60 leading-relaxed font-medium">{t(`features.items.${i}.desc`)}</p>
-                 </CardContent>
-              </Card>
-            ))}
-          </div>
+          {/* 🚌 Carrier Portal (Hegemony: Mohamed) */}
+          <Card className="group relative overflow-hidden rounded-[2.5rem] border-2 border-white/5 bg-card/40 backdrop-blur-2xl transition-all duration-500 hover:border-amber-500/40 hover:shadow-[0_0_50px_rgba(245,158,11,0.1)]">
+            <div className="absolute top-0 left-0 w-1.5 h-full bg-amber-500/40 group-hover:bg-amber-500 transition-all" />
+            <div className="p-10 space-y-6">
+              <div className="flex justify-between items-start">
+                <Bus className="h-12 w-12 text-amber-500 group-hover:scale-110 transition-transform duration-700" />
+                <Badge variant="outline" className="font-black text-[8px] tracking-widest uppercase border-amber-500/20 text-amber-500">Carrier Node</Badge>
+              </div>
+              <div>
+                <h3 className="text-3xl font-black text-white italic uppercase tracking-tighter">{ta('carrier.title')}</h3>
+                <p className="text-rose-200/60 leading-relaxed font-medium mt-2">{ta('carrier.addTrip')}</p>
+              </div>
+              <Link href="/login?role=carrier">
+                <Button variant="outline" className="w-full h-16 rounded-2xl border-amber-500/50 text-amber-500 font-black text-lg gap-3 bg-amber-500/5 hover:bg-amber-500 hover:text-white shadow-2xl hover:scale-[1.02] transition-all">
+                  {ta('carrier.myTrip')} <ArrowLeft className="h-5 w-5" />
+                </Button>
+              </Link>
+            </div>
+          </Card>
         </div>
       </section>
 
