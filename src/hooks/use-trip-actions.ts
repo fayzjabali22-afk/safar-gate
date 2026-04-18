@@ -2,9 +2,10 @@
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (V7.0 - DIAMOND FORTIFIED)
+ * @description THE REINFORCED OPERATIONAL ENGINE (V7.1 - DIAMOND FORTIFIED)
  * [SCR-089]: Enforced ALREADY_VERIFIED shield and Transaction Idempotency.
  * Protocol 16: Sterilized. Protocol 30: Token/Backend Authority.
+ * Protocol 20: Immune System Integrated via Error Dictionary.
  */
 
 import { useState, useCallback } from "react";
@@ -19,7 +20,7 @@ import { getErrorMessage } from "@/lib/error-dictionary";
 export function useTripActions() {
   const firestore = useFirestore();
   const { toast } = useToast();
-  const { profile } = useUserProfile();
+  const { profile, isLoading: profileLoading } = useUserProfile();
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
   /**
@@ -27,7 +28,12 @@ export function useTripActions() {
    * يمنع التكرار (Idempotency Shield) ويضمن استقرار المقاعد.
    */
   const verifyBookingReceipt = useCallback(async (booking: Booking) => {
-    if (!firestore || !profile) return;
+    if (!firestore || !profile) {
+        if (!profileLoading) {
+            toast({ variant: "destructive", title: "توقف سيادي", description: "يجب تسجيل الدخول كقائد معتمد." });
+        }
+        return;
+    }
     
     const lockKey = `verify-${booking.id}`;
     if (isProcessing === lockKey) return;
@@ -44,6 +50,7 @@ export function useTripActions() {
         const bData = bookingSnap.data();
         
         // [ALREADY_VERIFIED SHIELD]: منع الختم المزدوج للحماية من استنزاف المقاعد
+        // تطبيقاً لبروتوكول 88: حماية الموارد ومنع العمليات العشوائية
         if (bData.status === "Confirmed" || bData.verifiedAt) {
             throw new Error("ALREADY_VERIFIED");
         }
@@ -65,6 +72,7 @@ export function useTripActions() {
       toast({ title: "تم تأكيد استلام العربون سيادياً! ✅" });
     } catch (error: any) {
       // [PROTOCOL 20]: Digital Immune System Injection
+      // لا يتم تبليغ الصندوق الأسود عن الأخطاء الإجرائية المتوقعة (مثل التكرار)
       if (error.message !== "ALREADY_VERIFIED") {
         SovereignBlackBox.reportLethalCrash(error, "VERIFY_RECEIPT_RUPTURE", { bookingId: booking.id });
       }
@@ -77,7 +85,7 @@ export function useTripActions() {
     } finally {
       setIsProcessing(null);
     }
-  }, [firestore, profile, isProcessing, toast]);
+  }, [firestore, profile, profileLoading, isProcessing, toast]);
 
   return { isProcessing, verifyBookingReceipt };
 }

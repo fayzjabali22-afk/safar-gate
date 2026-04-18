@@ -10,7 +10,7 @@ import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { collection, query, where, doc } from 'firebase/firestore';
 import type { Trip, Offer, Booking, UserProfile } from '@/lib/data';
-import { PackageOpen, ArrowRight, ShieldCheck, Zap, Activity } from 'lucide-react';
+import { PackageOpen, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import { OfferDecisionRoom } from '@/components/offer-decision-room';
 import { RateTripDialog } from '@/components/trip-closure/rate-trip-dialog';
 import { CancellationDialog } from '@/components/booking/cancellation-dialog';
@@ -26,8 +26,8 @@ import { useTranslations } from 'next-intl';
 
 /**
  * @page HistoryPage
- * @description THE RECONSTRUCTED SOVEREIGN HUB (V21.0 - DIAMOND FORTIFIED)
- * [SCR-089]: Fixed JSX nesting errors. Purged redundant closures.
+ * @description THE RECONSTRUCTED SOVEREIGN HUB (V21.2 - DIAMOND STERILIZED)
+ * [SCR-090]: Resolved JSX dangling tags and enforced Structural Hygiene.
  */
 
 const AwaitingOffersWrapper = ({ trip, onClick, onWithdraw }: { trip: Trip, onClick: () => void, onWithdraw: () => void }) => {
@@ -130,19 +130,28 @@ export default function HistoryPage() {
     return (
         <AppLayout profile={profile} user={user} isEngaged={isEngaged} engagementType={engagementType}>
             <div className="w-full p-4 space-y-6 pb-24 pt-16" dir="rtl">
+                
+                {/* Header Card: Sealed Structure */}
                 <Card className="bg-card/50 backdrop-blur-xl border-primary/20 shadow-xl overflow-hidden relative rounded-[2.5rem]">
                     <div className="absolute top-0 right-0 w-1.5 h-full bg-primary" />
                     <CardHeader className="bg-muted/30">
                         <div className="flex justify-between items-center">
                             <div>
-                                <CardTitle className="font-black text-xl flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-primary" /> {showDecisionRoom ? 'غرفة اتخاذ القرار' : 'غرفة العمليات'}</CardTitle>
-                                <CardDescription className="text-[10px] font-bold uppercase tracking-widest">{showDecisionRoom ? 'Sovereign Decision Room v1.5' : 'Operations Control'}</CardDescription>
+                                <CardTitle className="font-black text-xl flex items-center gap-2">
+                                    <ShieldCheck className="h-6 w-6 text-primary" /> 
+                                    {showDecisionRoom ? 'غرفة اتخاذ القرار' : 'غرفة العمليات'}
+                                </CardTitle>
+                                <CardDescription className="text-[10px] font-bold uppercase tracking-widest">
+                                    {showDecisionRoom ? 'Sovereign Decision Room v1.5' : 'Operations Control'}
+                                </CardDescription>
                             </div>
+                            
                             {!isEngaged && !showDecisionRoom && (
                                 <Button variant="outline" size="sm" onClick={() => router.push('/dashboard')} className="font-black gap-2 rounded-2xl border-primary/20 bg-primary/5 hover:bg-primary hover:text-black transition-all shadow-lg">
                                     <ArrowRight className="h-4 w-4" /> العودة للرادار
                                 </Button>
                             )}
+                            
                             {showDecisionRoom && (
                                 <Button variant="ghost" size="sm" onClick={() => setView('list')} className="gap-2 font-black text-primary">
                                     <ArrowRight className="h-4 w-4" /> الرجوع للموجز
@@ -152,14 +161,14 @@ export default function HistoryPage() {
                     </CardHeader>
                 </Card>
 
-                {/* Main Action Area */}
+                {/* Main Action Area: Isolated Siblings for Structural Integrity */}
                 <LocalErrorBoundary fallbackTitle="تعثرت وحدة العمليات الميدانية">
                     <div className="space-y-6">
                         {engagementType === 'INTENT' && activeIntent && (
                             showDecisionRoom ? (
                                 <OfferDecisionRoom 
                                     trip={activeIntent} 
-                                    offers={[]} // Offers are fetched inside the Decision Room or passed as props
+                                    offers={[]} 
                                     onAcceptOffer={onAcceptOfferCb} 
                                     isProcessing={isProcessingOffer} 
                                     onBack={() => setView('list')} 
@@ -199,14 +208,14 @@ export default function HistoryPage() {
                     </div>
                 </LocalErrorBoundary>
 
-                {/* Footer Trace */}
+                {/* Footer Pulse */}
                 <div className="flex flex-col items-center justify-center gap-2 pt-10 opacity-20">
                     <div className="h-px w-24 bg-primary" />
                     <p className="text-[8px] font-black uppercase tracking-[0.5em] text-muted-foreground">Sovereign Immune System Active • Protocol 16</p>
                 </div>
             </div>
 
-            {/* MODALS */}
+            {/* MODALS: Pure Logic Portals */}
             <RateTripDialog isOpen={isRatingDialogOpen} onOpenChange={setIsRatingDialogOpen} trip={selectedTripForClosure} onConfirm={() => { }} />
             <CancellationDialog isOpen={isCancellationDialogOpen} onOpenChange={setIsCancellationDialogOpen} isCancelling={isCancelling} onConfirm={onConfirmCancelCb} trip={itemToCancel?.trip} />
             {selectedChatInfo && (
