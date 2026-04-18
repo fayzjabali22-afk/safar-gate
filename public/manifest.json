@@ -1,22 +1,25 @@
 {
-  "name": "Safar Gate | بوابة سفريات",
-  "short_name": "SafarGate",
-  "description": "منصة الوساطة الذكية للمسافرين والناقلين",
-  "start_url": "/login",
+  "name": "سفريات - بوابتك للسفر البري",
+  "short_name": "سفريات",
+  "description": "الوسيط الأول للسفر البري الدولي والمحلي",
+  "start_url": "/ar/dashboard",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#10b981",
+  "background_color": "#1F0A10",
+  "theme_color": "#beae77",
   "orientation": "portrait",
+  "scope": "/",
   "icons": [
     {
       "src": "https://i.postimg.cc/13q2m8G2/safar-logo.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "https://i.postimg.cc/13q2m8G2/safar-logo.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

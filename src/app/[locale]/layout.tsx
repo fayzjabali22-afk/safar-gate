@@ -1,4 +1,3 @@
-
 import { NextIntlClientProvider } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
@@ -33,34 +32,14 @@ export async function generateMetadata({
     description: isAr
       ? 'احجز رحلتك البرية بسهولة مع أفضل الناقلين بأسعار شفافة في جميع أنحاء المنطقة'
       : 'Book your overland trip with trusted carriers at transparent prices across the region.',
-    keywords: isAr
-      ? ['سفريات', 'حجز رحلات', 'نقل بري', 'ناقلون', 'سفر بين الدول']
-      : ['Safaryat', 'overland travel', 'bus booking', 'land transport', 'travel broker'],
-    openGraph: {
-      title: isAr ? 'سفريات — الوسيط الأول للسفر البري' : 'Safaryat — #1 Overland Travel',
-      description: isAr
-        ? 'منصة السفر البري الأولى في المنطقة'
-        : 'The leading overland travel platform in the region',
-      url: 'https://safaryat.net',
-      siteName: 'Safaryat',
-      locale: isAr ? 'ar_AR' : 'en_US',
-      type: 'website',
+    manifest: '/manifest.json',
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'black-translucent',
+      title: 'سفريات',
     },
-    twitter: {
-      card: 'summary_large_image',
-      title: isAr ? 'سفريات' : 'Safaryat',
-      description: isAr ? 'احجز رحلتك البرية بسهولة' : 'Book your overland trip easily',
-    },
-    robots: {
-      index: true,
-      follow: true,
-    },
-    alternates: {
-      canonical: 'https://safaryat.net',
-      languages: {
-        'ar': 'https://safaryat.net/ar',
-        'en': 'https://safaryat.net/en',
-      },
+    formatDetection: {
+      telephone: false,
     },
   };
 }
@@ -86,17 +65,12 @@ export default async function LocaleLayout({
     <html lang={locale} dir={isRTL ? 'rtl' : 'ltr'} className="dark" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-        <meta name="theme-color" content="#321118" />
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="manifest" href="/manifest.json" />
-        {logoImage && <link rel="apple-touch-icon" href={logoImage.imageUrl} />}
-
-        <meta name="application-name" content="Safar Gate" />
+        <meta name="theme-color" content="#1F0A10" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Safar Gate" />
-
-        {/* [SC-572] Sovereign Auto-Recovery: Prevents ChunkLoadError white-screens */}
+        <link rel="apple-touch-icon" href="https://i.postimg.cc/13q2m8G2/safar-logo.png" />
+        
+        {/* [SC-572] Sovereign Auto-Recovery */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
