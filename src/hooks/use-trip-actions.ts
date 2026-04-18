@@ -2,8 +2,8 @@
 
 /**
  * @hook useTripActions
- * @description THE REINFORCED OPERATIONAL ENGINE (V7.1 - DIAMOND FORTIFIED)
- * [SCR-089]: Enforced ALREADY_VERIFIED shield and Transaction Idempotency.
+ * @description THE REINFORCED OPERATIONAL ENGINE (V7.0 - DIAMOND FORTIFIED)
+ * [SCR-089]: Enforced ALREADY_CONFIRMED shield and Transaction Idempotency.
  * Protocol 16: Sterilized. Protocol 30: Token/Backend Authority.
  * Protocol 20: Immune System Integrated via Error Dictionary.
  */
@@ -49,10 +49,9 @@ export function useTripActions() {
         
         const bData = bookingSnap.data();
         
-        // [ALREADY_VERIFIED SHIELD]: منع الختم المزدوج للحماية من استنزاف المقاعد
-        // تطبيقاً لبروتوكول 88: حماية الموارد ومنع العمليات العشوائية
+        // [SOVEREIGN LOCK]: التحقق الجنائي لمنع التلاعب بالمقاعد (Protocol 88)
         if (bData.status === "Confirmed" || bData.verifiedAt) {
-            throw new Error("ALREADY_VERIFIED");
+            throw new Error("ALREADY_CONFIRMED");
         }
 
         // 1. Update Booking Status to Confirmed
@@ -72,15 +71,18 @@ export function useTripActions() {
       toast({ title: "تم تأكيد استلام العربون سيادياً! ✅" });
     } catch (error: any) {
       // [PROTOCOL 20]: Digital Immune System Injection
-      // لا يتم تبليغ الصندوق الأسود عن الأخطاء الإجرائية المتوقعة (مثل التكرار)
-      if (error.message !== "ALREADY_VERIFIED") {
+      if (error.message !== "ALREADY_CONFIRMED") {
         SovereignBlackBox.reportLethalCrash(error, "VERIFY_RECEIPT_RUPTURE", { bookingId: booking.id });
       }
 
+      const msg = error.message === "ALREADY_CONFIRMED" 
+        ? "تم تأكيد هذا الحجز وتشميعه مسبقاً." 
+        : getErrorMessage(error, "تعذر توثيق العملية الميدانية.");
+
       toast({ 
         variant: "destructive", 
-        title: "فشل الختم", 
-        description: getErrorMessage(error, "تعذر توثيق العملية الميدانية.") 
+        title: "تنبيه سيادي", 
+        description: msg 
       });
     } finally {
       setIsProcessing(null);
