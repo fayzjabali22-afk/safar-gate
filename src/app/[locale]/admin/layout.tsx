@@ -2,10 +2,10 @@
 
 import { useAdmin } from '@/hooks/use-admin';
 import Link from 'next/link';
-import { 
-  Home, CircleUser, ShieldCheck, LogOut, 
+import {
+  Home, CircleUser, ShieldCheck, LogOut,
   Banknote, Shield, Zap, MessageSquare, Globe, Code,
-  History, Terminal, Coins, Briefcase
+  History, Terminal, Coins, Briefcase, UserCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -54,15 +54,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     const links = [
       { href: "/admin", label: "لوحة التحكم", icon: Home },
     ];
-    
+
     if (isOwner) links.push({ href: "/admin/owner-cockpit", label: "قمرة قيادة المالك", icon: Terminal });
 
     if (isOwner || checkPermission('fieldControl')) links.push({ href: "/admin/field", label: "رادار الميدان", icon: Shield });
     if (isOwner || checkPermission('liveMonitoring')) links.push({ href: "/admin/monitoring", label: "محرك النبض", icon: Zap });
     if (isOwner || checkPermission('sovereignComm')) links.push({ href: "/admin/communication", label: "التواصل السيادي", icon: MessageSquare });
+    if (isOwner || isAdmin) links.push({ href: "/admin/agent-requests", label: "طلبات الوكلاء", icon: UserCheck });
     if (isOwner || checkPermission('socialMedia')) links.push({ href: "/admin/media", label: "الإعلام الرقمي", icon: Globe });
     if (isOwner || checkPermission('financeAnalytics') || checkPermission('financeVault')) links.push({ href: "/admin/finance/ledger", label: "الخزينة والديوان", icon: Banknote });
-    if (isOwner || checkPermission('securityAdmin')) links.push({ href: "/admin/audit-logs?tab=staff", label: "سجل الكوادر", icon: Briefcase });
+    // if (isOwner || checkPermission('securityAdmin')) links.push({ href: "/admin/audit-logs?tab=staff", label: "سجل الكوادر", icon: Briefcase });
     if (isOwner || checkPermission('financeVault')) links.push({ href: "/admin/settings/pricing", label: "غرفة التسعير", icon: Coins });
     if (isOwner || profile?.role === 'developer') links.push({ href: "/admin/dev", label: "شاشة البرمجة", icon: Code });
     if (isOwner || isAdmin) links.push({ href: "/admin/audit-logs", label: "السجل القانوني", icon: History });
@@ -74,7 +75,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     if (!auth) return;
     await signOut(auth);
     document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict; Secure`;
-    window.location.href = `/${locale}/admin/login`; 
+    window.location.href = `/${locale}`;
   }, [auth, locale]);
 
   if (!mounted) return null;
@@ -85,13 +86,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   if (!(isOwner || isAdmin)) {
-     return (
-       <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
-          <ShieldCheck className="h-12 w-12 text-destructive" />
-          <h1 className="text-xl font-black">وصول غير مصرح به</h1>
-          <Button variant="outline" className="font-bold" onClick={() => window.location.href = `/${locale}/admin/login`}>العودة للبوابة</Button>
-       </div>
-     );
+    return (
+      <div className="flex h-screen w-full flex-col items-center justify-center gap-4 p-8 text-center bg-background">
+        <ShieldCheck className="h-12 w-12 text-destructive" />
+        <h1 className="text-xl font-black">وصول غير مصرح به</h1>
+        <Button variant="outline" className="font-bold" onClick={() => window.location.href = `/${locale}/admin/login`}>العودة للبوابة</Button>
+      </div>
+    );
   }
 
   return (
@@ -103,12 +104,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
             {navLinks.map(link => (
-              <Link 
-                key={link.href} 
-                href={link.href} 
+              <Link
+                key={link.href}
+                href={link.href}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all font-bold text-sm ${pathname === link.href ? "bg-primary/10 text-primary shadow-inner" : "text-muted-foreground hover:text-primary hover:bg-muted/50"}`}
               >
-                <link.icon className="h-4 w-4" /> 
+                <link.icon className="h-4 w-4" />
                 {link.label}
                 {link.href === "/admin/dev" && hasActiveCrashes && (
                   <span className="mr-auto h-2 w-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]" />

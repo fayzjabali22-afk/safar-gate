@@ -24,7 +24,8 @@ import {
   CircleDot, Mail, Phone, Send,
   EyeOff,
   MusicIcon,
-  MenuIcon
+  MenuIcon,
+  Bus
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -286,7 +287,7 @@ export default function LandingPage() {
             size="sm"
             variant="outline"
             className="border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10 font-bold gap-2"
-            onClick={() => router.push(`/${locale}/email-login`)}
+            onClick={() => router.push('/email-login?role=agent')}
           >
             <Shield className="w-4 h-4" />
             {isRTL ? 'دخول الوكيل' : 'Agent Login'}
@@ -308,7 +309,7 @@ export default function LandingPage() {
               size="sm"
               variant="outline"
               className="border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10 font-bold gap-2 w-full"
-              onClick={() => { router.push(`/${locale}/email-login`); setMenuOpen(false); }}
+              onClick={() => { router.push('/email-login?role=agent'); setMenuOpen(false); }}
             >
               <Shield className="w-4 h-4" />
               {isRTL ? 'دخول الوكيل' : 'Agent Login'}
@@ -317,7 +318,7 @@ export default function LandingPage() {
         )}
       </nav>
       {/* ── Hero ── */}
-      <section className="min-h-screen flex items-center justify-center text-center px-4 relative pt-16 bg-[#200707]">
+      <section className="min-h-screen flex items-center justify-center text-center px-4 relative pt-20 bg-[#200707]">
         <div className="max-w-3xl mx-auto z-10">
           <div className="inline-block text-sm px-4 py-2 rounded-full mb-6 bg-[#BFAF78]/10 border border-[#BFAF78]/30 text-[#BFAF78]">
             {t('hero.badge')}
@@ -329,22 +330,68 @@ export default function LandingPage() {
           <p className="text-xl md:text-2xl mb-10 leading-relaxed text-rose-200/60">
             {t('hero.subtitle')}
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button
-              size="lg"
-              className="text-lg px-8 py-6 rounded-xl bg-[#BFAF78] text-[#1a0505] font-bold hover:bg-[#d4c98a]"
-              onClick={() => router.push(`/${locale}/dashboard`)}
-            >
-              <ArrowIcon className="w-5 h-5 mx-2" /> {t('hero.cta1')}
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="text-lg px-8 py-6 rounded-xl border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10"
-              onClick={() => router.push(`/${locale}/email-login`)}
-            >
-              {t('hero.cta2')}
-            </Button>
+          {/* ── Role Selection Cards ── */}
+          <div className="max-w-4xl mx-auto py-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+              {/* Traveler Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ duration: 0.5 }}
+                className="rounded-2xl bg-[#2d0a0a] border border-[#3d1515] hover:border-[#BFAF78] transition-colors p-8 flex flex-col gap-6"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-[#BFAF78]/10 border border-[#BFAF78]/40 flex items-center justify-center">
+                    <Users className="w-6 h-6 text-[#BFAF78]" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">
+                    {t('hero.traveler')}
+                  </h3>
+                </div>
+                <p className="text-rose-200/60 text-md leading-relaxed">
+                  {t('hero.travelerDec')}
+                </p>
+                <Button
+                  size="lg"
+                  className="w-full bg-[#BFAF78] text-[#1a0505] font-bold hover:bg-[#d4c98a] rounded-xl gap-2"
+                  onClick={() => router.push(`/${locale}/dashboard`)}
+                >
+                  {t('hero.booking')}
+                  <ArrowIcon className="w-4 h-4" />
+
+                </Button>
+              </motion.div>
+
+              {/* Carrier Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.15 }}
+                className="rounded-2xl bg-[#2d0a0a] border border-[#BFAF78] hover:border-[#BFAF78]/60 transition-colors p-8 flex flex-col gap-6"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-[#BFAF78]/10 border border-[#BFAF78]/40 flex items-center justify-center">
+                    <Bus className="w-6 h-6 text-[#BFAF78]" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">
+                    {t('hero.carrier')}
+                  </h3>
+                </div>
+                <p className="text-rose-200/60 text-md leading-relaxed">
+
+                  {t('hero.carrierDec')}
+                </p>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="w-full border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10 rounded-xl gap-2"
+                  onClick={() => router.push('/email-login?role=carrier')}
+                >
+                  {t('hero.trip')}
+                  <ArrowIcon className="w-4 h-4" />
+                </Button>
+              </motion.div>
+
+            </div>
           </div>
         </div>
       </section>
@@ -604,7 +651,8 @@ export default function LandingPage() {
                 size="lg"
                 className="text-lg px-8 py-6 rounded-xl font-bold bg-[#BFAF78] text-[#1a0505] hover:bg-[#d4c98a]"
                 onClick={() => router.push(
-                  `/${locale}/login?role=traveler`
+                  // `/${locale}/login?role=traveler`
+                  `/${locale}/dashboard`
                 )}
               >
                 {t('cta.btn1')}
@@ -613,7 +661,7 @@ export default function LandingPage() {
                 size="lg"
                 variant="outline"
                 className="text-lg px-8 py-6 rounded-xl border-[#BFAF78] text-[#BFAF78] bg-transparent hover:bg-[#BFAF78]/10"
-                onClick={() => router.push(`/${locale}/email-login`)}
+                onClick={() => router.push('/email-login?role=carrier')}
               >
                 {t('cta.btn2')}
               </Button>
@@ -666,9 +714,9 @@ export default function LandingPage() {
             <div className="flex gap-8 text-sm">
               {
                 [
-                  t('footer.links.0.terms'),
-                  t('footer.links.1.travelers'),
-                  t('footer.links.2.carriers')
+                  t("footer.links.terms"),
+                  t("footer.links.travelers"),
+                  t("footer.links.carriers")
                 ].map((link, i) => (
                   <button key={i} className="text-white/50 hover:text-white transition-colors bg-transparent border-none cursor-pointer font-body">
                     {link}
@@ -751,3 +799,6 @@ export default function LandingPage() {
     </main>
   );
 }
+
+
+

@@ -38,7 +38,8 @@ export default function LoginStep2() {
   // ✅ جيب الـ role من URL
   useEffect(() => {
     const roleFromUrl = searchParams.get("role");
-    if (roleFromUrl === "carrier" || roleFromUrl === "traveler") {
+    // if (roleFromUrl === "carrier" || roleFromUrl === "traveler")
+    if (roleFromUrl === "carrier" || roleFromUrl === "traveler" || roleFromUrl === "agent") {
       setRole(roleFromUrl);
       setFormData((prev) => ({ ...prev, role: roleFromUrl }));
     } else {

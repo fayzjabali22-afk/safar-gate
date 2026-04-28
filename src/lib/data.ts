@@ -1,12 +1,8 @@
 // /**
 //  * @file src/lib/data.ts
-//  * @description THE SOVEREIGN SCHEMA CONSTITUTION (SCR-2026-FUSION-V35 - FINAL SEAL)
-//  * [SSOT]: المصدر الوحيد للحقيقة لكافة الكيانات البرمجية.
-//  * [SCR-2026-040]: حقن سجل تفاصيل الركاب (passengersDetails) في واجهة الرحلات لضمان استقرار الأرشفة.
-//  * [SCR-2026-039]: حقن نقطة الالتقاء (meetingPoint) في العرض لإبادة أخطاء البناء.
-//  * [SCR-2026-035]: حقن البيانات اللوجستية للرحلة (Stops & Bags) لضمان استقرار بطاقات العرض.
-//  * [SCR-2026-034]: حقن نظام التوثيق المكتبي (isVerifiedByAgent) لضمان استقرار بطاقات الرحلات.
-//  * [SCR-2026-030]: حقن الروابط الاجتماعية (Social Trust Genome).
+//  * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - DO NOT TOUCH)
+//  * @version SCR-2026-FUSION-V40 (Financial Matrix Enforced)
+//  * [SCR-063]: Injected 'PaymentWallet' and 'paymentSnapshot' for Sovereign Transactions.
 //  */
 
 // export type CarrierTier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
@@ -15,6 +11,22 @@
 //   average: number;
 //   count: number;
 //   tier: CarrierTier;
+// }
+
+// export interface CarrierPerformance {
+//   onTimeDepartureRate: number;
+//   cancellationRate: number;
+//   activeTripDuration: number;
+//   lastAIAuditAt?: any;
+// }
+
+// export interface PaymentWallet {
+//   id: string;
+//   type: "wallet" | "bank" | "card" | "other";
+//   provider: string;
+//   accountNumber: string;
+//   holderName: string;
+//   isPrimary: boolean;
 // }
 
 // export interface UserProfile {
@@ -38,8 +50,8 @@
 //   photoURL?: string;
 //   operatingCountry?: string;
 //   ratingStats?: RatingStats;
+//   performance?: CarrierPerformance;
 //   permissions?: Record<string, boolean>;
-//   // --- 🚗 Carrier Operational Genome ---
 //   vehicleType?: string;
 //   vehicleModel?: string;
 //   vehicleYear?: string;
@@ -48,8 +60,9 @@
 //   plateNumber?: string;
 //   sidePanelNumber?: string;
 //   paymentInformation?: string;
-//   officeName?: string; // [SCR-034]: المرجع المكتبي
-//   isVerifiedByAgent?: boolean; // [SCR-034]: درع الموثوقية
+//   paymentWallets?: PaymentWallet[];
+//   officeName?: string;
+//   isVerifiedByAgent?: boolean;
 //   officePhone?: string;
 //   bagsPerSeat?: number | string;
 //   numberOfStops?: number | string;
@@ -59,17 +72,15 @@
 //   conditions?: string;
 //   savedTemplates?: any[];
 
-//   // --- 🌐 Social Trust Links [SCR-030] ---
 //   facebookProfile?: string;
 //   instagramProfile?: string;
 //   tiktokProfile?: string;
 
-//   // --- 🕵️‍♂️ Agent Sector Genome ---
 //   agentTarget?: number;
 //   agentBonus?: number;
+//   agentApprovalStatus?: "pending" | "approved" | "rejected";
 //   lifetimeEarnings?: number;
 
-//   // --- Global Financial & Operational Fields ---
 //   walletBalance?: number;
 //   activeBookingId?: string;
 //   activeIntentId?: string;
@@ -92,7 +103,7 @@
 //   departureDate: string;
 //   status: "Planned" | "In-Transit" | "Completed" | "Cancelled" | "Awaiting-Offers" | "Offer-Received" | "Pending-Carrier-Confirmation";
 //   passengers?: number;
-//   passengersDetails?: PassengerDetails[]; // [SCR-040]: الختم التوثيقي للركاب
+//   passengersDetails?: PassengerDetails[];
 //   price?: number;
 //   currency?: string;
 //   availableSeats?: number;
@@ -113,11 +124,8 @@
 //   facebookProfile?: string;
 //   instagramProfile?: string;
 //   tiktokProfile?: string;
-
-//   // --- [SCR-035]: Trip Logistics Genome ---
 //   numberOfStops?: number | string;
 //   bagsPerSeat?: number | string;
-
 //   viewedAt?: any;
 //   createdAt?: any;
 //   updatedAt?: any;
@@ -145,10 +153,11 @@
 //   userId: string;
 //   carrierId: string;
 //   seats: number;
-//   status: "Confirmed" | "Pending-Payment" | "Pending-Carrier-Confirmation" | "Cancelled" | "Completed" | "Rated";
+//   status: "Confirmed" | "Pending-Payment" | "Pending-Payment-Verification" | "Pending-Carrier-Confirmation" | "Cancelled" | "Completed" | "Rated";
 //   totalPrice: number;
 //   currency?: string;
 //   passengersDetails?: PassengerDetails[];
+//   paymentSnapshot?: PaymentWallet[];
 //   createdAt?: any;
 //   updatedAt?: any;
 //   atomicId?: string;
@@ -158,6 +167,8 @@
 //   cancelledBy?: string;
 //   cancelledAt?: any;
 //   verifiedEmail?: string;
+//   depositVoucherId?: string;
+//   paymentDeclaredAt?: any;
 // }
 
 // export interface Offer {
@@ -171,7 +182,7 @@
 //   vehicleType: string;
 //   estimatedDurationHours: number;
 //   status: "Pending" | "Accepted" | "Rejected";
-//   meetingPoint?: string; // [SCR-039]: رتق الثغرة النمطية
+//   meetingPoint?: string;
 //   notes?: string;
 //   conditions?: string;
 //   createdAt: any;
@@ -313,6 +324,7 @@
 //   status: "pending" | "approved" | "rejected";
 //   createdAt: any;
 // }
+
 /**
  * @file src/lib/data.ts
  * @description 🔴 THE SOVEREIGN NUCLEUS (RED ZONE - DO NOT TOUCH)
@@ -393,6 +405,7 @@ export interface UserProfile {
 
   agentTarget?: number;
   agentBonus?: number;
+  agentApprovalStatus?: "pending" | "approved" | "rejected";
   lifetimeEarnings?: number;
 
   walletBalance?: number;
@@ -446,11 +459,13 @@ export interface Trip {
   atomicId?: string;
   targetPrice?: number;
   agentId?: string;
+  agentName?: string;
   agentFee?: number;
   offersCount?: number;
   notes?: string;
   requestType?: "General" | "Direct";
   targetCarrierId?: string;
+  creatorRole?: "agent" | "carrier" | "traveler";
 }
 
 export type PassengerDetails = {
@@ -458,6 +473,7 @@ export type PassengerDetails = {
   nationality: string;
   documentNumber: string;
   type: "adult" | "minor" | "infant";
+  phone?: string;
 };
 
 export interface Booking {
@@ -476,6 +492,11 @@ export interface Booking {
   updatedAt?: any;
   atomicId?: string;
   bookedByCarrier?: boolean;
+  bookedByAgent?: boolean;
+  agentId?: string;
+  agentName?: string;
+  agentFee?: number;
+  creatorRole?: "agent" | "carrier" | "traveler";
   paidAt?: any;
   cancelReason?: string;
   cancelledBy?: string;

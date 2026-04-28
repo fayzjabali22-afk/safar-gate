@@ -169,7 +169,9 @@ export default function middleware(request: NextRequest) {
     const isRootOwner = email === SOVEREIGN_MASTER_EMAIL.toLowerCase();
     const isOfficialEmail = email.endsWith("@safaryat.net") || email.endsWith("@safar-gate.com");
 
-    if (ELITE_ROLES.includes(role as any) && !isOfficialEmail && !isRootOwner) {
+    // if (ELITE_ROLES.includes(role as any) && !isOfficialEmail && !isRootOwner) {
+    const rolesRequiringOfficialEmail = ELITE_ROLES.filter((r) => r !== "agent");
+    if (rolesRequiringOfficialEmail.includes(role as any) && !isOfficialEmail && !isRootOwner) {
       const response = NextResponse.redirect(new URL(`/${locale}/login?error=OFFICIAL_EMAIL_REQUIRED`, request.url));
       response.cookies.delete("__session");
       return response;

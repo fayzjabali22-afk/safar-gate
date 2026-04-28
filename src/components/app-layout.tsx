@@ -267,7 +267,7 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
               </div>
             ) : (
               <>
-                <Link href="/email-login"><Button size="sm">{t("login")}</Button></Link>
+                <Link href="/email-login?role=traveler"><Button size="sm">{t("login")}</Button></Link>
                 <Link href="/"><Button size="sm">{t("home")}</Button></Link>
                 <LanguageSwitcher />
               </>

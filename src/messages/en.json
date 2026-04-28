@@ -29,6 +29,9 @@
     "accptReq": "The request has been successfully documented!",
     "gotoReq": "Go to order"
   },
+  "agent": {
+    "title": "agent"
+  },
   "PendingPaymentCard": {
     "loading": "Loading...",
     "withCarrier": "With the carrier",
@@ -61,6 +64,7 @@
   "errorDictionary": {
     "AUTH_REQUIRED": "Please log in to continue.",
     "TRAVELER_ONLY": "This feature is restricted to travelers.",
+    "OPERATION_FAILED": "An error occurred while executing the operation",
     "CARRIER_ONLY": "This feature is restricted to carriers.",
     "UNAUTHORIZED_ACCESS": "You do not have permission to access this section.",
     "ADMIN_ONLY": "Sorry, this action is restricted to administrators.",
@@ -113,16 +117,29 @@
       "title1": "A trusted inter-country travel agent ",
       "brand": "overland",
       "subtitle": "Connecting you with the best overland carriers at transparent prices and reliable service across the region.",
-      "cta1": "For Travelers",
-      "cta2": "For Carriers"
+      "traveler": "Traveler",
+      "travelerDec": "I'm looking for a safe and comfortable trip to my destination",
+      "carrier": "Carrier",
+      "carrierDec": "I own a vehicle and am looking for passengers",
+      "trip": "My Trip",
+      "booking": "Book Now"
     },
     "features": {
       "title": "Why Safaryat?",
       "subtitle": "We deliver a travel experience like no other",
       "items": [
-        { "title": "Fast Booking", "desc": "Book your trip in seconds with simple, clear steps." },
-        { "title": "Trusted Carriers", "desc": "All carriers are verified and certified for your safety and comfort." },
-        { "title": "Transparent Pricing", "desc": "No hidden fees — see the full price before confirming your booking." }
+        {
+          "title": "Fast Booking",
+          "desc": "Book your trip in seconds with simple, clear steps."
+        },
+        {
+          "title": "Trusted Carriers",
+          "desc": "All carriers are verified and certified for your safety and comfort."
+        },
+        {
+          "title": "Transparent Pricing",
+          "desc": "No hidden fees — see the full price before confirming your booking."
+        }
       ]
     },
     "services": {
@@ -210,9 +227,18 @@
     "stats": {
       "title": "Numbers Speak for Themselves",
       "items": [
-        { "label": "Completed Trips", "value": 12500 },
-        { "label": "Certified Carriers", "value": 850 },
-        { "label": "Happy Travelers", "value": 9800 }
+        {
+          "label": "Completed Trips",
+          "value": 12500
+        },
+        {
+          "label": "Certified Carriers",
+          "value": 850
+        },
+        {
+          "label": "Happy Travelers",
+          "value": 9800
+        }
       ]
     },
     "cta": {
@@ -223,7 +249,11 @@
     },
     "footer": {
       "tagline": "The #1 Overland Travel Platform",
-      "links": [{ "Terms & Conditions": "Terms & Conditions" }, { "For Travelers": "For Travelers" }, { "For Carriers": "For Carriers" }],
+      "links": {
+        "terms": "Terms & Conditions",
+        "travelers": "For Travelers",
+        "carriers": "For Carriers"
+      },
       "copy": "© 2026 Safaryat — All rights reserved"
     }
   },
@@ -371,7 +401,8 @@
     "directTrip": "Direct trip with no stops.",
     "tripsWithStops": "Trip includes",
     "stopStation": "stop(s).",
-    "endTrip": "End Trip ⛔"
+    "endTrip": "End Trip ⛔",
+    "pendingVerification": "Paid — awaiting seal"
   },
   "offerCard": {
     "cheapest": "Best Price",
@@ -394,7 +425,6 @@
     "continueBooking": "Complete Booking",
     "depositRate": "Deposit"
   },
-
   "editTripDialog": {
     "title": "Edit Trip",
     "desc": "Update trip details and social connections.",
@@ -402,18 +432,14 @@
     "price": "Price",
     "socialLinks": "Social Links",
     "selectDate": "Select a date",
-
     "seatsWarningTitle": "Booked Seats Notice",
     "seatsWarningDesc": "You currently have {count} confirmed passengers",
-
     "cancel": "Cancel",
     "save": "Save Changes",
     "saving": "Saving...",
-
     "facebookPlaceholder": "Facebook link",
     "instagramPlaceholder": "Instagram link"
   },
-
   "traveler": {
     "title": "traveler",
     "dashboard": "Traveler Dashboard",
@@ -703,7 +729,11 @@
     "requestIncomplete": "Request data incomplete",
     "requestPublished": "Your request has been published!",
     "requestPublishedDesc": "Please follow your request status in 'My Bookings'.",
-    "followRequest": "Follow Request"
+    "followRequest": "Follow Request",
+    "login": "Login",
+    "createNew": "Create traveler account",
+    "decDialog": "To continue with booking or sending your request, please log in or create a traveler account.",
+    "titleDialog": "You must log in first"
   },
   "carrierLayout": {
     "menu": "Menu",
@@ -721,7 +751,8 @@
     "facebook": "Facebook",
     "instagram": "Instagram",
     "activeTrip": "You already have an active trip",
-    "activeTripDesc": "Platform policy does not allow more than one active trip at the same time."
+    "activeTripDesc": "Platform policy does not allow more than one active trip at the same time.",
+    "bookings": "Order Box"
   },
   "subscriptionCard": {
     "active": {
@@ -801,7 +832,6 @@
     "tiktok": "tiktok",
     "ticketTravel": "The traveler will see it on their ticket as a guarantee of arrival."
   },
-
   "carrierArchive": {
     "title": "Archive & Records",
     "myCompleted": "My Completed Trips",
@@ -1011,7 +1041,6 @@
       "goToDashboard": "Go to Dashboard"
     },
     "back": "Return to the summary",
-
     "toasts": {
       "offerAcceptedTitle": "Offer Accepted!",
       "offerAcceptedDesc": "Waiting for final carrier confirmation.",

@@ -86,7 +86,7 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
     return [
       { id: 1, label: t('stepRequest'), active: true, done: true },
       { id: 2, label: t('stepConfirm'), active: status === 'Pending-Carrier-Confirmation', done: !isPending },
-      { id: 3, label: t('stepTicket'), active: false, done: isConfirmed }
+      { id: 3, label: t('stepTicket'), active: status === 'Confirmed', done: isConfirmed }
     ];
   }, [tripStatus]);
 
