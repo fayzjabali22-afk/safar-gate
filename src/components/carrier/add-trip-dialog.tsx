@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -75,7 +74,7 @@ const addTripSchema = z.object({
     message: 'الرجاء إدخل وقت صالح (صيغة 24 ساعة HH:MM)',
   }),
   meetingPoint: z.string().min(3, 'نقطة التجمع مطلوبة'),
-  meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').optional().or(z.literal('')),
+  meetingPointLink: z.string().url('الرجاء إدخال رابط خرائط جوجل صالح').min(1, 'رابط الموقع على الخريطة مطلوب'),
   availableSeats: z.coerce.number().int().min(1, 'يجب توفر مقعد واحد على الأقل'),
   estimatedDurationHours: z.coerce.number().int().min(1, 'مدة الرحلة التقديرية إجبارية'),
   conditions: z.string().max(200, 'الشروط يجب ألا تتجاوز 200 حرف').optional(),
@@ -605,6 +604,31 @@ export function AddTripDialog({ isOpen, onOpenChange }: AddTripDialogProps) {
                           <FormControl>
                             <Input className="bg-card" placeholder={t('meetingPointPlaceholder')} {...field} />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="meetingPointLink"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center gap-1">
+                            <MapPin className="h-4 w-4" />
+                            رابط الموقع على الخريطة
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              className="bg-card ltr text-sm"
+                              placeholder="https://maps.google.com/..."
+                              {...field}
+                            />
+                          </FormControl>
+                          <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            سيظهر هذا الرابط للمسافر في تذكرته ليتمكن من الوصول لنقطة الانطلاق بسهولة
+                          </p>
                           <FormMessage />
                         </FormItem>
                       )}

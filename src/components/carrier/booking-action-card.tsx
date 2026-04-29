@@ -1,559 +1,13 @@
-
-// // 'use client';
-// // import { useState } from 'react';
-// // import type { Booking, UserProfile } from '@/lib/data';
-// // import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-// // import { Button } from '@/components/ui/button';
-// // import {
-// //   Ticket, User, Loader2, CheckCircle2, XCircle, MessageSquare,
-// //   Users, Zap, FileDigit, ShieldCheck
-// // } from 'lucide-react';
-// // import {
-// //   Accordion, AccordionContent, AccordionItem, AccordionTrigger
-// // } from '@/components/ui/accordion';
-// // import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-// // import { Badge } from '@/components/ui/badge';
-// // import { Skeleton } from '@/components/ui/skeleton';
-// // import { ChatDialog } from '@/components/chat/chat-dialog';
-// // import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
-// // import { useToast } from '@/hooks/use-toast';
-// // import { cn, triggerHaptic } from '@/lib/utils';
-// // import { useTripActions } from '@/hooks/use-trip-actions';
-// // import { doc, updateDoc, serverTimestamp, setDoc, arrayUnion } from 'firebase/firestore';
-
-// // interface BookingActionCardProps {
-// //   booking: Booking;
-// //   onReject: (bookingId: string) => Promise<void>;
-// // }
-
-// // /**
-// //  * @component BookingActionCard
-// //  * @description THE RECONSTRUCTED CARRIER ACTION CARD (V20.0 - LUXURY EDITION)
-// //  * [SCR-061]: Injected "Deposit Voucher Verification" hub.
-// //  * [SCR-066]: Visual harmonization with high-contrast luxury theme.
-// //  */
-// // export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
-// //   const [loading, setLoading] = useState(false);
-// //   const [isChatOpen, setIsChatOpen] = useState(false);
-// //   const [isGroupChatOpen, setIsGroupChatOpen] = useState(false);
-// //   const firestore = useFirestore();
-// //   const { user } = useUser();
-// //   const { toast } = useToast();
-// //   const { verifyBookingReceipt, isProcessing } = useTripActions();
-
-// //   const travelerRef = useMemoFirebase(() => {
-// //     if (!firestore || !booking.userId) return null;
-// //     return doc(firestore, 'users', booking.userId);
-// //   }, [firestore, booking.userId]);
-
-// //   const { data: travelerProfile, isLoading: isLoadingTraveler } = useDoc<UserProfile>(travelerRef);
-
-// //   const isGhost = !travelerProfile || travelerProfile.isDeactivated;
-// //   const travelerProfileName = [travelerProfile?.firstName, travelerProfile?.lastName].filter(Boolean).join(' ').trim()
-// //     || travelerProfile?.fullName
-// //     || travelerProfile?.displayName;
-// //   const displayName = isGhost
-// //     ? booking.passengersDetails?.[0]?.name || 'مسافر (غير معرف)'
-// //     : travelerProfileName || booking.passengersDetails?.[0]?.name || 'مسافر';
-
-// //   const getTicketId = (index: number) => `#${booking.id.slice(-4).toUpperCase()}-${index + 1}`;
-// //   const depositAmount = (booking.totalPrice * 0.10).toFixed(2); // Example logic
-// //   const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
-
-// //   const handleAccept = async () => {
-// //     if (!firestore || !user) return;
-// //     setLoading(true);
-// //     triggerHaptic('success');
-// //     try {
-// //       const bookingRef = doc(firestore, 'bookings', booking.id);
-// //       await updateDoc(bookingRef, {
-// //         status: 'Pending-Payment',
-// //         updatedAt: serverTimestamp(),
-// //       });
-
-// //       const groupChatRef = doc(firestore, 'chats', booking.tripId);
-// //       await setDoc(groupChatRef, {
-// //         id: booking.tripId,
-// //         isGroupChat: true,
-// //         tripId: booking.tripId,
-// //         participants: arrayUnion(user.uid, booking.userId),
-// //         isClosed: false,
-// //         lastMessage: `انضم ${displayName} للرحلة`,
-// //         lastMessageSenderId: 'system',
-// //         lastMessageTimestamp: serverTimestamp(),
-// //       }, { merge: true });
-
-// //       toast({ title: 'تم قبول الحجز بنجاح ✅' });
-// //     } catch (error: any) {
-// //       toast({ variant: 'destructive', title: 'خطأ في العملية', description: error?.message });
-// //     } finally {
-// //       setLoading(false);
-// //     }
-// //   };
-
-// //   const handleReject = async () => {
-// //     triggerHaptic('heavy');
-// //     setLoading(true);
-// //     await onReject(booking.id);
-// //     setLoading(false);
-// //   };
-
-// //   const isThisProcessing = isProcessing === `verify-${booking.id}`;
-
-// //   return (
-// //     <>
-// //       <Card className={cn(
-// //         "overflow-hidden border-2 transition-all duration-500 rounded-[2.5rem] bg-card/40 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] relative group",
-// //         booking.status === 'Pending-Payment-Verification' ? "border-blue-500/40" : "border-primary/10 hover:border-primary/40"
-// //       )}>
-// //         <div className={cn(
-// //           "absolute top-0 right-0 w-1.5 h-full transition-all duration-700",
-// //           booking.status === 'Pending-Payment-Verification' ? "bg-blue-500 animate-pulse" : "bg-primary/40 group-hover:bg-primary"
-// //         )} />
-
-// //         <CardHeader className="p-6 pb-4">
-// //           <div className="flex justify-between items-start">
-// //             <div className="flex items-center gap-4">
-// //               {isLoadingTraveler ? (
-// //                 <Skeleton className="h-16 w-16 rounded-full bg-white/5" />
-// //               ) : (
-// //                 <div className="relative">
-// //                   <Avatar className="h-16 w-16 border-2 border-background shadow-2xl ring-1 ring-white/10">
-// //                     <AvatarImage src={travelerProfile?.photoURL || ""} alt="User Avatar" />
-// //                     <AvatarFallback className="bg-primary/10 text-primary font-black italic">{displayName?.charAt(0)}</AvatarFallback>
-// //                   </Avatar>
-// //                   <div className="absolute -bottom-1 -right-1 bg-background p-1.5 rounded-full border border-primary/20 shadow-lg">
-// //                     <User className="h-3 w-3 text-primary" />
-// //                   </div>
-// //                 </div>
-// //               )}
-// //               <div className="flex flex-col">
-// //                 <span className={cn("font-black text-xl tracking-tighter italic uppercase text-white", isGhost && "text-muted-foreground")}>
-// //                   {displayName}
-// //                 </span>
-// //                 <div className="flex items-center gap-2 mt-1.5">
-// //                   <Badge className="bg-white/5 text-white border-white/10 font-black text-[9px] px-2 h-5 tracking-tighter">{booking.seats} مقاعد</Badge>
-// //                   <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest opacity-40">#REQ-{booking.id.slice(-4).toUpperCase()}</span>
-// //                 </div>
-// //               </div>
-// //             </div>
-
-// //             <div className="flex gap-2">
-// //               <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-white/10 bg-white/5 hover:bg-primary hover:text-black transition-all"
-// //                 onClick={() => !isGhost && setIsChatOpen(true)} disabled={isGhost || isLoadingTraveler}>
-// //                 <MessageSquare className="h-5 w-5" />
-// //               </Button>
-// //               <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-blue-500/20 bg-blue-500/5 hover:bg-blue-500 hover:text-white transition-all"
-// //                 onClick={() => setIsGroupChatOpen(true)}>
-// //                 <Users className="h-5 w-5" />
-// //               </Button>
-// //             </div>
-// //           </div>
-// //         </CardHeader>
-
-// //         <CardContent className="p-0">
-// //           <Accordion type="single" collapsible className="w-full">
-// //             <AccordionItem value="details" className="border-b-0">
-// //               <AccordionTrigger className="px-6 py-4 text-[9px] font-black uppercase tracking-[0.3em] text-primary/60 hover:no-underline bg-white/5 transition-colors group-hover:text-primary">
-// //                 <div className="flex items-center gap-2">
-// //                   <Zap className="h-3.5 w-3.5" /><span>مصفوفة البيانات والمالية</span>
-// //                 </div>
-// //               </AccordionTrigger>
-// //               <AccordionContent className="px-6 py-6 space-y-6 animate-in slide-in-from-top-2 duration-500">
-// //                 <div className="grid grid-cols-3 gap-3 text-center bg-black/60 p-5 rounded-[2rem] border border-white/5 shadow-2xl relative overflow-hidden">
-// //                   <div className="space-y-1">
-// //                     <p className="text-[8px] font-black text-muted-foreground uppercase tracking-tighter">الإجمالي</p>
-// //                     <p className="font-black text-base text-white tracking-tighter">{booking.totalPrice} {booking.currency}</p>
-// //                   </div>
-// //                   <div className="space-y-1 border-r border-l border-white/10">
-// //                     <p className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">المدفوع</p>
-// //                     <p className="font-black text-base text-emerald-500 tracking-tighter">{depositAmount}</p>
-// //                   </div>
-// //                   <div className="space-y-1">
-// //                     <p className="text-[8px] font-black text-orange-500 uppercase tracking-tighter">التحصيل</p>
-// //                     <p className="font-black text-base text-orange-500 tracking-tighter">{remainingAmount}</p>
-// //                   </div>
-// //                 </div>
-
-// //                 <div className="space-y-3">
-// //                   <h4 className="text-[10px] font-black flex items-center gap-2 text-primary/80 uppercase tracking-[0.2em]">
-// //                     <Ticket className="h-3.5 w-3.5" /> سجل المهمة المعتمد
-// //                   </h4>
-// //                   <div className="grid gap-2">
-// //                     {booking.passengersDetails?.map((p, i) => (
-// //                       <div key={i} className="flex justify-between items-center p-4 bg-white/5 border border-white/10 rounded-2xl hover:border-primary/20 transition-all">
-// //                         <span className="font-mono text-[9px] text-primary/40 bg-black/60 px-3 py-1 rounded-lg border border-white/5">{getTicketId(i)}</span>
-// //                         <span className="font-black text-sm text-white/90 italic">{p.name}</span>
-// //                         <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest bg-black/40 border-white/10 text-muted-foreground">{p.type}</Badge>
-// //                       </div>
-// //                     ))}
-// //                   </div>
-// //                 </div>
-// //               </AccordionContent>
-// //             </AccordionItem>
-// //           </Accordion>
-// //         </CardContent>
-
-// //         {booking.status === 'Pending-Payment-Verification' && (
-// //           <CardFooter className="bg-blue-500/5 p-8 flex flex-col gap-6 border-t border-blue-500/20">
-// //             <div className="w-full flex flex-col items-center gap-2 py-6 bg-blue-500/10 border-2 border-dashed border-blue-500/30 rounded-[2.5rem] animate-in zoom-in shadow-2xl relative overflow-hidden">
-// //               <span className="text-[10px] font-black text-blue-400 uppercase tracking-[0.4em] flex items-center gap-2">
-// //                 <FileDigit className="h-4 w-4" /> السند الرقمي للمطابقة
-// //               </span>
-// //               <span className="text-4xl font-black font-mono text-blue-400 tracking-[0.2em] drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]">
-// //                 {booking.depositVoucherId || '---'}
-// //               </span>
-// //             </div>
-// //             <Button
-// //               className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white gap-4 font-black text-xl rounded-3xl shadow-[0_20px_50px_rgba(37,99,235,0.4)] transition-all active:scale-95"
-// //               onClick={() => { triggerHaptic('success'); verifyBookingReceipt(booking); }}
-// //               disabled={isThisProcessing}
-// //             >
-// //               {isThisProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <><ShieldCheck className="h-7 w-7" /> ختم ومصادقة الاستلام ✅</>}
-// //             </Button>
-// //           </CardFooter>
-// //         )}
-
-// //         {booking.status === 'Pending-Carrier-Confirmation' && (
-// //           <CardFooter className="bg-black/40 p-6 flex gap-4 border-t border-white/5 backdrop-blur-3xl">
-// //             <Button className="flex-1 h-14 bg-green-600 hover:bg-green-700 text-white font-black text-lg rounded-2xl shadow-[0_10px_30px_rgba(22,163,74,0.3)] transition-all" onClick={handleAccept} disabled={loading}>
-// //               {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="h-6 w-6 ml-2" /> قبول المهمة</>}
-// //             </Button>
-// //             <Button variant="outline" className="flex-1 h-14 border-red-500/20 text-red-500 font-black text-lg rounded-2xl bg-red-500/5 hover:bg-red-500" disabled={loading} onClick={handleReject}>
-// //               <XCircle className="h-6 w-6 ml-2" /> رفض
-// //             </Button>
-// //           </CardFooter>
-// //         )}
-// //       </Card>
-
-// //       <ChatDialog isOpen={isChatOpen} onOpenChange={setIsChatOpen}
-// //         bookingId={booking.id} otherPartyId={booking.userId} otherPartyName={displayName || 'المسافر'} chatType='private' />
-
-// //       <ChatDialog isOpen={isGroupChatOpen} onOpenChange={setIsGroupChatOpen}
-// //         trip={{ id: booking.tripId } as any} chatType='group' />
-// //     </>
-// //   );
-// // }
-
-
-// 'use client';
-// import { useState } from 'react';
-// import type { Booking, UserProfile } from '@/lib/data';
-// import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-// import { Button } from '@/components/ui/button';
-// import {
-//   Ticket, User, Loader2, CheckCircle2, XCircle, MessageSquare,
-//   Users, Zap, FileDigit, ShieldCheck, Briefcase, Phone, CreditCard
-// } from 'lucide-react';
-// import {
-//   Accordion, AccordionContent, AccordionItem, AccordionTrigger
-// } from '@/components/ui/accordion';
-// import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-// import { Badge } from '@/components/ui/badge';
-// import { Skeleton } from '@/components/ui/skeleton';
-// import { ChatDialog } from '@/components/chat/chat-dialog';
-// import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
-// import { useToast } from '@/hooks/use-toast';
-// import { cn, triggerHaptic } from '@/lib/utils';
-// import { useTripActions } from '@/hooks/use-trip-actions';
-// import { doc, updateDoc, serverTimestamp, setDoc, arrayUnion } from 'firebase/firestore';
-
-// interface BookingActionCardProps {
-//   booking: Booking;
-//   onReject: (bookingId: string) => Promise<void>;
-// }
-
-// /**
-//  * @component BookingActionCard
-//  * @description THE RECONSTRUCTED CARRIER ACTION CARD (V20.0 - LUXURY EDITION)
-//  * [SCR-061]: Injected "Deposit Voucher Verification" hub.
-//  * [SCR-066]: Visual harmonization with high-contrast luxury theme.
-//  */
-// export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
-//   const [loading, setLoading] = useState(false);
-//   const [isChatOpen, setIsChatOpen] = useState(false);
-//   const [isGroupChatOpen, setIsGroupChatOpen] = useState(false);
-//   const firestore = useFirestore();
-//   const { user } = useUser();
-//   const { toast } = useToast();
-//   const { verifyBookingReceipt, isProcessing } = useTripActions();
-
-//   const travelerRef = useMemoFirebase(() => {
-//     if (!firestore || !booking.userId) return null;
-//     return doc(firestore, 'users', booking.userId);
-//   }, [firestore, booking.userId]);
-
-//   const { data: travelerProfile, isLoading: isLoadingTraveler } = useDoc<UserProfile>(travelerRef);
-
-//   const isGhost = !travelerProfile || travelerProfile.isDeactivated;
-//   const travelerProfileName = [travelerProfile?.firstName, travelerProfile?.lastName].filter(Boolean).join(' ').trim()
-//     || travelerProfile?.fullName
-//     || travelerProfile?.displayName;
-//   const displayName = isGhost
-//     ? booking.passengersDetails?.[0]?.name || 'مسافر (غير معرف)'
-//     : travelerProfileName || booking.passengersDetails?.[0]?.name || 'مسافر';
-
-//   const getTicketId = (index: number) => `#${booking.id.slice(-4).toUpperCase()}-${index + 1}`;
-//   const depositAmount = (booking.totalPrice * 0.10).toFixed(2); // Example logic
-//   const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
-
-//   const handleAccept = async () => {
-//     if (!firestore || !user) return;
-//     setLoading(true);
-//     triggerHaptic('success');
-//     try {
-//       const bookingRef = doc(firestore, 'bookings', booking.id);
-//       await updateDoc(bookingRef, {
-//         status: 'Pending-Payment',
-//         updatedAt: serverTimestamp(),
-//       });
-
-//       // [SCR-ABF]: تخصيم كرسي من رحلة الناقل لما يوافق
-//       if (booking.tripId) {
-//         const { increment: fsIncrement } = await import('firebase/firestore');
-//         await updateDoc(doc(firestore, 'trips', booking.tripId), {
-//           availableSeats: fsIncrement(-booking.seats),
-//           updatedAt: serverTimestamp(),
-//         });
-//       }
-
-//       const groupChatRef = doc(firestore, 'chats', booking.tripId);
-//       await setDoc(groupChatRef, {
-//         id: booking.tripId,
-//         isGroupChat: true,
-//         tripId: booking.tripId,
-//         participants: arrayUnion(user.uid, booking.userId),
-//         isClosed: false,
-//         lastMessage: `انضم ${displayName} للرحلة`,
-//         lastMessageSenderId: 'system',
-//         lastMessageTimestamp: serverTimestamp(),
-//       }, { merge: true });
-
-//       // [SCR-ABF]: إشعار للوكيل إن الناقل وافق
-//       if (booking.bookedByAgent && booking.agentId) {
-//         const { collection: fsCollection, addDoc: fsAddDoc } = await import('firebase/firestore');
-//         await fsAddDoc(fsCollection(doc(firestore, 'users', booking.agentId), 'notifications'), {
-//           userId: booking.agentId,
-//           title: 'وافق الناقل على حجزك ✅',
-//           message: `تمَّ قبول حجز ${booking.seats} مقعد — الرحلة في حالة انتظار الدفع من المسافر`,
-//           type: 'carrier_accepted_agent_booking',
-//           bookingId: booking.id,
-//           tripId: booking.tripId,
-//           isRead: false,
-//           link: `/${booking.tripId}`,
-//           createdAt: serverTimestamp(),
-//         });
-//       }
-
-//       toast({ title: 'تم قبول الحجز بنجاح ✅' });
-//     } catch (error: any) {
-//       toast({ variant: 'destructive', title: 'خطأ في العملية', description: error?.message });
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   const handleReject = async () => {
-//     triggerHaptic('heavy');
-//     setLoading(true);
-//     await onReject(booking.id);
-//     setLoading(false);
-//   };
-
-//   const isThisProcessing = isProcessing === `verify-${booking.id}`;
-
-//   return (
-//     <>
-//       <Card className={cn(
-//         "overflow-hidden border-2 transition-all duration-500 rounded-[2.5rem] bg-card/40 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] relative group",
-//         booking.status === 'Pending-Payment-Verification' ? "border-blue-500/40" : "border-primary/10 hover:border-primary/40"
-//       )}>
-//         <div className={cn(
-//           "absolute top-0 right-0 w-1.5 h-full transition-all duration-700",
-//           booking.status === 'Pending-Payment-Verification' ? "bg-blue-500 animate-pulse" : "bg-primary/40 group-hover:bg-primary"
-//         )} />
-
-//         <CardHeader className="p-6 pb-4">
-//           <div className="flex justify-between items-start">
-//             <div className="flex items-center gap-4">
-//               {isLoadingTraveler ? (
-//                 <Skeleton className="h-16 w-16 rounded-full bg-white/5" />
-//               ) : (
-//                 <div className="relative">
-//                   <Avatar className="h-16 w-16 border-2 border-background shadow-2xl ring-1 ring-white/10">
-//                     <AvatarImage src={travelerProfile?.photoURL || ""} alt="User Avatar" />
-//                     <AvatarFallback className="bg-primary/10 text-primary font-black italic">{displayName?.charAt(0)}</AvatarFallback>
-//                   </Avatar>
-//                   <div className="absolute -bottom-1 -right-1 bg-background p-1.5 rounded-full border border-primary/20 shadow-lg">
-//                     <User className="h-3 w-3 text-primary" />
-//                   </div>
-//                 </div>
-//               )}
-//               <div className="flex flex-col">
-//                 <span className={cn("font-black text-xl tracking-tighter italic uppercase text-white", isGhost && "text-muted-foreground")}>
-//                   {displayName}
-//                 </span>
-//                 <div className="flex items-center gap-2 mt-1.5">
-//                   <Badge className="bg-white/5 text-white border-white/10 font-black text-[9px] px-2 h-5 tracking-tighter">{booking.seats} مقاعد</Badge>
-//                   <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest opacity-40">#REQ-{booking.id.slice(-4).toUpperCase()}</span>
-//                 </div>
-//               </div>
-//             </div>
-
-//             <div className="flex gap-2">
-//               <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-white/10 bg-white/5 hover:bg-primary hover:text-black transition-all"
-//                 onClick={() => !isGhost && setIsChatOpen(true)} disabled={isGhost || isLoadingTraveler}>
-//                 <MessageSquare className="h-5 w-5" />
-//               </Button>
-//               <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-blue-500/20 bg-blue-500/5 hover:bg-blue-500 hover:text-white transition-all"
-//                 onClick={() => setIsGroupChatOpen(true)}>
-//                 <Users className="h-5 w-5" />
-//               </Button>
-//             </div>
-//           </div>
-//         </CardHeader>
-
-//         <CardContent className="p-0">
-//           <Accordion type="single" collapsible className="w-full">
-//             <AccordionItem value="details" className="border-b-0">
-//               <AccordionTrigger className="px-6 py-4 text-[9px] font-black uppercase tracking-[0.3em] text-primary/60 hover:no-underline bg-white/5 transition-colors group-hover:text-primary">
-//                 <div className="flex items-center gap-2">
-//                   <Zap className="h-3.5 w-3.5" /><span>مصفوفة البيانات والمالية</span>
-//                 </div>
-//               </AccordionTrigger>
-//               <AccordionContent className="px-6 py-6 space-y-6 animate-in slide-in-from-top-2 duration-500">
-//                 <div className="grid grid-cols-3 gap-3 text-center bg-black/60 p-5 rounded-[2rem] border border-white/5 shadow-2xl relative overflow-hidden">
-//                   <div className="space-y-1">
-//                     <p className="text-[8px] font-black text-muted-foreground uppercase tracking-tighter">الإجمالي</p>
-//                     <p className="font-black text-base text-white tracking-tighter">{booking.totalPrice} {booking.currency}</p>
-//                   </div>
-//                   <div className="space-y-1 border-r border-l border-white/10">
-//                     <p className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">المدفوع</p>
-//                     <p className="font-black text-base text-emerald-500 tracking-tighter">{depositAmount}</p>
-//                   </div>
-//                   <div className="space-y-1">
-//                     <p className="text-[8px] font-black text-orange-500 uppercase tracking-tighter">التحصيل</p>
-//                     <p className="font-black text-base text-orange-500 tracking-tighter">{remainingAmount}</p>
-//                   </div>
-//                 </div>
-
-//                 <div className="space-y-3">
-//                   <h4 className="text-[10px] font-black flex items-center gap-2 text-primary/80 uppercase tracking-[0.2em]">
-//                     <Ticket className="h-3.5 w-3.5" /> سجل المهمة المعتمد
-//                   </h4>
-//                   <div className="grid gap-2">
-//                     {booking.passengersDetails?.map((p: any, i) => {
-//                       const name = p.name || p.passengerName || '';
-//                       const type = p.type || p.passengerType || 'adult';
-//                       const docNum = p.documentNumber || p.documentId || '';
-//                       const phone = p.phone || p.passengerPhone || '';
-//                       return (
-//                         <div key={i} className="flex flex-col gap-2 p-4 bg-white/5 border border-white/10 rounded-2xl hover:border-primary/20 transition-all">
-//                           <div className="flex justify-between items-center">
-//                             <span className="font-mono text-[9px] text-primary/40 bg-black/60 px-3 py-1 rounded-lg border border-white/5">{getTicketId(i)}</span>
-//                             <span className="font-black text-sm text-white/90 italic">{name}</span>
-//                             <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest bg-black/40 border-white/10 text-muted-foreground">
-//                               {type === 'adult' ? 'بالغ' : type === 'minor' ? 'قاصر' : 'رضيع'}
-//                             </Badge>
-//                           </div>
-//                           {(docNum || phone) && (
-//                             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
-//                               {docNum && (
-//                                 <div className="flex items-center gap-1.5">
-//                                   <CreditCard className="h-3 w-3 text-primary/50" />
-//                                   <span className="text-[10px] font-mono text-white/60 tracking-wider">{docNum}</span>
-//                                 </div>
-//                               )}
-//                               {phone && (
-//                                 <a href={`tel:${phone}`} className="flex items-center gap-1.5 hover:text-primary transition-colors">
-//                                   <Phone className="h-3 w-3 text-emerald-500/60" />
-//                                   <span className="text-[10px] font-mono text-white/60 ltr">{phone}</span>
-//                                 </a>
-//                               )}
-//                             </div>
-//                           )}
-//                         </div>
-//                       )
-//                     }
-//                     )}
-//                   </div>
-//                 </div>
-
-//                 {/* [SCR-ABF]: بيانات الوكيل لو الحجز جاي من وكيل */}
-//                 {booking.bookedByAgent && booking.agentName && (
-//                   <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4 space-y-2">
-//                     <h4 className="text-[9px] font-black flex items-center gap-2 text-amber-400 uppercase tracking-[0.2em]">
-//                       <Briefcase className="h-3.5 w-3.5" /> طلب من وكيل
-//                     </h4>
-//                     <div className="flex justify-between items-center">
-//                       <span className="text-[10px] text-muted-foreground">اسم الوكيل</span>
-//                       <span className="text-sm font-black text-white">{booking.agentName}</span>
-//                     </div>
-//                     <div className="flex justify-between items-center">
-//                       <span className="text-[10px] text-muted-foreground">العمولة المطلوبة</span>
-//                       <span className="text-sm font-black text-amber-400">{booking.agentFee || 0} {booking.currency}</span>
-//                     </div>
-//                   </div>
-//                 )}
-//               </AccordionContent>
-//             </AccordionItem>
-//           </Accordion>
-//         </CardContent>
-
-//         {booking.status === 'Pending-Payment-Verification' && (
-//           <CardFooter className="bg-blue-500/5 p-8 flex flex-col gap-6 border-t border-blue-500/20">
-//             <div className="w-full flex flex-col items-center gap-2 py-6 bg-blue-500/10 border-2 border-dashed border-blue-500/30 rounded-[2.5rem] animate-in zoom-in shadow-2xl relative overflow-hidden">
-//               <span className="text-[10px] font-black text-blue-400 uppercase tracking-[0.4em] flex items-center gap-2">
-//                 <FileDigit className="h-4 w-4" /> السند الرقمي للمطابقة
-//               </span>
-//               <span className="text-4xl font-black font-mono text-blue-400 tracking-[0.2em] drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]">
-//                 {booking.depositVoucherId || '---'}
-//               </span>
-//             </div>
-//             <Button
-//               className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white gap-4 font-black text-xl rounded-3xl shadow-[0_20px_50px_rgba(37,99,235,0.4)] transition-all active:scale-95"
-//               onClick={() => { triggerHaptic('success'); verifyBookingReceipt(booking); }}
-//               disabled={isThisProcessing}
-//             >
-//               {isThisProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <><ShieldCheck className="h-7 w-7" /> ختم ومصادقة الاستلام ✅</>}
-//             </Button>
-//           </CardFooter>
-//         )}
-
-//         {booking.status === 'Pending-Carrier-Confirmation' && (
-//           <CardFooter className="bg-black/40 p-6 flex gap-4 border-t border-white/5 backdrop-blur-3xl">
-//             <Button className="flex-1 h-14 bg-green-600 hover:bg-green-700 text-white font-black text-lg rounded-2xl shadow-[0_10px_30px_rgba(22,163,74,0.3)] transition-all" onClick={handleAccept} disabled={loading}>
-//               {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="h-6 w-6 ml-2" /> قبول المهمة</>}
-//             </Button>
-//             <Button variant="outline" className="flex-1 h-14 border-red-500/20 text-red-500 font-black text-lg rounded-2xl bg-red-500/5 hover:bg-red-500" disabled={loading} onClick={handleReject}>
-//               <XCircle className="h-6 w-6 ml-2" /> رفض
-//             </Button>
-//           </CardFooter>
-//         )}
-//       </Card>
-
-//       <ChatDialog isOpen={isChatOpen} onOpenChange={setIsChatOpen}
-//         bookingId={booking.id} otherPartyId={booking.userId} otherPartyName={displayName || 'المسافر'} chatType='private' />
-
-//       <ChatDialog isOpen={isGroupChatOpen} onOpenChange={setIsGroupChatOpen}
-//         trip={{ id: booking.tripId } as any} chatType='group' />
-//     </>
-//   );
-// }
-
-
 'use client';
+
 import { useState } from 'react';
 import type { Booking, UserProfile } from '@/lib/data';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  Ticket, User, Loader2, CheckCircle2, XCircle, MessageSquare,
-  Users, Zap, FileDigit, ShieldCheck, Briefcase, Phone, CreditCard
+  User, Loader2, CheckCircle2, XCircle, MessageSquare,
+  Users, FileDigit, ShieldCheck, Briefcase, Phone, CreditCard,
+  ChevronDown, ChevronUp, Ticket
 } from 'lucide-react';
-import {
-  Accordion, AccordionContent, AccordionItem, AccordionTrigger
-} from '@/components/ui/accordion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -569,14 +23,40 @@ interface BookingActionCardProps {
   onReject: (bookingId: string) => Promise<void>;
 }
 
-/**
- * @component BookingActionCard
- * @description THE RECONSTRUCTED CARRIER ACTION CARD (V20.0 - LUXURY EDITION)
- * [SCR-061]: Injected "Deposit Voucher Verification" hub.
- * [SCR-066]: Visual harmonization with high-contrast luxury theme.
- */
+const STATUS_CONFIG = {
+  'Pending-Carrier-Confirmation': {
+    pill: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+    accent: 'from-amber-500/20 to-amber-500/5',
+    bar: 'bg-amber-500',
+    labelAr: 'بانتظار موافقتك',
+    labelEn: 'Awaiting Approval',
+  },
+  'Pending-Payment': {
+    pill: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
+    accent: 'from-orange-500/15 to-orange-500/0',
+    bar: 'bg-orange-500',
+    labelAr: 'بانتظار الدفع',
+    labelEn: 'Awaiting Payment',
+  },
+  'Pending-Payment-Verification': {
+    pill: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
+    accent: 'from-blue-500/15 to-blue-500/0',
+    bar: 'bg-blue-500 animate-pulse',
+    labelAr: 'تحقق من الدفع',
+    labelEn: 'Verify Payment',
+  },
+  'Confirmed': {
+    pill: 'bg-green-500/10 text-green-600 border-green-500/20',
+    accent: 'from-green-500/10 to-green-500/0',
+    bar: 'bg-green-500',
+    labelAr: 'مؤكد',
+    labelEn: 'Confirmed',
+  },
+} as Record<string, { pill: string; accent: string; bar: string; labelAr: string; labelEn: string }>;
+
 export function BookingActionCard({ booking, onReject }: BookingActionCardProps) {
   const [loading, setLoading] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isGroupChatOpen, setIsGroupChatOpen] = useState(false);
   const firestore = useFirestore();
@@ -592,29 +72,31 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
   const { data: travelerProfile, isLoading: isLoadingTraveler } = useDoc<UserProfile>(travelerRef);
 
   const isGhost = !travelerProfile || travelerProfile.isDeactivated;
-  const travelerProfileName = [travelerProfile?.firstName, travelerProfile?.lastName].filter(Boolean).join(' ').trim()
-    || travelerProfile?.fullName
-    || travelerProfile?.displayName;
+  const travelerProfileName =
+    [travelerProfile?.firstName, travelerProfile?.lastName].filter(Boolean).join(' ').trim() ||
+    travelerProfile?.fullName ||
+    travelerProfile?.displayName;
   const displayName = isGhost
     ? booking.passengersDetails?.[0]?.name || 'مسافر (غير معرف)'
     : travelerProfileName || booking.passengersDetails?.[0]?.name || 'مسافر';
 
-  const getTicketId = (index: number) => `#${booking.id.slice(-4).toUpperCase()}-${index + 1}`;
-  const depositAmount = (booking.totalPrice * 0.10).toFixed(2); // Example logic
+  const depositPct = (booking as any).depositPercentage ?? 10;
+  const depositAmount = ((booking.totalPrice * depositPct) / 100).toFixed(2);
   const remainingAmount = (booking.totalPrice - parseFloat(depositAmount)).toFixed(2);
+
+  const config = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG['Pending-Carrier-Confirmation'];
+  const isThisProcessing = isProcessing === `verify-${booking.id}`;
+  const reqId = `#${booking.id.slice(-5).toUpperCase()}`;
 
   const handleAccept = async () => {
     if (!firestore || !user) return;
     setLoading(true);
     triggerHaptic('success');
     try {
-      const bookingRef = doc(firestore, 'bookings', booking.id);
-      await updateDoc(bookingRef, {
+      await updateDoc(doc(firestore, 'bookings', booking.id), {
         status: 'Pending-Payment',
         updatedAt: serverTimestamp(),
       });
-
-      // [SCR-ABF]: تخصيم كرسي من رحلة الناقل لما يوافق
       if (booking.tripId) {
         const { increment: fsIncrement } = await import('firebase/firestore');
         await updateDoc(doc(firestore, 'trips', booking.tripId), {
@@ -622,35 +104,34 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
           updatedAt: serverTimestamp(),
         });
       }
-
       const groupChatRef = doc(firestore, 'chats', booking.tripId);
-      await setDoc(groupChatRef, {
-        id: booking.tripId,
-        isGroupChat: true,
-        tripId: booking.tripId,
-        participants: arrayUnion(user.uid, booking.userId),
-        isClosed: false,
-        lastMessage: `انضم ${displayName} للرحلة`,
-        lastMessageSenderId: 'system',
-        lastMessageTimestamp: serverTimestamp(),
-      }, { merge: true });
-
-      // [SCR-ABF]: إشعار للوكيل إن الناقل وافق
+      await setDoc(
+        groupChatRef,
+        {
+          id: booking.tripId,
+          isGroupChat: true,
+          tripId: booking.tripId,
+          participants: arrayUnion(user.uid, booking.userId),
+          isClosed: false,
+          lastMessage: `انضم ${displayName} للرحلة`,
+          lastMessageSenderId: 'system',
+          lastMessageTimestamp: serverTimestamp(),
+        },
+        { merge: true }
+      );
       if (booking.bookedByAgent && booking.agentId) {
-        const { collection: fsCollection, addDoc: fsAddDoc } = await import('firebase/firestore');
-        await fsAddDoc(fsCollection(doc(firestore, 'users', booking.agentId), 'notifications'), {
+        const { collection: fsCol, addDoc: fsAdd } = await import('firebase/firestore');
+        await fsAdd(fsCol(doc(firestore, 'users', booking.agentId), 'notifications'), {
           userId: booking.agentId,
           title: 'وافق الناقل على حجزك ✅',
-          message: `تمَّ قبول حجز ${booking.seats} مقعد — الرحلة في حالة انتظار الدفع من المسافر`,
+          message: `تمَّ قبول حجز ${booking.seats} مقعد`,
           type: 'carrier_accepted_agent_booking',
           bookingId: booking.id,
           tripId: booking.tripId,
           isRead: false,
-          link: `/${booking.tripId}`,
           createdAt: serverTimestamp(),
         });
       }
-
       toast({ title: 'تم قبول الحجز بنجاح ✅' });
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'خطأ في العملية', description: error?.message });
@@ -666,191 +147,232 @@ export function BookingActionCard({ booking, onReject }: BookingActionCardProps)
     setLoading(false);
   };
 
-  const isThisProcessing = isProcessing === `verify-${booking.id}`;
-
   return (
     <>
-      <Card className={cn(
-        "overflow-hidden border-2 transition-all duration-500 rounded-[2.5rem] bg-card/40 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] relative group",
-        booking.status === 'Pending-Payment-Verification' ? "border-blue-500/40" : "border-primary/10 hover:border-primary/40"
-      )}>
-        <div className={cn(
-          "absolute top-0 right-0 w-1.5 h-full transition-all duration-700",
-          booking.status === 'Pending-Payment-Verification' ? "bg-blue-500 animate-pulse" : "bg-primary/40 group-hover:bg-primary"
-        )} />
+      <div
+        className={cn(
+          'group relative overflow-hidden rounded-2xl border border-border/60 bg-card transition-all duration-200',
+          'hover:border-border hover:shadow-md',
+          booking.status === 'Pending-Payment-Verification' && 'border-blue-500/30 hover:border-blue-500/50'
+        )}
+      >
+        {/* Left color bar */}
+        <div className={cn('absolute start-0 top-0 bottom-0 w-1 rounded-s-2xl', config.bar)} />
 
-        <CardHeader className="p-6 pb-4">
-          <div className="flex justify-between items-start">
-            <div className="flex items-center gap-4">
+        {/* Subtle gradient bg */}
+        <div className={cn('absolute inset-0 bg-gradient-to-br opacity-40 pointer-events-none', config.accent)} />
+
+        <div className="relative p-4 sm:p-5 space-y-4">
+          {/* ── Header row ── */}
+          <div className="flex items-start justify-between gap-3">
+            {/* Avatar + name */}
+            <div className="flex items-center gap-3 min-w-0">
               {isLoadingTraveler ? (
-                <Skeleton className="h-16 w-16 rounded-full bg-white/5" />
+                <Skeleton className="h-11 w-11 rounded-full shrink-0" />
               ) : (
-                <div className="relative">
-                  <Avatar className="h-16 w-16 border-2 border-background shadow-2xl ring-1 ring-white/10">
-                    <AvatarImage src={travelerProfile?.photoURL || ""} alt="User Avatar" />
-                    <AvatarFallback className="bg-primary/10 text-primary font-black italic">{displayName?.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div className="absolute -bottom-1 -right-1 bg-background p-1.5 rounded-full border border-primary/20 shadow-lg">
-                    <User className="h-3 w-3 text-primary" />
-                  </div>
-                </div>
+                <Avatar className="h-11 w-11 shrink-0 border-2 border-background shadow-sm">
+                  <AvatarImage src={travelerProfile?.photoURL || ''} alt='' />
+                  <AvatarFallback className="bg-primary/10 text-primary font-black text-sm">
+                    {displayName?.charAt(0)?.toUpperCase() || <User className="h-4 w-4" />}
+                  </AvatarFallback>
+                </Avatar>
               )}
-              <div className="flex flex-col">
-                <span className={cn("font-black text-xl tracking-tighter italic uppercase text-white", isGhost && "text-muted-foreground")}>
+              <div className="min-w-0">
+                <p className={cn('text-[10px] font-bold uppercase tracking-wider mb-0.5 border rounded-full px-2 py-0.5 w-fit', config.pill)}>
+                  {config.labelAr}
+                </p>
+                <p className="font-black text-sm text-foreground truncate leading-tight">
                   {displayName}
-                </span>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <Badge className="bg-white/5 text-white border-white/10 font-black text-[9px] px-2 h-5 tracking-tighter">{booking.seats} مقاعد</Badge>
-                  <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest opacity-40">#REQ-{booking.id.slice(-4).toUpperCase()}</span>
+                </p>
+                <div className="flex items-center gap-2 mt-1">
+                  <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-bold bg-muted/50">
+                    {booking.seats} مقاعد
+                  </Badge>
+                  <span className="text-[10px] text-muted-foreground font-mono">{reqId}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-white/10 bg-white/5 hover:bg-primary hover:text-black transition-all"
-                onClick={() => !isGhost && setIsChatOpen(true)} disabled={isGhost || isLoadingTraveler}>
-                <MessageSquare className="h-5 w-5" />
+            {/* Action buttons */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 rounded-xl hover:bg-primary/10 hover:text-primary"
+                onClick={() => !isGhost && setIsChatOpen(true)}
+                disabled={isGhost || isLoadingTraveler}
+              >
+                <MessageSquare className="h-4 w-4" />
               </Button>
-              <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-blue-500/20 bg-blue-500/5 hover:bg-blue-500 hover:text-white transition-all"
-                onClick={() => setIsGroupChatOpen(true)}>
-                <Users className="h-5 w-5" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 rounded-xl hover:bg-blue-500/10 hover:text-blue-600"
+                onClick={() => setIsGroupChatOpen(true)}
+              >
+                <Users className="h-4 w-4" />
               </Button>
             </div>
           </div>
-        </CardHeader>
 
-        <CardContent className="p-0">
-          <Accordion type="single" collapsible className="w-full">
-            <AccordionItem value="details" className="border-b-0">
-              <AccordionTrigger className="px-6 py-4 text-[9px] font-black uppercase tracking-[0.3em] text-primary/60 hover:no-underline bg-white/5 transition-colors group-hover:text-primary">
-                <div className="flex items-center gap-2">
-                  <Zap className="h-3.5 w-3.5" /><span>مصفوفة البيانات والمالية</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent className="px-6 py-6 space-y-6 animate-in slide-in-from-top-2 duration-500">
-                <div className="grid grid-cols-3 gap-3 text-center bg-black/60 p-5 rounded-[2rem] border border-white/5 shadow-2xl relative overflow-hidden">
-                  <div className="space-y-1">
-                    <p className="text-[8px] font-black text-muted-foreground uppercase tracking-tighter">الإجمالي</p>
-                    <p className="font-black text-base text-white tracking-tighter">{booking.totalPrice} {booking.currency}</p>
-                  </div>
-                  <div className="space-y-1 border-r border-l border-white/10">
-                    <p className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">المدفوع</p>
-                    <p className="font-black text-base text-emerald-500 tracking-tighter">{depositAmount}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[8px] font-black text-orange-500 uppercase tracking-tighter">التحصيل</p>
-                    <p className="font-black text-base text-orange-500 tracking-tighter">{remainingAmount}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <h4 className="text-[10px] font-black flex items-center gap-2 text-primary/80 uppercase tracking-[0.2em]">
-                    <Ticket className="h-3.5 w-3.5" /> سجل المهمة المعتمد
-                  </h4>
-                  <div className="grid gap-2">
-                    {booking.passengersDetails?.map((p: any, i) => {
-                      const name = p.name || p.passengerName || '';
-                      const type = p.type || p.passengerType || 'adult';
-                      const docNum = p.documentNumber || p.documentId || '';
-                      const phone = p.phone || p.passengerPhone || '';
-                      const nationality = p.nationality || '';
-                      return (
-                        <div key={i} className="flex flex-col gap-2 p-4 bg-white/5 border border-white/10 rounded-2xl hover:border-primary/20 transition-all">
-                          {/* اسم + نوع + رقم التذكرة */}
-                          <div className="flex justify-between items-center">
-                            <span className="font-mono text-[9px] text-primary/40 bg-black/60 px-3 py-1 rounded-lg border border-white/5">{getTicketId(i)}</span>
-                            <span className="font-black text-sm text-white/90 italic">{name}</span>
-                            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest bg-black/40 border-white/10 text-muted-foreground">
-                              {type === 'adult' ? 'بالغ' : type === 'minor' ? 'قاصر' : 'رضيع'}
-                            </Badge>
-                          </div>
-                          {/* بيانات الوثيقة والتواصل */}
-                          {(docNum || phone || nationality) && (
-                            <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-white/5">
-                              {nationality && (
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[9px] text-muted-foreground">الجنسية</span>
-                                  <span className="text-[11px] font-bold text-white/70">{nationality}</span>
-                                </div>
-                              )}
-                              {docNum && (
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[9px] text-muted-foreground flex items-center gap-1"><CreditCard className="h-3 w-3" /> رقم الوثيقة</span>
-                                  <span className="text-[11px] font-mono text-primary/80 tracking-wider">{docNum}</span>
-                                </div>
-                              )}
-                              {phone && (
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[9px] text-muted-foreground flex items-center gap-1"><Phone className="h-3 w-3 text-emerald-500/60" /> الهاتف</span>
-                                  <a href={`tel:${phone}`} className="text-[11px] font-mono text-emerald-400 hover:text-emerald-300 transition-colors" dir="ltr">{phone}</a>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* [SCR-ABF]: بيانات الوكيل لو الحجز جاي من وكيل */}
-                {booking.bookedByAgent && booking.agentName && (
-                  <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4 space-y-2">
-                    <h4 className="text-[9px] font-black flex items-center gap-2 text-amber-400 uppercase tracking-[0.2em]">
-                      <Briefcase className="h-3.5 w-3.5" /> طلب من وكيل
-                    </h4>
-                    <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-muted-foreground">اسم الوكيل</span>
-                      <span className="text-sm font-black text-white">{booking.agentName}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-muted-foreground">العمولة المطلوبة</span>
-                      <span className="text-sm font-black text-amber-400">{booking.agentFee || 0} {booking.currency}</span>
-                    </div>
-                  </div>
-                )}
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        </CardContent>
-
-        {booking.status === 'Pending-Payment-Verification' && (
-          <CardFooter className="bg-blue-500/5 p-8 flex flex-col gap-6 border-t border-blue-500/20">
-            <div className="w-full flex flex-col items-center gap-2 py-6 bg-blue-500/10 border-2 border-dashed border-blue-500/30 rounded-[2.5rem] animate-in zoom-in shadow-2xl relative overflow-hidden">
-              <span className="text-[10px] font-black text-blue-400 uppercase tracking-[0.4em] flex items-center gap-2">
-                <FileDigit className="h-4 w-4" /> السند الرقمي للمطابقة
-              </span>
-              <span className="text-4xl font-black font-mono text-blue-400 tracking-[0.2em] drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]">
-                {booking.depositVoucherId || '---'}
-              </span>
+          {/* ── Financial summary ── */}
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 border border-border/50 p-3">
+            <div className="text-center">
+              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wide">الإجمالي</p>
+              <p className="text-sm font-black text-foreground mt-0.5">
+                {booking.totalPrice} <span className="text-[10px] font-bold text-muted-foreground">{booking.currency}</span>
+              </p>
             </div>
-            <Button
-              className="w-full h-16 bg-blue-600 hover:bg-blue-700 text-white gap-4 font-black text-xl rounded-3xl shadow-[0_20px_50px_rgba(37,99,235,0.4)] transition-all active:scale-95"
-              onClick={() => { triggerHaptic('success'); verifyBookingReceipt(booking); }}
-              disabled={isThisProcessing}
-            >
-              {isThisProcessing ? <Loader2 className="h-7 w-7 animate-spin" /> : <><ShieldCheck className="h-7 w-7" /> ختم ومصادقة الاستلام ✅</>}
-            </Button>
-          </CardFooter>
-        )}
+            <div className="text-center border-x border-border/50">
+              <p className="text-[9px] font-bold text-green-600 uppercase tracking-wide">المدفوع</p>
+              <p className="text-sm font-black text-green-600 mt-0.5">{depositAmount}</p>
+            </div>
+            <div className="text-center">
+              <p className="text-[9px] font-bold text-orange-500 uppercase tracking-wide">التحصيل</p>
+              <p className="text-sm font-black text-orange-500 mt-0.5">{remainingAmount}</p>
+            </div>
+          </div>
 
-        {booking.status === 'Pending-Carrier-Confirmation' && (
-          <CardFooter className="bg-black/40 p-6 flex gap-4 border-t border-white/5 backdrop-blur-3xl">
-            <Button className="flex-1 h-14 bg-green-600 hover:bg-green-700 text-white font-black text-lg rounded-2xl shadow-[0_10px_30px_rgba(22,163,74,0.3)] transition-all" onClick={handleAccept} disabled={loading}>
-              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><CheckCircle2 className="h-6 w-6 ml-2" /> قبول المهمة</>}
-            </Button>
-            <Button variant="outline" className="flex-1 h-14 border-red-500/20 text-red-500 font-black text-lg rounded-2xl bg-red-500/5 hover:bg-red-500" disabled={loading} onClick={handleReject}>
-              <XCircle className="h-6 w-6 ml-2" /> رفض
-            </Button>
-          </CardFooter>
-        )}
-      </Card>
+          {/* ── Expandable passengers ── */}
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="w-full flex items-center justify-between text-[11px] font-bold text-muted-foreground hover:text-foreground transition-colors py-0.5"
+          >
+            <span className="flex items-center gap-1.5">
+              <Ticket className="h-3.5 w-3.5" />
+              تفاصيل الركاب ({booking.passengersDetails?.length || 0})
+            </span>
+            {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          </button>
 
-      <ChatDialog isOpen={isChatOpen} onOpenChange={setIsChatOpen}
-        bookingId={booking.id} otherPartyId={booking.userId} otherPartyName={displayName || 'المسافر'} chatType='private' />
+          {expanded && (
+            <div className="space-y-2 animate-in slide-in-from-top-1 duration-150">
+              {booking.passengersDetails?.map((p: any, i: number) => {
+                const name = p.name || p.passengerName || '';
+                const type = p.type || p.passengerType || 'adult';
+                const docNum = p.documentNumber || p.documentId || '';
+                const phone = p.phone || p.passengerPhone || '';
+                const nationality = p.nationality || '';
+                const typeLabel = type === 'adult' ? 'بالغ' : type === 'minor' ? 'قاصر' : 'رضيع';
 
-      <ChatDialog isOpen={isGroupChatOpen} onOpenChange={setIsGroupChatOpen}
-        trip={{ id: booking.tripId } as any} chatType='group' />
+                return (
+                  <div
+                    key={i}
+                    className="rounded-xl border border-border/50 bg-muted/30 p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-sm">{name}</span>
+                      <Badge variant="outline" className="h-5 text-[10px] px-2">{typeLabel}</Badge>
+                    </div>
+                    {(nationality || docNum || phone) && (
+                      <div className="grid grid-cols-1 gap-1 pt-1.5 border-t border-border/40">
+                        {nationality && (
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-muted-foreground">الجنسية</span>
+                            <span className="font-bold">{nationality}</span>
+                          </div>
+                        )}
+                        {docNum && (
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-muted-foreground flex items-center gap-1"><CreditCard className="h-3 w-3" /> الوثيقة</span>
+                            <span className="font-mono font-bold">{docNum}</span>
+                          </div>
+                        )}
+                        {phone && (
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-muted-foreground flex items-center gap-1"><Phone className="h-3 w-3" /> الهاتف</span>
+                            <a href={`tel:${phone}`} className="font-mono text-primary hover:underline" dir="ltr">{phone}</a>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Agent info */}
+              {booking.bookedByAgent && booking.agentName && (
+                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+                  <p className="text-[10px] font-black text-amber-600 flex items-center gap-1.5 mb-2 uppercase tracking-wide">
+                    <Briefcase className="h-3 w-3" /> طلب من وكيل
+                  </p>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">الوكيل</span>
+                    <span className="font-black">{booking.agentName}</span>
+                  </div>
+                  <div className="flex justify-between text-xs mt-1">
+                    <span className="text-muted-foreground">العمولة</span>
+                    <span className="font-black text-amber-600">{booking.agentFee || 0} {booking.currency}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── Payment Verification Block ── */}
+          {booking.status === 'Pending-Payment-Verification' && (
+            <div className="rounded-xl border-2 border-dashed border-blue-500/30 bg-blue-500/5 p-4 space-y-3">
+              <div className="text-center">
+                <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest flex items-center justify-center gap-1.5 mb-1">
+                  <FileDigit className="h-3.5 w-3.5" /> السند الرقمي
+                </p>
+                <p className="text-2xl font-black font-mono text-blue-500 tracking-widest">
+                  {booking.depositVoucherId || '———'}
+                </p>
+              </div>
+              <Button
+                className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl shadow-sm gap-2"
+                onClick={() => { triggerHaptic('success'); verifyBookingReceipt(booking); }}
+                disabled={isThisProcessing}
+              >
+                {isThisProcessing
+                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                  : <><ShieldCheck className="h-4 w-4" /> ختم ومصادقة الاستلام</>
+                }
+              </Button>
+            </div>
+          )}
+
+          {/* ── Accept / Reject ── */}
+          {booking.status === 'Pending-Carrier-Confirmation' && (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Button
+                className="h-11 bg-green-600 hover:bg-green-700 text-white font-black rounded-xl shadow-sm gap-1.5 text-sm"
+                onClick={handleAccept}
+                disabled={loading}
+              >
+                {loading
+                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                  : <><CheckCircle2 className="h-4 w-4" /> قبول</>
+                }
+              </Button>
+              <Button
+                variant="outline"
+                className="h-11 border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white hover:border-red-500 font-black rounded-xl text-sm gap-1.5"
+                onClick={handleReject}
+                disabled={loading}
+              >
+                <XCircle className="h-4 w-4" /> رفض
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <ChatDialog
+        isOpen={isChatOpen}
+        onOpenChange={setIsChatOpen}
+        bookingId={booking.id}
+        otherPartyId={booking.userId}
+        otherPartyName={displayName || 'المسافر'}
+        chatType="private"
+      />
+      <ChatDialog
+        isOpen={isGroupChatOpen}
+        onOpenChange={setIsGroupChatOpen}
+        trip={{ id: booking.tripId } as any}
+        chatType="group"
+      />
     </>
   );
 }

@@ -40,41 +40,41 @@ export function QRDialog({ isOpen, onOpenChange, data }: QRDialogProps) {
             أبرز هذا الرمز للكابتن للمسح أو المطابقة
           </DialogDescription>
         </DialogHeader>
-        
+
         <div className="flex flex-col items-center justify-center py-6 space-y-6">
           {/* The Digital Seal */}
           <div className="p-6 bg-white rounded-2xl shadow-inner border-4 border-dashed border-gray-200">
-            <QRCode 
-                value={qrPayload} 
-                size={180} 
-                level="M" 
-                fgColor="#000000"
-                bgColor="#FFFFFF"
+            <QRCode
+              value={qrPayload}
+              size={180}
+              level="M"
+              fgColor="#000000"
+              bgColor="#FFFFFF"
             />
           </div>
 
           {/* Human Readable Manifest (Visual Handshake) */}
           <div className="w-full space-y-4 bg-muted/40 p-5 rounded-xl border text-center">
-            
+
             <div className="flex flex-col items-center gap-1">
-                <span className="text-xs text-muted-foreground flex items-center gap-1"><User className="h-3 w-3"/> المسافر</span>
-                <span className="text-xl font-bold text-foreground">{data.passengerName}</span>
+              <span className="text-xs text-muted-foreground flex items-center gap-1"><User className="h-3 w-3" /> المسافر</span>
+              <span className="text-xl font-bold text-foreground">{data.passengerName}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-4 border-t border-gray-200/50 pt-4">
-                <div className="flex flex-col items-center gap-1">
-                    <span className="text-xs text-muted-foreground">المقاعد</span>
-                    <Badge variant="secondary" className="text-lg px-4 py-1 font-mono">{data.seats}</Badge>
-                </div>
-                <div className="flex flex-col items-center gap-1">
-                    <span className="text-xs text-muted-foreground flex items-center gap-1"><Hash className="h-3 w-3"/> رقم الحجز</span>
-                    <span className="font-mono text-sm font-bold tracking-wider">{data.bookingId.slice(-6).toUpperCase()}</span>
-                </div>
+              <div className="flex flex-col items-center gap-1">
+                <span className="text-xs text-muted-foreground">المقاعد</span>
+                <Badge variant="secondary" className="text-lg px-4 py-1 font-mono">{data.seats}</Badge>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <span className="text-xs text-muted-foreground flex items-center gap-1"><Hash className="h-3 w-3" /> رقم الحجز</span>
+                <span className="font-mono text-sm font-bold tracking-wider">{data.bookingId.slice(-6).toUpperCase()}</span>
+              </div>
             </div>
 
-             <div className="pt-2 border-t border-gray-200/50 mt-2">
-                <p className="text-xs text-muted-foreground flex items-center justify-center gap-1 mb-1"><MapPin className="h-3 w-3"/> نقطة التجمع</p>
-                <p className="text-sm font-medium leading-tight">{data.pickup}</p>
+            <div className="pt-2 border-t border-gray-200/50 mt-2">
+              <p className="text-xs text-muted-foreground flex items-center justify-center gap-1 mb-1"><MapPin className="h-3 w-3" /> نقطة الانطلاق</p>
+              <p className="text-sm font-medium leading-tight">{data.pickup}</p>
             </div>
           </div>
         </div>

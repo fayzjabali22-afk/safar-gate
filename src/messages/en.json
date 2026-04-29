@@ -47,7 +47,7 @@
     "carrierName": "Name",
     "carrierNum": "Contact Number",
     "appointment": "Appointment",
-    "station": "Station",
+    "meetingPoint": "Meeting Point",
     "totalPrice": "Total Price",
     "remainderCommander": "Remaining for Captain",
     "cancelBooking": "Cancel Booking",
