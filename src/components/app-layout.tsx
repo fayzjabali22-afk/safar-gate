@@ -80,6 +80,12 @@ interface AppLayoutProps {
   isEngaged?: boolean;
   engagementType?: string;
 }
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  count?: number;  // اختياري
+}
 
 /**
  * @component AppLayout
@@ -98,16 +104,33 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
   const unreadChatsCount = useUnreadChats();
   const [isSocialOpen, setIsSocialOpen] = useState(false);
 
-  const navItems = useMemo(() => {
-    const items = [
+  // const navItems = useMemo(() => {
+  //   const items = [
+  //     { href: "/dashboard", label: t("dashboard"), icon: LayoutGrid },
+  //     { href: "/chats", label: t("chats"), icon: MessageSquare, count: unreadChatsCount },
+  //     { href: "/history", label: t("history"), icon: Archive },
+  //   ];
+
+  //   return items;
+  // }, [t, unreadChatsCount]);
+
+  const navItems = useMemo((): NavItem[] => {
+    const items: NavItem[] = [
       { href: "/dashboard", label: t("dashboard"), icon: LayoutGrid },
-      { href: "/chats", label: t("chats"), icon: MessageSquare, count: unreadChatsCount },
-      { href: "/history", label: t("history"), icon: Archive },
     ];
 
-    return items;
-  }, [t, unreadChatsCount]);
+    if (user) {
+      items.push(
+        {
+          href: "/chats", label: t("chats"), icon: MessageSquare,
+          count: unreadChatsCount
+        },
+        { href: "/history", label: t("history"), icon: Archive }
+      );
+    }
 
+    return items;
+  }, [t, unreadChatsCount, user]);
   const handleLogout = async () => {
     try {
       if (auth) await signOut(auth);
@@ -135,8 +158,8 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
 
   return (
     <div className="min-h-screen bg-background flex flex-col overflow-y-auto">
-      <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between px-4">
+      <header className="fixed top-0 left-0 right-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container mx-auto pt-2 flex h-16 items-center justify-between px-4">
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden">
@@ -144,24 +167,41 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
               </Button>
             </SheetTrigger>
             <SheetContent side={locale === "ar" ? "right" : "left"}>
-              <nav className="flex flex-col gap-4 mt-8">
+              <nav className="flex flex-col gap-4 mt-8 ">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`flex items-center gap-3 text-lg font-medium transition-colors hover:text-primary ${pathname === item.href ? "text-primary" : "text-muted-foreground"
-                        }`}
-                    >
-                      <Icon className="h-5 w-5" />
-                      {item.label}
-                      {item.count && item.count > 0 ? (
-                        <span className="bg-destructive text-destructive-foreground text-[10px] rounded-full h-4 w-4 flex items-center justify-center ml-auto">{item.count}</span>
-                      ) : null}
-                    </Link>
+                    <>
+
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex items-center gap-3 text-lg font-medium transition-colors hover:text-primary ${pathname === item.href ? "text-primary" : "text-muted-foreground"
+                          }`}
+                      >
+                        <Icon className="h-5 w-5" />
+                        {item.label}
+                        {item.count != null && item.count > 0 ? (
+                          <span className="bg-destructive text-destructive-foreground text-[10px] rounded-full h-4 w-4 flex items-center justify-center ml-auto">{item.count}</span>
+                        ) : null
+                        }
+                      </Link>
+                    </>
+
                   );
                 })}
+                {user ?
+                  <div className="hidden">
+                    <Link href="/email-login?role=traveler"><Button className="w-full">{t("login")}</Button></Link>
+                    <Link href="/"><Button className="w-full">{t("home")}</Button></Link>
+                    <LanguageSwitcher fullWidth />
+                  </div> :
+                  <div className="flex flex-col gap-2 ">
+                    <Link href="/email-login?role=traveler"><Button className="w-full">{t("login")}</Button></Link>
+                    <Link href="/"><Button className="w-full">{t("home")}</Button></Link>
+                    <LanguageSwitcher fullWidth />
+                  </div>
+                }
 
                 <div className="mx-auto">
                   <Button className="text-lg font-semibold mb-4 text-center" onClick={() => setIsSocialOpen(true)}>{locale === "ar" ? "تابعنا على السوشيال ميديا" : "Follow us"} </Button>
@@ -174,27 +214,55 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
                     </div>
                   </SheetContent>
                 </Sheet>
-                <Button variant="ghost" className="justify-start gap-3 text-destructive mt-4 hover:bg-destructive/10" onClick={handleLogout}>
+                {user && <Button variant="ghost" className="justify-start gap-3 text-destructive mt-4 hover:bg-destructive/10" onClick={handleLogout}>
                   <LogOut className="h-5 w-5" />
                   {t("logout")}
-                </Button>
+                </Button>}
               </nav>
             </SheetContent>
           </Sheet>
 
-          <div className={`flex items-center gap-2 absolute left-1/2 transform -translate-x-1/2 ${locale === "ar" ? "ml-8" : "-ml-10"} md:static md:transform-none mt-5`}>
+          {user ?
+            <div className={`flex items-center gap-2 absolute left-1/2 transform -translate-x-1/2 ${locale === "ar" ? "ml-8" : "-ml-10"} md:static md:transform-none mt-5`}>
+              <div>
+                <Image
+                  src="/logo.png"
+                  alt="Logo"
+                  width={180}
+                  height={180}
+                  style={{ height: 'auto' }}
+                  priority
+                  className="w-[110px] md:w-[180px]"
+                />
+              </div>
+            </div> :
+            <div className={`flex items-center gap-2 absolute left-1/2 transform  ${locale === "ar" ? "ml-8 -translate-x-52" : "-ml-10 translate-x-28"}  md:static md:transform-none  mt-5`}>
+              <div>
+                <Image
+                  src="/logo.png"
+                  alt="Logo"
+                  width={180}
+                  height={180}
+                  style={{ height: 'auto' }}
+                  priority
+                  className="w-[110px] md:w-[180px]"
+                />
+              </div>
+            </div>
+          }
+          {/* <div className={`flex items-center gap-2 absolute left-1/2 transform -translate-x-1/2 ${locale === "ar" ? "ml-8" : "-ml-10"} md:static md:transform-none mt-5`}>
             <div>
-              <Image 
-                src="/logo.png" 
-                alt="Logo" 
-                width={180} 
-                height={180} 
+              <Image
+                src="/logo.png"
+                alt="Logo"
+                width={180}
+                height={180}
                 style={{ height: 'auto' }}
-                priority 
-                className="w-[110px] md:w-[180px]" 
+                priority
+                className="w-[110px] md:w-[180px]"
               />
             </div>
-          </div>
+          </div> */}
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             {navItems.map((item) => (
@@ -243,8 +311,11 @@ export function AppLayout({ children, profile, user, isEngaged = false, engageme
               </div>
             ) : (
               <>
-                <Link href="/login"><Button size="sm">{t("login")}</Button></Link>
-                <LanguageSwitcher />
+                <div className="hidden md:flex items-center gap-1 text-sm font-medium">
+                  <Link href="/email-login?role=traveler"><Button size="sm">{t("login")}</Button></Link>
+                  <Link href="/"><Button size="sm">{t("home")}</Button></Link>
+                  <LanguageSwitcher />
+                </div>
               </>
             )}
           </div>

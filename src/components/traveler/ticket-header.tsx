@@ -9,7 +9,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { triggerHaptic, cn } from '@/lib/utils';
 import { useUserProfile } from '@/hooks/use-user-profile';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 /**
  * @component TicketHeader
@@ -30,7 +30,7 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
   const firestore = useFirestore();
   const locale = useLocale();
   const { profile } = useUserProfile();
-  
+  const t = useTranslations('traveler');
   const [carrierData, setCarrierData] = useState<any>(null);
   const [unreadChats, setUnreadChats] = useState(0);
   const [isCarrierLoading, setIsCarrierLoading] = useState(true);
@@ -82,11 +82,11 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
     const status = tripStatus || 'Awaiting-Offers';
     const isPending = status === 'Pending-Carrier-Confirmation' || status === 'Awaiting-Offers';
     const isConfirmed = status === 'Confirmed' || status === 'In-Transit' || status === 'Completed';
-    
+
     return [
-      { id: 1, label: 'طلب', active: true, done: true },
-      { id: 2, label: 'تأكيد', active: status === 'Pending-Carrier-Confirmation', done: !isPending },
-      { id: 3, label: 'تذكرة', active: false, done: isConfirmed }
+      { id: 1, label: t('stepRequest'), active: true, done: true },
+      { id: 2, label: t('stepConfirm'), active: status === 'Pending-Carrier-Confirmation', done: !isPending },
+      { id: 3, label: t('stepTicket'), active: status === 'Confirmed', done: isConfirmed }
     ];
   }, [tripStatus]);
 
@@ -100,19 +100,19 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
 
           <div className="flex-1 flex flex-col items-center justify-center">
             {isCarrierLoading ? (
-               <Skeleton className="h-4 w-24 rounded bg-primary/10" />
+              <Skeleton className="h-4 w-24 rounded bg-primary/10" />
             ) : carrierData ? (
-               <div className="flex flex-col items-center group cursor-pointer" onClick={() => triggerHaptic('light')}>
-                  <div className="flex items-center gap-1.5">
-                     <h2 className="text-sm font-black text-foreground group-hover:text-primary transition-colors">
-                       {carrierData.firstName || carrierData.officeName || 'الكابتن'}
-                     </h2>
-                     {carrierData.ratingStats?.tier && <ShieldCheck className="h-3.5 w-3.5 text-primary animate-pulse" />}
-                  </div>
-                  <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{carrierData.vehicleType || 'مركبة سياحية'}</span>
-               </div>
+              <div className="flex flex-col items-center group cursor-pointer" onClick={() => triggerHaptic('light')}>
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-sm font-black text-foreground group-hover:text-primary transition-colors">
+                    {carrierData.firstName || carrierData.officeName || t('captain')}
+                  </h2>
+                  {carrierData.ratingStats?.tier && <ShieldCheck className="h-3.5 w-3.5 text-primary animate-pulse" />}
+                </div>
+                <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{carrierData.vehicleType || t('touristVehicle')}</span>
+              </div>
             ) : (
-               <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest animate-pulse">بانتظار الناقل</span>
+              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest animate-pulse">{t('awaitingCarrier')}</span>
             )}
           </div>
 
@@ -126,21 +126,21 @@ export function TicketHeader({ tripId, carrierId, tripStatus }: TicketHeaderProp
 
         {/* [SCR-830] SOVEREIGN PROGRESS PULSE (SSOT) - CONSTITUTIONAL PLACEMENT */}
         <div className="px-6 pb-3 pt-1 flex justify-between items-center relative">
-            <div className="absolute top-[1.15rem] left-8 right-8 h-0.5 bg-muted z-0" />
-            {progressSteps.map((step) => (
-                <div key={step.id} className="relative z-10 flex flex-col items-center gap-1">
-                    <div className={cn(
-                        "h-5 w-5 rounded-full flex items-center justify-center border-2 transition-all duration-700 shadow-sm",
-                        step.done ? "bg-primary border-primary text-black" : 
-                        step.active ? "bg-background border-primary text-primary animate-pulse" : "bg-muted border-muted text-muted-foreground"
-                    )}>
-                        {step.done ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-2.5 w-2.5" />}
-                    </div>
-                    <span className={cn("text-[8px] font-black uppercase tracking-tighter", step.active || step.done ? "text-primary" : "text-muted-foreground")}>
-                        {step.label}
-                    </span>
-                </div>
-            ))}
+          <div className="absolute top-[1.15rem] left-8 right-8 h-0.5 bg-muted z-0" />
+          {progressSteps.map((step) => (
+            <div key={step.id} className="relative z-10 flex flex-col items-center gap-1">
+              <div className={cn(
+                "h-5 w-5 rounded-full flex items-center justify-center border-2 transition-all duration-700 shadow-sm",
+                step.done ? "bg-primary border-primary text-black" :
+                  step.active ? "bg-background border-primary text-primary animate-pulse" : "bg-muted border-muted text-muted-foreground"
+              )}>
+                {step.done ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-2.5 w-2.5" />}
+              </div>
+              <span className={cn("text-[8px] font-black uppercase tracking-tighter", step.active || step.done ? "text-primary" : "text-muted-foreground")}>
+                {step.label}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </header>

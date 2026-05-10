@@ -14,16 +14,35 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isMaster() {
-      // [SCR-945] THE SUPREME COMMANDER ATOMIC IDENTITY
-      // Using the unique UID from your identity for Zero-Error access.
-      return isSignedIn() && request.auth.uid == "M7rGzmmMwvRsaCJH4HOhXe594BR2";
+   function isMaster() {
+      return isSignedIn() && request.auth.uid == "ml6aqjicmidPNad8yZvsPa2TXwq2";
+    }
+
+    function hasAdminClaim() {
+      return isSignedIn() && (
+        request.auth.token.isAdmin == true ||
+        request.auth.token.role == "admin" ||
+        request.auth.token.role == "owner"
+      );
+    }
+
+    function hasAdminProfile() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin" ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "owner"
+        );
     }
 
     function isAdmin() {
-      return isSignedIn() && (isMaster() || exists(/databases/$(database)/documents/app_roles/admins/$(request.auth.uid)));
+      return isSignedIn() && (
+        isMaster() ||
+        hasAdminClaim() ||
+        hasAdminProfile()
+      );
     }
-
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -44,9 +63,9 @@ service cloud.firestore {
     }
 
     /** 💰 Financial & Pricing Sector */
-    match /pricing_rules/{ruleId} {
-      allow read: if isSignedIn(); 
-    }
+      match /pricing_rules/{ruleId} {
+      allow get, list: if true;
+      }
 
     /** 🕵️‍♂️ Admin Surveillance (SCR-943) - سجلات العمليات الإدارية */
     match /admin_logs/{logId} {
