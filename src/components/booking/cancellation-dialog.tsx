@@ -90,7 +90,7 @@ import { Label } from '@/components/ui/label';
 import { AlertTriangle, Info } from 'lucide-react';
 import type { Trip, Booking } from '@/lib/data';
 import { useState, useEffect } from 'react';
-
+import { useTranslations } from 'next-intl';
 interface CancellationDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
@@ -103,7 +103,7 @@ interface CancellationDialogProps {
 export function CancellationDialog({ isOpen, onOpenChange, isCancelling, onConfirm, trip }: CancellationDialogProps) {
   const [reason, setReason] = useState('');
   const [touched, setTouched] = useState(false);
-
+  const t = useTranslations('booking');
   const isReasonEmpty = reason.trim() === '';
   const showError = touched && isReasonEmpty;
 
@@ -128,22 +128,22 @@ export function CancellationDialog({ isOpen, onOpenChange, isCancelling, onConfi
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
-            تأكيد إلغاء الحجز
+            {t('confirmCancelTitle')}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-4 pt-2">
               <p className="font-semibold text-foreground">
-                هل أنت متأكد من رغبتك في إلغاء هذا الحجز نهائياً؟
+                {t('confirmCancelDesc')}
               </p>
 
               {/* سبب الإلغاء */}
               <div className="space-y-2">
                 <Label htmlFor="cancel-reason" className="text-sm font-semibold text-foreground">
-                  سبب الإلغاء <span className="text-destructive">*</span>
+                  {t('cancelReason')}<span className="text-destructive">*</span>
                 </Label>
                 <Textarea
                   id="cancel-reason"
-                  placeholder="يرجى ذكر سبب إلغاء الحجز..."
+                  placeholder={t('cancelReasonPlaceholder')}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   onBlur={() => setTouched(true)}
@@ -151,7 +151,7 @@ export function CancellationDialog({ isOpen, onOpenChange, isCancelling, onConfi
                   className={`bg-background resize-none min-h-[90px] ${showError ? 'border-destructive focus-visible:ring-destructive' : ''}`}
                 />
                 {showError && (
-                  <p className="text-xs text-destructive">سبب الإلغاء مطلوب.</p>
+                  <p className="text-xs text-destructive">{t('cancelReasonRequired')}</p>
                 )}
               </div>
 
@@ -159,29 +159,29 @@ export function CancellationDialog({ isOpen, onOpenChange, isCancelling, onConfi
               <div className="bg-muted/50 p-3 rounded-lg border border-border text-sm space-y-2">
                 <div className="flex items-center gap-2 font-bold text-primary">
                   <Info className="h-4 w-4" />
-                  <span>تنويه بخصوص العربون</span>
+                  <span><span>{t('depositNote')}</span></span>
                 </div>
                 <p className="text-muted-foreground text-xs leading-relaxed">
-                  منصة "سفريات" هي وسيط تقني لتوثيق الحجوزات.
+                  {t('depositNoteDesc')}
                   <br />
-                  <strong>استرداد العربون يخضع للاتفاق المباشر بينك وبين الناقل ({trip?.carrierName || 'الناقل'}).</strong>
+                  <strong>{t('depositNoteCarrier')} ({trip?.carrierName || t('carrier')}).</strong>
                 </p>
                 <ul className="list-disc list-inside text-xs text-muted-foreground">
-                  <li>نحن نوثق توقيت الإلغاء بدقة في السجل.</li>
-                  <li>يرجى التواصل مع الناقل لتسوية أي مستحقات بناءً على وقت الإلغاء.</li>
+                  <li>{t('depositNoteLog')}</li>
+                  <li>{t('depositNoteContact')}</li>
                 </ul>
               </div>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isCancelling}>تراجع</AlertDialogCancel>
+          <AlertDialogCancel disabled={isCancelling}>{t('goBack')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={isCancelling}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isCancelling ? "جاري الإلغاء..." : "نعم، ألغِ الحجز"}
+            {isCancelling ? t('cancelling') : t('confirmCancel')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
