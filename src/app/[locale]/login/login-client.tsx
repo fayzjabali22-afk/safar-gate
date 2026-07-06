@@ -8,11 +8,11 @@ import { useTranslations, useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Ship, User } from "lucide-react";
+import { Car, Eye, EyeOff, Loader2, User, ShieldCheck } from "lucide-react";
 
 import { useLogin } from "@/hooks/use-login";
 import { Logo } from "@/components/logo";
-import { getCountries, getCountryCallingCode } from "react-phone-number-input";
+import { getCountries, getCountryCallingCode, isValidPhoneNumber } from "react-phone-number-input";
 import arNames from "react-phone-number-input/locale/ar";
 import enNames from "react-phone-number-input/locale/en";
 
@@ -21,12 +21,11 @@ import Select from "react-select";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { triggerHaptic } from "@/lib/utils";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 /**
  * @page LoginPhone
  * @description THE REINFORCED SOVEREIGN PORTAL (STERILIZED - V10.0 - SCR-960)
- * [SCR-960]: Conflict Resolution - Enforced 8-char password shield and terms sync.
- * Protocol 30: Dictatorship of the Token. Protocol 16: Sterilized.
  */
 export default function LoginPhone() {
   const router = useRouter();
@@ -40,15 +39,25 @@ export default function LoginPhone() {
   const [selectedCountry, setSelectedCountry] = useState("JO");
   const [callingCode, setCallingCode] = useState("962");
   const [redirectingToTerms, setRedirectingToTerms] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     loading,
     formData,
     setFormData,
     handleCheckPhone,
+    handleRegister,
     returningUser,
     handleReturningUserLogin,
   } = useLogin();
+
+  // حالة لحفظ الأخطاء اللحظية للحقول
+  const [fieldErrors, setFieldErrors] = useState({
+    firstName: "",
+    phone: "",
+    email: "",
+    password: ""
+  });
 
   const countries = getCountries().map((country) => ({
     value: country,
@@ -56,8 +65,38 @@ export default function LoginPhone() {
     code: getCountryCallingCode(country)
   }));
 
+  // دوال التحقق اللحظي
+  // const validateName = (val: string) => {
+  //   const nameRegex = /^[\u0600-\u06FF a-zA-Z._]{2,50}$/;
+  //   if (!val.trim()) return "";
+  //   return !nameRegex.test(val.trim()) ? t("errors.invalidNameDesc") : "";
+  // };
+
+  const validateName = (val: string) => {
+    // تمت إضافة 0-9 للأرقام الإنجليزية و \u0660-\u0669 للأرقام العربية
+    const nameRegex = /^[\u0600-\u06FF a-zA-Z0-9\u0660-\u0669._]{2,50}$/;
+    if (!val.trim()) return "";
+    return !nameRegex.test(val.trim()) ? t("errors.invalidNameDesc") : "";
+  };
+  const validatePhone = (val: string, code: string) => {
+    if (!val.trim()) return "";
+    const normalizedPhone = val.trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d).toString());
+    const fullPhone = `+${code}${normalizedPhone}`;
+    return !isValidPhoneNumber(fullPhone) ? t("errors.invalidPhoneCountryDesc") : "";
+  };
+
+  const validateEmail = (val: string) => {
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!val.trim()) return "";
+    return !emailRegex.test(val.trim()) ? t("errors.invalidEmailDesc") : "";
+  };
+
+  const validatePassword = (val: string) => {
+    if (!val) return "";
+    return val.length < 8 ? t("errors.weakPasswordDesc") : "";
+  };
+
   useEffect(() => {
-    // [SCR-952] NEURAL SYNC: Capturing the legal seal from local storage
     const agreed = localStorage.getItem("termsAgreed");
     if (agreed === "true") {
       setFormData((prev) => ({ ...prev, agreed: true }));
@@ -66,7 +105,7 @@ export default function LoginPhone() {
 
   useEffect(() => {
     const role = searchParams.get("role");
-    if (role === "carrier" || role === "traveler") {
+    if (role === "carrier" || role === "traveler" || role === "agent") {
       setRoleFromUrl(role);
       setFormData((prev) => ({ ...prev, role }));
     } else {
@@ -77,34 +116,66 @@ export default function LoginPhone() {
   if (!roleFromUrl) return null;
 
   const handleNext = async () => {
-    // [SCR-960] ATOMIC VALIDATION: 8-char password is non-negotiable
-    if (
-      !formData.email.trim() ||
-      (formData.password?.length || 0) < 8 ||
-      !formData.firstName
-    ) {
+    // 1. إعادة فحص جميع الحقول
+    const nameErr = validateName(formData.firstName);
+    const phoneErr = validatePhone(formData.phone, callingCode);
+    const emailErr = validateEmail(formData.email);
+    const passErr = validatePassword(formData.password);
+
+    if (nameErr || phoneErr || emailErr || passErr) {
+      setFieldErrors({
+        firstName: nameErr,
+        phone: phoneErr,
+        email: emailErr,
+        password: passErr
+      });
+
       toast({
         variant: "destructive",
-        title: "بيانات ناقصة أو ضعيفة",
-        description: "يجب إدخال الاسم والبريد وكلمة مرور من 8 خانات على الأقل.",
+        title: t("errors.incompleteDataTitle"),
+        description: t("errors.incompleteDataDesc"),
       });
       return;
     }
 
+    if (!formData.firstName.trim() || !formData.email.trim() || !formData.phone.trim() || !formData.password) {
+      toast({ variant: "destructive", title: t("errors.incompleteDataTitle"), description: t("errors.incompleteDataDesc") });
+      return;
+    }
+
     setSubmitting(true);
-    const result = await handleCheckPhone();
+
+    // تحويل الأرقام العربية
+    const normalizedPhone = formData.phone.trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d).toString());
+
+    // استدعاء الباك اند مع إخبار TypeScript بالخصائص الإضافية
+    const result = await handleCheckPhone() as {
+      success: boolean;
+      isReturningUser: boolean;
+      errorCode?: string;
+      message?: string;
+    };
 
     if (result.success && !result.isReturningUser) {
-      localStorage.setItem("tempEmail", formData.email);
-      localStorage.setItem("tempPassword", formData.password);
-      localStorage.setItem("tempPhone", formData.phone);
-      localStorage.setItem("tempName", formData.firstName);
-      localStorage.setItem("tempCallingCode", callingCode);
-      localStorage.setItem("tempCountryCode", selectedCountry);
-      const returnPath = searchParams.get("returnTo");
-      const nextUrl = `/login-client?role=${formData.role}${returnPath ? `&returnTo=${encodeURIComponent(returnPath)}` : ""}`;
-      router.push(nextUrl);
+      // ✅ سجل مباشرةً بدون توجيه لصفحة login-client
+      await handleRegister();
+      localStorage.removeItem("tempEmail");
+      localStorage.removeItem("tempPassword");
+      localStorage.removeItem("tempPhone");
+      localStorage.removeItem("tempName");
+      localStorage.removeItem("tempFirstName");
+      localStorage.removeItem("termsAgreed");
     }
+    else if (!result.success) {
+      if (result.errorCode === 'EMAIL_EXISTS' || result.message?.toLowerCase().includes('email')) {
+        setFieldErrors(prev => ({ ...prev, email: t("errors.emailExistsDesc") }));
+      } else if (result.errorCode === 'NAME_EXISTS' || result.message?.toLowerCase().includes('name')) {
+        setFieldErrors(prev => ({ ...prev, firstName: t("errors.nameExistsDesc") }));
+      } else {
+        toast({ variant: "destructive", title: t("errors.generalErrorTitle"), description: result.message || t("errors.generalErrorDesc") });
+      }
+    }
+
     setSubmitting(false);
   };
 
@@ -150,23 +221,40 @@ export default function LoginPhone() {
 
   return (
     <div
-      className="flex min-h-screen flex-col items-center justify-center p-4 bg-background"
+      className="flex min-h-screen flex-col items-center justify-center p-4 bg-background "
       dir={locale === "ar" ? "rtl" : "ltr"}
     >
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
+      <div className="w-full max-w-md space-y-3  ">
+        <div className="flex flex-col items-center text-center">
           <Logo />
+          <LanguageSwitcher />
           <h2 className="text-3xl font-bold">{t("common.appName")}</h2>
           <p className="text-muted-foreground">{t("auth.signup")}</p>
         </div>
-
-        <div className="space-y-6 bg-card p-6 rounded-xl border shadow-sm">
+        <div className="text-center pt-3 ">
+          <p className="text-xs text-muted-foreground">
+            {locale === 'ar' ? 'هل تمتلك حساب بالفعل؟ ' : 'Do you already have an account? '}
+            <button
+              type="button"
+              onClick={() => router.push(`/email-login?role=${formData.role}`)}
+              className="text-primary underline font-bold hover:opacity-80"
+            >
+              {locale === 'ar' ? 'سجّل دخول من هنا' : 'Log in here'}
+            </button>
+          </p>
+        </div>
+        <div className="space-y-6 bg-card p-6 rounded-xl border border-[#BFAF78] shadow-sm">
           <div className="space-y-4">
             <div className="border rounded-lg p-4 text-center flex flex-col items-center gap-2 bg-primary/10 border-primary">
               {formData.role === "carrier" ? (
                 <>
-                  <Ship className="h-8 w-8 text-primary" />
+                  <Car className="h-8 w-8 text-primary" />
                   <span className="font-bold">{t("carrier.title")}</span>
+                </>
+              ) : formData.role === "agent" ? (
+                <>
+                  <ShieldCheck className="h-8 w-8 text-primary" />
+                  <span className="font-bold">{t('agent.title')}</span>
                 </>
               ) : (
                 <>
@@ -176,22 +264,30 @@ export default function LoginPhone() {
               )}
             </div>
 
+            {/* phone */}
             <div className="space-y-2">
               <Label>{t("auth.phone")}</Label>
-              <div className="flex rounded-md h-10 focus-within:ring-2 focus-within:ring-primary overflow-hidden border border-input">
+              <div className={`flex rounded-md h-10 focus-within:ring-2 focus-within:ring-primary overflow-hidden border ${fieldErrors.phone ? 'border-destructive' : 'border-input'}`} dir="rtl">
                 <Input
                   type="tel"
-                  className="border-0 rounded-none focus-visible:ring-0 text-left ltr h-full"
+                  inputMode="numeric"
+                  className="border-0 rounded-none focus-visible:ring-0 text-left h-full"
                   placeholder="998xxxxx"
                   value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, phone: e.target.value });
+                    if (fieldErrors.phone) setFieldErrors({ ...fieldErrors, phone: "" });
+                  }}
+                  onBlur={() => setFieldErrors({ ...fieldErrors, phone: validatePhone(formData.phone, callingCode) })}
                   disabled={loading}
                 />
                 <div className="flex items-center px-2 bg-muted text-sm border-l border-r">+{callingCode}</div>
-                <div className="min-w-[140px] bg-muted">
+                <div className="min-w-[155px] bg-muted">
                   <Select
                     options={countries}
                     isSearchable
+                    menuPortalTarget={typeof document !== 'undefined' ? document.body : undefined}
+                    menuPosition="fixed"
                     className="react-select-container"
                     classNamePrefix="react-select"
                     placeholder={locale === "ar" ? "الدولة" : "Country"}
@@ -199,6 +295,8 @@ export default function LoginPhone() {
                     onChange={(selected: any) => {
                       setSelectedCountry(selected.value);
                       setCallingCode(selected.code);
+                      setFormData((prev: any) => ({ ...prev, phoneCountryCode: selected.code }));
+                      if (formData.phone) setFieldErrors({ ...fieldErrors, phone: validatePhone(formData.phone, selected.code) });
                     }}
                     styles={{
                       control: (base) => ({
@@ -208,7 +306,8 @@ export default function LoginPhone() {
                         minHeight: "40px",
                         background: "transparent"
                       }),
-                      menu: (base) => ({ ...base, backgroundColor: "hsl(var(--card))", zIndex: 50 }),
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                      menu: (base) => ({ ...base, backgroundColor: "hsl(var(--card))" }),
                       option: (base, state) => ({
                         ...base,
                         backgroundColor: state.isFocused ? "hsl(var(--primary) / 0.1)" : "transparent",
@@ -221,41 +320,73 @@ export default function LoginPhone() {
                   />
                 </div>
               </div>
+              {fieldErrors.phone && <p className="text-xs text-destructive">{fieldErrors.phone}</p>}
             </div>
 
+            {/* name */}
             <div className="space-y-2">
               <Label>{t("auth.name")}</Label>
               <Input
                 type="text"
-                placeholder="Mohamed"
+                placeholder="Your Name"
                 value={formData.firstName}
-                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                className={fieldErrors.firstName ? 'border-destructive' : ''}
+                onChange={(e) => {
+                  setFormData({ ...formData, firstName: e.target.value });
+                  if (fieldErrors.firstName) setFieldErrors({ ...fieldErrors, firstName: "" });
+                }}
+                onBlur={() => setFieldErrors({ ...fieldErrors, firstName: validateName(formData.firstName) })}
                 disabled={loading}
               />
+              {fieldErrors.firstName && <p className="text-xs text-destructive">{fieldErrors.firstName}</p>}
             </div>
 
+            {/* email */}
             <div className="space-y-2">
               <Label>{t("auth.email")}</Label>
               <Input
                 type="email"
                 placeholder="example@gmail.com"
                 value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className={fieldErrors.email ? 'border-destructive' : ''}
+                onChange={(e) => {
+                  setFormData({ ...formData, email: e.target.value });
+                  if (fieldErrors.email) setFieldErrors({ ...fieldErrors, email: "" });
+                }}
+                onBlur={() => setFieldErrors({ ...fieldErrors, email: validateEmail(formData.email) })}
                 disabled={loading}
               />
+              {fieldErrors.email && <p className="text-xs text-destructive">{fieldErrors.email}</p>}
             </div>
 
+            {/* password */}
             <div className="space-y-2">
               <Label>{t("auth.password")}</Label>
-              <Input
-                type="password"
-                placeholder="8 characters min"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                disabled={loading}
-              />
+              <div className="relative">
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="8 characters min"
+                  value={formData.password}
+                  className={`pr-10 ${fieldErrors.password ? 'border-destructive' : ''}`}
+                  onChange={(e) => {
+                    setFormData({ ...formData, password: e.target.value });
+                    if (fieldErrors.password) setFieldErrors({ ...fieldErrors, password: "" });
+                  }}
+                  onBlur={() => setFieldErrors({ ...fieldErrors, password: validatePassword(formData.password) })}
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(p => !p)}
+                  className="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {fieldErrors.password && <p className="text-xs text-destructive">{fieldErrors.password}</p>}
             </div>
 
+            {/* checkbox */}
             <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-lg border border-dashed border-primary/20">
               <Checkbox
                 id="terms-check"
@@ -297,6 +428,7 @@ export default function LoginPhone() {
               </label>
             </div>
 
+            {/* buttons */}
             <div className="flex gap-2 pt-2">
               <Button
                 className="w-2/3 h-12 text-lg font-black"
@@ -313,6 +445,7 @@ export default function LoginPhone() {
                 {t("common.back")}
               </Button>
             </div>
+
           </div>
         </div>
       </div>
